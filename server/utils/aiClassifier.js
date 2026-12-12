@@ -19,6 +19,23 @@ const normalizeProjects = (projects = []) => projects
   .filter((p) => p && typeof p.name === 'string' && p.name.trim())
   .map((p) => ({ name: p.name.trim(), code: p.code || '', description: p.description || '' }));
 
+/**
+ * Maps the model's answer back to one of the user's projects. Models often
+ * echo the list format ("Mobile App (APP-02)"), change case, or answer with
+ * the code, so compare loosely — but never accept a name that isn't the
+ * user's own project.
+ */
+function matchProject(answer, projects) {
+  const a = String(answer || '').trim().toLowerCase();
+  if (!a || a === UNATTRIBUTED.toLowerCase()) return null;
+  const stripped = a.replace(/\s*\([^)]*\)\s*$/, '').trim(); // drop trailing "(CODE)"
+  return projects.find((p) => {
+    const name = p.name.toLowerCase();
+    const code = (p.code || '').toLowerCase();
+    return name === a || name === stripped || (code && (code === a || code === stripped));
+  }) || null;
+}
+
 const unattributed = (reasoning, source = 'heuristic') => ({
   project_name: UNATTRIBUTED,
   confidence_score: 0,
@@ -87,7 +104,6 @@ async function classifyMeeting({
   const key = (apiKey || '').trim();
   if (!key) return fallbackClassifyMeeting(title, description, list);
 
-  const names = list.map((p) => p.name);
   const prompt = [
     'Assign this calendar meeting to the most fitting project from the list below.',
     'Projects:',
@@ -112,12 +128,13 @@ async function classifyMeeting({
     if (!result?.text) return fallbackClassifyMeeting(title, description, list);
 
     const parsed = JSON.parse(result.text);
-    if (!names.includes(parsed.project_name)) {
+    const match = matchProject(parsed.project_name, list);
+    if (!match) {
       return unattributed(String(parsed.reasoning || 'No project fits this meeting.'), 'gemini');
     }
     const score = Math.max(0, Math.min(100, Math.round(Number(parsed.confidence_score) || 50)));
     return {
-      project_name: parsed.project_name,
+      project_name: match.name,
       confidence_score: score,
       reasoning: String(parsed.reasoning || `Classified by ${result.model}.`),
       source: 'gemini',

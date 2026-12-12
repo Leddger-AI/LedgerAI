@@ -71,6 +71,22 @@ describe('AI meeting attribution classifier', () => {
     expect(res.confidence_score).toBe(94);
   });
 
+  test.each([
+    ['Mobile App (APP-02)'],
+    ['mobile app'],
+    ['APP-02'],
+  ])('accepts the model echoing the project as "%s"', async (answer) => {
+    global.fetch = jest.fn().mockResolvedValue({
+      ok: true,
+      json: async () => ({
+        candidates: [{ content: { parts: [{ text: JSON.stringify({ project_name: answer, confidence_score: 90 }) }] } }],
+      }),
+    });
+    const res = await classifyMeeting({ title: 'Release planning', apiKey: 'test-gemini-key', projects: PROJECTS });
+    expect(res.project_name).toBe('Mobile App');
+    expect(res.confidence_score).toBe(90);
+  });
+
   test('a Gemini answer outside the user projects becomes unattributed', async () => {
     global.fetch = jest.fn().mockResolvedValue({
       ok: true,

@@ -10,7 +10,8 @@ import './RosterStudioView.css';
 
 const TOOLBAR_ITEMS = [
   'undo', 'redo', 'format-painter', 'clear-format', '|',
-  'currency-format', 'percentage-format', 'number-decrease', 'number-increase', 'format', 'font-size', '|',
+  // No currency button: LedgerAI is free and doesn't deal in money
+  'percentage-format', 'number-decrease', 'number-increase', 'format', 'font-size', '|',
   'bold', 'italic', 'strike-through', 'underline', '|',
   'font-color', 'background', 'border', 'merge-cell', '|',
   'horizontal-align', 'vertical-align', 'text-wrap', 'text-rotation', '|',
@@ -42,7 +43,6 @@ const DEFAULT_SHEET = [
   }
 ];
 
-const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 // Reads a cell's display value from either the dense `data` matrix or the
 // sparse `celldata` array, whichever the active sheet happens to have.

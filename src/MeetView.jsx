@@ -15,7 +15,12 @@ export default function MeetView() {
   const [candidateName, setCandidateName] = useState('');
   const [candidateEmail, setCandidateEmail] = useState('');
   const [role, setRole] = useState('');
-  const [scheduledAt, setScheduledAt] = useState(() => new Date(Date.now() + 86400000).toISOString().slice(0, 16));
+  // Default: this time tomorrow, as LOCAL time (datetime-local has no zone;
+  // toISOString() alone would show UTC and be off by the user's offset)
+  const [scheduledAt, setScheduledAt] = useState(() => {
+    const d = new Date(Date.now() + 86400000);
+    return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 16);
+  });
   const [durationMinutes, setDurationMinutes] = useState(45);
   const [sendInvite, setSendInvite] = useState(true);
   const [saving, setSaving] = useState(false);

@@ -109,7 +109,9 @@ export default function LiveTicker() {
           <div className="ticker-num" aria-live="off">{fmt(elapsed)}</div>
           <div className="ticker-sub">
             <Timer size={13} style={{ display: 'inline', verticalAlign: '-2px' }} aria-hidden="true" />{' '}
-            {personHours.toLocaleString(undefined, { maximumFractionDigits: 2 })} person-hours of team time
+            {personHours < 1
+              ? `${Math.floor(personHours * 60)} person-minutes of team time`
+              : `${personHours.toLocaleString(undefined, { maximumFractionDigits: 2 })} person-hours of team time`}
           </div>
           <div style={{ display: 'flex', gap: '8px', justifyContent: 'center', marginTop: '16px', flexWrap: 'wrap' }}>
             {!running
