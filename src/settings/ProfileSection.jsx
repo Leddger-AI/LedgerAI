@@ -284,7 +284,8 @@ export default function ProfileSection({ user, onAvatarChange }) {
       });
 
       if (res.ok) {
-        showSuccess('Profile saved successfully!');
+        const data = await res.json().catch(() => ({}));
+        showSuccess(data.warning ? `Profile saved. ${data.warning}` : 'Profile saved successfully!');
       } else {
         const data = await res.json().catch(() => ({}));
         showError(data.error || 'Failed to save profile.');

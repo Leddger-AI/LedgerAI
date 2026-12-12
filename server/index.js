@@ -2646,18 +2646,30 @@ app.put('/api/user/profile', verifyToken, async (req, res) => {
     if (avatar_url !== undefined) updates.avatar_url = avatar_url;
     if (timezone !== undefined) updates.timezone = timezone;
 
-    const { data, error } = await supabase
+    const runUpdate = (fields) => supabase
       .from('profiles')
-      .update(updates)
+      .update(fields)
       .eq('id', userId)
       .select('*')
       .single();
+
+    let { data, error } = await runUpdate(updates);
+    let warning;
+
+    // Databases created before the timezone migration lack the column.
+    // Save everything else instead of failing the whole profile update.
+    if (error && 'timezone' in updates && /timezone/i.test(error.message || '')) {
+      const { timezone: _skipped, ...withoutTimezone } = updates;
+      ({ data, error } = await runUpdate(withoutTimezone));
+      warning = 'Timezone was not saved: run the profiles.timezone migration in server/supabase_schema.sql.';
+    }
 
     if (error) {
       return res.status(400).json({ error: 'Failed to update profile: ' + error.message });
     }
 
     res.json({
+      ...(warning ? { warning } : {}),
       id: data.id,
       email: data.email,
       display_name: data.display_name,
@@ -3435,6 +3447,8 @@ const {
 } = require('./utils/knowledgeSplitter');
 
 let _kbUpload = null;
+const { extractDocumentText } = require('./utils/documentText');
+
 function getKbUpload() {
   if (!_kbUpload) {
     const multer = require('multer');
@@ -3492,9 +3506,16 @@ app.post('/api/kb/ingest/file', verifyToken, (req, res, next) => {
     const chunkOverlapTokens = Number(req.body.chunk_overlap_tokens) || 75;
     const fileName = req.file.originalname || 'document.txt';
 
-    const rawText = req.file.buffer.toString('utf8').replace(/\0/g, '').trim();
+    let rawText;
+    try {
+      rawText = await extractDocumentText(req.file.buffer, fileName);
+    } catch (parseError) {
+      if (parseError.status === 415) return res.status(415).json({ detail: parseError.message });
+      console.error('KB text extraction failed:', parseError);
+      return res.status(422).json({ detail: 'Could not read text from this file. It may be scanned, encrypted or damaged.' });
+    }
     if (!rawText) {
-      return res.status(400).json({ detail: 'Uploaded file contains no readable text' });
+      return res.status(400).json({ detail: 'Uploaded file contains no readable text (scanned PDFs need OCR first).' });
     }
 
     const documentId = `kb_${uuidv4().slice(0, 12)}`;

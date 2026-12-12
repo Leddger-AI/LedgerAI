@@ -368,7 +368,7 @@ export default function KnowledgeBase() {
                 <input 
                   id="kb-file-input" 
                   type="file" 
-                  accept=".txt,.pdf,.docx" 
+                  accept=".pdf,.docx,.txt,.md,.csv" 
                   style={{ display: 'none' }} 
                   onChange={handleFileChange} 
                 />

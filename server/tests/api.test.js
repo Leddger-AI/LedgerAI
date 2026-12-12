@@ -1007,6 +1007,25 @@ describe('Profile API', () => {
       expect(res.status).toBe(200);
       expect(chain.update.mock.calls[0][0]).not.toHaveProperty('timezone');
     });
+
+    test('saves the rest of the profile when the timezone column is missing', async () => {
+      const chain = createChain();
+      chain.single = jest.fn()
+        .mockResolvedValueOnce({ data: null, error: { message: "Could not find the 'timezone' column of 'profiles' in the schema cache" } })
+        .mockResolvedValueOnce({ data: { id: 'test-user-uid', email: 'a@b.test', display_name: 'New Name', avatar_url: null, departments: [] }, error: null });
+      mockSupabase.from.mockReturnValueOnce(chain).mockReturnValueOnce(chain);
+
+      const res = await request(app)
+        .put('/api/user/profile')
+        .set('x-test-uid', 'test-user-uid')
+        .send({ display_name: 'New Name', timezone: 'Asia/Kolkata' });
+
+      expect(res.status).toBe(200);
+      expect(res.body.display_name).toBe('New Name');
+      expect(res.body.warning).toMatch(/timezone/i);
+      expect(chain.update.mock.calls[0][0]).toHaveProperty('timezone', 'Asia/Kolkata');
+      expect(chain.update.mock.calls[1][0]).not.toHaveProperty('timezone');
+    });
   });
 
   describe('POST /api/cloudinary/avatar', () => {
