@@ -194,7 +194,7 @@ async function analyzeTemplateGitHub(ownerUid, draftId) {
         continue;
       }
 
-      const { primaryRole, allRoles } = classifyRole(repos);
+      const { primaryRole } = classifyRole(repos);
       const { languages, topTopics } = extractTechStack(repos);
 
       roleAggregation[primaryRole] = (roleAggregation[primaryRole] || 0) + 1;

@@ -5,7 +5,6 @@
 const mongoose = require('mongoose');
 const { MongoMemoryServer } = require('mongodb-memory-server');
 const request = require('supertest');
-const path = require('path');
 
 // Mock supabase client
 const mockSupabaseQuery = {
@@ -130,7 +129,7 @@ beforeEach(async () => {
 const Spreadsheet = require('../models/Spreadsheet');
 const EmailDraft = require('../models/EmailDraft');
 const EmailConfig = require('../models/EmailConfig');
-const EmailCampaign = require('../models/EmailCampaign');
+const _EmailCampaign = require('../models/EmailCampaign'); // registers the model for cleanup
 const EmailAccount = require('../models/EmailAccount');
 const { encrypt } = require('../utils/crypto');
 
@@ -138,7 +137,7 @@ const createSpreadsheet = async (ownerUid = 'test-user-uid', name = 'Test Sheet'
   return Spreadsheet.create({ ownerUid, name, sheets });
 };
 
-const createEmailDraft = async (ownerUid = 'test-user-uid', overrides = {}) => {
+const _createEmailDraft = async (ownerUid = 'test-user-uid', overrides = {}) => {
   return EmailDraft.create({
     ownerUid,
     subject: 'Test Subject',
@@ -149,7 +148,7 @@ const createEmailDraft = async (ownerUid = 'test-user-uid', overrides = {}) => {
   });
 };
 
-const createEmailConfig = async (ownerUid = 'test-user-uid', overrides = {}) => {
+const _createEmailConfig = async (ownerUid = 'test-user-uid', overrides = {}) => {
   return EmailConfig.create({
     ownerUid,
     email: 'test@gmail.com',

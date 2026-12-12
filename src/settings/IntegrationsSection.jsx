@@ -296,6 +296,9 @@ export default function IntegrationsSection() {
             <HardDrive size={18} style={{ color: 'var(--color-cyan)' }} />
             Google Drive
           </div>
+          {driveChecking && !driveStatus && (
+            <span className="settings-status-badge">Checking…</span>
+          )}
           {driveStatus && (
             <span className={`settings-status-badge ${driveStatus.connected ? 'connected' : 'disconnected'}`}>
               {driveStatus.connected ? (

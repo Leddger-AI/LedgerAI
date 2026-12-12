@@ -1202,7 +1202,7 @@ export default function App() {
         }} />
       )}
       {location.pathname !== '/welcome' && location.pathname !== '/login' && location.pathname !== '/auth/github' && !location.pathname.startsWith('/dashboard') && !location.pathname.startsWith('/form/') && (
-        <Navbar onStartDashboard={handleStartDashboard} loading={loading} />
+        <Navbar />
       )}
       <Suspense fallback={
         <div style={{

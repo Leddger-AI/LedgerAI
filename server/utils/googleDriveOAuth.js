@@ -142,7 +142,6 @@ async function revokeTokens(ownerUid) {
   const accessToken = decrypt(tokenDoc.accessToken);
   if (accessToken) {
     try {
-      const { google } = require('googleapis');
       const oauth2Client = getOAuthClient();
       oauth2Client.setCredentials({ access_token: accessToken });
       await oauth2Client.revokeToken(accessToken);

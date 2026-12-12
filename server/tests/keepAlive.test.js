@@ -1,4 +1,3 @@
-const request = require('supertest');
 const { pingSupabase } = require('../utils/supabaseKeepAlive');
 
 describe('Supabase Keep-Alive Hook', () => {

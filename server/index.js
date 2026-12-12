@@ -43,7 +43,6 @@ const {
   verifyDriveState,
   exchangeCodeForTokens,
   storeTokens,
-  getValidAccessToken,
   revokeTokens,
   getDriveStatus,
 } = require('./utils/googleDriveOAuth');
@@ -64,7 +63,7 @@ function safeFrontendUrl() {
 const { uploadCSVToDrive, uploadJSONToDrive } = require('./utils/googleDriveUpload');
 const { encrypt } = require('./utils/crypto');
 const { buildTransporterFromAccount, resolveEmailAccount } = require('./utils/emailAccount');
-const { substituteTemplateVars, canonicalizeTemplate, isValidEmail } = require('./utils/emailTemplate');
+const { canonicalizeTemplate, isValidEmail } = require('./utils/emailTemplate');
 const EmailSuppression = require('./models/EmailSuppression');
 const MeetingRate = require('./models/MeetingRate');
 const MeetingSplit = require('./models/MeetingSplit');
