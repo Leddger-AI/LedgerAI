@@ -5,7 +5,8 @@ const projectSchema = new mongoose.Schema({
   code: { type: String, required: true, trim: true },
   name: { type: String, required: true, trim: true },
   lead: { type: String, default: '', trim: true },
-  budget: { type: Number, required: true, min: 0, default: 5000 },
+  // Monthly meeting-time budget in person-hours (0 = no budget). Not money.
+  budget: { type: Number, required: true, min: 0, default: 0 },
   status: { type: String, enum: ['Active', 'Paused', 'Archived'], default: 'Active' },
   description: { type: String, default: '' },
 }, { timestamps: true });

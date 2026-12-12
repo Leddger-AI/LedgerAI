@@ -1437,7 +1437,7 @@ input[type="range"].mw-range {
   }
 
   .tb-category {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
 
   .tb-category-title,
@@ -1490,4 +1490,57 @@ input[type="range"].mw-range {
   .compound-input-field:last-child {
     border-bottom: none;
   }
+}
+
+/* ==========================================================================
+   Phone/tablet: every builder panel takes the full width and the preview
+   frame shrinks to fit (it was a fixed 900px desktop frame).
+   ========================================================================== */
+@media (max-width: 992px) {
+  .tb-preview-panel,
+  .tb-inspector {
+    width: 100%;
+    min-width: 0;
+    max-width: 100%;
+    position: static;
+    max-height: none;
+  }
+  .device-frame.desktop,
+  .device-frame.tablet,
+  .device-frame.mobile {
+    width: 100%;
+    max-width: 100%;
+  }
+  .device-frame { border-width: 8px; }
+}
+
+@media (max-width: 767px) {
+  .template-builder-container { gap: 12px; }
+  .tb-sidebar-header { padding: 16px; }
+  .device-frame { border-width: 0; border-radius: 12px; }
+  .device-frame.desktop { height: auto; max-height: none; }
+  .tb-inspector { padding: 16px; }
+}
+
+/* ==========================================================================
+   Laptop widths (993–1439px): three side-by-side panels left the form
+   preview only ~90px wide. Use two columns — components | preview — and
+   move the inspector (field settings) to a full-width row underneath.
+   ========================================================================== */
+@media (min-width: 993px) and (max-width: 1439px) {
+  .template-builder-container {
+    display: grid;
+    grid-template-columns: minmax(260px, 320px) minmax(0, 1fr);
+    align-items: start;
+  }
+  .tb-sidebar { min-width: 0; }
+  .tb-preview-panel { min-width: 0; width: 100%; }
+  .tb-inspector {
+    grid-column: 1 / -1;
+    min-width: 0;
+    max-width: none;
+    position: static;
+    max-height: none;
+  }
+  .device-frame.desktop { width: 100%; max-width: 100%; }
 }

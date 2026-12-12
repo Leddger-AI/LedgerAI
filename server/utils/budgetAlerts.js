@@ -1,10 +1,11 @@
 const supabase = require('../supabaseClient');
 const ProjectBudget = require('../models/ProjectBudget');
-const MeetingRate = require('../models/MeetingRate');
+const { computePersonHours, currentBudgetMonth } = require('./meetingCost');
 
 /**
- * Checks whether current-month meeting spend for `project` has crossed
- * 80% (warning) or 100% (exceeded) of its monthlyCap. Inserts a deduplicated
+ * Checks whether current-month meeting time (person-hours) for `project` has
+ * crossed 80% (warning) or 100% (exceeded) of its monthly hour budget
+ * (stored as `monthlyCap`, in hours). Inserts a deduplicated
  * alert in Supabase `alerts` and optionally dispatches an email notification.
  */
 async function checkBudgetAlerts(ownerUid, project, userEmail = null) {
@@ -16,8 +17,7 @@ async function checkBudgetAlerts(ownerUid, project, userEmail = null) {
       return { triggered: false };
     }
 
-    const now = new Date();
-    const monthStart = new Date(now.getFullYear(), now.getMonth(), 1).toISOString();
+    const { monthStart, monthTag } = currentBudgetMonth();
     const { data: meetings, error } = await supabase
       .from('meetings')
       .select('duration_minutes,attendees')
@@ -27,25 +27,17 @@ async function checkBudgetAlerts(ownerUid, project, userEmail = null) {
 
     if (error) return { triggered: false };
 
-    const defRate = await MeetingRate.findOne({
-      ownerUid, dept: 'default', level: 'default', region: 'default',
-    }).lean();
-    const hourly = defRate ? defRate.hourlyRate : 75;
-
-    let spent = 0;
+    let usedHours = 0;
     for (const m of meetings || []) {
-      const mins = Number(m.duration_minutes) || 0;
-      const n = Array.isArray(m.attendees) ? m.attendees.length : 0;
-      spent += (mins / 60) * hourly * Math.max(n, 1);
+      usedHours += computePersonHours(m);
     }
-    spent = Math.round(spent * 100) / 100;
-    const pct = Math.round((spent / budget.monthlyCap) * 100);
+    usedHours = Math.round(usedHours * 100) / 100;
+    const pct = Math.round((usedHours / budget.monthlyCap) * 100);
 
-    if (pct < 80) return { triggered: false, spent, pct };
+    if (pct < 80) return { triggered: false, usedHours, pct };
 
     const level = pct >= 100 ? '100%' : '80%';
-    const monthTag = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
-    const alertTitle = `Budget ${level} Alert: ${project} (${monthTag})`;
+    const alertTitle = `Time budget ${level}: ${project} (${monthTag})`;
 
     const { data: existing } = await supabase
       .from('alerts')
@@ -55,10 +47,10 @@ async function checkBudgetAlerts(ownerUid, project, userEmail = null) {
       .limit(1);
 
     if (existing && existing.length > 0) {
-      return { triggered: false, duplicate: true, spent, pct };
+      return { triggered: false, duplicate: true, usedHours, pct };
     }
 
-    const description = `Monthly meeting spend for ${project} has reached $${spent} (${pct}% of $${budget.monthlyCap} cap).`;
+    const description = `Meetings for ${project} have used ${usedHours} person-hours this month (${pct}% of the ${budget.monthlyCap}-hour budget).`;
     await supabase.from('alerts').insert({
       user_id: ownerUid,
       type: pct >= 100 ? 'budget_exceeded' : 'budget_warning',
@@ -86,7 +78,7 @@ async function checkBudgetAlerts(ownerUid, project, userEmail = null) {
       }
     }
 
-    return { triggered: true, level, spent, pct };
+    return { triggered: true, level, usedHours, pct };
   } catch {
     return { triggered: false };
   }

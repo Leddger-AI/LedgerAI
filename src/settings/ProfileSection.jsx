@@ -331,7 +331,8 @@ export default function ProfileSection({ user, onAvatarChange }) {
 
   const rowStyle = {
     display: 'grid',
-    gridTemplateColumns: '220px minmax(0, 1fr)',
+    // Label column beside the field on wide screens; stacked on phones (see settings.css)
+    gridTemplateColumns: 'var(--profile-row-cols, 220px minmax(0, 1fr))',
     gap: '24px',
     padding: '24px 0',
     borderBottom: '1px solid var(--border-color)',

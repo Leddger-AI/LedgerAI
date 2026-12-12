@@ -43,8 +43,8 @@ export default function Welcome({ onStartDashboard }) {
                 <TrendingUp size={24} className="feature-icon" />
               </div>
               <div className="feature-text">
-                <h3>Real-Time Cost Tracking</h3>
-                <p>Watch burn rates dynamically update as meetings happen.</p>
+                <h3>Real-Time Meeting Time</h3>
+                <p>See how much team time each meeting uses, as it happens.</p>
               </div>
             </div>
             

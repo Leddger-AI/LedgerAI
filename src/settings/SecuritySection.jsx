@@ -199,7 +199,7 @@ export default function SecuritySection({ onLogout, onResetData, user }) {
             Reset App Registry
           </div>
           <div className="settings-hint" style={{ marginTop: '2px', marginBottom: '12px' }}>
-            Wipe all alerts, meeting caches, and project cost logs from your browser.
+            Wipe all alerts, meetings and project time logs from your account.
           </div>
           <label style={checkboxLabelStyle}>
             <input type="checkbox" checked={ackReset} onChange={(e) => setAckReset(e.target.checked)} style={checkboxStyle} />

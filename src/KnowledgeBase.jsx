@@ -17,37 +17,14 @@ export default function KnowledgeBase() {
   // File upload state
   const [file, setFile] = useState(null);
   const [scope, setScope] = useState('team');
-  const [ownerId, setOwnerId] = useState('U12345');
-  const [teamId, setTeamId] = useState('T67890');
+  const [ownerId, setOwnerId] = useState('');
+  const [teamId, setTeamId] = useState('');
   const [chunkSize, setChunkSize] = useState(3000);
   const [chunkOverlap] = useState(300);
   
   // Slack ingestion state
   const [slackThreadTs, setSlackThreadTs] = useState(() => (Date.now() / 1000).toFixed(4));
-  const [slackMessagesJson, setSlackMessagesJson] = useState(
-    JSON.stringify([
-      {
-        "user_id": "U12345",
-        "text": "Hi team, what is the server address for the new Project Phoenix database?",
-        "timestamp": "1718283600"
-      },
-      {
-        "user_id": "U67890",
-        "text": "It is db-prod-phoenix.cluster-xyz.us-east-1.rds.amazonaws.com. Port is 5432.",
-        "timestamp": "1718283720"
-      },
-      {
-        "user_id": "U12345",
-        "text": "Thanks! Do we have TLS 1.3 enforced on it?",
-        "timestamp": "1718283840"
-      },
-      {
-        "user_id": "U67890",
-        "text": "Yes, sslmode is set to verify-full, and TLS 1.3 is strictly required by the security group rules.",
-        "timestamp": "1718283960"
-      }
-    ], null, 2)
-  );
+  const [slackMessagesJson, setSlackMessagesJson] = useState('');
 
   // General state
   const [documents, setDocuments] = useState([]);
@@ -94,23 +71,10 @@ export default function KnowledgeBase() {
   }, []);
 
   const fetchDocuments = async () => {
-    const sampleFallback = [
-      {
-        document_id: "example-doc-123",
-        source_type: "file",
-        file_name: "Project_Phoenix_Architecture.txt",
-        scope: "team",
-        owner_id: "U12345",
-        team_id: "T67890",
-        created_at: new Date().toISOString(),
-        tags: ["database", "phoenix", "postgres", "ssl"],
-        total_chunks: 1
-      }
-    ];
     try {
       const headers = await authHeaders();
       if (!headers.Authorization) {
-        setDocuments(sampleFallback);
+        setDocuments([]);
         return;
       }
       const response = await fetch(`${API_BASE_URL}/api/kb/documents`, { headers });
@@ -119,8 +83,8 @@ export default function KnowledgeBase() {
       setDocuments(data);
     } catch (err) {
       console.error(err);
-      // Fallback local mock data for static frontend stability
-      setDocuments(sampleFallback);
+      setDocuments([]);
+      setError('Could not load your documents.');
     }
   };
 
@@ -237,32 +201,7 @@ export default function KnowledgeBase() {
       setSuccessMessage(null);
     } catch (err) {
       setError(err.message);
-      // Fallback details mockup for frontend safety
-      setSelectedDocDetails({
-        document_id: docId,
-        file_name: "Project_Phoenix_Architecture.txt",
-        source_type: "file",
-        scope: "team",
-        owner_id: "U12345",
-        team_id: "T67890",
-        created_at: new Date().toISOString(),
-        chunks: [
-          {
-            chunk_id: `${docId}_chunk_0`,
-            content: "Project Phoenix is our next-generation backend overhaul. We are migrating databases from legacy servers to a modern PostgreSQL database. Security is our primary concern. We must enable TLS 1.3 for all database connections. In addition, we need to optimize performance.",
-            tokens_count: 52,
-            metadata: {
-              document_id: docId,
-              scope: "team",
-              owner_id: "U12345",
-              team_id: "T67890",
-              tags: ["database", "phoenix", "postgres", "ssl"],
-              source_type: "file",
-              created_at: new Date().toISOString()
-            }
-          }
-        ]
-      });
+      setSelectedDocDetails(null);
     } finally {
       setLoading(false);
     }
@@ -307,7 +246,7 @@ export default function KnowledgeBase() {
       </div>
 
       {/* Main Grid */}
-      <div className="kb-grid" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '20px', alignItems: 'start', marginBottom: '24px' }}>
+      <div className="kb-grid" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 260px), 1fr))', gap: '20px', alignItems: 'start', marginBottom: '24px' }}>
         
         {/* Left Side: Ingestion Forms */}
         <div className="glass-panel" style={{ padding: '24px' }}>
@@ -342,7 +281,7 @@ export default function KnowledgeBase() {
           </div>
 
           {/* SHARED METADATA CONTROLS */}
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px', marginBottom: '16px' }}>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 260px), 1fr))', gap: '12px', marginBottom: '16px' }}>
             <div>
               <label style={{ display: 'block', fontSize: '12px', color: 'var(--text-secondary)', marginBottom: '6px' }}>Scope Access Control</label>
               <select 
@@ -366,7 +305,7 @@ export default function KnowledgeBase() {
             </div>
           </div>
 
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px', marginBottom: '20px' }}>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 260px), 1fr))', gap: '12px', marginBottom: '20px' }}>
             <div>
               <label style={{ display: 'block', fontSize: '12px', color: 'var(--text-secondary)', marginBottom: '6px' }}>Owner Slack User ID</label>
               <input 
@@ -457,6 +396,8 @@ export default function KnowledgeBase() {
                   value={slackMessagesJson}
                   onChange={(e) => setSlackMessagesJson(e.target.value)}
                   rows={8}
+                  aria-label="Slack thread messages as JSON"
+                  placeholder={'[\n  { "user_id": "U123", "text": "First message", "timestamp": "1718283600" },\n  { "user_id": "U456", "text": "A reply", "timestamp": "1718283720" }\n]'}
                   style={{
                     width: '100%', padding: '12px', backgroundColor: '#1c1e20', border: '1px solid var(--border-color)',
                     borderRadius: '6px', color: 'var(--color-cyan)', fontFamily: 'monospace', fontSize: '12px', resize: 'vertical'

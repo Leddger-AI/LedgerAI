@@ -126,7 +126,7 @@
 /* Draft Grid */
 .ea-draft-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr));
   gap: 16px;
 }
 
@@ -1008,4 +1008,11 @@
   color: #64748B;
   text-transform: uppercase;
   font-weight: 600;
+}
+
+/* Tablet/phone: sidebar moves under the main panel */
+@media (max-width: 1023px) {
+  .ea-container { flex-direction: column; overflow: visible; height: auto; padding: 0; }
+  .ea-sidebar { width: 100%; overflow: visible; }
+  .ea-main { overflow: visible; }
 }

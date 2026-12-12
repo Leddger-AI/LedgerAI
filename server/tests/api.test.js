@@ -1272,6 +1272,11 @@ describe('Meetings API', () => {
     expect(res.status).toBe(200);
     expect(res.body.meetings).toHaveLength(1);
     expect(res.body.meetings[0].title).toBe('Team Standup');
+    // 30 min × 1 attendee (minimum) = 0.5 person-hours; no money fields
+    expect(res.body.meetings[0].hours).toBe(0.5);
+    expect(res.body.meetings[0].personHours).toBe(0.5);
+    expect(res.body.meetings[0].cost).toBeUndefined();
+    expect(res.body.hourlyRate).toBeUndefined();
   });
 
   test('M2: POST /api/meetings creates a meeting', async () => {
@@ -1358,6 +1363,16 @@ describe('Alerts API', () => {
     expect(res.body.alert.title).toBe('Warning Alert');
   });
 
+  test('AL2b: POST /api/alerts without a title returns 400', async () => {
+    const res = await request(app)
+      .post('/api/alerts')
+      .set('x-test-uid', 'test-user-uid')
+      .send({ type: 'budget', description: 'no title' });
+
+    expect(res.status).toBe(400);
+    expect(res.body.error).toBe('title is required');
+  });
+
   test('AL3: PUT /api/alerts/:id/resolve resolves alert', async () => {
     mockSupabaseQuery.data = {
       id: 'a1',
@@ -1386,5 +1401,50 @@ describe('Alerts API', () => {
 
     expect(res.status).toBe(200);
     expect(res.body.message).toContain('deleted');
+  });
+});
+
+// ==========================================
+// TIME BUDGETS (hours, not money)
+// ==========================================
+
+describe('Time budgets and projects', () => {
+  const uid = 'time-budget-user';
+
+  test('TB1: budgets are hours and the project list reports the same value', async () => {
+    const created = await request(app)
+      .post('/api/projects')
+      .set('x-test-uid', uid)
+      .send({ code: 'TB-01', name: 'Budget Sync Project' });
+    expect(created.status).toBe(201);
+    expect(created.body.project.budget).toBe(0);
+
+    const budget = await request(app)
+      .post('/api/budgets')
+      .set('x-test-uid', uid)
+      .send({ project: 'Budget Sync Project', monthlyHours: 5 });
+    expect(budget.status).toBe(201);
+    expect(budget.body.budget.monthlyHours).toBe(5);
+
+    const list = await request(app).get('/api/projects').set('x-test-uid', uid);
+    expect(list.status).toBe(200);
+    const p = list.body.projects.find((x) => x.code === 'TB-01');
+    expect(p.budget).toBe(5);
+  });
+
+  test('TB2: a budget needs a non-negative number of hours', async () => {
+    const res = await request(app)
+      .post('/api/budgets')
+      .set('x-test-uid', uid)
+      .send({ project: 'Budget Sync Project', monthlyHours: -1 });
+    expect(res.status).toBe(400);
+    expect(res.body.error).toContain('monthlyHours');
+  });
+
+  test('TB3: money endpoints are gone', async () => {
+    const rates = await request(app).get('/api/rates').set('x-test-uid', uid);
+    const cost = await request(app).post('/api/meetings/cost').set('x-test-uid', uid).send({ durationMinutes: 60 });
+    expect(rates.status).toBe(404);
+    expect(cost.status).toBe(404);
   });
 });

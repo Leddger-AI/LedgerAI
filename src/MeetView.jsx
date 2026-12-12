@@ -4,21 +4,12 @@ import { getAuthToken } from './supabaseAuth';
 
 const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000';
 
-const DEFAULT_UPCOMING = [
-  { id: 1, candidate: 'Ava Thompson', role: 'Senior Frontend Engineer', time: 'Today, 3:00 PM', duration: '45m', type: 'Technical Interview', link: 'https://meet.jit.si/leddger-ava-thompson-fe' },
-  { id: 2, candidate: 'Marcus Lee', role: 'Backend / Rust Engineer', time: 'Tomorrow, 11:00 AM', duration: '30m', type: 'Screening Call', link: 'https://meet.jit.si/leddger-marcus-lee-be' },
-  { id: 3, candidate: 'Priya Nair', role: 'Senior Frontend Engineer', time: 'Fri, 2:30 PM', duration: '1h', type: 'Panel Interview', link: 'https://meet.jit.si/leddger-priya-nair-fe' }
-];
-
-const DEFAULT_PAST = [
-  { id: 4, candidate: 'Daniel Osei', role: 'Summer Internship 2026', time: 'Yesterday', outcome: 'Advanced to next round' },
-  { id: 5, candidate: 'Sofia Ramirez', role: 'Backend / Rust Engineer', time: '3 days ago', outcome: 'Not moving forward' }
-];
+// Interviews come only from the user's account — no sample candidates.
+const minutesOf = (duration = '') => parseInt(String(duration), 10) || 0;
 
 export default function MeetView() {
-  const [upcomingMeets, setUpcomingMeets] = useState(DEFAULT_UPCOMING);
-  const [pastMeets, setPastMeets] = useState(DEFAULT_PAST);
-  const [isLive, setIsLive] = useState(false);
+  const [upcomingMeets, setUpcomingMeets] = useState([]);
+  const [pastMeets, setPastMeets] = useState([]);
   const [copiedId, setCopiedId] = useState(null);
   const [showScheduler, setShowScheduler] = useState(false);
   const [candidateName, setCandidateName] = useState('');
@@ -44,7 +35,6 @@ export default function MeetView() {
         });
         if (!res.ok) return;
         const data = await res.json();
-        setIsLive(true);
         const list = data.interviews || [];
         setUpcomingMeets(
           list
@@ -70,7 +60,7 @@ export default function MeetView() {
               outcome: i.status === 'completed' ? 'Completed' : 'Cancelled',
             }))
         );
-      } catch { /* keep sample preview */ }
+      } catch { /* lists stay empty */ }
     })();
   }, []);
 
@@ -187,9 +177,6 @@ export default function MeetView() {
             Candidate Meetings
           </h2>
           <p className="section-subtitle">Schedule Jitsi video interviews with automatic .ics calendar invites</p>
-          <span className={`confidence-badge ${isLive ? 'high' : 'low'}`} style={{ padding: '4px 10px', fontSize: '11px', fontWeight: 'bold' }}>
-            {isLive ? 'Live Jitsi + ICS' : 'Sample preview'}
-          </span>
         </div>
         <button
           type="button"
@@ -204,11 +191,11 @@ export default function MeetView() {
 
       {showScheduler && (
         <form onSubmit={handleSchedule} className="glass-panel" style={{ padding: '20px', marginBottom: '20px', display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: '12px' }}>
-          <input type="text" placeholder="Candidate Name *" value={candidateName} onChange={(e) => setCandidateName(e.target.value)} required style={{ padding: '8px 10px', borderRadius: '6px', border: '1px solid var(--border-color)' }} />
-          <input type="email" placeholder="Candidate Email (for .ics invite)" value={candidateEmail} onChange={(e) => setCandidateEmail(e.target.value)} style={{ padding: '8px 10px', borderRadius: '6px', border: '1px solid var(--border-color)' }} />
-          <input type="text" placeholder="Role (e.g. Frontend Engineer)" value={role} onChange={(e) => setRole(e.target.value)} style={{ padding: '8px 10px', borderRadius: '6px', border: '1px solid var(--border-color)' }} />
-          <input type="datetime-local" value={scheduledAt} onChange={(e) => setScheduledAt(e.target.value)} required style={{ padding: '8px 10px', borderRadius: '6px', border: '1px solid var(--border-color)' }} />
-          <input type="number" min="15" max="180" value={durationMinutes} onChange={(e) => setDurationMinutes(e.target.value)} style={{ padding: '8px 10px', borderRadius: '6px', border: '1px solid var(--border-color)' }} />
+          <input type="text" aria-label="Candidate name" placeholder="Candidate Name *" value={candidateName} onChange={(e) => setCandidateName(e.target.value)} required style={{ padding: '8px 10px', borderRadius: '6px', border: '1px solid var(--border-color)' }} />
+          <input type="email" aria-label="Candidate email" placeholder="Candidate Email (for .ics invite)" value={candidateEmail} onChange={(e) => setCandidateEmail(e.target.value)} style={{ padding: '8px 10px', borderRadius: '6px', border: '1px solid var(--border-color)' }} />
+          <input type="text" aria-label="Role" placeholder="Role (e.g. Frontend Engineer)" value={role} onChange={(e) => setRole(e.target.value)} style={{ padding: '8px 10px', borderRadius: '6px', border: '1px solid var(--border-color)' }} />
+          <input type="datetime-local" aria-label="Interview date and time" value={scheduledAt} onChange={(e) => setScheduledAt(e.target.value)} required style={{ padding: '8px 10px', borderRadius: '6px', border: '1px solid var(--border-color)' }} />
+          <input type="number" aria-label="Length in minutes" min="15" max="180" value={durationMinutes} onChange={(e) => setDurationMinutes(e.target.value)} style={{ padding: '8px 10px', borderRadius: '6px', border: '1px solid var(--border-color)' }} />
           <label style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '12px' }}>
             <input type="checkbox" checked={sendInvite} onChange={(e) => setSendInvite(e.target.checked)} />
             Send .ics Email Invite
@@ -236,7 +223,7 @@ export default function MeetView() {
             <div className="kpi-icon-wrapper purple"><Clock size={16} /></div>
           </div>
           <div className="kpi-body">
-            <span className="kpi-value">{(upcomingMeets.length * 0.75).toFixed(2)} hrs</span>
+            <span className="kpi-value">{(upcomingMeets.reduce((a, m) => a + minutesOf(m.duration), 0) / 60).toLocaleString(undefined, { maximumFractionDigits: 1 })} h</span>
             <span className="kpi-trend positive">Scheduled</span>
           </div>
         </div>
@@ -247,7 +234,7 @@ export default function MeetView() {
           </div>
           <div className="kpi-body">
             <span className="kpi-value">{pastMeets.length} Completed</span>
-            <span className="kpi-trend positive">This month</span>
+            <span className="kpi-trend positive">All time</span>
           </div>
         </div>
       </div>
@@ -256,6 +243,9 @@ export default function MeetView() {
       <div className="glass-panel" style={{ padding: '24px', marginBottom: '24px' }}>
         <h3 style={{ fontSize: '15px', fontWeight: '700', color: 'var(--text-primary)', marginBottom: '16px' }}>Upcoming Interviews</h3>
         <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
+          {upcomingMeets.length === 0 && (
+            <p style={{ fontSize: '13px', color: 'var(--text-secondary)' }}>No interviews scheduled yet. Use “Schedule Meeting” to create a video room and invite.</p>
+          )}
           {upcomingMeets.map(m => (
             <div key={m.id} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '14px 16px', border: '1px solid var(--border-color)', borderRadius: '10px', backgroundColor: 'rgba(20,20,20,0.02)' }}>
               <div>
@@ -316,6 +306,9 @@ export default function MeetView() {
               </tr>
             </thead>
             <tbody>
+              {pastMeets.length === 0 && (
+                <tr><td colSpan={4} style={{ padding: '20px 16px', color: 'var(--text-secondary)', fontSize: '13px' }}>No past interviews yet.</td></tr>
+              )}
               {pastMeets.map(m => (
                 <tr key={m.id} style={{ borderBottom: '1px solid var(--border-color)', fontSize: '13px' }}>
                   <td style={{ padding: '14px 16px', fontWeight: '600', color: 'var(--text-primary)' }}>{m.candidate}</td>

@@ -334,3 +334,16 @@
   .hd-grid { grid-template-columns: 1fr; }
   .hd-grid .hd-col:last-child { grid-column: span 1; }
 }
+
+.hd-avatar-initial {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: #FDE9E2;
+  color: #E4573D;
+  font-weight: 700;
+  font-size: 14px;
+}
+
+/* Long names must wrap instead of running off narrow screens */
+.hd-greet h1 { overflow-wrap: anywhere; }

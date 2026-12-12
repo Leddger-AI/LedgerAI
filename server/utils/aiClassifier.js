@@ -1,63 +1,67 @@
 const { generateGeminiText } = require('./geminiClient');
 
-const AVAILABLE_PROJECTS = [
-  'Project Phoenix',
-  'Client ABC Onboarding',
-  'Q4 Marketing Strategy',
-  'Internal Operations',
-];
+// Used when a meeting can't be matched to any of the user's own projects.
+const UNATTRIBUTED = 'Unattributed';
+
+const STOP_WORDS = new Set([
+  'the', 'and', 'for', 'with', 'from', 'into', 'about', 'meeting', 'call', 'sync',
+  'review', 'weekly', 'daily', 'team', 'project', 'this', 'that', 'our', 'new',
+]);
+
+const tokenize = (text = '') => String(text)
+  .toLowerCase()
+  .split(/[^a-z0-9]+/)
+  .filter((w) => w.length >= 3 && !STOP_WORDS.has(w));
+
+/** Accepts project names or { name, code, description } objects. */
+const normalizeProjects = (projects = []) => projects
+  .map((p) => (typeof p === 'string' ? { name: p } : p))
+  .filter((p) => p && typeof p.name === 'string' && p.name.trim())
+  .map((p) => ({ name: p.name.trim(), code: p.code || '', description: p.description || '' }));
+
+const unattributed = (reasoning, source = 'heuristic') => ({
+  project_name: UNATTRIBUTED,
+  confidence_score: 0,
+  reasoning,
+  source,
+});
 
 /**
- * Deterministic keyword-matching fallback when GEMINI_API_KEY is absent
- * or the Gemini API call fails.
+ * Keyword fallback used when there is no Gemini key or the API fails.
+ * Matches words from the meeting against the user's OWN project names,
+ * codes and descriptions — there are no built-in sample projects.
  */
-function fallbackClassifyMeeting(title = '', description = '') {
-  const text = `${title} ${description}`.toLowerCase();
+function fallbackClassifyMeeting(title = '', description = '', projects = []) {
+  const list = normalizeProjects(projects);
+  if (list.length === 0) return unattributed('You have no projects yet, so this meeting needs a project from you.');
 
-  if (/\b(phoenix|database|postgres|supabase|mongodb|backend|architecture|api|migration|infra)\b/.test(text)) {
-    return {
-      project_name: 'Project Phoenix',
-      confidence_score: 82,
-      reasoning: 'Keyword heuristic matched core backend/database architecture terms.',
-      source: 'heuristic',
-    };
-  }
-  if (/\b(abc|client|onboarding|demo|customer|stakeholder|feedback|integration)\b/.test(text)) {
-    return {
-      project_name: 'Client ABC Onboarding',
-      confidence_score: 80,
-      reasoning: 'Keyword heuristic matched client onboarding and integration terms.',
-      source: 'heuristic',
-    };
-  }
-  if (/\b(marketing|q4|campaign|social|ad|growth|brand|seo|launch)\b/.test(text)) {
-    return {
-      project_name: 'Q4 Marketing Strategy',
-      confidence_score: 78,
-      reasoning: 'Keyword heuristic matched marketing and growth strategy terms.',
-      source: 'heuristic',
-    };
-  }
-  if (/\b(standup|sync|1-on-1|1:1|hr|admin|all-hands|retro|planning|weekly)\b/.test(text)) {
-    return {
-      project_name: 'Internal Operations',
-      confidence_score: 75,
-      reasoning: 'Keyword heuristic matched internal operational sync terms.',
-      source: 'heuristic',
-    };
+  const meetingWords = new Set(tokenize(`${title} ${description}`));
+  const meetingText = `${title} ${description}`.toLowerCase();
+  let best = null;
+  for (const p of list) {
+    let score = 0;
+    // Strong signals: the project name or code appears in the meeting text
+    if (meetingText.includes(p.name.toLowerCase())) score += 5;
+    if (p.code && meetingText.includes(p.code.toLowerCase())) score += 5;
+    // Weaker signals: shared words with the name and description
+    for (const w of tokenize(p.name)) if (meetingWords.has(w)) score += 2;
+    for (const w of tokenize(p.description)) if (meetingWords.has(w)) score += 1;
+    if (score > 0 && (!best || score > best.score)) best = { project: p, score };
   }
 
+  if (!best) return unattributed('No words matched any of your projects; please choose one.');
+  const confidence = Math.min(90, 40 + best.score * 8);
   return {
-    project_name: 'Internal Operations',
-    confidence_score: 45,
-    reasoning: 'No strong project keywords detected; defaulted to Internal Operations for human review.',
+    project_name: best.project.name,
+    confidence_score: confidence,
+    reasoning: `Matched words from your project "${best.project.name}".`,
     source: 'heuristic',
   };
 }
 
 /**
- * Classifies a meeting into a project code using Gemini 2.5 Flash,
- * falling back gracefully to heuristic matching if no key is configured or on error.
+ * Suggests which of the user's projects a meeting belongs to, using Gemini
+ * when a key is available and the keyword fallback otherwise.
  *
  * @param {object} params
  * @param {string} params.title
@@ -65,7 +69,7 @@ function fallbackClassifyMeeting(title = '', description = '') {
  * @param {number} [params.durationMinutes]
  * @param {number} [params.attendeesCount]
  * @param {string} [params.apiKey]
- * @param {string[]} [params.projects]
+ * @param {Array<string|{name:string,code?:string,description?:string}>} [params.projects] the user's projects
  * @returns {Promise<{project_name: string, confidence_score: number, reasoning: string, source: 'gemini'|'heuristic'}>}
  */
 async function classifyMeeting({
@@ -74,23 +78,27 @@ async function classifyMeeting({
   durationMinutes = 60,
   attendeesCount = 1,
   apiKey = process.env.GEMINI_API_KEY,
-  projects = AVAILABLE_PROJECTS,
+  projects = [],
 } = {}) {
-  const key = (apiKey || '').trim();
-  if (!key) {
-    return fallbackClassifyMeeting(title, description);
-  }
+  const list = normalizeProjects(projects);
+  // Nothing to choose from: skip the AI call entirely (fast, no guessing)
+  if (list.length === 0) return fallbackClassifyMeeting(title, description, list);
 
+  const key = (apiKey || '').trim();
+  if (!key) return fallbackClassifyMeeting(title, description, list);
+
+  const names = list.map((p) => p.name);
   const prompt = [
-    'You are an expert HR cost intelligence agent. Analyze this calendar meeting and assign it to the most appropriate project.',
-    `Available Projects: ${projects.join(', ')}`,
+    'Assign this calendar meeting to the most fitting project from the list below.',
+    'Projects:',
+    ...list.map((p) => `- ${p.name}${p.code ? ` (${p.code})` : ''}${p.description ? `: ${p.description}` : ''}`),
     'Rules:',
-    '- Select exactly ONE project from the available list. If ambiguous, default to "Internal Operations" with confidence_score < 50.',
-    '- Provide confidence_score as an integer between 0 and 100.',
+    `- Answer with exactly one project name from the list, or "${UNATTRIBUTED}" if none fits.`,
+    '- confidence_score is an integer from 0 to 100.',
     `Title: ${title}`,
     `Description: ${description || 'N/A'}`,
     `Duration: ${durationMinutes} minutes`,
-    `Attendees Count: ${attendeesCount}`,
+    `Attendees: ${attendeesCount}`,
   ].join('\n');
 
   try {
@@ -101,29 +109,26 @@ async function classifyMeeting({
       temperature: 0.1,
       apiKey: key,
     });
-    if (!result?.text) {
-      return fallbackClassifyMeeting(title, description);
-    }
+    if (!result?.text) return fallbackClassifyMeeting(title, description, list);
 
     const parsed = JSON.parse(result.text);
-    const projectName = projects.includes(parsed.project_name)
-      ? parsed.project_name
-      : 'Internal Operations';
+    if (!names.includes(parsed.project_name)) {
+      return unattributed(String(parsed.reasoning || 'No project fits this meeting.'), 'gemini');
+    }
     const score = Math.max(0, Math.min(100, Math.round(Number(parsed.confidence_score) || 50)));
-
     return {
-      project_name: projectName,
+      project_name: parsed.project_name,
       confidence_score: score,
-      reasoning: String(parsed.reasoning || 'Classified by Gemini 2.5 Flash.'),
+      reasoning: String(parsed.reasoning || `Classified by ${result.model}.`),
       source: 'gemini',
     };
   } catch {
-    return fallbackClassifyMeeting(title, description);
+    return fallbackClassifyMeeting(title, description, list);
   }
 }
 
 module.exports = {
-  AVAILABLE_PROJECTS,
+  UNATTRIBUTED,
   classifyMeeting,
   fallbackClassifyMeeting,
 };

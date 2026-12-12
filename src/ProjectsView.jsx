@@ -1,484 +1,259 @@
-import React, { useState, useMemo, useEffect } from 'react';
-import { Briefcase, DollarSign, Clock, Users, Plus, Edit2, Check, X, AlertTriangle, ArrowUpRight, TrendingUp } from 'lucide-react';
+import { useState, useMemo, useEffect, useCallback } from 'react';
+import { Briefcase, Clock, Plus, Edit2, Check, X, Loader2, AlertTriangle } from 'lucide-react';
 import { getAuthToken } from './supabaseAuth';
+import './pages/HomePages.css';
 
 const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000';
 
-export default function ProjectsView({ meetings, onUpdateMeetingProject }) {
-  // Pre-configured projects with initial budgets
-  const [projects, setProjects] = useState([
-    {
-      id: 'PHX-408',
-      name: 'Project Phoenix',
-      code: 'PHX-408',
-      lead: 'Marcus Vance',
-      budget: 15000,
-      status: 'Active',
-      description: 'Core database upgrades, migration to PostgreSQL cluster, and scaling backend architecture.'
-    },
-    {
-      id: 'ABC-ONB',
-      name: 'Client ABC Onboarding',
-      code: 'ABC-ONB',
-      lead: 'Evelyn Choi',
-      budget: 8000,
-      status: 'Active',
-      description: 'Client coordination, feedback loops, frontend integration, and pilot onboarding for Client ABC.'
-    },
-    {
-      id: 'MKT-Q4',
-      name: 'Q4 Marketing Strategy',
-      code: 'MKT-Q4',
-      lead: 'David Miller',
-      budget: 5000,
-      status: 'Active',
-      description: 'Social media campaigns, ad design, growth metrics, and customer acquisition marketing.'
-    },
-    {
-      id: 'CORP-OPS',
-      name: 'Internal Operations',
-      code: 'CORP-OPS',
-      lead: 'Sarah Jenkins',
-      budget: 12000,
-      status: 'Active',
-      description: 'General administrative tasks, HR catchups, recurring standups, and internal resource management.'
-    }
-  ]);
+const fmtH = (h) => `${(Number(h) || 0).toLocaleString(undefined, { maximumFractionDigits: 1 })} h`;
 
+/**
+ * Projects: the user's own project codes, each with an optional monthly
+ * meeting-time budget in person-hours. Shows only the user's real projects
+ * and meetings — no sample data. LedgerAI never tracks money.
+ */
+export default function ProjectsView({ meetings = [], onUpdateMeetingProject }) {
+  const [projects, setProjects] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(null);
+  const [showForm, setShowForm] = useState(false);
+  const [saving, setSaving] = useState(false);
   const [editingId, setEditingId] = useState(null);
-  const [editBudgetVal, setEditBudgetVal] = useState('');
-  const [showAddProject, setShowAddProject] = useState(false);
-  
-  // Add Project Form State
-  const [newProjName, setNewProjName] = useState('');
-  const [newProjCode, setNewProjCode] = useState('');
-  const [newProjLead, setNewProjLead] = useState('');
-  const [newProjBudget, setNewProjBudget] = useState('');
-  const [newProjDesc, setNewProjDesc] = useState('');
+  const [editHours, setEditHours] = useState('');
+  const [form, setForm] = useState({ name: '', code: '', lead: '', hours: '', description: '' });
 
-  useEffect(() => {
-    (async () => {
-      try {
-        const token = await getAuthToken();
-        if (!token) return;
-        const res = await fetch(`${API_BASE_URL}/api/projects`, {
-          headers: { Authorization: `Bearer ${token}` },
-        });
-        if (!res.ok) return;
-        const data = await res.json();
-        if (Array.isArray(data.projects) && data.projects.length > 0) {
-          setProjects(data.projects.map((p) => ({ ...p, id: p._id || p.code })));
-        }
-      } catch { /* keep initial fallback in demo/offline mode */ }
-    })();
-  }, []);
-
-  // Calculate stats dynamically from meetings
-  const projectStats = useMemo(() => {
-    const stats = {};
-    projects.forEach(p => {
-      stats[p.name] = { spent: 0, hours: 0, meetingCount: 0 };
-    });
-
-    meetings.forEach(m => {
-      // Normalise matching names
-      let matchName = 'Internal Operations';
-      if (m.project === 'Project Phoenix') matchName = 'Project Phoenix';
-      else if (m.project === 'Client ABC Onboarding') matchName = 'Client ABC Onboarding';
-      else if (m.project === 'Q4 Marketing Strategy') matchName = 'Q4 Marketing Strategy';
-
-      if (!stats[matchName]) {
-        stats[matchName] = { spent: 0, hours: 0, meetingCount: 0 };
-      }
-
-      stats[matchName].spent += m.cost;
-      stats[matchName].meetingCount += 1;
-
-      // Extract duration in hours
-      let hr = 0;
-      if (m.duration) {
-        const hMatch = m.duration.match(/(\d+)h/);
-        const mMatch = m.duration.match(/(\d+)m/);
-        if (hMatch) hr += parseInt(hMatch[1]);
-        if (mMatch) hr += parseInt(mMatch[1]) / 60;
-      }
-      stats[matchName].hours += hr;
-    });
-
-    return stats;
-  }, [meetings, projects]);
-
-  const totalBudget = projects.reduce((acc, p) => acc + p.budget, 0);
-  const totalSpent = Object.values(projectStats).reduce((acc, curr) => acc + curr.spent, 0);
-
-  const handleEditBudget = (proj) => {
-    setEditingId(proj.id);
-    setEditBudgetVal(proj.budget.toString());
-  };
-
-  const handleSaveBudget = async (id) => {
-    const parsed = parseFloat(editBudgetVal);
-    if (!isNaN(parsed) && parsed >= 0) {
-      setProjects(projects.map(p => p.id === id ? { ...p, budget: parsed } : p));
-      try {
-        const token = await getAuthToken();
-        if (token && /^[a-f0-9]{24}$/i.test(String(id))) {
-          await fetch(`${API_BASE_URL}/api/projects/${id}`, {
-            method: 'PATCH',
-            headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
-            body: JSON.stringify({ budget: parsed }),
-          });
-        }
-      } catch { /* ignore */ }
-    }
-    setEditingId(null);
-  };
-
-  const handleAddProject = async (e) => {
-    e.preventDefault();
-    if (!newProjName || !newProjCode) return;
-
-    const payload = {
-      name: newProjName,
-      code: newProjCode,
-      lead: newProjLead || 'TBD',
-      budget: parseFloat(newProjBudget) || 5000,
-      status: 'Active',
-      description: newProjDesc || 'No description provided.'
-    };
-
-    let savedProj = { id: newProjCode, ...payload };
+  const load = useCallback(async () => {
     try {
       const token = await getAuthToken();
-      if (token) {
-        const res = await fetch(`${API_BASE_URL}/api/projects`, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
-          body: JSON.stringify(payload),
-        });
-        if (res.ok) {
-          const data = await res.json();
-          if (data.project) savedProj = { ...data.project, id: data.project._id || data.project.code };
-        }
-      }
-    } catch { /* local fallback */ }
+      if (!token) { setError('Please sign in to see your projects.'); return; }
+      const res = await fetch(`${API_BASE_URL}/api/projects`, { headers: { Authorization: `Bearer ${token}` } });
+      if (!res.ok) throw new Error('load');
+      const data = await res.json();
+      setProjects((data.projects || []).map((p) => ({ ...p, id: p._id })));
+    } catch {
+      setError('Could not load projects.');
+    } finally {
+      setLoading(false);
+    }
+  }, []);
 
-    setProjects([...projects.filter(p => p.code !== savedProj.code), savedProj]);
-    setShowAddProject(false);
-    
-    // Clear form
-    setNewProjName('');
-    setNewProjCode('');
-    setNewProjLead('');
-    setNewProjBudget('');
-    setNewProjDesc('');
+  useEffect(() => {
+    const t = setTimeout(load, 0);
+    return () => clearTimeout(t);
+  }, [load]);
+
+  // Person-hours and meeting count per project, from the user's meetings
+  // All-time totals per project, plus this month's hours (UTC month, the
+  // same rule the Time budgets page and alerts use) for budget percentages.
+  const stats = useMemo(() => {
+    const now = new Date();
+    const monthStart = Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1);
+    const out = {};
+    for (const m of meetings) {
+      const key = m.project || 'Unattributed';
+      if (!out[key]) out[key] = { hours: 0, count: 0, monthHours: 0 };
+      const h = Number(m.hours) || 0;
+      out[key].hours += h;
+      out[key].count += 1;
+      const t = m.start_time ? new Date(m.start_time).getTime() : NaN;
+      if (!Number.isNaN(t) && t >= monthStart) out[key].monthHours += h;
+    }
+    return out;
+  }, [meetings]);
+
+  const totalHours = projects.reduce((a, p) => a + (stats[p.name]?.hours || 0), 0);
+  const totalBudget = projects.reduce((a, p) => a + (Number(p.budget) || 0), 0);
+
+  const addProject = async (e) => {
+    e.preventDefault();
+    if (!form.name.trim() || !form.code.trim()) return;
+    setSaving(true);
+    setError(null);
+    try {
+      const token = await getAuthToken();
+      const res = await fetch(`${API_BASE_URL}/api/projects`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+        body: JSON.stringify({
+          name: form.name.trim(),
+          code: form.code.trim(),
+          lead: form.lead.trim(),
+          monthlyHours: Number(form.hours) || 0,
+          description: form.description.trim(),
+        }),
+      });
+      if (!res.ok) throw new Error('save');
+      setForm({ name: '', code: '', lead: '', hours: '', description: '' });
+      setShowForm(false);
+      load();
+    } catch {
+      setError('Could not save the project.');
+    } finally {
+      setSaving(false);
+    }
   };
 
+  const saveHours = async (p) => {
+    const parsed = Number(editHours);
+    if (!Number.isFinite(parsed) || parsed < 0) { setEditingId(null); return; }
+    setProjects((list) => list.map((x) => (x.id === p.id ? { ...x, budget: parsed } : x)));
+    setEditingId(null);
+    try {
+      const token = await getAuthToken();
+      await fetch(`${API_BASE_URL}/api/projects/${p.id}`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+        body: JSON.stringify({ monthlyHours: parsed }),
+      });
+    } catch {
+      setError('Could not update the time budget.');
+    }
+  };
+
+  const set = (k) => (e) => setForm((f) => ({ ...f, [k]: e.target.value }));
+
+  if (loading) return <div className="home-empty"><Loader2 size={20} className="spin" /> Loading projects…</div>;
+
   return (
-    <div className="projects-container">
-      {/* Header title */}
-      <div className="section-header">
+    <div className="home-page">
+      <div className="home-head home-head-actions">
         <div>
-          <h2 className="section-title">
-            <Briefcase size={20} style={{ color: 'var(--color-purple)' }} />
-            Taxonomy & Project Cost Codes
-          </h2>
-          <p className="section-subtitle">Manage project scopes, cost caps, and real-time meeting expenditure burn rates</p>
+          <h2>Projects</h2>
+          <p>Your project codes and how much meeting time each one uses.</p>
         </div>
-        <button 
-          className="table-action-btn"
-          style={{ display: 'flex', alignItems: 'center', gap: '6px', padding: '8px 16px' }}
-          onClick={() => setShowAddProject(!showAddProject)}
-        >
-          <Plus size={16} />
-          <span>New Project Code</span>
+        <button type="button" className="home-btn primary" onClick={() => setShowForm((v) => !v)} aria-expanded={showForm}>
+          {showForm ? <><X size={14} /> Cancel</> : <><Plus size={14} /> New project</>}
         </button>
       </div>
 
-      {/* KPI stats */}
-      <div className="kpi-grid" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '20px', marginBottom: '24px' }}>
-        <div className="glass-panel kpi-card">
-          <div className="kpi-header">
-            <span className="kpi-title">Active Cost Codes</span>
-            <div className="kpi-icon-wrapper purple">
-              <Briefcase size={16} />
-            </div>
-          </div>
-          <div className="kpi-body">
-            <span className="kpi-value">{projects.length} Codes</span>
-            <span className="kpi-trend positive">
-              Stable
-            </span>
-          </div>
-        </div>
+      {error && <div className="ea-test-status error"><AlertTriangle size={14} />{error}</div>}
 
-        <div className="glass-panel kpi-card">
-          <div className="kpi-header">
-            <span className="kpi-title">Total Allocated Budget</span>
-            <div className="kpi-icon-wrapper cyan">
-              <DollarSign size={16} />
-            </div>
-          </div>
-          <div className="kpi-body">
-            <span className="kpi-value">${totalBudget.toLocaleString()}</span>
-            <span className="kpi-trend positive">
-              <TrendingUp size={12} />
-              Approved
-            </span>
-          </div>
-        </div>
-
-        <div className="glass-panel kpi-card">
-          <div className="kpi-header">
-            <span className="kpi-title">Attributed Meeting Spend</span>
-            <div className="kpi-icon-wrapper purple">
-              <DollarSign size={16} />
-            </div>
-          </div>
-          <div className="kpi-body">
-            <span className="kpi-value">${totalSpent.toLocaleString()}</span>
-            <span className="kpi-trend" style={{ color: totalSpent > totalBudget ? 'var(--color-pink)' : 'var(--color-success)' }}>
-              {totalBudget > 0 ? Math.round((totalSpent / totalBudget) * 100) : 0}% Used
-            </span>
-          </div>
-        </div>
-      </div>
-
-      {/* Add Project Form Modal/Panel */}
-      {showAddProject && (
-        <div className="glass-panel" style={{ padding: '24px', marginBottom: '24px', position: 'relative' }}>
-          <button 
-            style={{ position: 'absolute', top: '16px', right: '16px', background: 'none', border: 'none', color: 'var(--text-muted)', cursor: 'pointer' }}
-            onClick={() => setShowAddProject(false)}
-          >
-            <X size={18} />
-          </button>
-          <h3 style={{ fontSize: '16px', fontWeight: '600', marginBottom: '16px', color: 'var(--text-primary)' }}>Create New Cost Code</h3>
-          
-          <form onSubmit={handleAddProject} style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '16px' }}>
-            <div>
-              <label style={{ display: 'block', fontSize: '12px', color: 'var(--text-secondary)', marginBottom: '6px' }}>Project Name</label>
-              <input 
-                type="text" 
-                required
-                placeholder="e.g. Project Apollo"
-                value={newProjName}
-                onChange={e => setNewProjName(e.target.value)}
-                style={{ width: '100%', padding: '10px', backgroundColor: 'rgba(255,255,255,0.03)', border: '1px solid var(--border-color)', borderRadius: '6px', color: 'var(--text-primary)', fontSize: '13px' }} 
-              />
-            </div>
-            <div>
-              <label style={{ display: 'block', fontSize: '12px', color: 'var(--text-secondary)', marginBottom: '6px' }}>Taxonomy Code (Unique ID)</label>
-              <input 
-                type="text" 
-                required
-                placeholder="e.g. APL-101"
-                value={newProjCode}
-                onChange={e => setNewProjCode(e.target.value)}
-                style={{ width: '100%', padding: '10px', backgroundColor: 'rgba(255,255,255,0.03)', border: '1px solid var(--border-color)', borderRadius: '6px', color: 'var(--text-primary)', fontSize: '13px' }} 
-              />
-            </div>
-            <div>
-              <label style={{ display: 'block', fontSize: '12px', color: 'var(--text-secondary)', marginBottom: '6px' }}>Project Lead</label>
-              <input 
-                type="text" 
-                placeholder="e.g. Jane Doe"
-                value={newProjLead}
-                onChange={e => setNewProjLead(e.target.value)}
-                style={{ width: '100%', padding: '10px', backgroundColor: 'rgba(255,255,255,0.03)', border: '1px solid var(--border-color)', borderRadius: '6px', color: 'var(--text-primary)', fontSize: '13px' }} 
-              />
-            </div>
-            <div>
-              <label style={{ display: 'block', fontSize: '12px', color: 'var(--text-secondary)', marginBottom: '6px' }}>Meeting Cost Budget ($)</label>
-              <input 
-                type="number" 
-                placeholder="e.g. 5000"
-                value={newProjBudget}
-                onChange={e => setNewProjBudget(e.target.value)}
-                style={{ width: '100%', padding: '10px', backgroundColor: 'rgba(255,255,255,0.03)', border: '1px solid var(--border-color)', borderRadius: '6px', color: 'var(--text-primary)', fontSize: '13px' }} 
-              />
-            </div>
-            <div style={{ gridColumn: 'span 2' }}>
-              <label style={{ display: 'block', fontSize: '12px', color: 'var(--text-secondary)', marginBottom: '6px' }}>Project Description</label>
-              <textarea 
-                rows={2}
-                placeholder="Core objective and key deliverables of the project..."
-                value={newProjDesc}
-                onChange={e => setNewProjDesc(e.target.value)}
-                style={{ width: '100%', padding: '10px', backgroundColor: 'rgba(255,255,255,0.03)', border: '1px solid var(--border-color)', borderRadius: '6px', color: 'var(--text-primary)', fontSize: '13px', resize: 'vertical' }}
-              />
-            </div>
-            <div style={{ gridColumn: 'span 2', display: 'flex', justifyContent: 'flex-end', gap: '12px' }}>
-              <button 
-                type="button" 
-                className="table-action-btn"
-                style={{ backgroundColor: 'transparent', borderColor: 'var(--border-color)', color: 'var(--text-secondary)' }}
-                onClick={() => setShowAddProject(false)}
-              >
-                Cancel
-              </button>
-              <button 
-                type="submit" 
-                className="table-action-btn"
-                style={{ backgroundColor: 'rgba(0, 240, 255, 0.12)', borderColor: 'rgba(0, 240, 255, 0.2)', color: 'var(--color-cyan)' }}
-              >
-                Add Code
-              </button>
-            </div>
-          </form>
+      {projects.length > 0 && (
+        <div className="home-stat-grid">
+          <div className="home-card home-stat"><span className="home-meta">Projects</span><b>{projects.length}</b></div>
+          <div className="home-card home-stat"><span className="home-meta">Meeting time</span><b>{fmtH(totalHours)}</b></div>
+          <div className="home-card home-stat"><span className="home-meta">Monthly time budgets</span><b>{totalBudget > 0 ? fmtH(totalBudget) : '—'}</b></div>
         </div>
       )}
 
-      {/* Grid of Projects */}
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(340px, 1fr))', gap: '20px', marginBottom: '24px' }}>
-        {projects.map((proj) => {
-          const stats = projectStats[proj.name] || { spent: 0, hours: 0, meetingCount: 0 };
-          const burnPercent = proj.budget > 0 ? Math.min(100, Math.round((stats.spent / proj.budget) * 100)) : 0;
-          const isOverBudget = stats.spent > proj.budget;
+      {showForm && (
+        <form className="home-card home-form" onSubmit={addProject}>
+          <h3 className="home-title">New project</h3>
+          <div className="home-form-grid">
+            <label>Name<input className="home-input" value={form.name} onChange={set('name')} required placeholder="e.g. Website redesign" /></label>
+            <label>Code<input className="home-input" value={form.code} onChange={set('code')} required placeholder="e.g. WEB-01" /></label>
+            <label>Lead (optional)<input className="home-input" value={form.lead} onChange={set('lead')} placeholder="Who owns it" /></label>
+            <label>Monthly time budget (hours, optional)<input className="home-input" type="number" min="0" step="0.5" inputMode="decimal" value={form.hours} onChange={set('hours')} placeholder="e.g. 40" /></label>
+            <label className="home-form-wide">Description (optional)<textarea className="home-input" rows={2} value={form.description} onChange={set('description')} /></label>
+          </div>
+          <div className="home-actions">
+            <button type="submit" className="home-btn primary" disabled={saving || !form.name.trim() || !form.code.trim()}>
+              {saving ? <Loader2 size={14} className="spin" /> : <Check size={14} />} Save project
+            </button>
+          </div>
+        </form>
+      )}
 
-          return (
-            <div className="glass-panel" key={proj.id} style={{ padding: '20px', display: 'flex', flexDirection: 'column', justifyContent: 'space-between' }}>
-              <div>
-                {/* Card Title & Code */}
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '12px' }}>
-                  <div>
-                    <h3 style={{ fontSize: '16px', fontWeight: '700', color: 'var(--text-primary)', display: 'flex', alignItems: 'center', gap: '8px' }}>
-                      {proj.name}
-                    </h3>
-                    <span style={{ fontSize: '11px', color: 'var(--text-muted)' }}>Code: {proj.code}</span>
-                  </div>
-                  <span style={{
-                    fontSize: '11px', padding: '2px 8px', borderRadius: '4px', fontWeight: '600',
-                    backgroundColor: isOverBudget ? 'rgba(244, 63, 94, 0.15)' : 'rgba(16, 185, 129, 0.15)',
-                    color: isOverBudget ? 'var(--color-pink)' : 'var(--color-success)'
-                  }}>
-                    {isOverBudget ? 'Budget Alert' : 'Healthy'}
-                  </span>
-                </div>
-
-                <p style={{ fontSize: '13px', color: 'var(--text-secondary)', marginBottom: '16px', lineHeight: '1.5' }}>
-                  {proj.description}
-                </p>
-
-                {/* Team Lead / Meta info */}
-                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px', fontSize: '12px', color: 'var(--text-secondary)', marginBottom: '16px', borderTop: '1px solid var(--border-color)', paddingTop: '12px' }}>
-                  <div>
-                    <div style={{ color: 'var(--text-muted)', marginBottom: '2px' }}>Lead Owner</div>
-                    <strong style={{ color: 'var(--text-primary)' }}>{proj.lead}</strong>
-                  </div>
-                  <div>
-                    <div style={{ color: 'var(--text-muted)', marginBottom: '2px' }}>Meeting Burden</div>
-                    <strong style={{ color: 'var(--text-primary)' }}>{stats.meetingCount} meetings ({Math.round(stats.hours)} hrs)</strong>
-                  </div>
-                </div>
-
-                {/* Budget details & Burn bar */}
-                <div style={{ marginBottom: '12px' }}>
-                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: '12px', marginBottom: '6px' }}>
-                    <span style={{ color: 'var(--text-muted)' }}>Cost Consumed</span>
-                    <span style={{ fontWeight: '600', color: 'var(--text-primary)' }}>
-                      ${stats.spent.toLocaleString()} / 
-                      {editingId === proj.id ? (
-                        <span style={{ display: 'inline-flex', alignItems: 'center', gap: '4px', marginLeft: '6px' }}>
-                          <input 
-                            type="number"
-                            className="search-input"
-                            value={editBudgetVal}
-                            onChange={e => setEditBudgetVal(e.target.value)}
-                            style={{ width: '80px', height: '24px', padding: '0 4px', fontSize: '12px' }}
-                          />
-                          <button style={{ background: 'none', border: 'none', color: 'var(--color-success)', cursor: 'pointer' }} onClick={() => handleSaveBudget(proj.id)}>
-                            <Check size={14} />
-                          </button>
-                          <button style={{ background: 'none', border: 'none', color: 'var(--color-pink)', cursor: 'pointer' }} onClick={() => setEditingId(null)}>
-                            <X size={14} />
-                          </button>
-                        </span>
-                      ) : (
-                        <span style={{ color: 'var(--color-cyan)', marginLeft: '4px', cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: '4px' }} onClick={() => handleEditBudget(proj)}>
-                          ${proj.budget.toLocaleString()} <Edit2 size={10} />
-                        </span>
-                      )}
-                    </span>
-                  </div>
-
-                  {/* Progress Bar */}
-                  <div style={{ height: '6px', width: '100%', backgroundColor: 'rgba(255,255,255,0.05)', borderRadius: '3px', overflow: 'hidden' }}>
-                    <div style={{
-                      height: '100%',
-                      width: `${burnPercent}%`,
-                      backgroundColor: isOverBudget ? 'var(--color-pink)' : burnPercent > 80 ? 'var(--color-warning)' : 'var(--color-cyan)',
-                      boxShadow: isOverBudget ? 'none' : '0 0 8px var(--color-cyan-glow)',
-                      borderRadius: '3px',
-                      transition: 'width 0.5s ease-out'
-                    }} />
-                  </div>
-
-                  <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '11px', marginTop: '4px', color: 'var(--text-muted)' }}>
-                    <span>{burnPercent}% Spent</span>
-                    <span>${Math.max(0, proj.budget - stats.spent).toLocaleString()} Remaining</span>
-                  </div>
-                </div>
-              </div>
-
-              {isOverBudget && (
-                <div style={{ display: 'flex', gap: '8px', alignItems: 'center', backgroundColor: 'rgba(244, 63, 94, 0.08)', border: '1px solid rgba(244, 63, 94, 0.15)', borderRadius: '6px', padding: '8px 12px', fontSize: '11px', color: 'var(--color-pink)', marginTop: '8px' }}>
-                  <AlertTriangle size={14} />
-                  <span>Cost overrun alert: Reconsider recurring meetings load.</span>
-                </div>
-              )}
-            </div>
-          );
-        })}
-      </div>
-
-      {/* Associated Meeting Log */}
-      <div className="glass-panel" style={{ padding: '24px' }}>
-        <h3 style={{ fontSize: '16px', fontWeight: '700', color: 'var(--text-primary)', marginBottom: '16px' }}>Project Allocation Registry</h3>
-        <div style={{ overflowX: 'auto' }}>
-          <table className="meetings-table" style={{ width: '100%', borderCollapse: 'collapse' }}>
-            <thead>
-              <tr style={{ borderBottom: '1px solid var(--border-color)', textAlign: 'left' }}>
-                <th style={{ padding: '12px 16px', color: 'var(--text-muted)', fontSize: '11px', textTransform: 'uppercase' }}>Meeting</th>
-                <th style={{ padding: '12px 16px', color: 'var(--text-muted)', fontSize: '11px', textTransform: 'uppercase' }}>Project Tag</th>
-                <th style={{ padding: '12px 16px', color: 'var(--text-muted)', fontSize: '11px', textTransform: 'uppercase' }}>Duration</th>
-                <th style={{ padding: '12px 16px', color: 'var(--text-muted)', fontSize: '11px', textTransform: 'uppercase' }}>Attendees</th>
-                <th style={{ padding: '12px 16px', color: 'var(--text-muted)', fontSize: '11px', textTransform: 'uppercase' }}>Meeting Cost</th>
-              </tr>
-            </thead>
-            <tbody>
-              {meetings.map((meeting) => (
-                <tr key={meeting.id} style={{ borderBottom: '1px solid var(--border-color)', fontSize: '13px' }}>
-                  <td style={{ padding: '16px', fontWeight: '600', color: 'var(--text-primary)' }}>{meeting.title}</td>
-                  <td style={{ padding: '16px' }}>
-                    <select
-                      value={meeting.project}
-                      onChange={(e) => onUpdateMeetingProject(meeting.id, e.target.value)}
-                      style={{
-                        padding: '6px 10px',
-                        backgroundColor: 'rgba(255, 255, 255, 0.04)',
-                        border: '1px solid var(--border-color)',
-                        borderRadius: '6px',
-                        color: 'var(--text-primary)',
-                        fontSize: '12px',
-                        cursor: 'pointer'
-                      }}
-                    >
-                      <option value="Project Phoenix">Project Phoenix</option>
-                      <option value="Client ABC Onboarding">Client ABC Onboarding</option>
-                      <option value="Q4 Marketing Strategy">Q4 Marketing Strategy</option>
-                      <option value="Internal Operations">Internal Operations</option>
-                    </select>
-                  </td>
-                  <td style={{ padding: '16px', color: 'var(--text-secondary)' }}>{meeting.duration}</td>
-                  <td style={{ padding: '16px', color: 'var(--text-secondary)' }}>{meeting.attendeeCount}</td>
-                  <td style={{ padding: '16px', fontWeight: 'bold', color: 'var(--color-cyan)' }}>${meeting.cost.toLocaleString()}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+      {projects.length === 0 ? (
+        <div className="home-card">
+          <div className="home-empty">
+            <Briefcase size={28} style={{ color: '#94A3B8' }} aria-hidden="true" />
+            <p>You haven&apos;t created any projects yet. Create one to group meetings and track their time.</p>
+            {!showForm && (
+              <button type="button" className="home-btn primary" onClick={() => setShowForm(true)}><Plus size={14} /> New project</button>
+            )}
+          </div>
         </div>
-      </div>
+      ) : (
+        <div className="home-card-grid">
+          {projects.map((p) => {
+            const s = stats[p.name] || { hours: 0, count: 0, monthHours: 0 };
+            const budget = Number(p.budget) || 0;
+            const pct = budget > 0 ? Math.round((s.monthHours / budget) * 100) : 0;
+            const tone = budget > 0 ? (pct >= 100 ? 'red' : pct >= 80 ? 'amber' : '') : '';
+            return (
+              <article key={p.id} className="home-card" style={{ minWidth: 0 }}>
+                <div className="home-row" style={{ borderTop: 'none', padding: 0 }}>
+                  <div style={{ minWidth: 0 }}>
+                    <div className="home-title" style={{ overflowWrap: 'anywhere' }}>{p.name}</div>
+                    <div className="home-meta">{p.code}{p.lead ? ` · ${p.lead}` : ''}</div>
+                  </div>
+                  {budget > 0 && <span className={`home-chip ${tone || 'teal'}`}>{pct}%</span>}
+                </div>
+                {p.description && <p className="home-meta" style={{ margin: '8px 0 0' }}>{p.description}</p>}
+                <div className="home-meta" style={{ marginTop: '12px', display: 'flex', alignItems: 'center', gap: '6px', flexWrap: 'wrap' }}>
+                  <Clock size={13} aria-hidden="true" />
+                  <span>{fmtH(s.monthHours)} this month · {fmtH(s.hours)} in {s.count} meeting{s.count === 1 ? '' : 's'} overall</span>
+                  <span>·</span>
+                  {editingId === p.id ? (
+                    <span style={{ display: 'inline-flex', gap: '4px', alignItems: 'center' }}>
+                      <label className="sr-only" htmlFor={`hours-${p.id}`}>Monthly time budget in hours</label>
+                      <input
+                        id={`hours-${p.id}`}
+                        className="home-input"
+                        type="number"
+                        min="0"
+                        step="0.5"
+                        value={editHours}
+                        onChange={(e) => setEditHours(e.target.value)}
+                        onKeyDown={(e) => { if (e.key === 'Enter') saveHours(p); if (e.key === 'Escape') setEditingId(null); }}
+                        style={{ width: '80px' }}
+                        autoFocus
+                      />
+                      <button type="button" className="home-btn" onClick={() => saveHours(p)} aria-label="Save time budget"><Check size={14} /></button>
+                      <button type="button" className="home-btn" onClick={() => setEditingId(null)} aria-label="Cancel"><X size={14} /></button>
+                    </span>
+                  ) : (
+                    <button type="button" className="home-link" onClick={() => { setEditingId(p.id); setEditHours(String(budget || '')); }}>
+                      {budget > 0 ? `budget ${fmtH(budget)}/month` : 'set a time budget'} <Edit2 size={11} aria-hidden="true" />
+                    </button>
+                  )}
+                </div>
+                {budget > 0 && (
+                  <div className="home-bar" style={{ marginTop: '10px' }}>
+                    <div className={`home-fill ${tone}`} style={{ width: `${Math.min(100, pct)}%` }} />
+                  </div>
+                )}
+              </article>
+            );
+          })}
+        </div>
+      )}
+
+      {meetings.length > 0 && projects.length > 0 && (
+        <div className="home-card">
+          <h3 className="home-title" style={{ marginBottom: '8px' }}>Meetings by project</h3>
+          <div className="table-scroll">
+            <table className="simple-table">
+              <thead>
+                <tr><th>Meeting</th><th>Project</th><th>Duration</th><th>Attendees</th><th>Person-hours</th></tr>
+              </thead>
+              <tbody>
+                {meetings.map((m) => (
+                  <tr key={m.id}>
+                    <td className="strong">{m.title}</td>
+                    <td>
+                      <label className="sr-only" htmlFor={`proj-${m.id}`}>Project for {m.title}</label>
+                      <select
+                        id={`proj-${m.id}`}
+                        className="home-select"
+                        value={projects.some((p) => p.name === m.project) ? m.project : ''}
+                        onChange={(e) => e.target.value && onUpdateMeetingProject(m.id, e.target.value)}
+                      >
+                        <option value="">Unattributed</option>
+                        {projects.map((p) => <option key={p.id} value={p.name}>{p.name}</option>)}
+                      </select>
+                    </td>
+                    <td>{m.duration}</td>
+                    <td>{m.attendeeCount}</td>
+                    <td>{fmtH(m.hours)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

@@ -18,17 +18,18 @@ function startOfDay(d) {
   return x.getTime();
 }
 
-export default function OverviewDashboard({ dynamicData, projectSpendsSum, meetings, onNavigate }) {
+// Meeting time in person-hours: 12.5 → "12.5 h". LedgerAI never shows money.
+const fmtH = (h) => `${(Number(h) || 0).toLocaleString(undefined, { maximumFractionDigits: 1 })} h`;
+
+export default function OverviewDashboard({ dynamicData, projectHoursShare = [], meetings, onNavigate }) {
   const [senderOk, setSenderOk] = useState(null);
-  const [monthSpend, setMonthSpend] = useState(null);
+  const [monthHours, setMonthHours] = useState(null);
   const [query, setQuery] = useState('');
   const [chip, setChip] = useState('All');
   const [range, setRange] = useState('Today');
   const [model, setModel] = useState('approval');
   const [dayFilter, setDayFilter] = useState(null);
   const [rolesSummary, setRolesSummary] = useState(null);
-  const [threshold, setThreshold] = useState('');
-  const [thresholdMsg, setThresholdMsg] = useState(null);
   const [now] = useState(() => Date.now());
   const go = (tab) => onNavigate && onNavigate(tab);
 
@@ -58,7 +59,7 @@ export default function OverviewDashboard({ dynamicData, projectSpendsSum, meeti
         if (bRes && bRes.ok) {
           const d = await bRes.json().catch(() => ({}));
           const rows = d.rows || [];
-          setMonthSpend(rows.reduce((a, r) => a + (r.spent || 0), 0));
+          setMonthHours(rows.reduce((a, r) => a + (r.usedHours || 0), 0));
         }
         if (dRes && dRes.ok) {
           const d = await dRes.json().catch(() => ({}));
@@ -124,15 +125,15 @@ export default function OverviewDashboard({ dynamicData, projectSpendsSum, meeti
   }, [meetings, query, chip, dayFilter]);
 
   const top4 = useMemo(() => {
-    const total = projectSpendsSum.reduce((a, p) => a + p.cost, 0) || 1;
-    return projectSpendsSum.slice(0, 4).map((p) => ({ ...p, share: Math.round((p.cost / total) * 100) }));
-  }, [projectSpendsSum]);
+    const total = projectHoursShare.reduce((a, p) => a + p.hours, 0) || 1;
+    return projectHoursShare.slice(0, 4).map((p) => ({ ...p, share: Math.round((p.hours / total) * 100) }));
+  }, [projectHoursShare]);
 
-  const maxAct = Math.max(1, ...activity.map((m) => Number(m.cost) || 0));
-  const trend = dynamicData.costOverTime || [];
+  const maxAct = Math.max(1, ...activity.map((m) => Number(m.hours) || 0));
+  const trend = dynamicData.hoursOverTime || [];
   // No fabricated fallback: with no data there is no trend to report.
-  const delta = trend.length > 1 && trend[0].cost > 0
-    ? Math.round(((trend[trend.length - 1].cost - trend[0].cost) / trend[0].cost) * 100)
+  const delta = trend.length > 1 && trend[0].hours > 0
+    ? Math.round(((trend[trend.length - 1].hours - trend[0].hours) / trend[0].hours) * 100)
     : null;
   const reviewOpen = meetings.filter((m) => m.status === 'needs_review').length;
 
@@ -146,8 +147,8 @@ export default function OverviewDashboard({ dynamicData, projectSpendsSum, meeti
       return !Number.isNaN(d) && d >= cutoff;
     });
   }, [meetings, range, now]);
-  const rangedCost = useMemo(
-    () => Math.round(rangedMeetings.reduce((a, m) => a + (Number(m.cost) || 0), 0) * 100) / 100,
+  const rangedHours = useMemo(
+    () => Math.round(rangedMeetings.reduce((a, m) => a + (Number(m.hours) || 0), 0) * 10) / 10,
     [rangedMeetings]
   );
   const approvalRate = useMemo(() => {
@@ -166,32 +167,10 @@ export default function OverviewDashboard({ dynamicData, projectSpendsSum, meeti
   }, [rangedMeetings, meetings, dynamicData.accuracy]);
   const shownAccuracy = model === 'approval' ? approvalRate : avgConf;
   const accuracyLabel = shownAccuracy === null || shownAccuracy === undefined ? '—' : `${shownAccuracy}%`;
-  const burnPerMin = useMemo(() => {
-    if (!rangedMeetings.length) return 0;
-    const mins = rangedMeetings.reduce((a, m) => a + (Number(m.durationMinutes ?? m.duration_minutes ?? 60)), 0) || 1;
-    return rangedCost / mins;
-  }, [rangedMeetings, rangedCost]);
   const needsReview = useMemo(
     () => (meetings || []).filter((m) => m.status === 'needs_review' || Number(m.confidence ?? m.ai_confidence ?? 100) < 70).slice(0, 4),
     [meetings]
   );
-
-  const setAlertThreshold = async () => {
-    const v = Number(threshold);
-    if (!v || v <= 0) { setThresholdMsg('Enter an amount first.'); return; }
-    try {
-      const token = await getAuthToken();
-      const res = await fetch(`${API_BASE_URL}/api/alerts`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
-        body: JSON.stringify({ type: 'warning', title: `Budget watch: ${top4[0]?.name || 'spend'}`, description: `Alert me when spend passes $${v}.` }),
-      });
-      setThresholdMsg(res.ok ? `Watching above $${v}.` : 'Could not save alert.');
-      if (res.ok) setThreshold('');
-    } catch {
-      setThresholdMsg('Could not save alert.');
-    }
-  };
 
   return (
     <div className="ov-wrap">
@@ -220,27 +199,25 @@ export default function OverviewDashboard({ dynamicData, projectSpendsSum, meeti
 
       <div className="ov-bento">
         <div className="ov-card b-wallet">
-          <div className="ov-cardhead"><span className="ov-label">Meeting spend</span><button type="button" className="ov-mini">Live meetings ▾</button></div>
-          <div className="ov-sub">Time-cost, not money out</div>
-          <div className="ov-cardnum">•••• {(monthSpend ?? dynamicData.totalCost).toLocaleString(undefined, { maximumFractionDigits: 0 })}</div>
-          <div className="ov-sub">Burning <b>${burnPerMin.toFixed(2)}/min</b> in range</div>
+          <div className="ov-cardhead"><span className="ov-label">Meeting time</span></div>
+          <div className="ov-sub">Person-hours this month</div>
+          <div className="ov-cardnum">{fmtH(monthHours ?? dynamicData.totalHours)}</div>
           <div className="ov-btnrow">
-            <button type="button" className="ov-pill dark" onClick={() => go('Live Ticker')}>Tick</button>
-            <button type="button" className="ov-pill" onClick={() => go('Budgets')}>Cap</button>
+            <button type="button" className="ov-pill dark" onClick={() => go('Live Ticker')}>Time a meeting</button>
+            <button type="button" className="ov-pill" onClick={() => go('Budgets')}>Time budgets</button>
           </div>
           <div className="ov-feerow">
             <span className="ov-sub">Accuracy <b>{accuracyLabel}</b></span>
-            <button type="button" className="ov-link" onClick={() => go('Budgets')}>Edit caps limitation</button>
           </div>
         </div>
 
         <div className="ov-card b-attr">
-          <div className="ov-kv"><span className="ov-label">Attributed $</span>
+          <div className="ov-kv"><span className="ov-label">Meeting time</span>
             <select className="ov-mini" value={range} onChange={(e) => setRange(e.target.value)} aria-label="Range">
               {['Today', 'Week', 'Month', 'All'].map((r) => <option key={r} value={r}>{r}</option>)}
             </select>
           </div>
-          <div className="ov-big">${rangedCost.toLocaleString()}</div>
+          <div className="ov-big">{fmtH(rangedHours)}</div>
           <div className="ov-kv" style={{ marginTop: '10px' }}><span className="ov-label">Accuracy</span>
             <select className="ov-mini" value={model} onChange={(e) => setModel(e.target.value)} aria-label="Model" title={model === 'approval' ? 'Share of approved meetings' : 'Average AI confidence'}>
               <option value="approval">Approvals</option>
@@ -263,7 +240,7 @@ export default function OverviewDashboard({ dynamicData, projectSpendsSum, meeti
                     <stop offset="95%" stopColor={ACCENT} stopOpacity={0} />
                   </linearGradient>
                 </defs>
-                <Area type="monotone" dataKey="cost" stroke={ACCENT} strokeWidth={2} fill="url(#ovSpark)" />
+                <Area type="monotone" dataKey="hours" stroke={ACCENT} strokeWidth={2} fill="url(#ovSpark)" />
               </AreaChart>
             </ResponsiveContainer>
           </div>
@@ -302,15 +279,15 @@ export default function OverviewDashboard({ dynamicData, projectSpendsSum, meeti
         </div>
 
         <div className="ov-card b-rings">
-          <div className="ov-cardhead"><b>Cost concentric</b><button type="button" className="ov-mini" onClick={() => go('Budgets')}>Caps ▾</button></div>
+          <div className="ov-cardhead"><b>Time by project</b><button type="button" className="ov-mini" onClick={() => go('Budgets')}>Budgets</button></div>
           {top4.length === 0 ? (
-            <div className="ov-empty">No spend yet — <button type="button" className="ov-link" onClick={() => go('Live Ticker')}>tick a meeting</button></div>
+            <div className="ov-empty">No meeting time yet — <button type="button" className="ov-link" onClick={() => go('Live Ticker')}>time a meeting</button></div>
           ) : (
             <>
               <div className="ov-rings">
                 {top4.map((p, i) => (
                   <div key={p.name} className="ov-ring-i clickable" role="button" tabIndex={0} title={`Filter activity: ${p.name}`} onClick={() => setQuery(p.name)} onKeyDown={(e) => { if (e.key === 'Enter') setQuery(p.name); }} style={{ width: `${150 - i * 28}px`, height: `${150 - i * 28}px`, background: `rgba(228,87,61,${0.16 + (3 - i) * 0.2})`, cursor: 'pointer' }}>
-                    <span>${p.cost >= 1000 ? `${(p.cost / 1000).toFixed(1)}K` : Math.round(p.cost)}</span>
+                    <span>{fmtH(p.hours)}</span>
                   </div>
                 ))}
               </div>
@@ -320,7 +297,7 @@ export default function OverviewDashboard({ dynamicData, projectSpendsSum, meeti
         </div>
 
         <div className="ov-card b-activity">
-          <div className="ov-cardhead"><b>Activity manager</b><span className="ov-icons">⋮ ✦ Filters</span></div>
+          <div className="ov-cardhead"><b>Activity</b></div>
           <div className="ov-search"><Search size={14} /><input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search in activities…" /></div>
           <div className="ov-chips">
             {['All', 'Team', 'Insights', 'Today'].map((c) => (
@@ -329,12 +306,12 @@ export default function OverviewDashboard({ dynamicData, projectSpendsSum, meeti
           </div>
           <div className="ov-split">
             <div className="ov-minibars">
-              <div className="ov-big" style={{ fontSize: '22px' }}>${activity.reduce((a, m) => a + (Number(m.cost) || 0), 0).toFixed(2)}</div>
+              <div className="ov-big" style={{ fontSize: '22px' }}>{fmtH(activity.reduce((a, m) => a + (Number(m.hours) || 0), 0))}</div>
               <div className="ov-bars">
                 {activity.length === 0
                   ? <span className="ov-sub">No bars yet</span>
                   : activity.map((m, i) => (
-                    <span key={m.id || i} className="ov-bar clickable" role="button" tabIndex={0} title={m.title} onClick={() => setQuery(m.title || '')} onKeyDown={(e) => { if (e.key === 'Enter') setQuery(m.title || ''); }} style={{ height: `${12 + ((maxAct ? (Number(m.cost) || 0) / maxAct : 0) * 44)}px`, background: i % 2 ? ACCENT : '#141414', cursor: 'pointer' }} />
+                    <span key={m.id || i} className="ov-bar clickable" role="button" tabIndex={0} title={m.title} onClick={() => setQuery(m.title || '')} onKeyDown={(e) => { if (e.key === 'Enter') setQuery(m.title || ''); }} style={{ height: `${12 + ((maxAct ? (Number(m.hours) || 0) / maxAct : 0) * 44)}px`, background: i % 2 ? ACCENT : '#141414', cursor: 'pointer' }} />
                   ))}
               </div>
             </div>
@@ -359,7 +336,7 @@ export default function OverviewDashboard({ dynamicData, projectSpendsSum, meeti
             ) : activity.map((m, i) => (
               <div className="ov-actrow" key={m.id || i}>
                 <span className="ov-acttitle">{m.title}</span>
-                <span className="ov-actcost">${m.cost || 0}</span>
+                <span className="ov-actcost">{fmtH(m.hours)}</span>
               </div>
             ))}
           </div>
@@ -368,13 +345,9 @@ export default function OverviewDashboard({ dynamicData, projectSpendsSum, meeti
         <div className="ov-card b-verify">
           <div className="ov-cardhead"><b>Top project</b><Mail size={15} /></div>
           {top4.length === 0
-            ? <span className="ov-sub">Set a budget to crown one.</span>
-            : <><div className="ov-big" style={{ fontSize: '20px' }}>{top4[0].name}</div><span className="ov-sub">${top4[0].cost.toLocaleString()} this month</span></>}
-          <div className="ov-thresh">
-            <input className="ov-input" type="number" min="1" value={threshold} onChange={(e) => setThreshold(e.target.value)} placeholder="Alert above $" />
-            <button type="button" className="ov-pill" onClick={setAlertThreshold}>Watch</button>
-          </div>
-          {thresholdMsg && <span className="ov-sub">{thresholdMsg}</span>}
+            ? <span className="ov-sub">No meeting time recorded yet.</span>
+            : <><div className="ov-big" style={{ fontSize: '20px' }}>{top4[0].name}</div><span className="ov-sub">{fmtH(top4[0].hours)} of meetings</span></>}
+          <button type="button" className="ov-link" onClick={() => go('Budgets')}>Alert me with a time budget</button>
           <div className="ov-rate">
             <span className="ov-sub">Needs review</span>
             {needsReview.length === 0
