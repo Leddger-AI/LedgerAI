@@ -4,6 +4,16 @@ Welcome to the organized documentation directory for **LedgerAI (`ai.leddger`)**
 
 ---
 
+## 0. Free & Open-Source Readiness (December 2026) — start here
+
+[`docs/free-oss-readiness/`](./free-oss-readiness/README.md) — research, plan, analysis,
+implementation, testing, readiness scorecard and operations runbook for the switch to a
+free, money-free, data-honest, responsive LedgerAI. LedgerAI now tracks meeting **time**
+(person-hours), not cost: where the feature docs below mention dollars, hourly rates or
+budget caps in money, the readiness docs are current.
+
+---
+
 ## 1. Complete Feature Documentation (`docs/features/`)
 Each document below covers **Research & Problem Statement**, **Architecture & Plan**, **Database Schema**, **API Reference**, **Implementation Details**, and **Tests**:
 
