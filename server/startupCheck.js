@@ -97,6 +97,11 @@ async function checkAgenda() {
 function checkCorsConfig() {
   const corsOrigins = process.env.CORS_ORIGINS;
   if (!corsOrigins) {
+    if (process.env.NODE_ENV === 'production') {
+      return process.env.FRONTEND_URL
+        ? { ok: true, msg: `CORS_ORIGINS not set — limited to FRONTEND_URL (${process.env.FRONTEND_URL})` }
+        : { ok: false, msg: 'Production with neither CORS_ORIGINS nor FRONTEND_URL — all origins allowed. Set one.' };
+    }
     return { ok: true, msg: 'CORS_ORIGINS not set — all origins allowed (dev mode)' };
   }
   const count = corsOrigins.split(',').length;

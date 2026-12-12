@@ -45,7 +45,11 @@ export default function RecruiterDashboard() {
   const [csvData, setCsvData] = useState([]);
 
   const generateCode = () => {
-    const code = 'REC-' + Math.random().toString(36).substring(2, 8).toUpperCase();
+    // Cryptographically random, 10 characters from an unambiguous alphabet
+    // (~50 bits). Math.random() is predictable and must not seed a key.
+    const ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+    const bytes = crypto.getRandomValues(new Uint8Array(10));
+    const code = 'REC-' + Array.from(bytes, (b) => ALPHABET[b % ALPHABET.length]).join('');
     const key = 'secret-key-' + code; 
     setUniqueCode(code);
     setEncryptionKey(key);

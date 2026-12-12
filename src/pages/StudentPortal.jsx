@@ -70,7 +70,9 @@ export default function StudentPortal() {
     // Extract candidate user ID (Supabase)
     const currentUser = await getCurrentUser();
     const userId = currentUser?.id || 'anonymous';
-    const state = `${Math.random().toString(36).substring(2, 9)}:${userId}`;
+    // Unguessable OAuth state (CSRF protection) from the crypto RNG
+    const nonce = Array.from(crypto.getRandomValues(new Uint8Array(16)), (b) => b.toString(16).padStart(2, '0')).join('');
+    const state = `${nonce}:${userId}`;
     
     localStorage.setItem('github_oauth_state', state);
     const authUrl = `https://github.com/login/oauth/authorize?client_id=${clientId}&redirect_uri=${redirectUri}&state=${state}&scope=user:email`;

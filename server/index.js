@@ -77,9 +77,14 @@ const { v4: uuidv4, validate: isUuid } = require('uuid');
 const { runStartupChecks } = require('./startupCheck');
 
 const app = express();
+// CORS: explicit CORS_ORIGINS wins. In production without it, fall back to
+// FRONTEND_URL so the API is never open to every website by accident.
+// Locally (no NODE_ENV=production) all origins stay allowed for dev.
 const allowedOrigins = process.env.CORS_ORIGINS
-  ? process.env.CORS_ORIGINS.split(',').map(s => s.trim())
-  : null;
+  ? process.env.CORS_ORIGINS.split(',').map(s => s.trim()).filter(Boolean)
+  : (process.env.NODE_ENV === 'production' && process.env.FRONTEND_URL
+    ? [process.env.FRONTEND_URL.replace(/\/+$/, '')]
+    : null);
 app.use(cors({
   origin: (origin, callback) => {
     if (!allowedOrigins || !origin || allowedOrigins.includes(origin)) {
@@ -3928,7 +3933,10 @@ app.get('/api/collaborators', async (req, res) => {
   }
 });
 
-app.post('/api/collaborators', publicRateLimit({ windowMs: 60 * 1000, max: 15 }), async (req, res) => {
+// Public on purpose: the landing page lets any visitor join the open-source
+// contributor wall. Only public GitHub profile data is stored, and each IP
+// may add at most 5 profiles per hour to keep the wall spam-free.
+app.post('/api/collaborators', publicRateLimit({ windowMs: 60 * 60 * 1000, max: 5 }), async (req, res) => {
   try {
     const raw = String(req.body.username || '').trim().replace(/^@/, '');
     if (!raw || !/^[a-zA-Z0-9-]{1,39}$/.test(raw)) {

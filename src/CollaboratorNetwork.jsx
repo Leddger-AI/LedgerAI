@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import { useState, useEffect } from 'react';
 import './CollaboratorNetwork.css';
 import { GitBranch, ArrowRight } from 'lucide-react';
 
@@ -126,11 +126,14 @@ export default function CollaboratorNetwork() {
                 {isAdding ? <div className="cn-spinner"></div> : <ArrowRight size={28} />}
               </button>
             </div>
+            {errorMsg && (
+              <p className="cn-error-msg" role="alert">{errorMsg}</p>
+            )}
             {successProfile && (
               <div className="cn-success-popup">
                 <img src={successProfile.url} alt="Profile" className="cn-success-avatar" />
                 <div className="cn-success-message">
-                  <strong>@{successProfile.username}</strong> has been granted repository access!
+                  <strong>@{successProfile.username}</strong> joined the contributor network!
                 </div>
               </div>
             )}
