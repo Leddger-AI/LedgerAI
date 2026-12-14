@@ -8,16 +8,15 @@ import {
 } from '@dnd-kit/sortable';
 import {
   Monitor, Smartphone, Tablet, Link2, Send, Clock, Eye,
-  Layers, MessageSquare, Star, FileText, CheckCircle2, AlertTriangle, Loader2,
-  ChevronDown, ChevronUp, Plus, PenLine,
+  Layers, MessageSquare, Star, CheckCircle2, AlertTriangle, Loader2,
+  ChevronDown, ChevronUp, Plus,
 } from 'lucide-react';
 import { getAuthToken } from '../supabaseAuth';
 import { groupBySection, SECTION_TITLES } from '../utils/formFields';
 import {
-  migrateToBlocks, createBlock, blockToField, newBlockId, ThemeSchema, blocksToToggles,
+  migrateToBlocks, createBlock, blockToField, newBlockId, ThemeSchema,
 } from '../utils/formSchema';
 import { themeVars } from '../utils/formTheme';
-import { sectorsFor, FONT_FAMILIES, FONT_WEIGHTS } from '../utils/fieldSectors';
 import SortableBlock from '../components/SortableBlock';
 import FieldPalette from '../components/FieldPalette';
 import FieldInspector from '../components/FieldInspector';
@@ -318,12 +317,6 @@ export default function PreviewStudio() {
     } finally {
       setActing(false);
     }
-  };
-
-  const toggleSection = (section) => {
-    const ids = allFields.filter((f) => f.section === section).map((f) => f.id);
-    const allHidden = ids.every((id) => hidden.includes(id));
-    setHidden((prev) => (allHidden ? prev.filter((id) => !ids.includes(id)) : [...new Set([...prev, ...ids])]));
   };
 
   const radiusPx = parseInt(theme.border?.radius, 10) || 8;

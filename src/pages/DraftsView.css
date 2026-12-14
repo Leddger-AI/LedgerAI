@@ -499,3 +499,12 @@
 }
 
 
+
+/* Tablet/phone: details panel stacks under the list */
+.drafts-main-panel,
+.drafts-sidebar-panel { box-sizing: border-box; }
+@media (max-width: 1023px) {
+  .drafts-container { flex-direction: column; height: auto; }
+  .drafts-main-panel { padding: 20px; overflow: visible; }
+  .drafts-sidebar-panel { width: 100%; border-left: 0; border-top: 1px solid #E2E8F0; padding: 20px; }
+}

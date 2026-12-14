@@ -5,7 +5,6 @@
 const mongoose = require('mongoose');
 const { MongoMemoryServer } = require('mongodb-memory-server');
 const request = require('supertest');
-const path = require('path');
 
 // Mock supabase client
 const mockSupabaseQuery = {
@@ -130,7 +129,7 @@ beforeEach(async () => {
 const Spreadsheet = require('../models/Spreadsheet');
 const EmailDraft = require('../models/EmailDraft');
 const EmailConfig = require('../models/EmailConfig');
-const EmailCampaign = require('../models/EmailCampaign');
+const _EmailCampaign = require('../models/EmailCampaign'); // registers the model for cleanup
 const EmailAccount = require('../models/EmailAccount');
 const { encrypt } = require('../utils/crypto');
 
@@ -138,7 +137,7 @@ const createSpreadsheet = async (ownerUid = 'test-user-uid', name = 'Test Sheet'
   return Spreadsheet.create({ ownerUid, name, sheets });
 };
 
-const createEmailDraft = async (ownerUid = 'test-user-uid', overrides = {}) => {
+const _createEmailDraft = async (ownerUid = 'test-user-uid', overrides = {}) => {
   return EmailDraft.create({
     ownerUid,
     subject: 'Test Subject',
@@ -149,7 +148,7 @@ const createEmailDraft = async (ownerUid = 'test-user-uid', overrides = {}) => {
   });
 };
 
-const createEmailConfig = async (ownerUid = 'test-user-uid', overrides = {}) => {
+const _createEmailConfig = async (ownerUid = 'test-user-uid', overrides = {}) => {
   return EmailConfig.create({
     ownerUid,
     email: 'test@gmail.com',
@@ -1008,6 +1007,25 @@ describe('Profile API', () => {
       expect(res.status).toBe(200);
       expect(chain.update.mock.calls[0][0]).not.toHaveProperty('timezone');
     });
+
+    test('saves the rest of the profile when the timezone column is missing', async () => {
+      const chain = createChain();
+      chain.single = jest.fn()
+        .mockResolvedValueOnce({ data: null, error: { message: "Could not find the 'timezone' column of 'profiles' in the schema cache" } })
+        .mockResolvedValueOnce({ data: { id: 'test-user-uid', email: 'a@b.test', display_name: 'New Name', avatar_url: null, departments: [] }, error: null });
+      mockSupabase.from.mockReturnValueOnce(chain).mockReturnValueOnce(chain);
+
+      const res = await request(app)
+        .put('/api/user/profile')
+        .set('x-test-uid', 'test-user-uid')
+        .send({ display_name: 'New Name', timezone: 'Asia/Kolkata' });
+
+      expect(res.status).toBe(200);
+      expect(res.body.display_name).toBe('New Name');
+      expect(res.body.warning).toMatch(/timezone/i);
+      expect(chain.update.mock.calls[0][0]).toHaveProperty('timezone', 'Asia/Kolkata');
+      expect(chain.update.mock.calls[1][0]).not.toHaveProperty('timezone');
+    });
   });
 
   describe('POST /api/cloudinary/avatar', () => {
@@ -1272,6 +1290,11 @@ describe('Meetings API', () => {
     expect(res.status).toBe(200);
     expect(res.body.meetings).toHaveLength(1);
     expect(res.body.meetings[0].title).toBe('Team Standup');
+    // 30 min × 1 attendee (minimum) = 0.5 person-hours; no money fields
+    expect(res.body.meetings[0].hours).toBe(0.5);
+    expect(res.body.meetings[0].personHours).toBe(0.5);
+    expect(res.body.meetings[0].cost).toBeUndefined();
+    expect(res.body.hourlyRate).toBeUndefined();
   });
 
   test('M2: POST /api/meetings creates a meeting', async () => {
@@ -1358,6 +1381,16 @@ describe('Alerts API', () => {
     expect(res.body.alert.title).toBe('Warning Alert');
   });
 
+  test('AL2b: POST /api/alerts without a title returns 400', async () => {
+    const res = await request(app)
+      .post('/api/alerts')
+      .set('x-test-uid', 'test-user-uid')
+      .send({ type: 'budget', description: 'no title' });
+
+    expect(res.status).toBe(400);
+    expect(res.body.error).toBe('title is required');
+  });
+
   test('AL3: PUT /api/alerts/:id/resolve resolves alert', async () => {
     mockSupabaseQuery.data = {
       id: 'a1',
@@ -1386,5 +1419,50 @@ describe('Alerts API', () => {
 
     expect(res.status).toBe(200);
     expect(res.body.message).toContain('deleted');
+  });
+});
+
+// ==========================================
+// TIME BUDGETS (hours, not money)
+// ==========================================
+
+describe('Time budgets and projects', () => {
+  const uid = 'time-budget-user';
+
+  test('TB1: budgets are hours and the project list reports the same value', async () => {
+    const created = await request(app)
+      .post('/api/projects')
+      .set('x-test-uid', uid)
+      .send({ code: 'TB-01', name: 'Budget Sync Project' });
+    expect(created.status).toBe(201);
+    expect(created.body.project.budget).toBe(0);
+
+    const budget = await request(app)
+      .post('/api/budgets')
+      .set('x-test-uid', uid)
+      .send({ project: 'Budget Sync Project', monthlyHours: 5 });
+    expect(budget.status).toBe(201);
+    expect(budget.body.budget.monthlyHours).toBe(5);
+
+    const list = await request(app).get('/api/projects').set('x-test-uid', uid);
+    expect(list.status).toBe(200);
+    const p = list.body.projects.find((x) => x.code === 'TB-01');
+    expect(p.budget).toBe(5);
+  });
+
+  test('TB2: a budget needs a non-negative number of hours', async () => {
+    const res = await request(app)
+      .post('/api/budgets')
+      .set('x-test-uid', uid)
+      .send({ project: 'Budget Sync Project', monthlyHours: -1 });
+    expect(res.status).toBe(400);
+    expect(res.body.error).toContain('monthlyHours');
+  });
+
+  test('TB3: money endpoints are gone', async () => {
+    const rates = await request(app).get('/api/rates').set('x-test-uid', uid);
+    const cost = await request(app).post('/api/meetings/cost').set('x-test-uid', uid).send({ durationMinutes: 60 });
+    expect(rates.status).toBe(404);
+    expect(cost.status).toBe(404);
   });
 });

@@ -67,14 +67,14 @@ async function initAgenda() {
     const run = { runAt: new Date(), status: 'success', error: null, recipients: report.recipientEmails.length };
     try {
       // Build the report file content.
-      let content, mimeType, ext, baseName;
+      let content, ext, baseName;
       if (report.scope === 'template') {
         const result = await buildTemplateContent(report.ownerUid, report.draftId, report.format);
         if (!result) throw new Error('Template not found for scheduled report');
-        ({ content, mimeType, ext, baseName } = result);
+        ({ content, ext, baseName } = result);
       } else {
         const result = await buildOverviewContent(report.ownerUid, report.format);
-        ({ content, mimeType, ext } = result);
+        ({ content, ext } = result);
         baseName = 'analytics-overview';
       }
 

@@ -284,7 +284,8 @@ export default function ProfileSection({ user, onAvatarChange }) {
       });
 
       if (res.ok) {
-        showSuccess('Profile saved successfully!');
+        const data = await res.json().catch(() => ({}));
+        showSuccess(data.warning ? `Profile saved. ${data.warning}` : 'Profile saved successfully!');
       } else {
         const data = await res.json().catch(() => ({}));
         showError(data.error || 'Failed to save profile.');
@@ -331,7 +332,8 @@ export default function ProfileSection({ user, onAvatarChange }) {
 
   const rowStyle = {
     display: 'grid',
-    gridTemplateColumns: '220px minmax(0, 1fr)',
+    // Label column beside the field on wide screens; stacked on phones (see settings.css)
+    gridTemplateColumns: 'var(--profile-row-cols, 220px minmax(0, 1fr))',
     gap: '24px',
     padding: '24px 0',
     borderBottom: '1px solid var(--border-color)',

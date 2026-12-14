@@ -1,8 +1,16 @@
-const DEFAULT_MODELS = ['gemini-3.8-flash', 'gemini-3.8-flash-lite', 'gemini-2.5-flash-lite'];
+// Tried in order. The "-latest" aliases track Google's current Flash models,
+// so the app keeps working as older model IDs are retired (several fixed IDs
+// started returning 404). Lite first: it answers in ~2s for short prompts.
+// Override with GEMINI_MODEL to put a specific model first.
+const DEFAULT_MODELS = ['gemini-flash-lite-latest', 'gemini-flash-latest'];
+
+// Per-model request limit. Without it a stalled model kept a request (and
+// the user waiting on "Save meeting") open for 25s+ before falling back.
+const DEFAULT_TIMEOUT_MS = Number(process.env.GEMINI_TIMEOUT_MS) || 8000;
 
 /**
  * Calls Google Gemini generateContent with automatic multi-model fallback
- * on transient 404/429/503 responses. Returns generated text or null.
+ * on 404/429/5xx responses or timeouts. Returns { text, model } or null.
  */
 async function generateGeminiText({
   prompt,
@@ -11,6 +19,7 @@ async function generateGeminiText({
   temperature = 0.2,
   apiKey = process.env.GEMINI_API_KEY,
   models = DEFAULT_MODELS,
+  timeoutMs = DEFAULT_TIMEOUT_MS,
 }) {
   const key = (apiKey || '').trim();
   if (!key) return null;
@@ -30,21 +39,24 @@ async function generateGeminiText({
   }
 
   for (const model of candidates) {
-    const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(key)}`;
+    const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`;
     try {
       const res = await fetch(url, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        // Key in a header, not the URL, so it never lands in proxy/access logs
+        headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key },
         body: JSON.stringify(body),
+        signal: AbortSignal.timeout(timeoutMs),
       });
       if (!res.ok) {
-        if ([404, 429, 500, 503].includes(res.status)) continue;
+        if ([404, 429, 500, 502, 503, 504].includes(res.status)) continue;
         return null;
       }
       const data = await res.json();
       const text = data?.candidates?.[0]?.content?.parts?.[0]?.text;
       if (text) return { text, model };
     } catch {
+      // Timeout or network error: try the next model
       continue;
     }
   }
@@ -52,4 +64,4 @@ async function generateGeminiText({
   return null;
 }
 
-module.exports = { generateGeminiText, DEFAULT_MODELS };
+module.exports = { generateGeminiText, DEFAULT_MODELS, DEFAULT_TIMEOUT_MS };

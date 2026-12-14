@@ -8,7 +8,7 @@ import {
   LineChart,
   Target,
   Globe,
-  AlertTriangle,
+  Heart,
   Database,
   Layers,
   Cpu,
@@ -167,7 +167,7 @@ export default function LandingPage({ onStartDashboard, loading, apiError, onCle
             </div>
 
             <div className="cz-alert-tag">
-              <AlertTriangle size={14} /> $10K/Month
+              <Heart size={14} /> Free &amp; open source
             </div>
           </div>
         </div>

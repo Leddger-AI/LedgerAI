@@ -6,7 +6,8 @@ const teamMemberSchema = new mongoose.Schema({
   email: { type: String, default: '', trim: true },
   role: { type: String, default: 'Member', trim: true },
   dept: { type: String, default: 'Engineering', trim: true },
-  rate: { type: Number, required: true, min: 1, default: 75 },
+  // Legacy field from the old cost model; LedgerAI no longer tracks money.
+  rate: { type: Number, required: false },
   hours: { type: Number, min: 0, default: 0 },
   avatar: { type: String, default: '' },
 }, { timestamps: true });

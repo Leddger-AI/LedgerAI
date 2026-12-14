@@ -43,7 +43,6 @@ const {
   verifyDriveState,
   exchangeCodeForTokens,
   storeTokens,
-  getValidAccessToken,
   revokeTokens,
   getDriveStatus,
 } = require('./utils/googleDriveOAuth');
@@ -64,7 +63,7 @@ function safeFrontendUrl() {
 const { uploadCSVToDrive, uploadJSONToDrive } = require('./utils/googleDriveUpload');
 const { encrypt } = require('./utils/crypto');
 const { buildTransporterFromAccount, resolveEmailAccount } = require('./utils/emailAccount');
-const { substituteTemplateVars, canonicalizeTemplate, isValidEmail } = require('./utils/emailTemplate');
+const { canonicalizeTemplate, isValidEmail } = require('./utils/emailTemplate');
 const EmailSuppression = require('./models/EmailSuppression');
 const MeetingRate = require('./models/MeetingRate');
 const MeetingSplit = require('./models/MeetingSplit');
@@ -77,9 +76,14 @@ const { v4: uuidv4, validate: isUuid } = require('uuid');
 const { runStartupChecks } = require('./startupCheck');
 
 const app = express();
+// CORS: explicit CORS_ORIGINS wins. In production without it, fall back to
+// FRONTEND_URL so the API is never open to every website by accident.
+// Locally (no NODE_ENV=production) all origins stay allowed for dev.
 const allowedOrigins = process.env.CORS_ORIGINS
-  ? process.env.CORS_ORIGINS.split(',').map(s => s.trim())
-  : null;
+  ? process.env.CORS_ORIGINS.split(',').map(s => s.trim()).filter(Boolean)
+  : (process.env.NODE_ENV === 'production' && process.env.FRONTEND_URL
+    ? [process.env.FRONTEND_URL.replace(/\/+$/, '')]
+    : null);
 app.use(cors({
   origin: (origin, callback) => {
     if (!allowedOrigins || !origin || allowedOrigins.includes(origin)) {
@@ -1352,7 +1356,14 @@ app.get('/api/meetings', verifyToken, async (req, res) => {
       .eq('user_id', req.user.uid)
       .order('created_at', { ascending: false });
     if (error) throw error;
-    res.json({ meetings: data || [] });
+    // Attach computed time so the dashboard shows the same numbers the
+    // time-budget overview and alerts use. LedgerAI tracks time, not money.
+    const meetings = (data || []).map((m) => ({
+      ...m,
+      hours: meetingHours(m),
+      personHours: computePersonHours(m),
+    }));
+    res.json({ meetings });
   } catch (error) {
     console.error('Error fetching meetings:', error);
     res.status(500).json({ error: 'Failed to fetch meetings' });
@@ -1361,6 +1372,13 @@ app.get('/api/meetings', verifyToken, async (req, res) => {
 
 const { classifyMeeting } = require('./utils/aiClassifier');
 const { checkBudgetAlerts } = require('./utils/budgetAlerts');
+const { meetingHours, computePersonHours, currentBudgetMonth } = require('./utils/meetingCost');
+
+// The AI only ever picks from the user's own projects (never sample ones).
+const getUserProjectsForAI = (ownerUid) => Project.find({ ownerUid })
+  .select('name code description')
+  .lean()
+  .catch(() => []);
 
 app.post('/api/meetings', verifyToken, async (req, res) => {
   try {
@@ -1369,6 +1387,9 @@ app.post('/api/meetings', verifyToken, async (req, res) => {
     let resolvedConfidence = aiConfidence;
     let resolvedReview = requiresHumanReview;
     const threshold = Number(confidenceThreshold) || 70;
+    if (!title || !String(title).trim()) {
+      return res.status(400).json({ error: 'title is required' });
+    }
 
     if (!resolvedProject || resolvedProject === 'Unattributed') {
       const classified = await classifyMeeting({
@@ -1377,6 +1398,7 @@ app.post('/api/meetings', verifyToken, async (req, res) => {
         durationMinutes: Number(durationMinutes) || 60,
         attendeesCount: Array.isArray(attendees) ? attendees.length : 1,
         apiKey: req.headers['x-gemini-api-key'],
+        projects: await getUserProjectsForAI(req.user.uid),
       });
       resolvedProject = classified.project_name;
       resolvedConfidence = classified.confidence_score;
@@ -1401,7 +1423,9 @@ app.post('/api/meetings', verifyToken, async (req, res) => {
       .select('*')
       .single();
     if (error) throw error;
-    checkBudgetAlerts(req.user.uid, resolvedProject, req.user.email).catch(() => {});
+    if (resolvedProject && resolvedProject !== 'Unattributed') {
+      checkBudgetAlerts(req.user.uid, resolvedProject, req.user.email).catch(() => {});
+    }
     res.json({ meeting: data });
   } catch (error) {
     console.error('Error saving meeting:', error);
@@ -1422,6 +1446,7 @@ app.post('/api/meetings/classify', verifyToken, async (req, res) => {
       durationMinutes: Number(durationMinutes) || 60,
       attendeesCount: Number(attendeesCount) || 1,
       apiKey: req.headers['x-gemini-api-key'],
+      projects: await getUserProjectsForAI(req.user.uid),
     });
     const requiresHumanReview = result.confidence_score < threshold;
 
@@ -1463,80 +1488,11 @@ app.delete('/api/meetings/:id', verifyToken, async (req, res) => {
   }
 });
 
-// --- Meeting Rates (finance-grade cost) ---
-const DEFAULT_HOURLY_RATE = 75;
-
-app.get('/api/rates', verifyToken, async (req, res) => {
-  try {
-    const rates = await MeetingRate.find({ ownerUid: req.user.uid }).sort({ dept: 1, level: 1 });
-    res.json({ rates, defaultHourlyRate: DEFAULT_HOURLY_RATE });
-  } catch (error) {
-    console.error('Error fetching rates:', error);
-    res.status(500).json({ error: 'Failed to fetch rates' });
-  }
-});
-
-app.post('/api/rates', verifyToken, async (req, res) => {
-  try {
-    const { dept, level, region, hourlyRate } = req.body || {};
-    if (hourlyRate === undefined || Number(hourlyRate) < 0) {
-      return res.status(400).json({ error: 'hourlyRate (>=0) is required' });
-    }
-    const doc = await MeetingRate.findOneAndUpdate(
-      {
-        ownerUid: req.user.uid,
-        dept: dept || 'default',
-        level: level || 'default',
-        region: region || 'default',
-      },
-      { hourlyRate: Number(hourlyRate), updatedAt: new Date() },
-      { upsert: true, new: true, setDefaultsOnInsert: true }
-    );
-    logAudit(req.user.uid, 'rate.upserted', 'meeting_rate', doc._id, { hourlyRate: doc.hourlyRate });
-    res.status(201).json({ rate: doc });
-  } catch (error) {
-    if (error.code === 11000) return res.status(409).json({ error: 'Rate already exists for this dept/level/region' });
-    console.error('Error saving rate:', error);
-    res.status(500).json({ error: 'Failed to save rate' });
-  }
-});
-
-app.delete('/api/rates/:id', verifyToken, async (req, res) => {
-  try {
-    if (!isValidObjectId(req.params.id)) return res.status(400).json({ error: 'Invalid rate id format' });
-    const r = await MeetingRate.findOneAndDelete({ _id: req.params.id, ownerUid: req.user.uid });
-    if (!r) return res.status(404).json({ error: 'Rate not found' });
-    logAudit(req.user.uid, 'rate.deleted', 'meeting_rate', req.params.id, null);
-    res.json({ message: 'Rate deleted' });
-  } catch (error) {
-    console.error('Error deleting rate:', error);
-    res.status(500).json({ error: 'Failed to delete rate' });
-  }
-});
-
-// Cost preview: uses matching rate or default. Never writes.
-app.post('/api/meetings/cost', verifyToken, async (req, res) => {
-  try {
-    const { durationMinutes, attendeeCount, dept, level, region } = req.body || {};
-    if (!durationMinutes || Number(durationMinutes) <= 0) {
-      return res.status(400).json({ error: 'durationMinutes (>0) is required' });
-    }
-    const rate = await MeetingRate.findOne({
-      ownerUid: req.user.uid,
-      dept: dept || 'default',
-      level: level || 'default',
-      region: region || 'default',
-    }).lean();
-    const hourly = rate ? rate.hourlyRate : DEFAULT_HOURLY_RATE;
-    const hours = Number(durationMinutes) / 60;
-    const attendees = attendeeCount === undefined ? 1 : Number(attendeeCount);
-    const cost = Math.round(hours * hourly * attendees * 100) / 100;
-    res.json({ cost, hourlyRate: hourly, matched: !!rate, defaultHourlyRate: DEFAULT_HOURLY_RATE });
-  } catch (error) {
-    console.error('Error calculating cost:', error);
-    res.status(500).json({ error: 'Failed to calculate cost' });
-  }
-});
+// LedgerAI is free and open source and does not track money: the hourly-rate
+// endpoints (/api/rates) and the cost preview (/api/meetings/cost) were removed.
+// Meeting time is measured in person-hours instead (see utils/meetingCost.js).
+// The MeetingRate model stays only so older rows are still covered by data
+// export and account deletion.
 
 // AI attribution override ledger: human corrects AI tag. Old+new kept in audit.
 app.put('/api/meetings/:id/attribution', verifyToken, async (req, res) => {
@@ -1625,12 +1581,15 @@ app.post('/api/meetings/:id/split', verifyToken, async (req, res) => {
   }
 });
 
-// --- Project Budgets (monthly caps + live spend) ---
+// --- Project time budgets (monthly hour budgets + hours used) ---
+// A budget is a monthly limit on meeting time, in person-hours. It is stored
+// in ProjectBudget.monthlyCap (hours) and exposed as `monthlyHours`.
+const toBudgetJson = (b) => ({ ...b, monthlyHours: b.monthlyCap });
 
 app.get('/api/budgets', verifyToken, async (req, res) => {
   try {
     const budgets = await ProjectBudget.find({ ownerUid: req.user.uid }).sort({ project: 1 }).lean();
-    res.json({ budgets });
+    res.json({ budgets: budgets.map(toBudgetJson) });
   } catch (error) {
     console.error('Error fetching budgets:', error);
     res.status(500).json({ error: 'Failed to fetch budgets' });
@@ -1639,16 +1598,20 @@ app.get('/api/budgets', verifyToken, async (req, res) => {
 
 app.post('/api/budgets', verifyToken, async (req, res) => {
   try {
-    const { project, monthlyCap } = req.body || {};
+    const { project } = req.body || {};
+    // `monthlyCap` is still accepted for older clients; both mean hours.
+    const hoursInput = req.body?.monthlyHours ?? req.body?.monthlyCap;
     if (!project || typeof project !== 'string') return res.status(400).json({ error: 'project is required' });
-    if (monthlyCap === undefined || Number(monthlyCap) < 0) return res.status(400).json({ error: 'monthlyCap (>=0) is required' });
+    if (hoursInput === undefined || hoursInput === '' || !Number.isFinite(Number(hoursInput)) || Number(hoursInput) < 0) {
+      return res.status(400).json({ error: 'monthlyHours (>=0) is required' });
+    }
     const doc = await ProjectBudget.findOneAndUpdate(
       { ownerUid: req.user.uid, project: project.trim() },
-      { monthlyCap: Number(monthlyCap), updatedAt: new Date() },
+      { monthlyCap: Number(hoursInput), updatedAt: new Date() },
       { upsert: true, new: true, setDefaultsOnInsert: true }
     );
-    logAudit(req.user.uid, 'budget.upserted', 'project_budget', doc._id, { project: doc.project, monthlyCap: doc.monthlyCap });
-    res.status(201).json({ budget: doc });
+    logAudit(req.user.uid, 'budget.upserted', 'project_budget', doc._id, { project: doc.project, monthlyHours: doc.monthlyCap });
+    res.status(201).json({ budget: toBudgetJson(doc.toObject()) });
   } catch (error) {
     console.error('Error saving budget:', error);
     res.status(500).json({ error: 'Failed to save budget' });
@@ -1668,11 +1631,10 @@ app.delete('/api/budgets/:id', verifyToken, async (req, res) => {
   }
 });
 
-// Live spend per project for the current month + cap usage
+// Meeting time per project for the current month + how much of each budget is used
 app.get('/api/budgets/overview', verifyToken, async (req, res) => {
   try {
-    const now = new Date();
-    const monthStart = new Date(now.getFullYear(), now.getMonth(), 1).toISOString();
+    const { monthStart, monthTag } = currentBudgetMonth();
     const { data: meetings, error } = await supabase
       .from('meetings')
       .select('duration_minutes,attendees,ai_project,start_time')
@@ -1680,29 +1642,22 @@ app.get('/api/budgets/overview', verifyToken, async (req, res) => {
       .gte('start_time', monthStart)
       .limit(2000);
     if (error) throw error;
-    const defRate = await MeetingRate.findOne({
-      ownerUid: req.user.uid, dept: 'default', level: 'default', region: 'default',
-    }).lean();
-    const hourly = defRate ? defRate.hourlyRate : 75;
-    const spend = {};
+    const used = {};
     for (const m of meetings || []) {
-      const mins = Number(m.duration_minutes) || 0;
-      const n = Array.isArray(m.attendees) ? m.attendees.length : 0;
-      const cost = Math.round(((mins / 60) * hourly * Math.max(n, 1)) * 100) / 100;
       const p = m.ai_project || 'Unattributed';
-      spend[p] = Math.round(((spend[p] || 0) + cost) * 100) / 100;
+      used[p] = Math.round(((used[p] || 0) + computePersonHours(m)) * 100) / 100;
     }
     const budgets = await ProjectBudget.find({ ownerUid: req.user.uid }).lean();
     const rows = budgets.map(b => ({
       project: b.project,
-      monthlyCap: b.monthlyCap,
-      spent: spend[b.project] || 0,
-      pct: b.monthlyCap > 0 ? Math.round(((spend[b.project] || 0) / b.monthlyCap) * 100) : 0,
+      monthlyHours: b.monthlyCap,
+      usedHours: used[b.project] || 0,
+      pct: b.monthlyCap > 0 ? Math.round(((used[b.project] || 0) / b.monthlyCap) * 100) : 0,
     }));
-    const unattributed = Object.entries(spend)
+    const withoutBudget = Object.entries(used)
       .filter(([p]) => !budgets.some(b => b.project === p))
-      .map(([project, spent]) => ({ project, monthlyCap: 0, spent, pct: 0 }));
-    res.json({ month: monthStart.slice(0, 7), hourlyRate: hourly, rows: [...rows, ...unattributed] });
+      .map(([project, usedHours]) => ({ project, monthlyHours: 0, usedHours, pct: 0 }));
+    res.json({ month: monthTag, unit: 'person-hours', rows: [...rows, ...withoutBudget] });
   } catch (error) {
     console.error('Error building budget overview:', error);
     res.status(500).json({ error: 'Failed to build budget overview' });
@@ -1730,7 +1685,10 @@ app.get('/api/alerts', verifyToken, async (req, res) => {
 
 app.post('/api/alerts', verifyToken, async (req, res) => {
   try {
-    const { type, title, description } = req.body;
+    const { type, title, description } = req.body || {};
+    if (!title || !String(title).trim()) {
+      return res.status(400).json({ error: 'title is required' });
+    }
     const { data, error } = await supabase
       .from('alerts')
       .insert({
@@ -2688,18 +2646,30 @@ app.put('/api/user/profile', verifyToken, async (req, res) => {
     if (avatar_url !== undefined) updates.avatar_url = avatar_url;
     if (timezone !== undefined) updates.timezone = timezone;
 
-    const { data, error } = await supabase
+    const runUpdate = (fields) => supabase
       .from('profiles')
-      .update(updates)
+      .update(fields)
       .eq('id', userId)
       .select('*')
       .single();
+
+    let { data, error } = await runUpdate(updates);
+    let warning;
+
+    // Databases created before the timezone migration lack the column.
+    // Save everything else instead of failing the whole profile update.
+    if (error && 'timezone' in updates && /timezone/i.test(error.message || '')) {
+      const { timezone: _skipped, ...withoutTimezone } = updates;
+      ({ data, error } = await runUpdate(withoutTimezone));
+      warning = 'Timezone was not saved: run the profiles.timezone migration in server/supabase_schema.sql.';
+    }
 
     if (error) {
       return res.status(400).json({ error: 'Failed to update profile: ' + error.message });
     }
 
     res.json({
+      ...(warning ? { warning } : {}),
       id: data.id,
       email: data.email,
       display_name: data.display_name,
@@ -3477,6 +3447,8 @@ const {
 } = require('./utils/knowledgeSplitter');
 
 let _kbUpload = null;
+const { extractDocumentText } = require('./utils/documentText');
+
 function getKbUpload() {
   if (!_kbUpload) {
     const multer = require('multer');
@@ -3534,9 +3506,16 @@ app.post('/api/kb/ingest/file', verifyToken, (req, res, next) => {
     const chunkOverlapTokens = Number(req.body.chunk_overlap_tokens) || 75;
     const fileName = req.file.originalname || 'document.txt';
 
-    const rawText = req.file.buffer.toString('utf8').replace(/\0/g, '').trim();
+    let rawText;
+    try {
+      rawText = await extractDocumentText(req.file.buffer, fileName);
+    } catch (parseError) {
+      if (parseError.status === 415) return res.status(415).json({ detail: parseError.message });
+      console.error('KB text extraction failed:', parseError);
+      return res.status(422).json({ detail: 'Could not read text from this file. It may be scanned, encrypted or damaged.' });
+    }
     if (!rawText) {
-      return res.status(400).json({ detail: 'Uploaded file contains no readable text' });
+      return res.status(400).json({ detail: 'Uploaded file contains no readable text (scanned PDFs need OCR first).' });
     }
 
     const documentId = `kb_${uuidv4().slice(0, 12)}`;
@@ -3677,8 +3656,18 @@ app.post('/api/kb/ask', verifyToken, async (req, res) => {
 
 app.get('/api/projects', verifyToken, async (req, res) => {
   try {
-    const projects = await Project.find({ ownerUid: req.user.uid }).sort({ createdAt: -1 }).lean();
-    res.json({ projects });
+    const [projects, budgets] = await Promise.all([
+      Project.find({ ownerUid: req.user.uid }).sort({ createdAt: -1 }).lean(),
+      ProjectBudget.find({ ownerUid: req.user.uid }).lean(),
+    ]);
+    // The time budget lives in ProjectBudget (set from the Budgets page or
+    // here). Report that value so both pages always show the same number.
+    const hoursByName = new Map(budgets.map((b) => [b.project, b.monthlyCap]));
+    res.json({
+      projects: projects.map((p) => (
+        hoursByName.has(p.name) ? { ...p, budget: hoursByName.get(p.name) } : p
+      )),
+    });
   } catch (error) {
     console.error('Error listing projects:', error);
     res.status(500).json({ error: 'Failed to list projects' });
@@ -3687,7 +3676,9 @@ app.get('/api/projects', verifyToken, async (req, res) => {
 
 app.post('/api/projects', verifyToken, async (req, res) => {
   try {
-    const { code, name, lead, budget, status, description } = req.body;
+    const { code, name, lead, status, description } = req.body;
+    // Project budget = monthly meeting hours (person-hours), never money.
+    const budget = req.body.monthlyHours ?? req.body.budget;
     if (!code || !name) {
       return res.status(400).json({ error: 'code and name are required' });
     }
@@ -3720,7 +3711,8 @@ app.patch('/api/projects/:id', verifyToken, async (req, res) => {
   try {
     if (!isValidObjectId(req.params.id)) return res.status(400).json({ error: 'Invalid project id' });
     const updates = {};
-    if (req.body.budget !== undefined) updates.budget = Math.max(0, Number(req.body.budget) || 0);
+    const hoursInput = req.body.monthlyHours ?? req.body.budget;
+    if (hoursInput !== undefined) updates.budget = Math.max(0, Number(hoursInput) || 0);
     if (req.body.name !== undefined) updates.name = String(req.body.name).trim();
     if (req.body.lead !== undefined) updates.lead = String(req.body.lead).trim();
     if (req.body.status !== undefined) updates.status = req.body.status;
@@ -3770,7 +3762,7 @@ app.get('/api/team-members', verifyToken, async (req, res) => {
 
 app.post('/api/team-members', verifyToken, async (req, res) => {
   try {
-    const { name, email, role, dept, rate, hours, avatar } = req.body;
+    const { name, email, role, dept, hours, avatar } = req.body;
     if (!name || !String(name).trim()) {
       return res.status(400).json({ error: 'name is required' });
     }
@@ -3780,7 +3772,6 @@ app.post('/api/team-members', verifyToken, async (req, res) => {
       email: String(email || '').trim(),
       role: String(role || 'Member').trim(),
       dept: String(dept || 'Engineering').trim(),
-      rate: Math.max(1, Number(rate) || 75),
       hours: Math.max(0, Number(hours) || 0),
       avatar: String(avatar || ''),
     });
@@ -3795,7 +3786,6 @@ app.patch('/api/team-members/:id', verifyToken, async (req, res) => {
   try {
     if (!isValidObjectId(req.params.id)) return res.status(400).json({ error: 'Invalid member id' });
     const updates = {};
-    if (req.body.rate !== undefined) updates.rate = Math.max(1, Number(req.body.rate) || 75);
     if (req.body.hours !== undefined) updates.hours = Math.max(0, Number(req.body.hours) || 0);
     if (req.body.role !== undefined) updates.role = String(req.body.role).trim();
     if (req.body.dept !== undefined) updates.dept = String(req.body.dept).trim();
@@ -3963,7 +3953,10 @@ app.get('/api/collaborators', async (req, res) => {
   }
 });
 
-app.post('/api/collaborators', publicRateLimit({ windowMs: 60 * 1000, max: 15 }), async (req, res) => {
+// Public on purpose: the landing page lets any visitor join the open-source
+// contributor wall. Only public GitHub profile data is stored, and each IP
+// may add at most 5 profiles per hour to keep the wall spam-free.
+app.post('/api/collaborators', publicRateLimit({ windowMs: 60 * 60 * 1000, max: 5 }), async (req, res) => {
   try {
     const raw = String(req.body.username || '').trim().replace(/^@/, '');
     if (!raw || !/^[a-zA-Z0-9-]{1,39}$/.test(raw)) {
@@ -4082,7 +4075,7 @@ app.get('/api/export', verifyToken, async (req, res) => {
         Code: p.code,
         Name: p.name,
         Lead: p.lead,
-        Budget: p.budget,
+        MonthlyHoursBudget: p.budget,
         Status: p.status,
       }));
     } else if (scope === 'candidates') {
@@ -4100,7 +4093,6 @@ app.get('/api/export', verifyToken, async (req, res) => {
         Name: m.name,
         Role: m.role,
         Department: m.dept,
-        HourlyRate: m.rate,
         Hours: m.hours,
       }));
     } else {

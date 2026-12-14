@@ -447,10 +447,8 @@ describe('GET /api/analytics/trends', () => {
 describe('POST /api/analytics/sync', () => {
   test('should sync templates and submissions from Supabase', async () => {
     // Mock Supabase returning drafts then submissions
-    let callCount = 0;
     const originalFrom = mockSupabase.from;
     mockSupabase.from = jest.fn((table) => {
-      callCount++;
       const chain = createChain();
       if (table === 'form_drafts') {
         mockSupabaseQuery.data = [

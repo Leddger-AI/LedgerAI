@@ -7,21 +7,18 @@ export default defineConfig({
   build: {
     rollupOptions: {
       output: {
-        // Split the ~6MB single chunk: vendor libs, charts, and sheet grids
-        // each become their own cacheable chunk loaded on demand.
+        // Only the core React runtime gets a named, long-cached chunk.
+        // Heavy libraries (charts, spreadsheets, grids) are left to automatic
+        // splitting: forcing them into named chunks made the entry import a
+        // shared helper from that chunk, so every first visit preloaded the
+        // whole library (the spreadsheet chunk alone is ~1 MB gzipped).
+        // Left alone, each library loads only with the page that uses it.
         // (Function form — Vite 8/rolldown requires this shape.)
+        // Match exact package folders: a loose '/react/' also matched
+        // '@fortune-sheet/react/' and dragged the spreadsheet into vendor.
         manualChunks(id) {
-          if (id.includes('node_modules')) {
-            if (id.includes('recharts')) return 'charts';
-            if (
-              id.includes('xlsx') || id.includes('papaparse') ||
-              id.includes('@fortune-sheet') || id.includes('ag-grid')
-            ) return 'sheets';
-            if (
-              id.includes('/react/') || id.includes('/react-dom/') ||
-              id.includes('/react-router-dom/') || id.includes('/scheduler/')
-            ) return 'vendor';
-          }
+          const p = id.replace(/\\/g, '/');
+          if (/\/node_modules\/(react|react-dom|react-router|react-router-dom|scheduler)\//.test(p)) return 'vendor';
           return undefined;
         },
       },
