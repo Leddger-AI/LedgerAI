@@ -11,7 +11,7 @@ function normConf(m) {
   return c <= 1 ? c * 100 : c;
 }
 
-export default function AttributionQueue() {
+export default function AttributionQueue({ onMeetingsChanged }) {
   const [meetings, setMeetings] = useState([]);
   const [projectOptions, setProjectOptions] = useState([]);
   const [splits, setSplits] = useState({});
@@ -80,6 +80,7 @@ export default function AttributionQueue() {
       if (!res.ok) throw new Error('Failed');
       setEditId(null);
       fetchAll();
+      if (onMeetingsChanged) Promise.resolve(onMeetingsChanged()).catch(() => {});
     } catch {
       setError('Failed to update attribution.');
     } finally {
@@ -101,6 +102,7 @@ export default function AttributionQueue() {
       if (!res.ok) throw new Error(data.error || 'Failed');
       setSplitId(null);
       fetchAll();
+      if (onMeetingsChanged) Promise.resolve(onMeetingsChanged()).catch(() => {});
     } catch (err) {
       setError(err.message);
     } finally {

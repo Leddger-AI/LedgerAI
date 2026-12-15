@@ -1096,7 +1096,7 @@ export default function App() {
           ) : activeTab === 'Alerts' ? (
             <AlertsView alerts={alerts} onResolveAlert={handleResolveAlert} />
           ) : activeTab === 'Attribution' ? (
-            <AttributionQueue />
+            <AttributionQueue onMeetingsChanged={() => refreshAfterMeetingSaved()} />
           ) : activeTab === 'Live Ticker' ? (
             <LiveTicker onMeetingSaved={() => refreshAfterMeetingSaved()} />
           ) : activeTab === 'Budgets' ? (
