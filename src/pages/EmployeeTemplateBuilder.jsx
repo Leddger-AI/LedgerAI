@@ -303,7 +303,6 @@ export default function EmployeeTemplateBuilder() {
                       {renderCompoundEmail(emailFormat, "jane.smith")}
                     </div>
                   )}
-                  {toggles.department && <InputField label="Department" placeholder="e.g. Engineering" />}
                   {toggles.portfolio && <InputField label="Portfolio" placeholder="https://..." full={!toggles.projects} />}
                   {toggles.projects && <InputField label="Projects" placeholder="Link to projects..." full={!toggles.portfolio} />}
                   {toggles.resume && (
