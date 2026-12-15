@@ -1,7 +1,7 @@
 import { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
-  DndContext, closestCenter, KeyboardSensor, PointerSensor, useSensor, useSensors,
+  DndContext, closestCenter, PointerSensor, useSensor, useSensors,
 } from '@dnd-kit/core';
 import {
   arrayMove, SortableContext, sortableKeyboardCoordinates, verticalListSortingStrategy,
@@ -21,6 +21,7 @@ import SortableBlock from '../components/SortableBlock';
 import FieldPalette from '../components/FieldPalette';
 import FieldInspector from '../components/FieldInspector';
 import LayersPanel from '../components/LayersPanel';
+import { StickyKeyboardSensor } from '../utils/stickyKeyboardSensor';
 import './TemplateBuilder.css';
 
 const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000';
@@ -187,7 +188,7 @@ export default function PreviewStudio() {
 
   const sensors = useSensors(
     useSensor(PointerSensor, { activationConstraint: { distance: 4 } }),
-    useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates })
+    useSensor(StickyKeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates })
   );
 
   const allFields = useMemo(() => blocks.map(blockToField), [blocks]);
