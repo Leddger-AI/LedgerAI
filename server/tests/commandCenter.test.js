@@ -80,4 +80,11 @@ describe('MainCommandCenter -> SubCommandCenter Tree Architecture', () => {
     expect(res.body.domains.map((d) => d.domain)).toContain('CostIntelligence');
     expect(res.body.domains.map((d) => d.domain)).toContain('KnowledgeResearch');
   });
+
+  test('time-tracking domain describes hours, not money or removed rate routes', () => {
+    const cmd = new CostIntelligenceCommand();
+    expect(cmd.description).not.toMatch(/cost|rate|\$/i);
+    expect(cmd.prefixes).not.toContain('/api/rates');
+    expect(cmd.prefixes).toContain('/api/meetings');
+  });
 });

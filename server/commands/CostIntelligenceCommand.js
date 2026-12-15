@@ -8,8 +8,9 @@ class CostIntelligenceCommand extends SubCommandCenter {
   constructor() {
     super({
       name: 'CostIntelligence',
-      description: 'Meetings, Gemini AI attribution, cost splits, projects, team rates, budgets, and alerts',
-      prefixes: ['/api/meetings', '/api/rates', '/api/budgets', '/api/projects', '/api/team-members', '/api/alerts'],
+      // Time, not money: rates and cost splits were removed with the move to person-hours
+      description: 'Meetings, Gemini AI attribution, person-hours, projects, team, time budgets, and alerts',
+      prefixes: ['/api/meetings', '/api/budgets', '/api/projects', '/api/team-members', '/api/alerts'],
     });
   }
 
