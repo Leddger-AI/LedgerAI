@@ -78,7 +78,8 @@ export default function CalendarView({ meetings = [], onAddMeeting }) {
   const isToday = (d) => d === today.getDate() && viewMonth === today.getMonth() && viewYear === today.getFullYear();
 
   const changeMonth = (delta) => {
-    setViewDate(new Date(viewYear, viewMonth + delta, 1));
+    // Functional update so quick repeated clicks each move one month
+    setViewDate((v) => new Date(v.getFullYear(), v.getMonth() + delta, 1));
     setSelectedDay(null);
   };
 
