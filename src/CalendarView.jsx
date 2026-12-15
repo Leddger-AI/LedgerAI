@@ -169,7 +169,7 @@ export default function CalendarView({ meetings = [], onAddMeeting }) {
           <div className="cal-grid cal-weekdays" aria-hidden="true">
             {WEEKDAYS.map((d) => <span key={d}>{d}</span>)}
           </div>
-          <div className="cal-grid" role="grid" aria-label={monthLabel}>
+          <div className="cal-grid" role="group" aria-label={monthLabel}>
             {cells.map((d, i) => {
               if (!d) return <span key={`e${i}`} className="cal-cell empty" />;
               const list = byDay[d] || [];
@@ -181,6 +181,7 @@ export default function CalendarView({ meetings = [], onAddMeeting }) {
                   onClick={() => setSelectedDay(d)}
                   aria-label={`${d} ${monthLabel}, ${list.length} meeting${list.length === 1 ? '' : 's'}`}
                   aria-pressed={selectedDay === d}
+                  aria-current={isToday(d) ? 'date' : undefined}
                 >
                   <span className="cal-daynum">{d}</span>
                   {list.length > 0 && (
