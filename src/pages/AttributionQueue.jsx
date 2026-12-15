@@ -151,7 +151,7 @@ export default function AttributionQueue({ onMeetingsChanged }) {
             </div>
             {editId === m.id && (
               <div className="home-row home-row-wrap">
-                <select className="home-select" value={editProject} onChange={(e) => setEditProject(e.target.value)}>
+                <select className="home-select" value={editProject} onChange={(e) => setEditProject(e.target.value)} aria-label={`Project for ${m.title}`}>
                   {projectOptions.map((p) => <option key={p} value={p}>{p}</option>)}
                 </select>
                 <div className="home-actions">
@@ -161,14 +161,14 @@ export default function AttributionQueue({ onMeetingsChanged }) {
             )}
             {splitId === m.id && (
               <div className="home-row home-row-wrap">
-                <select className="home-select" value={splitA.project} onChange={(e) => setSplitA({ ...splitA, project: e.target.value })}>
+                <select className="home-select" value={splitA.project} onChange={(e) => setSplitA({ ...splitA, project: e.target.value })} aria-label="First project">
                   {projectOptions.map((p) => <option key={p} value={p}>{p}</option>)}
                 </select>
-                <input className="home-input" type="number" min="1" max="99" value={splitA.pct} onChange={(e) => setSplitA({ ...splitA, pct: Number(e.target.value) })} style={{ width: '80px' }} />
-                <select className="home-select" value={splitB.project} onChange={(e) => setSplitB({ ...splitB, project: e.target.value })}>
+                <input className="home-input" type="number" min="1" max="99" value={splitA.pct} onChange={(e) => setSplitA({ ...splitA, pct: Number(e.target.value) })} style={{ width: '80px' }} aria-label="First project percent" />
+                <select className="home-select" value={splitB.project} onChange={(e) => setSplitB({ ...splitB, project: e.target.value })} aria-label="Second project">
                   {projectOptions.map((p) => <option key={p} value={p}>{p}</option>)}
                 </select>
-                <input className="home-input" type="number" min="1" max="99" value={splitB.pct} onChange={(e) => setSplitB({ ...splitB, pct: Number(e.target.value) })} style={{ width: '80px' }} />
+                <input className="home-input" type="number" min="1" max="99" value={splitB.pct} onChange={(e) => setSplitB({ ...splitB, pct: Number(e.target.value) })} style={{ width: '80px' }} aria-label="Second project percent" />
                 <div className="home-actions">
                   <button className="home-btn teal" disabled={acting === m.id} onClick={() => applySplit(m)}>Split {splitA.pct + splitB.pct}%</button>
                 </div>
