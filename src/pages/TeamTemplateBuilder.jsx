@@ -221,8 +221,9 @@ export default function TeamTemplateBuilder() {
           <p className="tb-sidebar-desc">Configure the fields needed to assemble and define a team.</p>
           
           <div style={{ marginTop: '24px' }}>
-            <label style={{ display: 'block', fontSize: '12px', fontWeight: 700, color: 'var(--text-muted)', marginBottom: '8px', textTransform: 'uppercase', letterSpacing: '0.5px' }}>Form Title</label>
+            <label htmlFor="tb-form-title" style={{ display: 'block', fontSize: '12px', fontWeight: 700, color: 'var(--text-muted)', marginBottom: '8px', textTransform: 'uppercase', letterSpacing: '0.5px' }}>Form Title</label>
             <input 
+              id="tb-form-title"
               type="text" 
               className="form-input" 
               style={{ width: '100%', backgroundColor: '#FFFFFF', border: '1px solid #E5E5E5' }}
@@ -424,24 +425,27 @@ export default function TeamTemplateBuilder() {
         
         {/* Floating Device Toggle */}
         <div className="device-toggle-container">
-          <div 
+          <button type="button"
             className={`device-toggle-btn ${previewMode === 'desktop' ? 'active' : ''}`}
             onClick={() => setPreviewMode('desktop')}
+            aria-label="Desktop preview" aria-pressed={previewMode === 'desktop'}
           >
             <Monitor size={16} />
-          </div>
-          <div 
+          </button>
+          <button type="button"
             className={`device-toggle-btn ${previewMode === 'mobile' ? 'active' : ''}`}
             onClick={() => setPreviewMode('mobile')}
+            aria-label="Mobile preview" aria-pressed={previewMode === 'mobile'}
           >
             <Smartphone size={16} />
-          </div>
-          <div 
+          </button>
+          <button type="button"
             className={`device-toggle-btn ${previewMode === 'tablet' ? 'active' : ''}`}
             onClick={() => setPreviewMode('tablet')}
+            aria-label="Tablet preview" aria-pressed={previewMode === 'tablet'}
           >
             <Tablet size={16} />
-          </div>
+          </button>
         </div>
 
         <div className={`device-frame ${previewMode}`}>
@@ -560,7 +564,9 @@ export default function TeamTemplateBuilder() {
 function ToggleRow({ label, icon, active, onClick, children }) {
   return (
     <div className={`tb-toggle-row ${active ? 'active' : ''}`} style={children && active ? { flexDirection: 'column', alignItems: 'stretch', height: 'auto', padding: '12px', gap: 0 } : {}}>
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', width: '100%', cursor: 'pointer' }} onClick={onClick}>
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', width: '100%', cursor: 'pointer' }} onClick={onClick}
+        role="switch" tabIndex={0} aria-checked={!!active} aria-label={typeof label === 'string' ? label : undefined}
+        onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onClick(); } }}>
         <div className="tb-toggle-label">
           {icon}
           {label}

@@ -339,22 +339,25 @@ export default function PreviewStudio() {
             {[
               { id: 'desktop', icon: Monitor }, { id: 'tablet', icon: Tablet }, { id: 'mobile', icon: Smartphone },
             ].map((d) => (
-              <div key={d.id} className={`device-toggle-btn ${device === d.id ? 'active' : ''}`} onClick={() => setDevice(d.id)} title={d.id}>
+              <button type="button" key={d.id} className={`device-toggle-btn ${device === d.id ? 'active' : ''}`} onClick={() => setDevice(d.id)} title={d.id}
+                aria-label={`${d.id} preview`} aria-pressed={device === d.id}>
                 <d.icon size={16} />
-              </div>
+              </button>
             ))}
           </div>
           <div className="device-toggle-container studio-format-bar">
             {FORMATS.map((f) => (
-              <div
+              <button
+                type="button"
                 key={f.id}
                 className={`device-toggle-btn ${format === f.id ? 'active' : ''}`}
                 onClick={() => { setFormat(f.id); setStep(0); }}
                 title={f.label}
+                aria-label={f.label} aria-pressed={format === f.id}
                 style={format === f.id ? {} : { width: 'auto', padding: '0 10px' }}
               >
                 <f.icon size={16} />
-              </div>
+              </button>
             ))}
           </div>
         </div>

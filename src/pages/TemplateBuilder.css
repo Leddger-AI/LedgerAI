@@ -169,6 +169,9 @@
   display: flex;
   align-items: center;
   justify-content: center;
+  border: 0;
+  background: transparent;
+  padding: 0;
   width: 40px;
   height: 32px;
   border-radius: 16px;
