@@ -63,7 +63,10 @@ export default function AttributionQueue() {
     return () => clearTimeout(t);
   }, [fetchAll]);
 
-  const queue = meetings.filter((m) => m.requires_human_review || normConf(m) < 70);
+  // The server flags review using the user's own confidence threshold and
+  // clears the flag on accept/change/split, so decided meetings leave the
+  // queue (and the count matches "Needs review" on Home).
+  const queue = meetings.filter((m) => m.requires_human_review);
 
   const applyAttribution = async (m, project, reason) => {
     setActing(m.id);
