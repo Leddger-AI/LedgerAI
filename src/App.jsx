@@ -823,7 +823,14 @@ export default function App() {
       }),
     });
     if (!res.ok) throw new Error('Failed to save meeting');
-    await fetchMeetings(token);
+    await refreshAfterMeetingSaved(token);
+  };
+
+  // A new meeting can push a project over its time budget, so reload alerts too
+  const refreshAfterMeetingSaved = async (knownToken) => {
+    const token = knownToken || await getAuthToken();
+    if (!token || isDemoToken(token)) return;
+    await Promise.all([fetchMeetings(token), fetchAlerts(token)]);
   };
 
   const handleUpdateSettings = (settings) => {
@@ -1091,7 +1098,7 @@ export default function App() {
           ) : activeTab === 'Attribution' ? (
             <AttributionQueue />
           ) : activeTab === 'Live Ticker' ? (
-            <LiveTicker />
+            <LiveTicker onMeetingSaved={() => refreshAfterMeetingSaved()} />
           ) : activeTab === 'Budgets' ? (
             <Budgets />
           ) : activeTab === 'SettingsProfile' ? (

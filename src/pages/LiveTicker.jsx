@@ -9,7 +9,7 @@ const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000';
  * Live meeting timer. Shows how much team time a running meeting is using,
  * in person-hours (elapsed time × attendees). No money involved.
  */
-export default function LiveTicker() {
+export default function LiveTicker({ onMeetingSaved }) {
   const [projects, setProjects] = useState([]);
   const [project, setProject] = useState('');
   const [attendees, setAttendees] = useState(2);
@@ -86,6 +86,8 @@ export default function LiveTicker() {
         }),
       });
       if (!res.ok) throw new Error('Failed');
+      // Let Home, Calendar and Alerts show the new meeting without a reload
+      if (onMeetingSaved) Promise.resolve(onMeetingSaved()).catch(() => {});
       setStatus({
         type: 'success',
         message: project ? `Saved to ${project}.` : 'Saved. Attribute it to a project in the Attribution Queue.',
