@@ -693,7 +693,9 @@ export default function App() {
     });
     const hoursByProject = Object.keys(projectHoursMap).map(name => ({
       name,
-      hours: round1(projectHoursMap[name])
+      hours: round1(projectHoursMap[name]),
+      // Unrounded, so shares aren't skewed by small meetings rounding up
+      exactHours: projectHoursMap[name]
     }));
 
     // Real trend: bucket person-hours by start_time. Meetings without a
@@ -749,10 +751,10 @@ export default function App() {
 
   // Each project's share of total meeting time
   const projectHoursShare = useMemo(() => {
-    const total = dynamicData.hoursByProject.reduce((acc, curr) => acc + curr.hours, 0);
+    const total = dynamicData.hoursByProject.reduce((acc, curr) => acc + curr.exactHours, 0);
     return dynamicData.hoursByProject.map((item, idx) => ({
       ...item,
-      percentage: Math.round((item.hours / (total || 1)) * 100),
+      percentage: Math.round((item.exactHours / (total || 1)) * 100),
       colorClass: idx % 2 === 0 ? 'cyan' : 'purple'
     })).sort((a, b) => b.hours - a.hours);
   }, [dynamicData]);
