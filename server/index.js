@@ -401,6 +401,7 @@ app.get('/api/drafts', verifyToken, async (req, res) => {
       config: d.config,
       templateType: d.template_type,
       status: d.status,
+      goesLiveAt: d.goes_live_at || null,
       expiresAt: d.expires_at,
       createdAt: d.created_at
     }));
