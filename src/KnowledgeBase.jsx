@@ -123,8 +123,8 @@ export default function KnowledgeBase() {
       });
 
       if (!response.ok) {
-        const errData = await response.json();
-        throw new Error(errData.detail || 'Failed to ingest file.');
+        const errData = await response.json().catch(() => ({}));
+        throw new Error(errData.detail || errData.error || 'Failed to ingest file.');
       }
 
       const result = await response.json();
@@ -173,8 +173,8 @@ export default function KnowledgeBase() {
       });
 
       if (!response.ok) {
-        const errData = await response.json();
-        throw new Error(errData.detail || 'Failed to ingest Slack thread.');
+        const errData = await response.json().catch(() => ({}));
+        throw new Error(errData.detail || errData.error || 'Failed to ingest Slack thread.');
       }
 
       const result = await response.json();
