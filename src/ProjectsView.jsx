@@ -48,6 +48,7 @@ export default function ProjectsView({ meetings = [], onUpdateMeetingProject }) 
   const stats = useMemo(() => {
     const now = new Date();
     const monthStart = Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1);
+    const monthEnd = Date.UTC(now.getUTCFullYear(), now.getUTCMonth() + 1, 1);
     const out = {};
     for (const m of meetings) {
       const key = m.project || 'Unattributed';
@@ -56,7 +57,7 @@ export default function ProjectsView({ meetings = [], onUpdateMeetingProject }) 
       out[key].hours += h;
       out[key].count += 1;
       const t = m.start_time ? new Date(m.start_time).getTime() : NaN;
-      if (!Number.isNaN(t) && t >= monthStart) out[key].monthHours += h;
+      if (!Number.isNaN(t) && t >= monthStart && t < monthEnd) out[key].monthHours += h;
     }
     return out;
   }, [meetings]);
@@ -169,7 +170,8 @@ export default function ProjectsView({ meetings = [], onUpdateMeetingProject }) 
           {projects.map((p) => {
             const s = stats[p.name] || { hours: 0, count: 0, monthHours: 0 };
             const budget = Number(p.budget) || 0;
-            const pct = budget > 0 ? Math.round((s.monthHours / budget) * 100) : 0;
+            // Same rule as Time budgets: this UTC month only, floored percent
+            const pct = budget > 0 ? Math.floor((s.monthHours / budget) * 100) : 0;
             const tone = budget > 0 ? (pct >= 100 ? 'red' : pct >= 80 ? 'amber' : '') : '';
             return (
               <article key={p.id} className="home-card" style={{ minWidth: 0 }}>
