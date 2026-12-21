@@ -67,8 +67,9 @@ const FormPreviewCard = ({ draft }) => {
           <input 
             type="text" 
             className="form-preview-link-input" 
-            value={liveLink} 
-            readOnly 
+            value={liveLink}
+            aria-label={`Public link for ${title}`}
+            readOnly
           />
           <button
             type="button"

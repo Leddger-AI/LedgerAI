@@ -288,15 +288,15 @@ export default function DraftsView() {
         </div>
         
         <div className="drafts-filter-toggle">
-          <button 
+          <button type="button" aria-label="Show Student drafts" aria-pressed={typeFilter === 'student'}
             className={`drafts-filter-btn ${typeFilter === 'student' ? 'active' : ''}`}
             onClick={() => setTypeFilter('student')}
           ><GraduationCap size={16} /></button>
-          <button 
+          <button type="button" aria-label="Show Employee drafts" aria-pressed={typeFilter === 'employee'}
             className={`drafts-filter-btn ${typeFilter === 'employee' ? 'active' : ''}`}
             onClick={() => setTypeFilter('employee')}
           ><Briefcase size={16} /></button>
-          <button 
+          <button type="button" aria-label="Show Team drafts" aria-pressed={typeFilter === 'team'}
             className={`drafts-filter-btn ${typeFilter === 'team' ? 'active' : ''}`}
             onClick={() => setTypeFilter('team')}
           ><Users size={16} /></button>
@@ -317,6 +317,10 @@ export default function DraftsView() {
                 key={draft.draftId} 
                 className={`draft-card ${selectedDraft?.draftId === draft.draftId ? 'selected' : ''}`}
                 onClick={() => handleSelectDraft(draft)}
+                role="button" tabIndex={0} aria-pressed={selectedDraft?.draftId === draft.draftId}
+                onKeyDown={(e) => {
+                  if (e.target === e.currentTarget && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); handleSelectDraft(draft); }
+                }}
               >
                 <div className="draft-card-title-row">
                   {getTemplateIcon(draft)}
@@ -348,8 +352,9 @@ export default function DraftsView() {
                     >
                       <Copy size={16} />
                     </button>
-                    <button 
-                      className="draft-delete-icon" 
+                    <button type="button"
+                      className="draft-delete-icon"
+                      title="Delete draft" aria-label={`Delete ${draft.title}`}
                       onClick={(e) => {
                         e.stopPropagation();
                         setDraftToDelete(draft);
@@ -488,10 +493,12 @@ export default function DraftsView() {
                 type="text"
                 className="live-link-input"
                 value={`${window.location.origin}/form/${encodeURIComponent(selectedDraft.title)}/${selectedDraft.draftId}`}
+                aria-label="Public form link"
                 readOnly
               />
               <button
                 type="button"
+                title="Copy link" aria-label="Copy link"
                 className="copy-btn"
                 onClick={() => navigator.clipboard?.writeText(`${window.location.origin}/form/${encodeURIComponent(selectedDraft.title)}/${selectedDraft.draftId}`)?.catch(() => {})}
               >
@@ -524,10 +531,12 @@ export default function DraftsView() {
                 type="text"
                 className="live-link-input"
                 value={`${window.location.origin}/form/${encodeURIComponent(selectedDraft.title)}/${selectedDraft.draftId}`}
+                aria-label="Public form link"
                 readOnly
               />
               <button
                 type="button"
+                title="Copy link" aria-label="Copy link"
                 className="copy-btn"
                 onClick={() => navigator.clipboard?.writeText(`${window.location.origin}/form/${encodeURIComponent(selectedDraft.title)}/${selectedDraft.draftId}`)?.catch(() => {})}
               >
