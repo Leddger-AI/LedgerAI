@@ -492,7 +492,7 @@ export default function RecruiterDashboard() {
                       boxShadow: '0 4px 12px rgba(215, 254, 250, 0.2)'
                     }}
                   >
-                    <span>Encrypt & Submit Application</span>
+                    <span>Encrypt Application</span>
                   </button>
 
                 </div>

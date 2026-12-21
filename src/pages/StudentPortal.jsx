@@ -135,7 +135,7 @@ export default function StudentPortal() {
             Student Candidate Portal
           </h1>
           <p style={{ color: 'rgba(255, 255, 255, 0.7)', fontSize: '18px' }}>
-            Securely submit your project proposal. Your data is AES encrypted locally.
+            Write your project proposal. It is AES-encrypted in your browser.
           </p>
         </div>
 
@@ -293,12 +293,12 @@ export default function StudentPortal() {
 
               <div style={{ backgroundColor: 'rgba(215, 254, 250, 0.1)', padding: '15px', borderRadius: '8px', border: '1px solid rgba(215, 254, 250, 0.2)', fontSize: '13px', color: '#ffffff' }}>
                 <Lock size={14} style={{ display: 'inline', marginRight: '6px', verticalAlign: 'middle' }} />
-                Your data will be heavily encrypted before it ever leaves your browser.
+                Your answers are AES-encrypted in your browser with a key derived from the recruiter code.
               </div>
 
               <button type="submit" className="cz-btn-hero-primary" style={{ marginTop: '10px', background: '#D7FEFA', color: '#1A1D1D', border: 'none', padding: '12px 28px', borderRadius: '9999px', fontWeight: '700', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '8px' }}>
                 <UploadCloud size={16} />
-                Encrypt & Submit Application
+                Encrypt Application
               </button>
             </form>
           </div>
@@ -307,9 +307,9 @@ export default function StudentPortal() {
             <div style={{ width: '60px', height: '60px', backgroundColor: 'rgba(215, 254, 250, 0.15)', borderRadius: '50%', display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto 20px' }}>
               <Lock size={30} color="#D7FEFA" />
             </div>
-            <h2 style={{ fontSize: '24px', marginBottom: '16px', color: '#ffffff' }}>Securely Transmitted!</h2>
+            <h2 style={{ fontSize: '24px', marginBottom: '16px', color: '#ffffff' }}>Application encrypted</h2>
             <p style={{ color: 'rgba(255, 255, 255, 0.7)', marginBottom: '20px' }}>
-              Your application was AES-encrypted locally and safely delivered to the recruiter.
+              Your application was AES-encrypted in your browser. This portal does not send applications yet, so nothing has been delivered to the recruiter.
             </p>
             <div style={{ backgroundColor: '#1A1D1D', padding: '15px', borderRadius: '8px', border: '1px solid rgba(255,255,255,0.05)', fontSize: '11px', fontFamily: 'monospace', wordBreak: 'break-all', color: '#ffffff', textAlign: 'left' }}>
               <strong>ENCRYPTED PAYLOAD:</strong><br/>
