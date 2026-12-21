@@ -3664,11 +3664,11 @@ app.get('/api/projects', verifyToken, async (req, res) => {
     ]);
     // The time budget lives in ProjectBudget (set from the Budgets page or
     // here). Report that value so both pages always show the same number.
+    // No time budget means no budget (e.g. after it was deleted on the
+    // Budgets page) — never the stale value stored on the project.
     const hoursByName = new Map(budgets.map((b) => [b.project, b.monthlyCap]));
     res.json({
-      projects: projects.map((p) => (
-        hoursByName.has(p.name) ? { ...p, budget: hoursByName.get(p.name) } : p
-      )),
+      projects: projects.map((p) => ({ ...p, budget: hoursByName.get(p.name) ?? 0 })),
     });
   } catch (error) {
     console.error('Error listing projects:', error);

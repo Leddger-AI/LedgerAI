@@ -1452,6 +1452,18 @@ describe('Time budgets and projects', () => {
     expect(p.budget).toBe(5);
   });
 
+  test('TB6: deleting a time budget clears it on the project list too', async () => {
+    await request(app).post('/api/projects').set('x-test-uid', uid)
+      .send({ code: 'TB-06', name: 'Delete Sync Project', monthlyHours: 12 });
+    const budgets = await request(app).get('/api/budgets').set('x-test-uid', uid);
+    const b = budgets.body.budgets.find((x) => x.project === 'Delete Sync Project');
+    expect(b.monthlyHours).toBe(12);
+    const del = await request(app).delete(`/api/budgets/${b._id}`).set('x-test-uid', uid);
+    expect(del.status).toBe(200);
+    const list = await request(app).get('/api/projects').set('x-test-uid', uid);
+    expect(list.body.projects.find((x) => x.code === 'TB-06').budget).toBe(0);
+  });
+
   test('TB2: a budget needs a non-negative number of hours', async () => {
     const res = await request(app)
       .post('/api/budgets')
