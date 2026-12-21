@@ -593,7 +593,7 @@ export default function RecruiterDashboard() {
               <h2 style={{ fontSize: '18px', fontWeight: '700', marginBottom: '20px', display: 'flex', alignItems: 'center', gap: '8px' }}>
                 <FileText size={18} color="#FFFFFF" /> Bulk Resume/Data Upload (CSV)
               </h2>
-              <input type="file" accept=".csv" onChange={handleFileUpload} style={{ marginBottom: '20px', color: '#fff' }} />
+              <input type="file" accept=".csv" aria-label="Upload candidate CSV" onChange={handleFileUpload} style={{ marginBottom: '20px', color: '#fff' }} />
               
               {csvData.length > 0 && (
                 <div>

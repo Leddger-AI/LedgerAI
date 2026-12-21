@@ -16,13 +16,14 @@ const DEFAULT_FORM_CONFIG = {
 };
 
 // Input with a locked domain prefix chip, e.g. "linkedin.com/in/" + editable handle
-function PrefixedLinkInput({ prefix, value, onChange, placeholder }) {
+function PrefixedLinkInput({ prefix, value, onChange, placeholder, id }) {
   return (
     <div style={{ display: 'flex', width: '100%', border: '1px solid rgba(255,255,255,0.08)', borderRadius: '8px', overflow: 'hidden', backgroundColor: '#1A1D1D' }}>
       <span style={{ padding: '12px 6px 12px 12px', fontSize: '13px', color: 'rgba(255,255,255,0.4)', whiteSpace: 'nowrap', backgroundColor: 'rgba(255,255,255,0.04)', display: 'flex', alignItems: 'center' }}>
         {prefix}
       </span>
       <input
+        id={id}
         type="text"
         value={value}
         onChange={onChange}
@@ -145,7 +146,7 @@ export default function StudentPortal() {
             <h2 style={{ fontSize: '24px', marginBottom: '20px', color: '#ffffff' }}>Enter Recruiter Code</h2>
             <input 
               type="text" 
-              placeholder="e.g. REC-XYZ123" 
+              aria-label="Recruiter code" placeholder="e.g. REC-XYZ123" 
               value={code}
               onChange={(e) => setCode(e.target.value)}
               style={{ width: '100%', maxWidth: '300px', padding: '12px 16px', fontSize: '16px', backgroundColor: '#1A1D1D', color: '#ffffff', border: '1px solid rgba(255,255,255,0.08)', borderRadius: '8px', marginBottom: '20px', textAlign: 'center', outline: 'none' }}
@@ -163,8 +164,8 @@ export default function StudentPortal() {
             
             <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
               <div>
-                <label style={{ display: 'block', fontWeight: '600', marginBottom: '8px', color: 'rgba(255,255,255,0.8)' }}>Project Idea</label>
-                <textarea 
+                <label htmlFor="sp-idea" style={{ display: 'block', fontWeight: '600', marginBottom: '8px', color: 'rgba(255,255,255,0.8)' }}>Project Idea</label>
+                <textarea id="sp-idea" 
                   required
                   rows={4}
                   style={{ width: '100%', padding: '12px', backgroundColor: '#1A1D1D', color: '#ffffff', border: '1px solid rgba(255,255,255,0.08)', borderRadius: '8px', resize: 'vertical', outline: 'none' }}
@@ -175,8 +176,8 @@ export default function StudentPortal() {
               </div>
 
               <div>
-                <label style={{ display: 'block', fontWeight: '600', marginBottom: '8px', color: 'rgba(255,255,255,0.8)' }}>Working Procedure</label>
-                <textarea 
+                <label htmlFor="sp-procedure" style={{ display: 'block', fontWeight: '600', marginBottom: '8px', color: 'rgba(255,255,255,0.8)' }}>Working Procedure</label>
+                <textarea id="sp-procedure" 
                   required
                   rows={4}
                   style={{ width: '100%', padding: '12px', backgroundColor: '#1A1D1D', color: '#ffffff', border: '1px solid rgba(255,255,255,0.08)', borderRadius: '8px', resize: 'vertical', outline: 'none' }}
@@ -187,8 +188,8 @@ export default function StudentPortal() {
               </div>
 
               <div>
-                <label style={{ display: 'block', fontWeight: '600', marginBottom: '8px', color: 'rgba(255,255,255,0.8)' }}>Years of Experience (Tech)</label>
-                <input 
+                <label htmlFor="sp-experience" style={{ display: 'block', fontWeight: '600', marginBottom: '8px', color: 'rgba(255,255,255,0.8)' }}>Years of Experience (Tech)</label>
+                <input id="sp-experience" 
                   type="number"
                   required
                   style={{ width: '100%', padding: '12px', backgroundColor: '#1A1D1D', color: '#ffffff', border: '1px solid rgba(255,255,255,0.08)', borderRadius: '8px', outline: 'none' }}
@@ -200,12 +201,12 @@ export default function StudentPortal() {
 
               {formConfig.requestGithub && (
                 <div>
-                  <label style={{ display: 'flex', alignItems: 'center', gap: '6px', fontWeight: '600', marginBottom: '8px', color: 'rgba(255,255,255,0.8)' }}>
+                  <label htmlFor="sp-github" style={{ display: 'flex', alignItems: 'center', gap: '6px', fontWeight: '600', marginBottom: '8px', color: 'rgba(255,255,255,0.8)' }}>
                     <GitBranch size={14} /> GitHub Username
                   </label>
                   <div style={{ display: 'flex', gap: '10px' }}>
                     <div style={{ flex: 1 }}>
-                      <PrefixedLinkInput
+                      <PrefixedLinkInput id="sp-github"
                         prefix="github.com/"
                         value={formData.githubUsername}
                         onChange={(e) => setFormData({...formData, githubUsername: e.target.value})}
@@ -244,10 +245,10 @@ export default function StudentPortal() {
 
               {formConfig.requestLinkedin && (
                 <div>
-                  <label style={{ display: 'flex', alignItems: 'center', gap: '6px', fontWeight: '600', marginBottom: '8px', color: 'rgba(255,255,255,0.8)' }}>
+                  <label htmlFor="sp-linkedin" style={{ display: 'flex', alignItems: 'center', gap: '6px', fontWeight: '600', marginBottom: '8px', color: 'rgba(255,255,255,0.8)' }}>
                     <Link2 size={14} /> LinkedIn Profile
                   </label>
-                  <PrefixedLinkInput
+                  <PrefixedLinkInput id="sp-linkedin"
                     prefix="linkedin.com/in/"
                     value={formData.linkedinUsername}
                     onChange={(e) => setFormData({...formData, linkedinUsername: e.target.value})}
@@ -258,10 +259,10 @@ export default function StudentPortal() {
 
               {formConfig.requestPortfolio && (
                 <div>
-                  <label style={{ display: 'flex', alignItems: 'center', gap: '6px', fontWeight: '600', marginBottom: '8px', color: 'rgba(255,255,255,0.8)' }}>
+                  <label htmlFor="sp-portfolio" style={{ display: 'flex', alignItems: 'center', gap: '6px', fontWeight: '600', marginBottom: '8px', color: 'rgba(255,255,255,0.8)' }}>
                     <Globe size={14} /> Portfolio URL
                   </label>
-                  <input
+                  <input id="sp-portfolio"
                     type="text"
                     style={{ width: '100%', padding: '12px', backgroundColor: '#1A1D1D', color: '#ffffff', border: '1px solid rgba(255,255,255,0.08)', borderRadius: '8px', outline: 'none' }}
                     value={formData.portfolioUrl}
@@ -272,8 +273,8 @@ export default function StudentPortal() {
               )}
 
               <div>
-                <label style={{ display: 'block', fontWeight: '600', marginBottom: '8px', color: 'rgba(255,255,255,0.8)' }}>Profile Picture (Manual Upload)</label>
-                <input 
+                <label htmlFor="sp-photo" style={{ display: 'block', fontWeight: '600', marginBottom: '8px', color: 'rgba(255,255,255,0.8)' }}>Profile Picture (Manual Upload)</label>
+                <input id="sp-photo" 
                   type="file"
                   accept="image/*"
                   onChange={handleFileChange}
