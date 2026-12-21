@@ -468,7 +468,16 @@ export default function KnowledgeBase() {
               {documents.map((doc) => (
                 <div
                   key={doc.document_id}
+                  role="button"
+                  tabIndex={0}
+                  aria-label={`View ${doc.source_type === 'file' ? doc.file_name : 'Slack thread'} details`}
                   onClick={() => handleViewDetails(doc.document_id)}
+                  onKeyDown={(e) => {
+                    if (e.target === e.currentTarget && (e.key === 'Enter' || e.key === ' ')) {
+                      e.preventDefault();
+                      handleViewDetails(doc.document_id);
+                    }
+                  }}
                   style={{
                     padding: '14px', borderRadius: '8px', border: '1px solid var(--border-color)',
                     backgroundColor: 'rgba(255,255,255,0.01)', cursor: 'pointer', transition: 'var(--transition-smooth)',
@@ -509,12 +518,19 @@ export default function KnowledgeBase() {
                     <div style={{ textAlign: 'right', fontSize: '12px', color: 'var(--text-secondary)' }}>
                       <div>{doc.total_chunks} chunk(s)</div>
                     </div>
-                    <Trash2 
-                      size={16} 
-                      className="delete-icon-hover"
-                      style={{ cursor: 'pointer', color: 'var(--text-muted)', transition: 'color 0.2s' }}
+                    <button
+                      type="button"
+                      aria-label={`Delete ${doc.source_type === 'file' ? doc.file_name : 'Slack thread'}`}
+                      title="Delete document"
                       onClick={(e) => handleDeleteDoc(doc.document_id, e)}
-                    />
+                      style={{ display: 'flex', padding: '4px', border: 'none', background: 'none', cursor: 'pointer' }}
+                    >
+                      <Trash2
+                        size={16}
+                        className="delete-icon-hover"
+                        style={{ color: 'var(--text-muted)', transition: 'color 0.2s' }}
+                      />
+                    </button>
                   </div>
                 </div>
               ))}
