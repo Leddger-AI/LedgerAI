@@ -130,7 +130,7 @@ export default function StudentPortal() {
 
   return (
     <div className="lp-wrapper" style={{ minHeight: '100vh', background: '#1A1D1D', color: '#ffffff' }}>
-      <div style={{ maxWidth: '800px', margin: '0 auto', padding: '120px 40px 40px 40px' }}>
+      <div style={{ maxWidth: '800px', margin: '0 auto', padding: '120px clamp(16px, 4vw, 40px) 40px' }}>
         <div style={{ textAlign: 'center', marginBottom: '50px' }}>
           <h1 style={{ fontSize: '42px', fontWeight: '700', letterSpacing: '-0.02em', marginBottom: '16px', color: '#ffffff' }}>
             Student Candidate Portal
@@ -141,7 +141,7 @@ export default function StudentPortal() {
         </div>
 
         {!isCodeValid ? (
-          <div style={{ backgroundColor: '#2B2E2E', padding: '40px', borderRadius: '16px', boxShadow: '0 10px 40px rgba(0,0,0,0.3)', border: '1px solid rgba(255,255,255,0.08)', textAlign: 'center', color: '#ffffff' }}>
+          <div style={{ backgroundColor: '#2B2E2E', padding: 'clamp(20px, 5vw, 40px)', borderRadius: '16px', boxShadow: '0 10px 40px rgba(0,0,0,0.3)', border: '1px solid rgba(255,255,255,0.08)', textAlign: 'center', color: '#ffffff' }}>
             <Lock size={48} color="#D7FEFA" style={{ margin: '0 auto 20px' }} />
             <h2 style={{ fontSize: '24px', marginBottom: '20px', color: '#ffffff' }}>Enter Recruiter Code</h2>
             <input 
@@ -157,7 +157,7 @@ export default function StudentPortal() {
             </button>
           </div>
         ) : !submitted ? (
-          <div style={{ backgroundColor: '#2B2E2E', padding: '40px', borderRadius: '16px', boxShadow: '0 10px 40px rgba(0,0,0,0.3)', border: '1px solid rgba(255,255,255,0.08)', color: '#ffffff' }}>
+          <div style={{ backgroundColor: '#2B2E2E', padding: 'clamp(20px, 5vw, 40px)', borderRadius: '16px', boxShadow: '0 10px 40px rgba(0,0,0,0.3)', border: '1px solid rgba(255,255,255,0.08)', color: '#ffffff' }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: '10px', marginBottom: '30px', color: '#ffffff', fontWeight: '600' }}>
               <FileSignature size={24} /> Secure Application Form
             </div>
@@ -204,8 +204,8 @@ export default function StudentPortal() {
                   <label htmlFor="sp-github" style={{ display: 'flex', alignItems: 'center', gap: '6px', fontWeight: '600', marginBottom: '8px', color: 'rgba(255,255,255,0.8)' }}>
                     <GitBranch size={14} /> GitHub Username
                   </label>
-                  <div style={{ display: 'flex', gap: '10px' }}>
-                    <div style={{ flex: 1 }}>
+                  <div style={{ display: 'flex', flexWrap: 'wrap', gap: '10px' }}>
+                    <div style={{ flex: '1 1 200px', minWidth: 0 }}>
                       <PrefixedLinkInput id="sp-github"
                         prefix="github.com/"
                         value={formData.githubUsername}
@@ -221,7 +221,7 @@ export default function StudentPortal() {
                         color: '#ffffff',
                         border: '1px solid rgba(255, 255, 255, 0.08)',
                         borderRadius: '8px',
-                        padding: '0 16px',
+                        padding: '10px 16px',
                         fontWeight: '600',
                         cursor: 'pointer',
                         display: 'flex',
@@ -304,7 +304,7 @@ export default function StudentPortal() {
             </form>
           </div>
         ) : (
-          <div style={{ backgroundColor: '#2B2E2E', padding: '50px', borderRadius: '16px', boxShadow: '0 10px 40px rgba(0,0,0,0.3)', border: '1px solid rgba(255,255,255,0.08)', textAlign: 'center', color: '#ffffff' }}>
+          <div style={{ backgroundColor: '#2B2E2E', padding: 'clamp(20px, 5vw, 50px)', borderRadius: '16px', boxShadow: '0 10px 40px rgba(0,0,0,0.3)', border: '1px solid rgba(255,255,255,0.08)', textAlign: 'center', color: '#ffffff' }}>
             <div style={{ width: '60px', height: '60px', backgroundColor: 'rgba(215, 254, 250, 0.15)', borderRadius: '50%', display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto 20px' }}>
               <Lock size={30} color="#D7FEFA" />
             </div>

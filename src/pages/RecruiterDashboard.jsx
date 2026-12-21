@@ -163,7 +163,7 @@ export default function RecruiterDashboard() {
 
   return (
     <div className="lp-wrapper" style={{ minHeight: '100vh', background: '#1A1D1D', color: '#fff' }}>
-      <div style={{ maxWidth: '1200px', margin: '0 auto', padding: '120px 40px 40px 40px' }}>
+      <div style={{ maxWidth: '1200px', margin: '0 auto', padding: '120px clamp(16px, 4vw, 40px) 40px' }}>
         
         {/* Header Section */}
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '35px', flexWrap: 'wrap', gap: '20px' }}>
@@ -226,7 +226,7 @@ export default function RecruiterDashboard() {
 
         {/* Tab 1: Form Customizer */}
         {activeTab === 'form-creator' && (
-          <div style={{ display: 'grid', gridTemplateColumns: '1.1fr 1.3fr', gap: '40px', alignItems: 'start' }}>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 340px), 1fr))', gap: 'clamp(20px, 4vw, 40px)', alignItems: 'start' }}>
             
             {/* Customizer Settings Card */}
             <div style={{ backgroundColor: '#2B2E2E', padding: '30px', borderRadius: '16px', border: '1px solid rgba(255,255,255,0.05)', boxShadow: '0 8px 30px rgba(0,0,0,0.2)', display: 'flex', flexDirection: 'column', gap: '24px' }}>
@@ -489,7 +489,7 @@ export default function RecruiterDashboard() {
         {/* Tab 2: Submissions & Key Gen (Original Dashboard) */}
         {activeTab === 'submissions' && (
           <div>
-            <div style={{ display: 'grid', gridTemplateColumns: '1fr 2fr', gap: '40px' }}>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 340px), 1fr))', gap: 'clamp(20px, 4vw, 40px)' }}>
               {/* LEFT COL: Key Generation */}
               <div style={{ backgroundColor: '#2B2E2E', padding: '30px', borderRadius: '16px', border: '1px solid rgba(255,255,255,0.05)', boxShadow: '0 8px 30px rgba(0,0,0,0.2)' }}>
                 <h2 style={{ fontSize: '18px', fontWeight: '700', marginBottom: '20px', display: 'flex', alignItems: 'center', gap: '8px' }}>
