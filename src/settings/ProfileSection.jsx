@@ -391,26 +391,26 @@ export default function ProfileSection({ user, onAvatarChange }) {
             {loading && <div className="settings-hint">Loading saved profile details...</div>}
             <div className="settings-grid-2">
               <div className="settings-field">
-                <label className="settings-label">First name</label>
-                <input type="text" className="settings-input" value={firstName} onChange={(e) => setFirstName(e.target.value)} placeholder="Anita" />
+                <label className="settings-label" htmlFor="profile-first-name">First name</label>
+                <input id="profile-first-name" type="text" className="settings-input" value={firstName} onChange={(e) => setFirstName(e.target.value)} placeholder="Anita" />
               </div>
               <div className="settings-field">
-                <label className="settings-label">Last name</label>
-                <input type="text" className="settings-input" value={lastName} onChange={(e) => setLastName(e.target.value)} placeholder="Cruz" />
+                <label className="settings-label" htmlFor="profile-last-name">Last name</label>
+                <input id="profile-last-name" type="text" className="settings-input" value={lastName} onChange={(e) => setLastName(e.target.value)} placeholder="Cruz" />
               </div>
             </div>
             <div className="settings-field">
-              <label className="settings-label">Email</label>
-              <input type="email" className="settings-input" value={email} readOnly />
+              <label className="settings-label" htmlFor="profile-email">Email</label>
+              <input id="profile-email" type="email" className="settings-input" value={email} readOnly />
             </div>
             <div className="settings-field">
-              <label className="settings-label">Role</label>
-              <input type="text" className="settings-input" value={role || 'Member'} readOnly />
+              <label className="settings-label" htmlFor="profile-role">Role</label>
+              <input id="profile-role" type="text" className="settings-input" value={role || 'Member'} readOnly />
               <div className="settings-hint">Managed by your workspace admin.</div>
             </div>
             <div className="settings-field">
-              <label className="settings-label">Timezone</label>
-              <select className="settings-select" value={timezone} onChange={(e) => setTimezone(e.target.value)}>
+              <label className="settings-label" htmlFor="profile-timezone">Timezone</label>
+              <select id="profile-timezone" className="settings-select" value={timezone} onChange={(e) => setTimezone(e.target.value)}>
                 <option value="" disabled>Select your timezone</option>
                 {TIMEZONES.map((t) => (
                   <option key={t.value} value={t.value}>{t.label}</option>
@@ -435,12 +435,12 @@ export default function ProfileSection({ user, onAvatarChange }) {
         <div style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
           <div className="settings-grid-2">
             <div className="settings-field">
-              <label className="settings-label">New password</label>
-              <input type="password" className="settings-input" value={newPassword} onChange={(e) => setNewPassword(e.target.value)} placeholder="••••••••••••" />
+              <label className="settings-label" htmlFor="profile-new-password">New password</label>
+              <input id="profile-new-password" type="password" className="settings-input" value={newPassword} onChange={(e) => setNewPassword(e.target.value)} placeholder="••••••••••••" />
             </div>
             <div className="settings-field">
-              <label className="settings-label">Confirm password</label>
-              <input type="password" className="settings-input" value={confirmPassword} onChange={(e) => setConfirmPassword(e.target.value)} placeholder="••••••••••••" />
+              <label className="settings-label" htmlFor="profile-confirm-password">Confirm password</label>
+              <input id="profile-confirm-password" type="password" className="settings-input" value={confirmPassword} onChange={(e) => setConfirmPassword(e.target.value)} placeholder="••••••••••••" />
               <div className="settings-hint">Minimum 12 characters.</div>
             </div>
           </div>

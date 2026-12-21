@@ -44,12 +44,14 @@ export default function AISection({ confidenceThreshold = 60, onUpdateSettings }
 
           <div className="settings-grid-2">
             <div className="settings-field">
-              <label className="settings-label" style={{ display: 'flex', justifyContent: 'space-between' }}>
+              <label className="settings-label" htmlFor="ai-review-threshold" style={{ display: 'flex', justifyContent: 'space-between' }}>
                 <span>Human Review Trigger Threshold</span>
                 <strong style={{ color: 'var(--color-cyan)' }}>{sliderInput}%</strong>
               </label>
               <input
+                id="ai-review-threshold"
                 type="range"
+                aria-valuetext={`${sliderInput}%`}
                 min="30"
                 max="90"
                 value={sliderInput}
@@ -72,9 +74,10 @@ export default function AISection({ confidenceThreshold = 60, onUpdateSettings }
           </div>
 
           <div className="settings-field">
-            <label className="settings-label">Gemini API Key</label>
+            <label className="settings-label" htmlFor="ai-gemini-key">Gemini API Key</label>
             <div style={{ display: 'flex', gap: '8px' }}>
               <input
+                id="ai-gemini-key"
                 type="password"
                 className="settings-input"
                 placeholder={geminiApiKey ? '••••••••••••••••••••' : 'Paste custom GEMINI_API_KEY...'}
