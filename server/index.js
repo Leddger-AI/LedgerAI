@@ -4063,12 +4063,15 @@ app.get('/api/export', verifyToken, async (req, res) => {
     let filename = `ledgerai-${scope}-${new Date().toISOString().slice(0, 10)}`;
 
     if (scope === 'meetings') {
-      const { data } = await supabase.from('meetings').select('title,ai_project,ai_confidence,duration_minutes,start_time').eq('user_id', req.user.uid);
+      const { data } = await supabase.from('meetings').select('title,ai_project,ai_confidence,duration_minutes,attendees,start_time').eq('user_id', req.user.uid);
       rows = (data || []).map((m) => ({
         Title: m.title,
         Project: m.ai_project || 'Unattributed',
         Confidence: m.ai_confidence ?? '',
         DurationMinutes: m.duration_minutes ?? 0,
+        Attendees: Array.isArray(m.attendees) ? m.attendees.length : 0,
+        // The number LedgerAI tracks: meeting length x attendees (min 1)
+        PersonHours: Math.round(computePersonHours(m) * 100) / 100,
         StartTime: m.start_time || '',
       }));
     } else if (scope === 'projects') {

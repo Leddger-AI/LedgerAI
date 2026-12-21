@@ -1502,6 +1502,19 @@ describe('Time budgets and projects', () => {
     expect(row.pct).toBe(99);
   });
 
+  test('EX1: meetings export includes attendees and person-hours', async () => {
+    mockSupabaseQuery.data = [{
+      title: 'Export check', ai_project: 'P', ai_confidence: 90,
+      duration_minutes: 45, attendees: [{ name: 'A' }, { name: 'B' }, { name: 'C' }],
+      start_time: '2026-12-15T08:30:00Z',
+    }];
+    mockSupabaseQuery.error = null;
+    const res = await request(app).get('/api/export?scope=meetings&format=json').set('x-test-uid', uid);
+    mockSupabaseQuery.data = null;
+    expect(res.status).toBe(200);
+    expect(res.body.rows[0]).toMatchObject({ Attendees: 3, PersonHours: 2.25, DurationMinutes: 45 });
+  });
+
   test('TB3: money endpoints are gone', async () => {
     const rates = await request(app).get('/api/rates').set('x-test-uid', uid);
     const cost = await request(app).post('/api/meetings/cost').set('x-test-uid', uid).send({ durationMinutes: 60 });
