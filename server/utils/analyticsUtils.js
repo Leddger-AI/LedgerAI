@@ -1,6 +1,13 @@
 const TemplateData = require('../models/TemplateData');
 const TemplateSubmission = require('../models/TemplateSubmission');
 
+// The Mongo copy isn't updated when a link passes its expiry, so an
+// 'active' template whose expiresAt is in the past counts as expired.
+function effectiveStatus(t) {
+  if (t.status === 'active' && t.expiresAt && new Date(t.expiresAt) <= new Date()) return 'expired';
+  return t.status;
+}
+
 /**
  * Get overview KPIs across all user templates.
  * Returns: totalTemplates, activeLinks, totalSubmissions, avgFieldsPerTemplate
@@ -8,7 +15,7 @@ const TemplateSubmission = require('../models/TemplateSubmission');
 async function getOverviewStats(ownerUid) {
   const templates = await TemplateData.find({ ownerUid }).lean();
   const totalTemplates = templates.length;
-  const activeLinks = templates.filter(t => t.status === 'active').length;
+  const activeLinks = templates.filter(t => effectiveStatus(t) === 'active').length;
 
   const submissionCounts = await TemplateSubmission.aggregate([
     { $match: { ownerUid } },
@@ -54,7 +61,7 @@ async function getTemplatesWithStats(ownerUid) {
     draftId: t.draftId,
     title: t.title,
     templateType: t.templateType,
-    status: t.status,
+    status: effectiveStatus(t),
     source: t.source,
     createdAt: t.createdAt,
     expiresAt: t.expiresAt,
@@ -103,7 +110,7 @@ async function getTemplateDetail(ownerUid, draftId) {
     draftId: template.draftId,
     title: template.title,
     templateType: template.templateType,
-    status: template.status,
+    status: effectiveStatus(template),
     config: template.config,
     createdAt: template.createdAt,
     expiresAt: template.expiresAt,

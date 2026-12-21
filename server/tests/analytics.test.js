@@ -223,6 +223,17 @@ describe('GET /api/analytics/overview', () => {
     expect(res.body.totalSubmissions).toBe(3);
   });
 
+  test('should not count a link past its expiry as active', async () => {
+    await createTemplate({ draftId: 'live', status: 'active', expiresAt: new Date(Date.now() + 86400000) });
+    await createTemplate({ draftId: 'old', status: 'active', expiresAt: new Date(Date.now() - 86400000) });
+
+    const res = await request(app).get('/api/analytics/overview').set('x-test-uid', 'test-user-uid');
+    expect(res.body.activeLinks).toBe(1);
+    const list = await request(app).get('/api/analytics/templates').set('x-test-uid', 'test-user-uid');
+    const old = (list.body.templates || list.body).find(t => t.draftId === 'old');
+    expect(old.status).toBe('expired');
+  });
+
   test('should only count own user templates', async () => {
     await createTemplate({ draftId: 'own', ownerUid: 'test-user-uid' });
     await createTemplate({ draftId: 'other', ownerUid: 'other-user' });
