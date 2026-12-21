@@ -66,25 +66,25 @@ export default function RecruiterDashboard() {
     };
     localStorage.setItem('ledgerai_form_config_' + code, JSON.stringify(formConfig));
     
-    setCandidates([{
-      id: Date.now(),
-      name: 'Incoming Submission...',
-      submittedAt: 'Pending',
-      codeUsed: code,
-      payload: CryptoJS.AES.encrypt(JSON.stringify({
-        idea: 'Quantum computing algorithm for optimizing logistics.',
-        workingProcedure: 'Applying QAOA to TSP variants.',
-        experience: 5,
-        score: 98,
-        githubUsername: 'ChitkulLakshya',
-        manualAvatar: ''
-      }), key).toString()
-    }]);
+    // Start empty: real submissions are added by pasting a candidate's payload.
+    setCandidates([]);
+    setDecryptedData({});
+  };
+
+  const [pastedPayload, setPastedPayload] = useState('');
+  const [pastedCode, setPastedCode] = useState('');
+  const addPastedPayload = () => {
+    const payload = pastedPayload.trim();
+    const codeUsed = (pastedCode || uniqueCode).trim().toUpperCase();
+    if (!payload || !codeUsed) return;
+    setCandidates(prev => [...prev, { id: Date.now(), name: 'Candidate submission', codeUsed, payload }]);
+    setPastedPayload('');
   };
 
   const handleDecrypt = (candidate) => {
     try {
-      const bytes = CryptoJS.AES.decrypt(candidate.payload, encryptionKey);
+      // The key is derived from the code the candidate used, so older codes still decrypt.
+      const bytes = CryptoJS.AES.decrypt(candidate.payload, 'secret-key-' + candidate.codeUsed);
       const decryptedString = bytes.toString(CryptoJS.enc.Utf8);
       if (!decryptedString) throw new Error("Invalid Key");
       
@@ -535,8 +535,23 @@ export default function RecruiterDashboard() {
                   <UserCheck size={18} color="#D7FEFA" /> Encrypted Submissions
                 </h2>
                 
+                <div style={{ display: 'flex', gap: '8px', marginBottom: '16px', flexWrap: 'wrap' }}>
+                    <input aria-label="Code the candidate used" value={pastedCode || uniqueCode}
+                      onChange={(e) => setPastedCode(e.target.value)} placeholder="REC-…"
+                      style={{ flex: '0 1 160px', minWidth: 0, padding: '10px', backgroundColor: '#1A1D1D', color: '#fff', border: '1px solid rgba(255,255,255,0.08)', borderRadius: '8px', fontFamily: 'monospace', fontSize: '12px' }} />
+                    <textarea aria-label="Candidate's encrypted payload" rows={2} value={pastedPayload}
+                      onChange={(e) => setPastedPayload(e.target.value)}
+                      placeholder="Paste the encrypted payload a candidate sent you"
+                      style={{ flex: '1 1 240px', minWidth: 0, padding: '10px', backgroundColor: '#1A1D1D', color: '#fff', border: '1px solid rgba(255,255,255,0.08)', borderRadius: '8px', fontFamily: 'monospace', fontSize: '12px' }} />
+                    <button type="button" className="cz-btn-tour" onClick={addPastedPayload} disabled={!pastedPayload.trim() || !(pastedCode || uniqueCode).trim()}
+                      style={{ backgroundColor: '#D7FEFA', borderColor: '#D7FEFA', color: '#1A1D1D', borderRadius: '9999px' }}>
+                      Add submission
+                    </button>
+                </div>
                 {candidates.length === 0 ? (
-                  <div style={{ color: 'rgba(255, 255, 255, 0.5)', textAlign: 'center', padding: '40px 0' }}>No submissions yet. Generate a code.</div>
+                  <div style={{ color: 'rgba(255, 255, 255, 0.5)', textAlign: 'center', padding: '40px 0' }}>
+                    No submissions yet. Candidates send you the encrypted payload shown after they submit; paste it above with the code they used.
+                  </div>
                 ) : (
                   <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
                     {candidates.map(cand => (

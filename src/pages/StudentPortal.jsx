@@ -307,9 +307,9 @@ export default function StudentPortal() {
             <div style={{ width: '60px', height: '60px', backgroundColor: 'rgba(215, 254, 250, 0.15)', borderRadius: '50%', display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto 20px' }}>
               <Lock size={30} color="#D7FEFA" />
             </div>
-            <h2 style={{ fontSize: '24px', marginBottom: '16px', color: '#ffffff' }}>Securely Transmitted!</h2>
+            <h2 style={{ fontSize: '24px', marginBottom: '16px', color: '#ffffff' }}>Application encrypted</h2>
             <p style={{ color: 'rgba(255, 255, 255, 0.7)', marginBottom: '20px' }}>
-              Your application was AES-encrypted locally and safely delivered to the recruiter.
+              Your application was encrypted in your browser and has not been uploaded anywhere. Copy the encrypted payload below and send it to the recruiter who gave you the code.
             </p>
             <div style={{ backgroundColor: '#1A1D1D', padding: '15px', borderRadius: '8px', border: '1px solid rgba(255,255,255,0.05)', fontSize: '11px', fontFamily: 'monospace', wordBreak: 'break-all', color: '#ffffff', textAlign: 'left' }}>
               <strong>ENCRYPTED PAYLOAD:</strong><br/>
