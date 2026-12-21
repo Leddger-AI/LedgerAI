@@ -5,7 +5,7 @@ import reactRefresh from 'eslint-plugin-react-refresh'
 import { defineConfig, globalIgnores } from 'eslint/config'
 
 export default defineConfig([
-  globalIgnores(['dist', 'backend_rs', '**/node_modules', 'server/coverage']),
+  globalIgnores(['dist', 'backend_rs', '**/node_modules', 'server/coverage', '.claude']),
   {
     // Frontend (React, runs in the browser)
     files: ['src/**/*.{js,jsx}'],
