@@ -4075,12 +4075,17 @@ app.get('/api/export', verifyToken, async (req, res) => {
         StartTime: m.start_time || '',
       }));
     } else if (scope === 'projects') {
-      const projects = await Project.find({ ownerUid: req.user.uid }).lean();
+      const [projects, budgets] = await Promise.all([
+        Project.find({ ownerUid: req.user.uid }).lean(),
+        ProjectBudget.find({ ownerUid: req.user.uid }).lean(),
+      ]);
+      // Same source as Projects and Time budgets: the ProjectBudget, else none
+      const hoursByName = new Map(budgets.map((b) => [b.project, b.monthlyCap]));
       rows = projects.map((p) => ({
         Code: p.code,
         Name: p.name,
         Lead: p.lead,
-        MonthlyHoursBudget: p.budget,
+        MonthlyHoursBudget: hoursByName.get(p.name) ?? 0,
         Status: p.status,
       }));
     } else if (scope === 'candidates') {

@@ -1515,6 +1515,16 @@ describe('Time budgets and projects', () => {
     expect(res.body.rows[0]).toMatchObject({ Attendees: 3, PersonHours: 2.25, DurationMinutes: 45 });
   });
 
+  test('EX2: projects export uses the time budget, not the stale project field', async () => {
+    await request(app).post('/api/projects').set('x-test-uid', uid)
+      .send({ code: 'EX-02', name: 'Export Budget Project', monthlyHours: 12 });
+    await request(app).post('/api/budgets').set('x-test-uid', uid)
+      .send({ project: 'Export Budget Project', monthlyHours: 5 });
+    const res = await request(app).get('/api/export?scope=projects&format=json').set('x-test-uid', uid);
+    expect(res.status).toBe(200);
+    expect(res.body.rows.find((r) => r.Code === 'EX-02').MonthlyHoursBudget).toBe(5);
+  });
+
   test('TB3: money endpoints are gone', async () => {
     const rates = await request(app).get('/api/rates').set('x-test-uid', uid);
     const cost = await request(app).post('/api/meetings/cost').set('x-test-uid', uid).send({ durationMinutes: 60 });
