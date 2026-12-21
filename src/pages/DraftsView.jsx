@@ -3,6 +3,13 @@ import { useNavigate } from 'react-router-dom';
 import { File, Clock, CheckCircle2, AlertCircle, Link as LinkIcon, Copy, GraduationCap, Briefcase, Users, Trash2, Inbox, Send, XCircle, Pencil } from 'lucide-react';
 import { getAuthToken } from '../supabaseAuth';
 import CustomCalendar from '../components/CustomCalendar';
+
+// The calendar hands back local midnight; toISOString() would turn that into
+// the previous day east of UTC (e.g. IST), so format the local date instead.
+const localYmd = (d) => {
+  const x = new Date(d);
+  return `${x.getFullYear()}-${String(x.getMonth() + 1).padStart(2, '0')}-${String(x.getDate()).padStart(2, '0')}`;
+};
 import CustomTimePicker from '../components/CustomTimePicker';
 import './DraftsView.css';
 
@@ -18,7 +25,7 @@ export default function DraftsView() {
   const [deleteVerify, setDeleteVerify] = useState(false);
   const [isDeleting, setIsDeleting] = useState(false);
   
-  const [expiryDate, setExpiryDate] = useState(new Date().toISOString().split('T')[0]);
+  const [expiryDate, setExpiryDate] = useState(localYmd(new Date()));
   const [expiryTime, setExpiryTime] = useState('07:00');
   const [isActivating, setIsActivating] = useState(false);
   const [submissions, setSubmissions] = useState([]);
@@ -27,7 +34,7 @@ export default function DraftsView() {
 
   // Schedule state
   const [scheduleMode, setScheduleMode] = useState(false);
-  const [goesLiveDate, setGoesLiveDate] = useState(new Date().toISOString().split('T')[0]);
+  const [goesLiveDate, setGoesLiveDate] = useState(localYmd(new Date()));
   const [goesLiveTime, setGoesLiveTime] = useState('09:00');
   const [isScheduling, setIsScheduling] = useState(false);
   const [isCancellingSchedule, setIsCancellingSchedule] = useState(false);
@@ -401,7 +408,7 @@ export default function DraftsView() {
               </label>
               <CustomCalendar
                 value={goesLiveDate}
-                onChange={(val) => setGoesLiveDate(new Date(val).toISOString().split('T')[0])}
+                onChange={(val) => setGoesLiveDate(localYmd(val))}
               />
             </div>
             <div style={{ marginBottom: '20px' }}>
@@ -418,7 +425,7 @@ export default function DraftsView() {
               </label>
               <CustomCalendar
                 value={expiryDate}
-                onChange={(val) => setExpiryDate(new Date(val).toISOString().split('T')[0])}
+                onChange={(val) => setExpiryDate(localYmd(val))}
               />
             </div>
             <div style={{ marginBottom: '24px' }}>
@@ -444,7 +451,7 @@ export default function DraftsView() {
             <div style={{ marginBottom: '16px' }}>
               <CustomCalendar
                 value={expiryDate}
-                onChange={(val) => setExpiryDate(new Date(val).toISOString().split('T')[0])}
+                onChange={(val) => setExpiryDate(localYmd(val))}
               />
             </div>
             <div style={{ marginBottom: '24px' }}>
