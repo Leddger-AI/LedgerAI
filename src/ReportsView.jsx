@@ -24,15 +24,19 @@ export default function ReportsView({ meetings = [] }) {
   const filtered = useMemo(() => {
     const now = new Date();
     let cutoff = null;
-    if (dateRange === 'Last 7 Days') cutoff = Date.now() - 7 * 86400000;
-    else if (dateRange === 'Last 30 Days') cutoff = Date.now() - 30 * 86400000;
-    else if (dateRange === 'This Month') cutoff = new Date(now.getFullYear(), now.getMonth(), 1).getTime();
+    let until = null; // exclusive end, so meetings scheduled later aren't counted
+    if (dateRange === 'Last 7 Days') { cutoff = now.getTime() - 7 * 86400000; until = now.getTime(); }
+    else if (dateRange === 'Last 30 Days') { cutoff = now.getTime() - 30 * 86400000; until = now.getTime(); }
+    else if (dateRange === 'This Month') {
+      cutoff = new Date(now.getFullYear(), now.getMonth(), 1).getTime();
+      until = new Date(now.getFullYear(), now.getMonth() + 1, 1).getTime();
+    }
     return meetings.filter((m) => {
       if (projectFilter !== 'All' && m.project !== projectFilter) return false;
       if ((Number(m.confidence) || 0) < minConfidence) return false;
       if (cutoff !== null) {
         const d = m.start_time ? new Date(m.start_time).getTime() : NaN;
-        if (Number.isNaN(d) || d < cutoff) return false;
+        if (Number.isNaN(d) || d < cutoff || d >= until) return false;
       }
       return true;
     });
