@@ -1,11 +1,12 @@
 import { useState, useEffect } from 'react';
 import { Lock, FileSignature, UploadCloud, Link2, GitBranch, Globe } from 'lucide-react';
-import CryptoJS from 'crypto-js';
 import '../LandingPage.css'; // Inherit styling
-import { getCurrentUser } from '../supabaseAuth';
+import { getCurrentUser, getAuthToken } from '../supabaseAuth';
+import { encryptForRecruiter, shrinkImage } from '../utils/portalCrypto';
 
-// Default field template used when no recruiter config is found for a code
-// (e.g. testing the portal directly without going through the Recruiter Dashboard first).
+const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000';
+
+// Field template until the recruiter's own settings for the code are loaded.
 const DEFAULT_FORM_CONFIG = {
   requestResume: true,
   requestGithub: true,
@@ -80,35 +81,55 @@ export default function StudentPortal() {
     window.location.href = authUrl;
   };
   const [submitted, setSubmitted] = useState(false);
-  const [encryptedPayload, setEncryptedPayload] = useState('');
+  const [submittedAt, setSubmittedAt] = useState(null);
+  const [recruiterKey, setRecruiterKey] = useState(null);
+  const [codeError, setCodeError] = useState('');
+  const [submitError, setSubmitError] = useState('');
+  const [busy, setBusy] = useState(false);
 
-  const handleVerifyCode = () => {
-    if (code.startsWith('REC-')) {
-      const stored = localStorage.getItem('ledgerai_form_config_' + code);
-      setFormConfig(stored ? JSON.parse(stored) : DEFAULT_FORM_CONFIG);
+  const handleVerifyCode = async () => {
+    const normalized = code.trim().toUpperCase();
+    setCodeError('');
+    if (!/^REC-[A-Z2-9]{10}$/.test(normalized)) {
+      setCodeError('Codes look like REC- followed by 10 letters or digits.');
+      return;
+    }
+    setBusy(true);
+    try {
+      const token = await getAuthToken();
+      if (!token) { setCodeError('Please sign in to apply.'); return; }
+      const res = await fetch(`${API_BASE_URL}/api/recruiter/codes/${normalized}`, { headers: { Authorization: `Bearer ${token}` } });
+      const body = await res.json().catch(() => ({}));
+      if (!res.ok) { setCodeError(body.error || 'Could not check this code.'); return; }
+      setCode(body.code);
+      setFormConfig({ ...DEFAULT_FORM_CONFIG, ...body.formConfig });
+      setRecruiterKey(body.publicKey);
       setIsCodeValid(true);
-    } else {
-      alert("Invalid code format. Must start with REC-");
+    } catch {
+      setCodeError('Could not reach the server. Check your connection and try again.');
+    } finally {
+      setBusy(false);
     }
   };
 
-  const handleFileChange = (e) => {
+  const handleFileChange = async (e) => {
     const file = e.target.files[0];
-    if (file) {
-      const reader = new FileReader();
-      reader.onloadend = () => {
-        setFormData(prev => ({ ...prev, manualAvatar: reader.result }));
-      };
-      reader.readAsDataURL(file);
+    if (!file) return;
+    try {
+      // A small thumbnail keeps the encrypted application light.
+      const manualAvatar = await shrinkImage(file);
+      setFormData(prev => ({ ...prev, manualAvatar }));
+    } catch {
+      setSubmitError('That file is not an image we can read.');
     }
   };
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
-    // Simulate encryption before sending to backend
-    // The key is derived from the unique code the recruiter provided.
-    const key = 'secret-key-' + code; 
-    const payloadString = JSON.stringify({
+    setSubmitError('');
+    // Encrypted in this browser with the recruiter's public key: the server
+    // stores and delivers it but cannot read it.
+    const application = {
       idea: formData.idea,
       workingProcedure: formData.procedure,
       experience: parseInt(formData.experience) || 0,
@@ -121,11 +142,27 @@ export default function StudentPortal() {
       linkedinUsername: formConfig.requestLinkedin ? formData.linkedinUsername || '' : '',
       portfolioUrl: formConfig.requestPortfolio ? formData.portfolioUrl || '' : '',
       manualAvatar: formData.manualAvatar || ''
-    });
+    };
 
-    const encrypted = CryptoJS.AES.encrypt(payloadString, key).toString();
-    setEncryptedPayload(encrypted);
-    setSubmitted(true);
+    setBusy(true);
+    try {
+      const encrypted = await encryptForRecruiter(recruiterKey, application);
+      const token = await getAuthToken();
+      if (!token) { setSubmitError('Please sign in to send your application.'); return; }
+      const res = await fetch(`${API_BASE_URL}/api/recruiter/codes/${code}/submissions`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+        body: JSON.stringify(encrypted),
+      });
+      const body = await res.json().catch(() => ({}));
+      if (!res.ok) { setSubmitError(body.error || 'Your application could not be sent. Please try again.'); return; }
+      setSubmittedAt(body.submittedAt ? new Date(body.submittedAt) : new Date());
+      setSubmitted(true);
+    } catch {
+      setSubmitError('Your application could not be encrypted or sent. Please try again.');
+    } finally {
+      setBusy(false);
+    }
   };
 
   return (
@@ -136,7 +173,7 @@ export default function StudentPortal() {
             Student Candidate Portal
           </h1>
           <p style={{ color: 'rgba(255, 255, 255, 0.7)', fontSize: '18px' }}>
-            Write your project proposal. It is AES-encrypted in your browser.
+            Write your project proposal. It is encrypted in your browser so only the recruiter can read it.
           </p>
         </div>
 
@@ -146,14 +183,18 @@ export default function StudentPortal() {
             <h2 style={{ fontSize: '24px', marginBottom: '20px', color: '#ffffff' }}>Enter Recruiter Code</h2>
             <input 
               type="text" 
-              aria-label="Recruiter code" placeholder="e.g. REC-XYZ123" 
+              aria-label="Recruiter code" placeholder="e.g. REC-7K2M9QXA4B" 
               value={code}
-              onChange={(e) => setCode(e.target.value)}
+              onChange={(e) => { setCode(e.target.value); setCodeError(''); }}
+              onKeyDown={(e) => { if (e.key === 'Enter') handleVerifyCode(); }}
+              aria-invalid={Boolean(codeError)} aria-describedby={codeError ? 'sp-code-error' : undefined}
               style={{ width: '100%', maxWidth: '300px', padding: '12px 16px', fontSize: '16px', backgroundColor: '#1A1D1D', color: '#ffffff', border: '1px solid rgba(255,255,255,0.08)', borderRadius: '8px', marginBottom: '20px', textAlign: 'center', outline: 'none' }}
             />
-            <br />
-            <button className="cz-btn-hero-primary" onClick={handleVerifyCode} style={{ background: '#D7FEFA', color: '#1A1D1D', border: 'none', padding: '12px 28px', borderRadius: '9999px', fontWeight: '700', cursor: 'pointer' }}>
-              Verify & Proceed
+            {codeError && (
+              <div id="sp-code-error" role="alert" style={{ color: '#ff8a65', fontSize: '14px', marginBottom: '16px' }}>{codeError}</div>
+            )}
+            <button className="cz-btn-hero-primary" onClick={handleVerifyCode} disabled={busy} style={{ background: '#D7FEFA', color: '#1A1D1D', border: 'none', padding: '12px 28px', borderRadius: '9999px', fontWeight: '700', cursor: 'pointer' }}>
+              {busy ? 'Checking…' : 'Verify & Proceed'}
             </button>
           </div>
         ) : !submitted ? (
@@ -294,12 +335,16 @@ export default function StudentPortal() {
 
               <div style={{ backgroundColor: 'rgba(215, 254, 250, 0.1)', padding: '15px', borderRadius: '8px', border: '1px solid rgba(215, 254, 250, 0.2)', fontSize: '13px', color: '#ffffff' }}>
                 <Lock size={14} style={{ display: 'inline', marginRight: '6px', verticalAlign: 'middle' }} />
-                Your answers are AES-encrypted in your browser with a key derived from the recruiter code.
+                Your answers are encrypted in your browser with this recruiter's public key (RSA-OAEP + AES-256-GCM). LedgerAI stores and delivers them but cannot read them.
               </div>
 
-              <button type="submit" className="cz-btn-hero-primary" style={{ marginTop: '10px', background: '#D7FEFA', color: '#1A1D1D', border: 'none', padding: '12px 28px', borderRadius: '9999px', fontWeight: '700', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '8px' }}>
+              {submitError && (
+                <div role="alert" style={{ color: '#ff8a65', fontSize: '14px' }}>{submitError}</div>
+              )}
+
+              <button type="submit" disabled={busy || !recruiterKey} className="cz-btn-hero-primary" style={{ marginTop: '10px', background: '#D7FEFA', color: '#1A1D1D', border: 'none', padding: '12px 28px', borderRadius: '9999px', fontWeight: '700', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '8px' }}>
                 <UploadCloud size={16} />
-                Encrypt Application
+                {busy ? 'Encrypting and sending…' : 'Encrypt & Send Application'}
               </button>
             </form>
           </div>
@@ -308,14 +353,15 @@ export default function StudentPortal() {
             <div style={{ width: '60px', height: '60px', backgroundColor: 'rgba(215, 254, 250, 0.15)', borderRadius: '50%', display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto 20px' }}>
               <Lock size={30} color="#D7FEFA" />
             </div>
-            <h2 style={{ fontSize: '24px', marginBottom: '16px', color: '#ffffff' }}>Application encrypted</h2>
+            <h2 style={{ fontSize: '24px', marginBottom: '16px', color: '#ffffff' }}>Application sent</h2>
             <p style={{ color: 'rgba(255, 255, 255, 0.7)', marginBottom: '20px' }}>
-              Your application was encrypted in your browser and has not been uploaded anywhere. Copy the encrypted payload below and send it to the recruiter who gave you the code.
+              Your application was encrypted in your browser and delivered to the recruiter for code <strong style={{ color: '#D7FEFA', fontFamily: 'monospace' }}>{code}</strong>
+              {submittedAt ? ` on ${submittedAt.toLocaleString()}` : ''}. Only they can decrypt it.
             </p>
-            <div style={{ backgroundColor: '#1A1D1D', padding: '15px', borderRadius: '8px', border: '1px solid rgba(255,255,255,0.05)', fontSize: '11px', fontFamily: 'monospace', wordBreak: 'break-all', color: '#ffffff', textAlign: 'left' }}>
-              <strong>ENCRYPTED PAYLOAD:</strong><br/>
-              {encryptedPayload}
-            </div>
+            <button type="button" onClick={() => setSubmitted(false)} style={{ background: 'transparent', color: '#D7FEFA', border: '1px solid rgba(215,254,250,0.4)', padding: '10px 20px', borderRadius: '9999px', fontWeight: '600', cursor: 'pointer' }}>
+              Edit and resend
+            </button>
+            <p style={{ color: 'rgba(255, 255, 255, 0.5)', fontSize: '13px', marginTop: '12px' }}>Resending replaces your earlier application.</p>
           </div>
         )}
       </div>

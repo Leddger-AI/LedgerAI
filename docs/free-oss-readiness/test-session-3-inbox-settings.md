@@ -50,7 +50,7 @@ Keyboard access was checked by hand on the controls that were changed.
 
 ## Observations (not changed, follow-ups)
 
-- **Student Portal (`/candidate-flow`):** it said the application was "safely delivered to the recruiter", but `handleSubmit` only encrypts it in the browser and sends nothing. The copy now says nothing was delivered (fixed in `6c02fba`, checked in demo mode). Still open: no feature actually sends applications, and the key is the guessable `'secret-key-' + code`.
+- **Student Portal (`/candidate-flow`):** it said the application was "safely delivered to the recruiter", but `handleSubmit` only encrypts it in the browser and sends nothing. The copy now says nothing was delivered (fixed in `6c02fba`, checked in demo mode). Both remaining problems were fixed later: applications are now delivered end-to-end encrypted to the recruiter (per-code RSA-OAEP key pair, AES-256-GCM), replacing the guessable `'secret-key-' + code` key.
 - **Brand spelling:** "Leddger AI" (login, landing, privacy, terms, emails) and "LedgerAI" / "Ledger AI" (app, welcome page) are both in use.
 - **Integrations:** a "More Integrations — Coming Soon" card promises Slack and Zapier.
 - **Email automation:** in the Send Campaign modal, the Sender Account select has no styling (no padding).

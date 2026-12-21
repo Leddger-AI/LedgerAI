@@ -1610,3 +1610,114 @@ describe('CORS rejection', () => {
     expect(res.headers['access-control-allow-origin']).toBeUndefined();
   });
 });
+
+describe('Recruiter access codes (end-to-end encrypted applications)', () => {
+  const { webcrypto } = require('crypto');
+  const subtle = webcrypto.subtle;
+  const RSA = { name: 'RSA-OAEP', hash: 'SHA-256' };
+  const b64 = (buf) => Buffer.from(buf).toString('base64');
+  let pair; let publicJwk; let privateJwk; let code;
+
+  beforeAll(async () => {
+    pair = await subtle.generateKey({ ...RSA, modulusLength: 3072, publicExponent: new Uint8Array([1, 0, 1]) }, true, ['encrypt', 'decrypt']);
+    publicJwk = await subtle.exportKey('jwk', pair.publicKey);
+    privateJwk = await subtle.exportKey('jwk', pair.privateKey);
+  });
+
+  async function encryptFor(pub, data) {
+    const key = await subtle.importKey('jwk', pub, RSA, false, ['encrypt']);
+    const aes = await subtle.generateKey({ name: 'AES-GCM', length: 256 }, true, ['encrypt']);
+    const iv = webcrypto.getRandomValues(new Uint8Array(12));
+    const ct = await subtle.encrypt({ name: 'AES-GCM', iv }, aes, Buffer.from(JSON.stringify(data)));
+    const wrapped = await subtle.encrypt(RSA, key, await subtle.exportKey('raw', aes));
+    return { wrappedKey: b64(wrapped), iv: b64(iv), ciphertext: b64(ct) };
+  }
+
+  async function decryptWith(priv, s) {
+    const key = await subtle.importKey('jwk', priv, RSA, false, ['decrypt']);
+    const raw = await subtle.decrypt(RSA, key, Buffer.from(s.wrappedKey, 'base64'));
+    const aes = await subtle.importKey('raw', raw, 'AES-GCM', false, ['decrypt']);
+    const plain = await subtle.decrypt({ name: 'AES-GCM', iv: Buffer.from(s.iv, 'base64') }, aes, Buffer.from(s.ciphertext, 'base64'));
+    return JSON.parse(Buffer.from(plain).toString());
+  }
+
+  async function makeCode() {
+    const res = await request(app).post('/api/recruiter/codes').set('x-test-uid', 'rec-owner').send({ publicKey: publicJwk, formConfig: {} });
+    return res.body.code.code;
+  }
+  async function deliver(c, data, uid = 'rec-candidate') {
+    return request(app).post(`/api/recruiter/codes/${c}/submissions`).set('x-test-uid', uid).send(await encryptFor(publicJwk, data));
+  }
+
+  test('RC1: creating a code stores only a public key; a private key is refused', async () => {
+    const bad = await request(app).post('/api/recruiter/codes').set('x-test-uid', 'rec-owner').send({ publicKey: privateJwk });
+    expect(bad.status).toBe(400);
+
+    const res = await request(app).post('/api/recruiter/codes').set('x-test-uid', 'rec-owner')
+      .send({ publicKey: publicJwk, formConfig: { requestGithub: true, requestGithubPrivate: true, requestLinkedin: false, evil: 'x' } });
+    expect(res.status).toBe(201);
+    code = res.body.code.code;
+    expect(code).toMatch(/^REC-[A-Z2-9]{10}$/);
+    expect(res.body.code.formConfig).toMatchObject({ requestGithub: true, requestGithubPrivate: true, requestLinkedin: false });
+    expect(res.body.code.formConfig.evil).toBeUndefined();
+  });
+
+  test('RC2: a candidate can read the form and public key, but not the owner', async () => {
+    code = await makeCode();
+    const res = await request(app).get(`/api/recruiter/codes/${code.toLowerCase()}`).set('x-test-uid', 'rec-candidate');
+    expect(res.status).toBe(200);
+    expect(res.body.publicKey.n).toBe(publicJwk.n);
+    expect(res.body.publicKey.d).toBeUndefined();
+    expect(res.body.ownerUid).toBeUndefined();
+
+    expect((await request(app).get('/api/recruiter/codes/REC-ZZZZZZZZZZ').set('x-test-uid', 'rec-candidate')).status).toBe(404);
+    expect((await request(app).get('/api/recruiter/codes/nope').set('x-test-uid', 'rec-candidate')).status).toBe(400);
+  });
+
+  test('RC3: an application is delivered to the recruiter and only their private key opens it', async () => {
+    code = await makeCode();
+    const enc = await encryptFor(publicJwk, { idea: 'Offline-first ledger', experience: 2 });
+    const sent = await request(app).post(`/api/recruiter/codes/${code}/submissions`).set('x-test-uid', 'rec-candidate').send(enc);
+    expect(sent.status).toBe(201);
+    expect(sent.body.delivered).toBe(true);
+
+    const inbox = await request(app).get('/api/recruiter/submissions').set('x-test-uid', 'rec-owner');
+    expect(inbox.status).toBe(200);
+    expect(inbox.body.submissions).toHaveLength(1);
+    const s = inbox.body.submissions[0];
+    expect(s.code).toBe(code);
+    expect(JSON.stringify(s)).not.toMatch(/Offline-first/);
+    await expect(decryptWith(privateJwk, s)).resolves.toEqual({ idea: 'Offline-first ledger', experience: 2 });
+
+    const other = await request(app).get('/api/recruiter/submissions').set('x-test-uid', 'rec-candidate');
+    expect(other.body.submissions).toHaveLength(0);
+  });
+
+  test('RC4: resending replaces the application; malformed or unknown codes are refused', async () => {
+    code = await makeCode();
+    await deliver(code, { idea: 'First draft' });
+    const enc = await encryptFor(publicJwk, { idea: 'Second draft' });
+    expect((await request(app).post(`/api/recruiter/codes/${code}/submissions`).set('x-test-uid', 'rec-candidate').send(enc)).status).toBe(201);
+    const inbox = await request(app).get('/api/recruiter/submissions').set('x-test-uid', 'rec-owner');
+    expect(inbox.body.submissions).toHaveLength(1);
+    await expect(decryptWith(privateJwk, inbox.body.submissions[0])).resolves.toEqual({ idea: 'Second draft' });
+
+    const bad = await request(app).post(`/api/recruiter/codes/${code}/submissions`).set('x-test-uid', 'rec-candidate')
+      .send({ ...enc, ciphertext: 'not base64!' });
+    expect(bad.status).toBe(400);
+    expect((await request(app).post('/api/recruiter/codes/REC-ZZZZZZZZZZ/submissions').set('x-test-uid', 'rec-candidate').send(enc)).status).toBe(404);
+  });
+
+  test('RC5: only the owner can revoke a code, which removes its applications', async () => {
+    code = await makeCode();
+    await deliver(code, { idea: 'x' });
+    expect((await request(app).delete(`/api/recruiter/codes/${code}`).set('x-test-uid', 'rec-candidate')).status).toBe(404);
+    const list = await request(app).get('/api/recruiter/codes').set('x-test-uid', 'rec-owner');
+    expect(list.body.codes.find((c) => c.code === code).submissions).toBe(1);
+
+    const del = await request(app).delete(`/api/recruiter/codes/${code}`).set('x-test-uid', 'rec-owner');
+    expect(del.status).toBe(200);
+    expect(del.body.submissionsDeleted).toBe(1);
+    expect((await request(app).get('/api/recruiter/submissions').set('x-test-uid', 'rec-owner')).body.submissions).toHaveLength(0);
+  });
+});

@@ -69,8 +69,7 @@ These are features, design decisions or bigger changes, not small fixes.
 - Interviews whose date has passed stay under "Upcoming".
 
 **Recruiter and Student portal**
-- The access-code flow is browser-only. The recruiter's field config is saved in localStorage, so a candidate on another device sees default fields.
-- Payloads move by copy and paste, and the "encryption" key is derived from the code itself.
+- ~~The access-code flow is browser-only, payloads move by copy and paste, and the key is derived from the code.~~ **Fixed after the session:** codes and their field settings now live on the server, and applications are delivered through the API. Each code has its own RSA-OAEP-3072 key pair made in the recruiter's browser. Candidates encrypt with AES-256-GCM and wrap that key with the public key, so the server stores only ciphertext. The private key stays in the recruiter's browser, with a download/import backup. Covered by API tests RC1–RC5 and checked end to end in the browser.
 - The portal never renders the resume upload, although the recruiter's preview shows one.
 
 **Analytics**
