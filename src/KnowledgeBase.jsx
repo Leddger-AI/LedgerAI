@@ -283,8 +283,8 @@ export default function KnowledgeBase() {
           {/* SHARED METADATA CONTROLS */}
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 260px), 1fr))', gap: '12px', marginBottom: '16px' }}>
             <div>
-              <label style={{ display: 'block', fontSize: '12px', color: 'var(--text-secondary)', marginBottom: '6px' }}>Scope Access Control</label>
-              <select 
+              <label htmlFor="kb-scope" style={{ display: 'block', fontSize: '12px', color: 'var(--text-secondary)', marginBottom: '6px' }}>Scope Access Control</label>
+              <select id="kb-scope" 
                 value={scope} 
                 onChange={(e) => setScope(e.target.value)}
                 style={{ width: '100%', padding: '10px', backgroundColor: 'rgba(255,255,255,0.03)', border: '1px solid var(--border-color)', borderRadius: '6px', color: 'var(--text-primary)', fontSize: '13px' }}
@@ -295,8 +295,8 @@ export default function KnowledgeBase() {
               </select>
             </div>
             <div>
-              <label style={{ display: 'block', fontSize: '12px', color: 'var(--text-secondary)', marginBottom: '6px' }}>Slack Team ID</label>
-              <input 
+              <label htmlFor="kb-team-id" style={{ display: 'block', fontSize: '12px', color: 'var(--text-secondary)', marginBottom: '6px' }}>Slack Team ID</label>
+              <input id="kb-team-id" 
                 type="text" 
                 value={teamId} 
                 onChange={(e) => setTeamId(e.target.value)}
@@ -307,8 +307,8 @@ export default function KnowledgeBase() {
 
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 260px), 1fr))', gap: '12px', marginBottom: '20px' }}>
             <div>
-              <label style={{ display: 'block', fontSize: '12px', color: 'var(--text-secondary)', marginBottom: '6px' }}>Owner Slack User ID</label>
-              <input 
+              <label htmlFor="kb-owner-id" style={{ display: 'block', fontSize: '12px', color: 'var(--text-secondary)', marginBottom: '6px' }}>Owner Slack User ID</label>
+              <input id="kb-owner-id" 
                 type="text" 
                 value={ownerId} 
                 onChange={(e) => setOwnerId(e.target.value)}
@@ -317,11 +317,11 @@ export default function KnowledgeBase() {
             </div>
             {activeSubTab === 'file' && (
               <div>
-                <label style={{ display: 'block', fontSize: '12px', color: 'var(--text-secondary)', marginBottom: '6px' }}>
+                <label htmlFor="kb-chunk-size" style={{ display: 'block', fontSize: '12px', color: 'var(--text-secondary)', marginBottom: '6px' }}>
                   Chunk Target (Tokens)
                 </label>
                 <div style={{ display: 'flex', gap: '8px' }}>
-                  <select 
+                  <select id="kb-chunk-size" 
                     value={chunkSize} 
                     onChange={(e) => setChunkSize(parseInt(e.target.value))}
                     style={{ flex: 1, padding: '10px', backgroundColor: 'rgba(255,255,255,0.03)', border: '1px solid var(--border-color)', borderRadius: '6px', color: 'var(--text-primary)', fontSize: '13px' }}
@@ -335,8 +335,8 @@ export default function KnowledgeBase() {
             )}
             {activeSubTab === 'slack' && (
               <div>
-                <label style={{ display: 'block', fontSize: '12px', color: 'var(--text-secondary)', marginBottom: '6px' }}>Slack Thread TS</label>
-                <input 
+                <label htmlFor="kb-thread-ts" style={{ display: 'block', fontSize: '12px', color: 'var(--text-secondary)', marginBottom: '6px' }}>Slack Thread TS</label>
+                <input id="kb-thread-ts" 
                   type="text" 
                   value={slackThreadTs} 
                   onChange={(e) => setSlackThreadTs(e.target.value)}
@@ -355,8 +355,22 @@ export default function KnowledgeBase() {
                   textAlign: 'center', cursor: 'pointer', marginBottom: '20px', backgroundColor: 'rgba(255,255,255,0.01)',
                   transition: 'var(--transition-smooth)'
                 }}
+                role="button"
+                tabIndex={0}
+                aria-label={file ? `Selected file: ${file.name}. Choose a different file` : 'Choose a document to ingest'}
                 onDragOver={(e) => e.preventDefault()}
+                onDrop={(e) => {
+                  e.preventDefault();
+                  const dropped = e.dataTransfer?.files?.[0];
+                  if (dropped) { setFile(dropped); setError(null); }
+                }}
                 onClick={() => document.getElementById('kb-file-input').click()}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter' || e.key === ' ') {
+                    e.preventDefault();
+                    document.getElementById('kb-file-input').click();
+                  }
+                }}
               >
                 <Upload size={32} style={{ color: 'var(--color-cyan)', opacity: 0.8, marginBottom: '12px' }} />
                 <div style={{ fontSize: '14px', color: 'var(--text-primary)', fontWeight: '500', marginBottom: '4px' }}>
@@ -389,10 +403,10 @@ export default function KnowledgeBase() {
           {activeSubTab === 'slack' && (
             <form onSubmit={handleSlackSubmit}>
               <div style={{ marginBottom: '20px' }}>
-                <label style={{ display: 'block', fontSize: '12px', color: 'var(--text-secondary)', marginBottom: '8px' }}>
+                <label htmlFor="kb-slack-json" style={{ display: 'block', fontSize: '12px', color: 'var(--text-secondary)', marginBottom: '8px' }}>
                   Simulated Slack Thread Messages (JSON Array)
                 </label>
-                <textarea
+                <textarea id="kb-slack-json"
                   value={slackMessagesJson}
                   onChange={(e) => setSlackMessagesJson(e.target.value)}
                   rows={8}
@@ -516,7 +530,7 @@ export default function KnowledgeBase() {
           Ask Knowledge Base (AI Q&amp;A)
         </h3>
         <form onSubmit={handleAskKb} style={{ display: 'flex', gap: '10px' }}>
-          <input
+          <input aria-label="Question for the Knowledge Base"
             type="text"
             value={askQuery}
             onChange={(e) => setAskQuery(e.target.value)}
