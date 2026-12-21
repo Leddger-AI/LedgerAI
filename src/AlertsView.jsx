@@ -70,8 +70,9 @@ export default function AlertsView({ alerts = [], onResolveAlert }) {
                         backgroundColor: 'rgba(16, 185, 129, 0.1)', borderColor: 'rgba(16, 185, 129, 0.2)', color: 'var(--color-success)',
                       }}
                       onClick={() => onResolveAlert(alert.id)}
+                      aria-label={`Mark resolved: ${alert.title}`}
                     >
-                      <Check size={14} /> Mark resolved
+                      <Check size={14} aria-hidden="true" /> Mark resolved
                     </button>
                   </div>
                 </div>
