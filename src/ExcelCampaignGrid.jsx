@@ -289,6 +289,7 @@ export default function ExcelCampaignGrid() {
 
         {drafts.length > 0 && (
           <select
+            aria-label="Email template"
             value={selectedDraftId}
             onChange={(e) => setSelectedDraftId(e.target.value)}
             disabled={launching}
