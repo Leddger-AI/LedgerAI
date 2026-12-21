@@ -170,10 +170,12 @@ export default function ScheduledFormsView() {
                       type="text"
                       className="live-link-input"
                       value={`${window.location.origin}/form/${encodeURIComponent(draft.title)}/${draft.draftId}`}
+                      aria-label={`Public link for ${draft.title}`}
                       readOnly
                     />
                     <button
                       type="button"
+                      title="Copy link" aria-label={`Copy link for ${draft.title}`}
                       className="copy-btn"
                       onClick={() => navigator.clipboard?.writeText(`${window.location.origin}/form/${encodeURIComponent(draft.title)}/${draft.draftId}`)?.catch(() => {})}
                     >
