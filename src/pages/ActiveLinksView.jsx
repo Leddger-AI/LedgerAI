@@ -114,8 +114,9 @@ export default function ActiveLinksView() {
       
       const data = await response.json();
       
-      // Filter only drafts that have been activated (status === 'active')
-      const active = data.drafts.filter(d => d.status === 'active' || (d.status !== 'draft' && d.expiresAt));
+      // Live or expired links only. Scheduled drafts are not live yet and are
+      // listed under Scheduled Forms instead.
+      const active = data.drafts.filter(d => d.status === 'active' || d.status === 'expired');
       setActiveDrafts(active);
     } catch (err) {
       console.error("Error fetching active links:", err);
