@@ -257,7 +257,7 @@ export default function TeamTemplateBuilder() {
               type="text" 
               className="form-input" 
               style={{ width: '100%', fontSize: '12px', padding: '6px 10px' }}
-              placeholder="e.g. [ENG]-"
+              placeholder="e.g. [ENG]-" aria-label="Naming convention prefix"
               value={titlePrefix}
               onChange={(e) => setTitlePrefix(e.target.value)}
             />
@@ -288,7 +288,7 @@ export default function TeamTemplateBuilder() {
                       type="text" 
                       className="form-input" 
                       style={{ flex: 1, fontSize: '12px', padding: '6px 10px' }}
-                      placeholder="e.g. Sales"
+                      placeholder="e.g. Sales" aria-label="New department option"
                       value={newDeptInput}
                       onChange={e => setNewDeptInput(e.target.value)}
                       onKeyDown={e => e.key === 'Enter' && handleAddDept()}
@@ -329,7 +329,7 @@ export default function TeamTemplateBuilder() {
                             />
                             {dept}
                           </label>
-                          <button 
+                          <button type="button" aria-label={`Remove department ${dept}`} title={`Remove ${dept}`}
                             style={{ background: 'none', border: 'none', color: '#D1D5DB', cursor: 'pointer', padding: '4px', display: 'flex', alignItems: 'center', justifyContent: 'center' }}
                             onClick={(e) => { e.stopPropagation(); handleRemoveDept(dept); }}
                             onMouseEnter={e => e.currentTarget.style.color = '#EF4444'}
@@ -353,8 +353,9 @@ export default function TeamTemplateBuilder() {
           <h3 className="tb-category-title">Team Membership</h3>
           
           <ToggleRow label="Team Lead Assignment" icon={<Star size={16}/>} active={toggles.teamLead} onClick={() => toggleField('teamLead')}>
-            <label style={{ display: 'block', fontSize: '11px', fontWeight: 600, color: 'var(--text-muted)', marginBottom: '6px', marginTop: '4px' }}>Lead Selection Rule</label>
-            <select 
+            <label htmlFor="tb-lead-rule" style={{ display: 'block', fontSize: '11px', fontWeight: 600, color: 'var(--text-muted)', marginBottom: '6px', marginTop: '4px' }}>Lead Selection Rule</label>
+            <select
+              id="tb-lead-rule"
               className="form-select" 
               style={{ width: '100%', fontSize: '12px', padding: '6px 10px', marginBottom: '12px' }}
               value={leadRestriction}
@@ -378,8 +379,9 @@ export default function TeamTemplateBuilder() {
           <ToggleRow label="Team Members Roster" icon={<Users size={16}/>} active={toggles.teamMembers} onClick={() => toggleField('teamMembers')}>
             <div style={{ display: 'flex', gap: '12px', marginBottom: '12px' }}>
               <div style={{ flex: 1 }}>
-                <label style={{ display: 'block', fontSize: '11px', fontWeight: 600, color: 'var(--text-muted)', marginBottom: '4px' }}>Min Size</label>
-                <input 
+                <label htmlFor="tb-team-min" style={{ display: 'block', fontSize: '11px', fontWeight: 600, color: 'var(--text-muted)', marginBottom: '4px' }}>Min Size</label>
+                <input
+                  id="tb-team-min"
                   type="number" 
                   className="form-input" 
                   style={{ width: '100%', fontSize: '12px', padding: '6px 10px' }}
@@ -389,8 +391,9 @@ export default function TeamTemplateBuilder() {
                 />
               </div>
               <div style={{ flex: 1 }}>
-                <label style={{ display: 'block', fontSize: '11px', fontWeight: 600, color: 'var(--text-muted)', marginBottom: '4px' }}>Max Size</label>
-                <input 
+                <label htmlFor="tb-team-max" style={{ display: 'block', fontSize: '11px', fontWeight: 600, color: 'var(--text-muted)', marginBottom: '4px' }}>Max Size</label>
+                <input
+                  id="tb-team-max"
                   type="number" 
                   className="form-input" 
                   style={{ width: '100%', fontSize: '12px', padding: '6px 10px' }}
