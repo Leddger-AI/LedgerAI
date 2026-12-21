@@ -179,21 +179,7 @@ export default function EmailBodyEditor() {
   }, [variables]);
 
   useEffect(() => {
-    // Initialize default content for demo purposes
-    if (bodyRef.current && !bodyRef.current.innerHTML) {
-      bodyRef.current.innerHTML = `
-        <p style="margin:0 0 16px 0;">Hello <span class="variable-pill" contenteditable="false">{{first_name}}</span> !</p>
-        <p style="margin:0 0 16px 0; line-height: 1.6;">I've been following <span class="variable-pill" contenteditable="false">{{company_name}}</span> for a while and loved your recent post about <span class="variable-pill" contenteditable="false">{{recent_topic}}</span>. It really resonated with how we approach growth at our agency. I'm reaching because I help companies like <span class="variable-pill" contenteditable="false">{{company_name}}</span> scale their outbound systems without the technical headache.</p>
-        <p style="margin:0 0 16px 0; line-height: 1.6;">Quick context on why this matters for <span class="variable-pill" contenteditable="false">{{company_name}}</span>: most teams we talk to in <span class="variable-pill" contenteditable="false">{{company_name}}</span>'s space lose hours every week to manual follow-ups and messy lists. We helped a team similar to yours at <span class="variable-pill" contenteditable="false">{{company_name}}</span> clean up their <span class="variable-pill" contenteditable="false">{{product_name}}</span> workflow and lift replies without adding headcount.</p>
-        <p style="margin:0 0 16px 0; line-height: 1.6;">If it helps, I can share 2-3 ideas tailored to <span class="variable-pill" contenteditable="false">{{first_name}}</span>'s goals around <span class="variable-pill" contenteditable="false">{{recent_topic}}</span> — no pitch, just specifics you can use even if we never speak again.</p>
-        <p style="margin:0 0 16px 0;">Do you have 15 minutes next Tuesday to chat?</p>
-        <p style="margin:0 0 16px 0; line-height: 1.6;">P.S. Totally fine if now isn't the time, <span class="variable-pill" contenteditable="false">{{first_name}}</span> — just reply "later" and I'll circle back in a few weeks.</p>
-        <p style="margin:0;">Best, <span class="variable-pill" contenteditable="false">{{sender_name}}</span></p>
-      `;
-    }
-    if (subjectRef.current && !subjectRef.current.innerHTML) {
-      subjectRef.current.innerHTML = `Idea for <span class="variable-pill" contenteditable="false">{{company_name}}</span> !`;
-    }
+    // Start empty: the subject and body show placeholders until the user types.
     calculateMetrics();
   }, [calculateMetrics]);
 
@@ -358,6 +344,10 @@ export default function EmailBodyEditor() {
       }
       const subject = canonicalizeTemplate(subjectRef.current?.innerText || '');
       const bodyHtml = canonicalizeTemplate(bodyRef.current?.innerHTML || '');
+      if (!subject.trim() && !(bodyRef.current?.innerText || '').trim()) {
+        setSaveStatus({ type: 'error', message: 'Write a subject or body first.' });
+        return;
+      }
       const usedVariables = extractVars(subject, bodyHtml).map(id => ({ id, label: `{{${id}}}` }));
       const payload = {
         subject,
@@ -477,6 +467,7 @@ export default function EmailBodyEditor() {
               onBlur={handleBlur}
               onInput={handleEditorInput}
               placeholder="Subject..."
+              aria-placeholder="Subject..."
               suppressContentEditableWarning={true}
             />
           </div>
@@ -493,6 +484,7 @@ export default function EmailBodyEditor() {
               onBlur={handleBlur}
               onInput={handleEditorInput}
               placeholder="Type your email here... (type d1.. or {{ to insert Excel columns)"
+              aria-placeholder="Type your email here"
               suppressContentEditableWarning={true}
             />
           </div>
