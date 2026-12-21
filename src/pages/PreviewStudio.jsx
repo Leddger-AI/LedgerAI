@@ -469,7 +469,7 @@ export default function PreviewStudio() {
                 </button>
               </div>
             ) : (
-              <select className="form-input" style={{ width: '100%' }} value={draftId} onChange={(e) => setDraftId(e.target.value)}>
+              <select className="form-input" style={{ width: '100%' }} value={draftId} onChange={(e) => setDraftId(e.target.value)} aria-label="Saved draft">
                 {drafts.map((d) => (
                   <option key={d.draftId || d.draft_id} value={d.draftId || d.draft_id}>
                     {d.title} ({d.status || 'draft'})
