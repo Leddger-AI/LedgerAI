@@ -114,7 +114,7 @@ export default function LandingPage({ onStartDashboard, loading, apiError, onCle
             <span className="cz-fw-highlight">Recruitment</span>
           </h1>
           <p className="cz-hero-desc">
-            End-to-end AES encryption. Protect candidate data, set dates, and securely sync with Google Calendar to manage schedules and cross-check your recruitment timelines.
+            AES encryption in the browser for candidate forms. Set dates, and securely sync with Google Calendar to manage schedules and cross-check your recruitment timelines.
           </p>
         </div>
         
@@ -205,7 +205,7 @@ export default function LandingPage({ onStartDashboard, loading, apiError, onCle
             </div>
             <h3 className="cz-hiw-col-title">Generate Unique Codes</h3>
             <p className="cz-hiw-col-desc">
-              Recruiters generate a one-time access code. This securely derives the AES encryption key used to protect student data.
+              Recruiters generate a one-time access code. The code is used to derive the AES key for the student form.
             </p>
           </div>
 
@@ -232,7 +232,7 @@ export default function LandingPage({ onStartDashboard, loading, apiError, onCle
             </div>
             <h3 className="cz-hiw-col-title">Secure Application Portal</h3>
             <p className="cz-hiw-col-desc">
-              Students enter the unique code to access the secure form. Their project ideas and details are heavily encrypted locally before submission.
+              Students enter the unique code to access the secure form. Their project ideas and details are AES-encrypted in the browser before submission.
             </p>
           </div>
 
@@ -294,7 +294,7 @@ export default function LandingPage({ onStartDashboard, loading, apiError, onCle
                 <span className="cz-fw-highlight">Secure</span> Candidate Data
               </h2>
               <p className="cz-alt-desc">
-                In today's recruitment landscape, data privacy is paramount. That's why our system employs military-grade AES encryption directly in the browser, ensuring candidate ideas and working procedures are strictly confidential.
+                In today's recruitment landscape, data privacy is paramount. That's why our system encrypts candidate ideas and working procedures with AES in the browser before they are submitted.
               </p>
             </div>
             <img src={secureAccessImg} alt="Secure Your Candidate Data" style={{ width: '100%', height: 'auto', borderRadius: '16px', boxShadow: '0 20px 40px rgba(0,0,0,0.4)', objectFit: 'cover' }} />

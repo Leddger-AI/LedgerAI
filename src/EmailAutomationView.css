@@ -19,9 +19,14 @@
 
 .ea-header {
   display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
   justify-content: space-between;
   align-items: center;
 }
+
+/* Keep the title on one line; the action buttons wrap below it on phones */
+.ea-header > div:first-child { flex: 1 1 220px; min-width: 0; }
 
 .ea-title {
   display: flex;
@@ -713,6 +718,7 @@
 /* Modal Footer */
 .ea-config-modal-footer {
   display: flex;
+  flex-wrap: wrap;
   justify-content: flex-end;
   gap: 10px;
   padding: 16px 24px;
@@ -832,6 +838,12 @@
   background: #1E293B;
 }
 
+/* Beat `.ea-form-group label` (dark grey) so the text stays readable on navy */
+.ea-form-group label.ea-csv-upload-btn { color: #FFFFFF; position: relative; }
+
+/* The file input is visually hidden but focusable — show focus on its button */
+.ea-csv-upload-btn:focus-within { outline: 2px solid #3B82F6; outline-offset: 2px; }
+
 .ea-manual-add-btn {
   display: flex;
   align-items: center;
@@ -930,10 +942,12 @@
 
 .ea-recipient-email {
   flex: 2;
+  min-width: 0;
 }
 
 .ea-recipient-name {
   flex: 1;
+  min-width: 0;
 }
 
 .ea-recipient-email:focus,

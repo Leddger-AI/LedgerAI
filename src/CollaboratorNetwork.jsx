@@ -99,7 +99,7 @@ export default function CollaboratorNetwork() {
               <span>OPEN SOURCE</span>
             </div>
             <div className="cn-pill-badge">
-              CONTRIBUTOR #{String(400 + avatars.length).padStart(3, '0')}
+              CONTRIBUTOR #{String(avatars.length + 1).padStart(3, '0')}
             </div>
           </div>
 
@@ -107,9 +107,10 @@ export default function CollaboratorNetwork() {
 
           {/* Input Section */}
           <div className="cn-input-area">
-            <label className="cn-input-label">GITHUB USERNAME</label>
+            <label className="cn-input-label" htmlFor="cn-github-username">GITHUB USERNAME</label>
             <div className="cn-input-row">
               <input 
+                id="cn-github-username"
                 type="text" 
                 className="cn-clean-input" 
                 placeholder="e.g. torvalds" 
@@ -120,6 +121,7 @@ export default function CollaboratorNetwork() {
               />
               <button 
                 className={`cn-join-btn ${username.trim() ? 'active' : ''}`}
+                aria-label="Join the contributor wall"
                 onClick={handleJoin}
                 disabled={!username.trim() || isAdding}
               >

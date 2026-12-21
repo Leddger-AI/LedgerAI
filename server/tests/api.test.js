@@ -1566,3 +1566,47 @@ describe('Interviews API', () => {
     expect(ok.body.interview.status).toBe('completed');
   });
 });
+
+describe('Knowledge Base upload errors', () => {
+  test('a file over 5 MB gets a readable message in `detail` (read by the KB page) and `error`', async () => {
+    const big = Buffer.alloc(5 * 1024 * 1024 + 1, 'a');
+    const res = await request(app)
+      .post('/api/kb/ingest/file')
+      .set('x-test-uid', 'kb-size-user')
+      .attach('file', big, 'big.txt');
+    expect(res.status).toBe(400);
+    expect(res.body.detail).toBe('File too large. Maximum size is 5MB.');
+    expect(res.body.error).toBe('File too large. Maximum size is 5MB.');
+  });
+
+  test('an unsupported type is rejected with a clear message', async () => {
+    const res = await request(app)
+      .post('/api/kb/ingest/file')
+      .set('x-test-uid', 'kb-size-user')
+      .attach('file', Buffer.from('not text'), 'photo.png');
+    expect(res.status).toBe(415);
+    expect(res.body.detail).toMatch(/Unsupported file type/);
+  });
+});
+
+describe('CORS rejection', () => {
+  let corsApp;
+  beforeAll(() => {
+    const prev = process.env.CORS_ORIGINS;
+    process.env.CORS_ORIGINS = 'http://allowed.test';
+    jest.isolateModules(() => { corsApp = require('../index.js'); });
+    if (prev === undefined) delete process.env.CORS_ORIGINS; else process.env.CORS_ORIGINS = prev;
+  });
+
+  test('a listed origin gets the CORS header', async () => {
+    const res = await request(corsApp).get('/api/collaborators').set('Origin', 'http://allowed.test');
+    expect(res.headers['access-control-allow-origin']).toBe('http://allowed.test');
+  });
+
+  test('another origin gets a JSON 403, not a 500', async () => {
+    const res = await request(corsApp).get('/api/collaborators').set('Origin', 'http://evil.example');
+    expect(res.status).toBe(403);
+    expect(res.body.error).toBe('Origin not allowed');
+    expect(res.headers['access-control-allow-origin']).toBeUndefined();
+  });
+});

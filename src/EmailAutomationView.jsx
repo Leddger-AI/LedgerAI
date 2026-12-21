@@ -196,7 +196,7 @@ export default function EmailAutomationView() {
     setDraftsError(null);
     try {
       const token = await getAuthToken();
-      if (!token) { setDraftsError('Not authenticated.'); return; }
+      if (!token) { setDraftsError('Sign in to see your saved drafts.'); return; }
       const res = await fetch(`${API_BASE_URL}/api/email/drafts`, {
         headers: { Authorization: `Bearer ${token}` },
       });
@@ -721,8 +721,9 @@ export default function EmailAutomationView() {
               <h3>New email template</h3>
             </div>
             <div className="ea-form-group">
-              <label>Subject (type d1.. or {'{{'} to auto-insert Excel columns)</label>
+              <label htmlFor="ea-composer-subject">Subject (type d1.. or {'{{'} to auto-insert Excel columns)</label>
               <input
+                id="ea-composer-subject"
                 ref={composerSubjectRef}
                 type="text"
                 value={composerSubject}
@@ -735,8 +736,9 @@ export default function EmailAutomationView() {
               />
             </div>
             <div className="ea-form-group">
-              <label>Body (type d1.. or {'{{'} to auto-insert Excel columns)</label>
+              <label htmlFor="ea-composer-body">Body (type d1.. or {'{{'} to auto-insert Excel columns)</label>
               <textarea
+                id="ea-composer-body"
                 ref={composerBodyRef}
                 value={composerBody}
                 onChange={e => { setComposerBody(e.target.value); requestAnimationFrame(() => refreshSuggest('body')); }}
@@ -771,7 +773,7 @@ export default function EmailAutomationView() {
                 <label className="ea-csv-upload-btn">
                   <FileUp size={14} />
                   {attachedLoading ? 'Parsing...' : attachedFile ? attachedFile.name : 'Attach file'}
-                  <input type="file" accept=".csv,.xlsx,.xls" onChange={handleAttachFile} style={{ display: 'none' }} />
+                  <input type="file" accept=".csv,.xlsx,.xls" onChange={handleAttachFile} className="sr-only" />
                 </label>
                 {attachedFile && (
                   <span className="ea-chip"><FileSpreadsheet size={12} />{attachedFile.headers.length} cols · {attachedFile.rows.length} rows</span>
@@ -849,6 +851,8 @@ export default function EmailAutomationView() {
                     </button>
                     <button
                       className="ea-draft-delete"
+                      aria-label="Delete draft"
+                      title="Delete draft"
                       onClick={(e) => { e.stopPropagation(); handleDeleteDraft(draft._id); }}
                     >
                       <Trash2 size={14} />
@@ -872,7 +876,7 @@ export default function EmailAutomationView() {
           <div className="ea-draft-detail">
             <div className="ea-draft-detail-header">
               <h3>{draftDetail.subject || 'Untitled Draft'}</h3>
-              <button onClick={() => { setSelectedDraft(null); setDraftDetail(null); }}>
+              <button aria-label="Close draft" onClick={() => { setSelectedDraft(null); setDraftDetail(null); }}>
                 <X size={18} />
               </button>
             </div>
@@ -988,7 +992,7 @@ export default function EmailAutomationView() {
           <div className="ea-config-modal" onClick={e => e.stopPropagation()}>
             <div className="ea-config-modal-header">
               <h3>Email Configuration</h3>
-              <button onClick={() => setShowConfigModal(false)}><X size={18} /></button>
+              <button aria-label="Close" onClick={() => setShowConfigModal(false)}><X size={18} /></button>
             </div>
 
             <div className="ea-config-modal-body">
@@ -1110,7 +1114,7 @@ export default function EmailAutomationView() {
           <div className="ea-send-modal" onClick={e => e.stopPropagation()}>
             <div className="ea-config-modal-header">
               <h3>Send Campaign</h3>
-              <button onClick={() => setShowSendModal(false)}><X size={18} /></button>
+              <button aria-label="Close" onClick={() => setShowSendModal(false)}><X size={18} /></button>
             </div>
 
             <div className="ea-config-modal-body">
@@ -1145,10 +1149,11 @@ export default function EmailAutomationView() {
               ) : (
                 <>
                   <div className="ea-form-group">
-                    <label>Campaign Name</label>
+                    <label htmlFor="ea-campaign-name">Campaign Name</label>
                     <input
                       type="text"
                       value={campaignName}
+                      id="ea-campaign-name"
                       onChange={e => setCampaignName(e.target.value)}
                       placeholder="Campaign name"
                     />
@@ -1163,8 +1168,9 @@ export default function EmailAutomationView() {
                   </div>
 
                   <div className="ea-form-group">
-                    <label>Sender Account</label>
+                    <label htmlFor="ea-sender-account">Sender Account</label>
                     <select
+                      id="ea-sender-account"
                       value={selectedAccountId || ''}
                       onChange={e => setSelectedAccountId(e.target.value || null)}
                     >
@@ -1181,7 +1187,7 @@ export default function EmailAutomationView() {
                       <label className="ea-csv-upload-btn">
                         <Upload size={14} />
                         {attachedLoading ? 'Parsing...' : 'Upload File'}
-                        <input type="file" accept=".csv,.xlsx,.xls" onChange={handleCsvUpload} style={{ display: 'none' }} />
+                        <input type="file" accept=".csv,.xlsx,.xls" onChange={handleCsvUpload} className="sr-only" />
                       </label>
                       <button className="ea-manual-add-btn" onClick={addManualRecipient}>
                         <Plus size={14} />
@@ -1214,9 +1220,9 @@ export default function EmailAutomationView() {
                             return substitutePreview(sendDraft.bodyHtml || '', recipientValues(r, sendDraft, variableMapping, sender));
                           })()) }}
                         />
-                        <div style={{ display: 'flex', gap: '8px', alignItems: 'center', marginTop: '10px' }}>
+                        <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px', alignItems: 'center', marginTop: '10px' }}>
                           <button className="ea-cancel-btn" disabled={previewIdx === 0} onClick={() => setPreviewIdx(i => Math.max(0, i - 1))}>Prev</button>
-                          <span style={{ fontSize: '12px' }}>{Math.min(previewIdx + 1, recipients.length)} / {recipients.length} · {recipients[Math.min(previewIdx, recipients.length - 1)]?.email}</span>
+                          <span style={{ fontSize: '12px', minWidth: 0, overflowWrap: 'anywhere' }}>{Math.min(previewIdx + 1, recipients.length)} / {recipients.length} · {recipients[Math.min(previewIdx, recipients.length - 1)]?.email}</span>
                           <button className="ea-cancel-btn" disabled={previewIdx >= recipients.length - 1} onClick={() => setPreviewIdx(i => Math.min(recipients.length - 1, i + 1))}>Next</button>
                         </div>
                       </div>
@@ -1233,6 +1239,7 @@ export default function EmailAutomationView() {
                               <div key={v.id} className="ea-mapping-row">
                                 <span className="ea-mapping-var">{v.label}</span>
                                 <select
+                                  aria-label={`Column for ${v.label}`}
                                   value={variableMapping[v.id] || ''}
                                   onChange={e => setVariableMapping(prev => ({ ...prev, [v.id]: e.target.value }))}
                                 >
@@ -1261,6 +1268,7 @@ export default function EmailAutomationView() {
                                 onChange={e => updateManualRecipient(idx, 'email', e.target.value)}
                                 placeholder="email@example.com"
                                 className="ea-recipient-email"
+                                aria-label={`Recipient ${idx + 1} email`}
                               />
                               <input
                                 type="text"
@@ -1268,6 +1276,7 @@ export default function EmailAutomationView() {
                                 onChange={e => updateManualRecipient(idx, 'name', e.target.value)}
                                 placeholder="Name"
                                 className="ea-recipient-name"
+                                aria-label={`Recipient ${idx + 1} name`}
                               />
                               <button className="ea-recipient-remove" onClick={() => removeRecipient(idx)} aria-label={`Remove ${r.email || 'recipient'}`}>
                                 <X size={14} />
