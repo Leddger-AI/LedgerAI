@@ -83,7 +83,9 @@ export default function MeetView() {
             candidateName: candidateName.trim(),
             candidateEmail: candidateEmail.trim(),
             role: role.trim() || 'Candidate Interview',
-            scheduledAt,
+            // datetime-local has no zone; send an absolute time so a UTC server
+            // doesn't shift the interview by the user's offset.
+            scheduledAt: new Date(scheduledAt).toISOString(),
             durationMinutes: Number(durationMinutes) || 45,
             sendInvite,
           }),
