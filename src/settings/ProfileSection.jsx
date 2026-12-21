@@ -21,16 +21,6 @@ const TIMEZONES = [
   { value: 'Australia/Sydney', label: '(GMT+11) Sydney' },
 ];
 
-const PREFS_KEY = 'led_email_prefs';
-
-function loadPrefs() {
-  try {
-    const raw = localStorage.getItem(PREFS_KEY);
-    if (raw) return JSON.parse(raw);
-  } catch { /* ignore */ }
-  return { weekly: true, deals: true, news: false };
-}
-
 function splitName(full) {
   const parts = (full || '').trim().split(/\s+/).filter(Boolean);
   if (parts.length === 0) return { first: '', last: '' };
@@ -54,7 +44,6 @@ export default function ProfileSection({ user, onAvatarChange }) {
   const [newPassword, setNewPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
   const [pwSaving, setPwSaving] = useState(false);
-  const [prefs, setPrefs] = useState(loadPrefs);
   const fileInputRef = useRef(null);
   const profileRequestGenerationRef = useRef(0);
   const previewObjectUrlRef = useRef(null);
@@ -131,10 +120,6 @@ export default function ProfileSection({ user, onAvatarChange }) {
     fetchProfile();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
-
-  useEffect(() => {
-    try { localStorage.setItem(PREFS_KEY, JSON.stringify(prefs)); } catch { /* ignore */ }
-  }, [prefs]);
 
   const validateFile = (file) => {
     if (!ACCEPTED_TYPES.includes(file.type)) {
@@ -442,7 +427,7 @@ export default function ProfileSection({ user, onAvatarChange }) {
       </form>
 
       {/* Password */}
-      <div style={rowStyle}>
+      <div style={{ ...rowStyle, borderBottom: 'none' }}>
         <div>
           <div style={labelStyle}>Password</div>
           <div style={hintStyle}>Set a new password for your account.</div>
@@ -467,35 +452,6 @@ export default function ProfileSection({ user, onAvatarChange }) {
         </div>
       </div>
 
-      {/* Email preferences */}
-      <div style={{ ...rowStyle, borderBottom: 'none' }}>
-        <div>
-          <div style={labelStyle}>Email preferences</div>
-          <div style={hintStyle}>What we send to your inbox. Stored on this device.</div>
-        </div>
-        <div>
-          {[
-            { key: 'weekly', title: 'Weekly summary', hint: 'A digest of pipeline and team activity every Monday.' },
-            { key: 'deals', title: 'Deal updates', hint: 'Stage changes and notes on deals you own.' },
-            { key: 'news', title: 'Product news', hint: 'Feature announcements and tips.' },
-          ].map((item) => (
-            <div key={item.key} className="settings-toggle">
-              <div>
-                <div className="settings-toggle-label">{item.title}</div>
-                <div className="settings-toggle-hint">{item.hint}</div>
-              </div>
-              <div
-                className={`settings-toggle-switch ${prefs[item.key] ? 'active' : ''}`}
-                onClick={() => setPrefs((p) => ({ ...p, [item.key]: !p[item.key] }))}
-                role="switch"
-                aria-checked={!!prefs[item.key]}
-                tabIndex={0}
-                onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') setPrefs((p) => ({ ...p, [item.key]: !p[item.key] })); }}
-              />
-            </div>
-          ))}
-        </div>
-      </div>
     </div>
   );
 }
