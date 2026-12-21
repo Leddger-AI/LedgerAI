@@ -17,13 +17,14 @@ async function checkBudgetAlerts(ownerUid, project, userEmail = null) {
       return { triggered: false };
     }
 
-    const { monthStart, monthTag } = currentBudgetMonth();
+    const { monthStart, monthEnd, monthTag } = currentBudgetMonth();
     const { data: meetings, error } = await supabase
       .from('meetings')
       .select('duration_minutes,attendees')
       .eq('user_id', ownerUid)
       .eq('ai_project', project)
-      .gte('start_time', monthStart);
+      .gte('start_time', monthStart)
+      .lt('start_time', monthEnd);
 
     if (error) return { triggered: false };
 

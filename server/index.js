@@ -1634,12 +1634,13 @@ app.delete('/api/budgets/:id', verifyToken, async (req, res) => {
 // Meeting time per project for the current month + how much of each budget is used
 app.get('/api/budgets/overview', verifyToken, async (req, res) => {
   try {
-    const { monthStart, monthTag } = currentBudgetMonth();
+    const { monthStart, monthEnd, monthTag } = currentBudgetMonth();
     const { data: meetings, error } = await supabase
       .from('meetings')
       .select('duration_minutes,attendees,ai_project,start_time')
       .eq('user_id', req.user.uid)
       .gte('start_time', monthStart)
+      .lt('start_time', monthEnd)
       .limit(2000);
     if (error) throw error;
     const used = {};

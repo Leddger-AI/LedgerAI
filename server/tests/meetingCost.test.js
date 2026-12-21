@@ -36,6 +36,11 @@ describe('currentBudgetMonth', () => {
     expect(monthTag).toBe('2026-12');
   });
 
+  test('ends at the start of next month (exclusive), across the year boundary', () => {
+    const { monthEnd } = currentBudgetMonth(new Date('2026-12-15T10:00:00Z'));
+    expect(monthEnd).toBe('2027-01-01T00:00:00.000Z');
+  });
+
   test('first instant of a month stays in that month', () => {
     const { monthTag } = currentBudgetMonth(new Date('2026-12-01T00:00:00Z'));
     expect(monthTag).toBe('2026-12');

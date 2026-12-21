@@ -27,8 +27,11 @@ function computePersonHours(meeting) {
  */
 function currentBudgetMonth(now = new Date()) {
   const start = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1));
+  const nextStart = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() + 1, 1));
   return {
     monthStart: start.toISOString(),
+    // Exclusive upper bound, so meetings scheduled next month don't count now
+    monthEnd: nextStart.toISOString(),
     monthTag: start.toISOString().slice(0, 7),
   };
 }

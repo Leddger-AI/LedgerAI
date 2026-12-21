@@ -24,6 +24,8 @@ function createChain() {
     eq: jest.fn().mockReturnThis(),
     lte: jest.fn().mockReturnThis(),
     gt: jest.fn().mockReturnThis(),
+    gte: jest.fn().mockReturnThis(),
+    lt: jest.fn().mockReturnThis(),
     order: jest.fn().mockReturnThis(),
     limit: jest.fn().mockReturnThis(),
     single: jest.fn().mockResolvedValue(mockSupabaseQuery),
@@ -1457,6 +1459,19 @@ describe('Time budgets and projects', () => {
       .send({ project: 'Budget Sync Project', monthlyHours: -1 });
     expect(res.status).toBe(400);
     expect(res.body.error).toContain('monthlyHours');
+  });
+
+  test('TB4: budget overview only counts meetings inside this UTC month', async () => {
+    mockSupabase.from.mockClear();
+    mockSupabaseQuery.data = [];
+    mockSupabaseQuery.error = null;
+    const res = await request(app).get('/api/budgets/overview').set('x-test-uid', uid);
+    expect(res.status).toBe(200);
+    const chain = mockSupabase.from.mock.results.find((r, i) => mockSupabase.from.mock.calls[i][0] === 'meetings').value;
+    const { monthStart, monthEnd } = require('../utils/meetingCost').currentBudgetMonth();
+    expect(chain.gte).toHaveBeenCalledWith('start_time', monthStart);
+    expect(chain.lt).toHaveBeenCalledWith('start_time', monthEnd);
+    mockSupabaseQuery.data = null;
   });
 
   test('TB3: money endpoints are gone', async () => {
