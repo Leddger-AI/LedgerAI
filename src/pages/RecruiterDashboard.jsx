@@ -32,9 +32,9 @@ export default function RecruiterDashboard() {
   const [showInviteDrawer, setShowInviteDrawer] = useState(false);
   const [inviteTab, setInviteTab] = useState('single'); // 'single' | 'bulk'
   const [singleEmail, setSingleEmail] = useState('');
-  const [singleStatus, setSingleStatus] = useState(''); // '' | 'sending' | 'sent'
+  const [singleStatus, setSingleStatus] = useState(''); // '' | 'unavailable'
   const [bulkCandidates, setBulkCandidates] = useState([]);
-  const [campaignStatus, setCampaignStatus] = useState(''); // '' | 'sending' | 'sent'
+  const [campaignStatus, setCampaignStatus] = useState(''); // '' | 'unavailable'
   const [dragOver, setDragOver] = useState(false);
 
   // Key generator states
@@ -108,14 +108,8 @@ export default function RecruiterDashboard() {
   };
 
   // Phase 2 Handlers
-  const handleSendSingleInvite = () => {
-    setSingleStatus('sending');
-    setTimeout(() => {
-      setSingleStatus('sent');
-      setSingleEmail('');
-      setTimeout(() => setSingleStatus(''), 3000);
-    }, 1500);
-  };
+  // Invites aren't sent from this page yet; say so instead of pretending.
+  const handleSendSingleInvite = () => setSingleStatus('unavailable');
 
   const handleBulkUpload = (event) => {
     const file = event.target.files[0];
@@ -165,17 +159,7 @@ export default function RecruiterDashboard() {
     }
   };
 
-  const handleRunCampaign = () => {
-    setCampaignStatus('sending');
-    setTimeout(() => {
-      setCampaignStatus('sent');
-      setTimeout(() => {
-        setBulkCandidates([]);
-        setCampaignStatus('');
-        setShowInviteDrawer(false);
-      }, 3000);
-    }, 2000);
-  };
+  const handleRunCampaign = () => setCampaignStatus('unavailable');
 
   return (
     <div className="lp-wrapper" style={{ minHeight: '100vh', background: '#1A1D1D', color: '#fff' }}>
@@ -749,7 +733,7 @@ export default function RecruiterDashboard() {
 
                 <button 
                   onClick={handleSendSingleInvite}
-                  disabled={!singleEmail || singleStatus === 'sending'}
+                  disabled={!singleEmail}
                   style={{
                     width: '100%',
                     padding: '14px',
@@ -768,8 +752,13 @@ export default function RecruiterDashboard() {
                     opacity: singleEmail ? 1 : 0.6
                   }}
                 >
-                  {singleStatus === 'sending' ? 'Sending Invite...' : singleStatus === 'sent' ? 'Invitation Sent!' : 'Send Invitation'}
+                  Send Invitation
                 </button>
+                {singleStatus === 'unavailable' && (
+                  <p role="status" style={{ marginTop: '10px', fontSize: '12px', color: 'rgba(255,255,255,0.7)' }}>
+                    Not sent: email invites aren't available here yet. Share the access code with the candidate yourself.
+                  </p>
+                )}
               </div>
             )}
 
@@ -841,7 +830,7 @@ export default function RecruiterDashboard() {
                 {/* Campaign Action Button */}
                 <button 
                   onClick={handleRunCampaign}
-                  disabled={bulkCandidates.length === 0 || campaignStatus === 'sending'}
+                  disabled={bulkCandidates.length === 0}
                   style={{
                     width: '100%',
                     padding: '14px',
@@ -860,8 +849,13 @@ export default function RecruiterDashboard() {
                     opacity: bulkCandidates.length > 0 ? 1 : 0.5
                   }}
                 >
-                  {campaignStatus === 'sending' ? 'Running Campaign...' : campaignStatus === 'sent' ? 'Campaign Triggered!' : 'Run Automated Outreach Campaign'}
+                  Run Automated Outreach Campaign
                 </button>
+                {campaignStatus === 'unavailable' && (
+                  <p role="status" style={{ marginTop: '10px', fontSize: '12px', color: 'rgba(255,255,255,0.7)' }}>
+                    Nothing was sent: outreach campaigns aren't available here yet. Use Bulk Campaign in the dashboard.
+                  </p>
+                )}
               </div>
             )}
           </div>
