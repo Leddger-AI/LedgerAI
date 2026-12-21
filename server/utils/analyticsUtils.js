@@ -1,5 +1,18 @@
 const TemplateData = require('../models/TemplateData');
 const TemplateSubmission = require('../models/TemplateSubmission');
+const { publicFields } = require('./publicFormFields');
+
+// Input fields of a template, from its blocks when it has them (block forms
+// keep stale toggles and can hold custom fields the toggles never knew about).
+function inputFields(t) {
+  const config = t.config || {};
+  if (Array.isArray(config.blocks) || (Array.isArray(config.fields) && config.fields.length)) {
+    return publicFields(t.templateType, config)
+      .filter(f => !f.hidden && !['heading', 'divider', 'paragraph'].includes(f.type));
+  }
+  const toggles = config.toggles || {};
+  return Object.keys(toggles).filter(k => toggles[k]).map(id => ({ id }));
+}
 
 // The Mongo copy isn't updated when a link passes its expiry, so an
 // 'active' template whose expiresAt is in the past counts as expired.
@@ -23,13 +36,7 @@ async function getOverviewStats(ownerUid) {
   ]);
   const totalSubmissions = submissionCounts.reduce((sum, s) => sum + s.count, 0);
 
-  const fieldCounts = templates.map(t => {
-    const config = t.config || {};
-    const toggles = config.toggles || {};
-    const enabledFields = Object.values(toggles).filter(Boolean).length;
-    if (enabledFields === 0) return 0;
-    return enabledFields;
-  });
+  const fieldCounts = templates.map(t => inputFields(t).length);
   const avgFieldsPerTemplate = fieldCounts.length > 0
     ? Math.round((fieldCounts.reduce((a, b) => a + b, 0) / fieldCounts.length))
     : 0;
@@ -81,9 +88,9 @@ async function getTemplateDetail(ownerUid, draftId) {
     .sort({ submittedAt: -1 })
     .lean();
 
-  const config = template.config || {};
-  const toggles = config.toggles || {};
-  const enabledFields = Object.keys(toggles).filter(k => toggles[k]);
+  const fields = inputFields(template);
+  const enabledFields = fields.map(f => f.id);
+  const fieldLabels = Object.fromEntries(fields.filter(f => f.label).map(f => [f.id, f.label]));
 
   const fieldStats = {};
   enabledFields.forEach(field => {
@@ -116,6 +123,7 @@ async function getTemplateDetail(ownerUid, draftId) {
     expiresAt: template.expiresAt,
     totalSubmissions: submissions.length,
     enabledFields,
+    fieldLabels,
     fieldStats,
   };
 }
