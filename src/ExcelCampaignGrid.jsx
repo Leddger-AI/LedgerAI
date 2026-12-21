@@ -253,7 +253,7 @@ export default function ExcelCampaignGrid() {
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
       {/* Top control panel */}
-      <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+      <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '10px' }}>
         <button
           type="button"
           onClick={handleImportClick}
@@ -293,7 +293,7 @@ export default function ExcelCampaignGrid() {
             value={selectedDraftId}
             onChange={(e) => setSelectedDraftId(e.target.value)}
             disabled={launching}
-            style={{ padding: '9px 12px', fontSize: '13px', borderRadius: '6px', border: '1px solid #D9D9D9', backgroundColor: '#FFFFFF', color: '#1A1A1A' }}
+            style={{ padding: '9px 12px', fontSize: '13px', borderRadius: '6px', border: '1px solid #D9D9D9', backgroundColor: '#FFFFFF', color: '#1A1A1A', maxWidth: '100%', minWidth: 0 }}
           >
             {drafts.map((d) => (
               <option key={d._id} value={d._id}>{d.subject || 'Untitled Draft'}</option>
