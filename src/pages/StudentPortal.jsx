@@ -128,7 +128,7 @@ export default function StudentPortal() {
   };
 
   return (
-    <div className="lp-wrapper" style={{ minHeight: '100vh', backgroundColor: '#1A1D1D', color: '#ffffff' }}>
+    <div className="lp-wrapper" style={{ minHeight: '100vh', background: '#1A1D1D', color: '#ffffff' }}>
       <div style={{ maxWidth: '800px', margin: '0 auto', padding: '120px 40px 40px 40px' }}>
         <div style={{ textAlign: 'center', marginBottom: '50px' }}>
           <h1 style={{ fontSize: '42px', fontWeight: '700', letterSpacing: '-0.02em', marginBottom: '16px', color: '#ffffff' }}>

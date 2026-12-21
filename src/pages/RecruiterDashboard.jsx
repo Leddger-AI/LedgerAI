@@ -178,7 +178,7 @@ export default function RecruiterDashboard() {
   };
 
   return (
-    <div className="lp-wrapper" style={{ minHeight: '100vh', backgroundColor: '#1A1D1D', color: '#fff' }}>
+    <div className="lp-wrapper" style={{ minHeight: '100vh', background: '#1A1D1D', color: '#fff' }}>
       <div style={{ maxWidth: '1200px', margin: '0 auto', padding: '120px 40px 40px 40px' }}>
         
         {/* Header Section */}
@@ -189,7 +189,7 @@ export default function RecruiterDashboard() {
           </div>
           <button 
             className="cz-btn-tour" 
-            style={{ backgroundColor: '#D7FEFA', borderColor: '#D7FEFA', padding: '10px 20px', borderRadius: '9999px', fontSize: '13px', fontWeight: '600' }} 
+            style={{ backgroundColor: '#D7FEFA', borderColor: '#D7FEFA', color: '#1A1D1D', padding: '10px 20px', borderRadius: '9999px', fontSize: '13px', fontWeight: '600' }} 
             onClick={() => navigate('/analytics')}
           >
             Open Analytics Engine
@@ -553,7 +553,7 @@ export default function RecruiterDashboard() {
                             </div>
                           </div>
                           {!decryptedData[cand.id] && (
-                            <button className="cz-btn-tour" style={{ backgroundColor: '#D7FEFA', borderColor: '#D7FEFA', borderRadius: '9999px' }} onClick={() => handleDecrypt(cand)}>
+                            <button className="cz-btn-tour" style={{ backgroundColor: '#D7FEFA', borderColor: '#D7FEFA', color: '#1A1D1D', borderRadius: '9999px' }} onClick={() => handleDecrypt(cand)}>
                               Decrypt Data
                             </button>
                           )}
