@@ -2,7 +2,7 @@
 
 Branch `claude/test-3-inbox-settings-4cc829` (from `feat/free-oss-readiness`). Backend on port 5002, frontend on 5175, QA account. Records created are prefixed `S3`. No email, test send, OTP or invite was sent. "Delete all data" and "Delete account" were never used.
 
-**Status: complete.** Every screen in the brief was tested. 17 bugs were fixed, each in its own commit.
+**Status: complete.** Every screen in the brief was tested. 18 bugs were fixed, each in its own commit.
 
 Each page was checked at 375, 768, 1024 and 1280 px with an in-page script. It looks for:
 - elements past either edge;
@@ -50,7 +50,7 @@ Keyboard access was checked by hand on the controls that were changed.
 
 ## Observations (not changed, follow-ups)
 
-- **Student Portal (recruiting area, outside this session):** after submit it says the application was "safely delivered to the recruiter", but `handleSubmit` only encrypts it locally and sends nothing. Its key is `'secret-key-' + code`.
+- **Student Portal (`/candidate-flow`):** it said the application was "safely delivered to the recruiter", but `handleSubmit` only encrypts it in the browser and sends nothing. The copy now says nothing was delivered (fixed in `6c02fba`, checked in demo mode). Still open: no feature actually sends applications, and the key is the guessable `'secret-key-' + code`.
 - **Brand spelling:** "Leddger AI" (login, landing, privacy, terms, emails) and "LedgerAI" / "Ledger AI" (app, welcome page) are both in use.
 - **Integrations:** a "More Integrations — Coming Soon" card promises Slack and Zapier.
 - **Email automation:** in the Send Campaign modal, the Sender Account select has no styling (no padding).
