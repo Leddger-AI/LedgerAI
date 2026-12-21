@@ -144,6 +144,10 @@
 .files-search-clear {
   position: absolute;
   right: 12px;
+  display: flex;
+  padding: 0;
+  border: none;
+  background: none;
   color: #94a3b8;
   cursor: pointer;
 }
