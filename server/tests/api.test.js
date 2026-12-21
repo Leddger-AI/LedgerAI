@@ -1484,3 +1484,19 @@ describe('Time budgets and projects', () => {
     expect(cost.status).toBe(404);
   });
 });
+
+describe('Interviews API', () => {
+  test('I1: PATCH rejects a status outside scheduled/completed/cancelled', async () => {
+    const created = await request(app).post('/api/interviews').set('x-test-uid', 'test-user-uid')
+      .send({ candidateName: 'Ada', scheduledAt: '2026-12-24T04:30:00.000Z', sendInvite: false });
+    expect(created.status).toBe(201);
+    const id = created.body.interview._id;
+
+    const bad = await request(app).patch(`/api/interviews/${id}`).set('x-test-uid', 'test-user-uid').send({ status: 'bogus' });
+    expect(bad.status).toBe(400);
+
+    const ok = await request(app).patch(`/api/interviews/${id}`).set('x-test-uid', 'test-user-uid').send({ status: 'completed' });
+    expect(ok.status).toBe(200);
+    expect(ok.body.interview.status).toBe('completed');
+  });
+});

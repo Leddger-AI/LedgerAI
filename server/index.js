@@ -3900,7 +3900,12 @@ app.patch('/api/interviews/:id', verifyToken, async (req, res) => {
   try {
     if (!isValidObjectId(req.params.id)) return res.status(400).json({ error: 'Invalid interview id' });
     const updates = {};
-    if (req.body.status !== undefined) updates.status = req.body.status;
+    if (req.body.status !== undefined) {
+      if (!['scheduled', 'completed', 'cancelled'].includes(req.body.status)) {
+        return res.status(400).json({ error: 'status must be scheduled, completed or cancelled' });
+      }
+      updates.status = req.body.status;
+    }
     if (req.body.rating !== undefined) updates.rating = req.body.rating;
     if (req.body.notes !== undefined) updates.notes = req.body.notes;
     const interview = await Interview.findOneAndUpdate(
