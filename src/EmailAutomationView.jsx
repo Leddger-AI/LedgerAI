@@ -196,7 +196,7 @@ export default function EmailAutomationView() {
     setDraftsError(null);
     try {
       const token = await getAuthToken();
-      if (!token) { setDraftsError('Not authenticated.'); return; }
+      if (!token) { setDraftsError('Sign in to see your saved drafts.'); return; }
       const res = await fetch(`${API_BASE_URL}/api/email/drafts`, {
         headers: { Authorization: `Bearer ${token}` },
       });
