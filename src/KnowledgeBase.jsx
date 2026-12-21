@@ -414,7 +414,7 @@ export default function KnowledgeBase() {
                   placeholder={'[\n  { "user_id": "U123", "text": "First message", "timestamp": "1718283600" },\n  { "user_id": "U456", "text": "A reply", "timestamp": "1718283720" }\n]'}
                   style={{
                     width: '100%', padding: '12px', backgroundColor: '#1c1e20', border: '1px solid var(--border-color)',
-                    borderRadius: '6px', color: 'var(--color-cyan)', fontFamily: 'monospace', fontSize: '12px', resize: 'vertical'
+                    borderRadius: '6px', color: '#E2E8F0', fontFamily: 'monospace', fontSize: '12px', resize: 'vertical'
                   }}
                 />
               </div>
