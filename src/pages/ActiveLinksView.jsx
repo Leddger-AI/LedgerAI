@@ -1,12 +1,13 @@
 import { useState, useEffect } from 'react';
 import { Clock, Copy, ExternalLink, Link2, AlertCircle } from 'lucide-react';
 import { getAuthToken } from '../supabaseAuth';
+import { migrateToBlocks, blockToField } from '../utils/formSchema';
 import './ActiveLinksView.css';
 
 const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000';
 
 const FormPreviewCard = ({ draft }) => {
-  const { title, expiresAt, config, draftId } = draft;
+  const { title, expiresAt, config, draftId, templateType } = draft;
   const expiresDate = expiresAt ? new Date(expiresAt) : null;
   const hasExpiry = expiresDate && !Number.isNaN(expiresDate.getTime());
   const isExpired = hasExpiry ? expiresDate < new Date() : false;
@@ -15,7 +16,9 @@ const FormPreviewCard = ({ draft }) => {
   let fields = [];
   try {
     const parsedConfig = typeof config === 'string' ? JSON.parse(config) : config;
-    fields = parsedConfig.fields || [];
+    // Employee/Team drafts store only toggles; resolve them like the public form does
+    fields = migrateToBlocks(templateType || 'student', parsedConfig || {}).blocks
+      .map(blockToField).filter(f => !f.hidden && !['heading', 'divider', 'paragraph'].includes(f.type));
   } catch {
     console.error("Failed to parse config for draft", draftId);
   }
