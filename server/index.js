@@ -1653,7 +1653,8 @@ app.get('/api/budgets/overview', verifyToken, async (req, res) => {
       project: b.project,
       monthlyHours: b.monthlyCap,
       usedHours: used[b.project] || 0,
-      pct: b.monthlyCap > 0 ? Math.round(((used[b.project] || 0) / b.monthlyCap) * 100) : 0,
+      // Floor, so 100% ("Over budget") means the budget is really used up
+      pct: b.monthlyCap > 0 ? Math.floor(((used[b.project] || 0) / b.monthlyCap) * 100) : 0,
     }));
     const withoutBudget = Object.entries(used)
       .filter(([p]) => !budgets.some(b => b.project === p))

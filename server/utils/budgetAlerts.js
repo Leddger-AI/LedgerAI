@@ -33,7 +33,8 @@ async function checkBudgetAlerts(ownerUid, project, userEmail = null) {
       usedHours += computePersonHours(m);
     }
     usedHours = Math.round(usedHours * 100) / 100;
-    const pct = Math.round((usedHours / budget.monthlyCap) * 100);
+    // Floor, so 99.7% never reports (or alerts) as 100%
+    const pct = Math.floor((usedHours / budget.monthlyCap) * 100);
 
     if (pct < 80) return { triggered: false, usedHours, pct };
 

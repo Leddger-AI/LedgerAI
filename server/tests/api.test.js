@@ -1474,6 +1474,22 @@ describe('Time budgets and projects', () => {
     mockSupabaseQuery.data = null;
   });
 
+  test('TB5: 99.7% of a budget is not reported as 100%', async () => {
+    await request(app).post('/api/budgets').set('x-test-uid', uid)
+      .send({ project: 'Almost Full Project', monthlyHours: 10 });
+    mockSupabaseQuery.data = [{
+      duration_minutes: 598, attendees: [{ name: 'A' }],
+      ai_project: 'Almost Full Project', start_time: new Date().toISOString(),
+    }];
+    mockSupabaseQuery.error = null;
+    const res = await request(app).get('/api/budgets/overview').set('x-test-uid', uid);
+    mockSupabaseQuery.data = null;
+    expect(res.status).toBe(200);
+    const row = res.body.rows.find((r) => r.project === 'Almost Full Project');
+    expect(row.usedHours).toBeCloseTo(9.97, 2);
+    expect(row.pct).toBe(99);
+  });
+
   test('TB3: money endpoints are gone', async () => {
     const rates = await request(app).get('/api/rates').set('x-test-uid', uid);
     const cost = await request(app).post('/api/meetings/cost').set('x-test-uid', uid).send({ durationMinutes: 60 });
