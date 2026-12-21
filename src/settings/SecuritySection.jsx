@@ -225,8 +225,9 @@ export default function SecuritySection({ onLogout, onResetData, user }) {
           </label>
           {ackDeleteData && (
             <div className="settings-field" style={{ marginBottom: '12px' }}>
-              <label className="settings-label">Type your email to confirm: <strong style={{ color: 'var(--text-primary)' }}>{userEmail}</strong></label>
+              <label className="settings-label" htmlFor="security-confirm-email-data">Type your email to confirm: <strong style={{ color: 'var(--text-primary)' }}>{userEmail}</strong></label>
               <input
+                id="security-confirm-email-data"
                 type="email"
                 className="settings-input"
                 value={confirmEmailData}
@@ -241,8 +242,9 @@ export default function SecuritySection({ onLogout, onResetData, user }) {
             otpData.sent ? (
               <>
                 <div className="settings-field" style={{ marginBottom: '12px' }}>
-                  <label className="settings-label"><KeyRound size={12} style={{ display: "inline", verticalAlign: "-2px", marginRight: "4px" }} />Enter the 6-digit code sent to your email:</label>
+                  <label className="settings-label" htmlFor="security-otp-data"><KeyRound size={12} style={{ display: "inline", verticalAlign: "-2px", marginRight: "4px" }} />Enter the 6-digit code sent to your email:</label>
                   <input
+                    id="security-otp-data"
                     type="text"
                     inputMode="numeric"
                     maxLength={6}
@@ -298,8 +300,9 @@ export default function SecuritySection({ onLogout, onResetData, user }) {
           </label>
           {ackDeleteAccount && (
             <div className="settings-field" style={{ marginBottom: '12px' }}>
-              <label className="settings-label">Type your email to confirm: <strong style={{ color: 'var(--text-primary)' }}>{userEmail}</strong></label>
+              <label className="settings-label" htmlFor="security-confirm-email-account">Type your email to confirm: <strong style={{ color: 'var(--text-primary)' }}>{userEmail}</strong></label>
               <input
+                id="security-confirm-email-account"
                 type="email"
                 className="settings-input"
                 value={confirmEmailAccount}
@@ -314,8 +317,9 @@ export default function SecuritySection({ onLogout, onResetData, user }) {
             otpAccount.sent ? (
               <>
                 <div className="settings-field" style={{ marginBottom: '12px' }}>
-                  <label className="settings-label"><KeyRound size={12} style={{ display: "inline", verticalAlign: "-2px", marginRight: "4px" }} />Enter the 6-digit code sent to your email:</label>
+                  <label className="settings-label" htmlFor="security-otp-account"><KeyRound size={12} style={{ display: "inline", verticalAlign: "-2px", marginRight: "4px" }} />Enter the 6-digit code sent to your email:</label>
                   <input
+                    id="security-otp-account"
                     type="text"
                     inputMode="numeric"
                     maxLength={6}
