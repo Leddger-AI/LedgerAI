@@ -1488,3 +1488,25 @@ describe('Knowledge Base upload errors', () => {
     expect(res.body.detail).toMatch(/Unsupported file type/);
   });
 });
+
+describe('CORS rejection', () => {
+  let corsApp;
+  beforeAll(() => {
+    const prev = process.env.CORS_ORIGINS;
+    process.env.CORS_ORIGINS = 'http://allowed.test';
+    jest.isolateModules(() => { corsApp = require('../index.js'); });
+    if (prev === undefined) delete process.env.CORS_ORIGINS; else process.env.CORS_ORIGINS = prev;
+  });
+
+  test('a listed origin gets the CORS header', async () => {
+    const res = await request(corsApp).get('/api/collaborators').set('Origin', 'http://allowed.test');
+    expect(res.headers['access-control-allow-origin']).toBe('http://allowed.test');
+  });
+
+  test('another origin gets a JSON 403, not a 500', async () => {
+    const res = await request(corsApp).get('/api/collaborators').set('Origin', 'http://evil.example');
+    expect(res.status).toBe(403);
+    expect(res.body.error).toBe('Origin not allowed');
+    expect(res.headers['access-control-allow-origin']).toBeUndefined();
+  });
+});

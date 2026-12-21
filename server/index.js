@@ -4154,6 +4154,10 @@ app.use((err, req, res, next) => {
   if (/invalid file type/i.test(err.message || '')) {
     return res.status(400).json({ error: err.message, detail: err.message });
   }
+  // The CORS origin check rejects other websites; that is a client error.
+  if (err.message === 'Not allowed by CORS') {
+    return res.status(403).json({ error: 'Origin not allowed' });
+  }
   return next(err);
 });
 
