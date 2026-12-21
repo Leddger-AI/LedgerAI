@@ -53,7 +53,10 @@ export default function TeamsView() {
     () => [...new Set([...savedDepts, ...members.map((m) => m.dept).filter(Boolean)])].sort(),
     [savedDepts, members],
   );
-  const filtered = dept === 'All' ? members : members.filter((m) => m.dept === dept);
+  // If the chosen department no longer exists (its last member was removed),
+  // show everyone instead of an empty table with no filter selected.
+  const activeDept = dept === 'All' || departments.includes(dept) ? dept : 'All';
+  const filtered = activeDept === 'All' ? members : members.filter((m) => m.dept === activeDept);
   const totalHours = filtered.reduce((a, m) => a + (Number(m.hours) || 0), 0);
 
   const addMember = async (e) => {
@@ -176,7 +179,7 @@ export default function TeamsView() {
           {departments.length > 1 && (
             <div className="chip-filter" role="group" aria-label="Filter by department">
               {['All', ...departments].map((d) => (
-                <button key={d} type="button" className={`chip-filter-btn ${d === dept ? 'on' : ''}`} aria-pressed={d === dept} onClick={() => setDept(d)}>{d}</button>
+                <button key={d} type="button" className={`chip-filter-btn ${d === activeDept ? 'on' : ''}`} aria-pressed={d === activeDept} onClick={() => setDept(d)}>{d}</button>
               ))}
             </div>
           )}
