@@ -1,7 +1,7 @@
 import { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
-  DndContext, closestCenter, KeyboardSensor, PointerSensor, useSensor, useSensors,
+  DndContext, closestCenter, PointerSensor, useSensor, useSensors,
 } from '@dnd-kit/core';
 import {
   arrayMove, SortableContext, sortableKeyboardCoordinates, verticalListSortingStrategy,
@@ -21,6 +21,7 @@ import SortableBlock from '../components/SortableBlock';
 import FieldPalette from '../components/FieldPalette';
 import FieldInspector from '../components/FieldInspector';
 import LayersPanel from '../components/LayersPanel';
+import { StickyKeyboardSensor } from '../utils/stickyKeyboardSensor';
 import './TemplateBuilder.css';
 
 const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000';
@@ -173,13 +174,18 @@ export default function PreviewStudio() {
             spacing: parseInt(theme.spacing?.fieldGap, 10) || 16,
           };
         }
-        await fetch(`${API_BASE_URL}/api/drafts/${id}`, {
+        const res = await fetch(`${API_BASE_URL}/api/drafts/${id}`, {
           method: 'PATCH',
           headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
           body: JSON.stringify({ config: patch }),
         });
         themeDirty.current = false;
         blocksDirty.current = false;
+        // Keep the local copy in step with what was saved; otherwise the next
+        // autosave spreads the stale config and undoes this edit.
+        if (res.ok) {
+          setDrafts((prev) => prev.map((d) => ((d.draftId || d.draft_id) === id ? { ...d, config: patch } : d)));
+        }
       } catch { /* autosave is best-effort */ }
     }, 900);
     return () => clearTimeout(t);
@@ -187,7 +193,7 @@ export default function PreviewStudio() {
 
   const sensors = useSensors(
     useSensor(PointerSensor, { activationConstraint: { distance: 4 } }),
-    useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates })
+    useSensor(StickyKeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates })
   );
 
   const allFields = useMemo(() => blocks.map(blockToField), [blocks]);
@@ -338,22 +344,25 @@ export default function PreviewStudio() {
             {[
               { id: 'desktop', icon: Monitor }, { id: 'tablet', icon: Tablet }, { id: 'mobile', icon: Smartphone },
             ].map((d) => (
-              <div key={d.id} className={`device-toggle-btn ${device === d.id ? 'active' : ''}`} onClick={() => setDevice(d.id)} title={d.id}>
+              <button type="button" key={d.id} className={`device-toggle-btn ${device === d.id ? 'active' : ''}`} onClick={() => setDevice(d.id)} title={d.id}
+                aria-label={`${d.id} preview`} aria-pressed={device === d.id}>
                 <d.icon size={16} />
-              </div>
+              </button>
             ))}
           </div>
           <div className="device-toggle-container studio-format-bar">
             {FORMATS.map((f) => (
-              <div
+              <button
+                type="button"
                 key={f.id}
                 className={`device-toggle-btn ${format === f.id ? 'active' : ''}`}
                 onClick={() => { setFormat(f.id); setStep(0); }}
                 title={f.label}
+                aria-label={f.label} aria-pressed={format === f.id}
                 style={format === f.id ? {} : { width: 'auto', padding: '0 10px' }}
               >
                 <f.icon size={16} />
-              </div>
+              </button>
             ))}
           </div>
         </div>
@@ -465,7 +474,7 @@ export default function PreviewStudio() {
                 </button>
               </div>
             ) : (
-              <select className="form-input" style={{ width: '100%' }} value={draftId} onChange={(e) => setDraftId(e.target.value)}>
+              <select className="form-input" style={{ width: '100%' }} value={draftId} onChange={(e) => setDraftId(e.target.value)} aria-label="Saved draft">
                 {drafts.map((d) => (
                   <option key={d.draftId || d.draft_id} value={d.draftId || d.draft_id}>
                     {d.title} ({d.status || 'draft'})

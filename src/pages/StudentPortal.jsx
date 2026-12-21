@@ -16,13 +16,14 @@ const DEFAULT_FORM_CONFIG = {
 };
 
 // Input with a locked domain prefix chip, e.g. "linkedin.com/in/" + editable handle
-function PrefixedLinkInput({ prefix, value, onChange, placeholder }) {
+function PrefixedLinkInput({ prefix, value, onChange, placeholder, id }) {
   return (
     <div style={{ display: 'flex', width: '100%', border: '1px solid rgba(255,255,255,0.08)', borderRadius: '8px', overflow: 'hidden', backgroundColor: '#1A1D1D' }}>
       <span style={{ padding: '12px 6px 12px 12px', fontSize: '13px', color: 'rgba(255,255,255,0.4)', whiteSpace: 'nowrap', backgroundColor: 'rgba(255,255,255,0.04)', display: 'flex', alignItems: 'center' }}>
         {prefix}
       </span>
       <input
+        id={id}
         type="text"
         value={value}
         onChange={onChange}
@@ -128,8 +129,8 @@ export default function StudentPortal() {
   };
 
   return (
-    <div className="lp-wrapper" style={{ minHeight: '100vh', backgroundColor: '#1A1D1D', color: '#ffffff' }}>
-      <div style={{ maxWidth: '800px', margin: '0 auto', padding: '120px 40px 40px 40px' }}>
+    <div className="lp-wrapper" style={{ minHeight: '100vh', background: '#1A1D1D', color: '#ffffff' }}>
+      <div style={{ maxWidth: '800px', margin: '0 auto', padding: '120px clamp(16px, 4vw, 40px) 40px' }}>
         <div style={{ textAlign: 'center', marginBottom: '50px' }}>
           <h1 style={{ fontSize: '42px', fontWeight: '700', letterSpacing: '-0.02em', marginBottom: '16px', color: '#ffffff' }}>
             Student Candidate Portal
@@ -140,12 +141,12 @@ export default function StudentPortal() {
         </div>
 
         {!isCodeValid ? (
-          <div style={{ backgroundColor: '#2B2E2E', padding: '40px', borderRadius: '16px', boxShadow: '0 10px 40px rgba(0,0,0,0.3)', border: '1px solid rgba(255,255,255,0.08)', textAlign: 'center', color: '#ffffff' }}>
+          <div style={{ backgroundColor: '#2B2E2E', padding: 'clamp(20px, 5vw, 40px)', borderRadius: '16px', boxShadow: '0 10px 40px rgba(0,0,0,0.3)', border: '1px solid rgba(255,255,255,0.08)', textAlign: 'center', color: '#ffffff' }}>
             <Lock size={48} color="#D7FEFA" style={{ margin: '0 auto 20px' }} />
             <h2 style={{ fontSize: '24px', marginBottom: '20px', color: '#ffffff' }}>Enter Recruiter Code</h2>
             <input 
               type="text" 
-              placeholder="e.g. REC-XYZ123" 
+              aria-label="Recruiter code" placeholder="e.g. REC-XYZ123" 
               value={code}
               onChange={(e) => setCode(e.target.value)}
               style={{ width: '100%', maxWidth: '300px', padding: '12px 16px', fontSize: '16px', backgroundColor: '#1A1D1D', color: '#ffffff', border: '1px solid rgba(255,255,255,0.08)', borderRadius: '8px', marginBottom: '20px', textAlign: 'center', outline: 'none' }}
@@ -156,15 +157,15 @@ export default function StudentPortal() {
             </button>
           </div>
         ) : !submitted ? (
-          <div style={{ backgroundColor: '#2B2E2E', padding: '40px', borderRadius: '16px', boxShadow: '0 10px 40px rgba(0,0,0,0.3)', border: '1px solid rgba(255,255,255,0.08)', color: '#ffffff' }}>
+          <div style={{ backgroundColor: '#2B2E2E', padding: 'clamp(20px, 5vw, 40px)', borderRadius: '16px', boxShadow: '0 10px 40px rgba(0,0,0,0.3)', border: '1px solid rgba(255,255,255,0.08)', color: '#ffffff' }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: '10px', marginBottom: '30px', color: '#ffffff', fontWeight: '600' }}>
               <FileSignature size={24} /> Secure Application Form
             </div>
             
             <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
               <div>
-                <label style={{ display: 'block', fontWeight: '600', marginBottom: '8px', color: 'rgba(255,255,255,0.8)' }}>Project Idea</label>
-                <textarea 
+                <label htmlFor="sp-idea" style={{ display: 'block', fontWeight: '600', marginBottom: '8px', color: 'rgba(255,255,255,0.8)' }}>Project Idea</label>
+                <textarea id="sp-idea" 
                   required
                   rows={4}
                   style={{ width: '100%', padding: '12px', backgroundColor: '#1A1D1D', color: '#ffffff', border: '1px solid rgba(255,255,255,0.08)', borderRadius: '8px', resize: 'vertical', outline: 'none' }}
@@ -175,8 +176,8 @@ export default function StudentPortal() {
               </div>
 
               <div>
-                <label style={{ display: 'block', fontWeight: '600', marginBottom: '8px', color: 'rgba(255,255,255,0.8)' }}>Working Procedure</label>
-                <textarea 
+                <label htmlFor="sp-procedure" style={{ display: 'block', fontWeight: '600', marginBottom: '8px', color: 'rgba(255,255,255,0.8)' }}>Working Procedure</label>
+                <textarea id="sp-procedure" 
                   required
                   rows={4}
                   style={{ width: '100%', padding: '12px', backgroundColor: '#1A1D1D', color: '#ffffff', border: '1px solid rgba(255,255,255,0.08)', borderRadius: '8px', resize: 'vertical', outline: 'none' }}
@@ -187,8 +188,8 @@ export default function StudentPortal() {
               </div>
 
               <div>
-                <label style={{ display: 'block', fontWeight: '600', marginBottom: '8px', color: 'rgba(255,255,255,0.8)' }}>Years of Experience (Tech)</label>
-                <input 
+                <label htmlFor="sp-experience" style={{ display: 'block', fontWeight: '600', marginBottom: '8px', color: 'rgba(255,255,255,0.8)' }}>Years of Experience (Tech)</label>
+                <input id="sp-experience" 
                   type="number"
                   required
                   style={{ width: '100%', padding: '12px', backgroundColor: '#1A1D1D', color: '#ffffff', border: '1px solid rgba(255,255,255,0.08)', borderRadius: '8px', outline: 'none' }}
@@ -200,12 +201,12 @@ export default function StudentPortal() {
 
               {formConfig.requestGithub && (
                 <div>
-                  <label style={{ display: 'flex', alignItems: 'center', gap: '6px', fontWeight: '600', marginBottom: '8px', color: 'rgba(255,255,255,0.8)' }}>
+                  <label htmlFor="sp-github" style={{ display: 'flex', alignItems: 'center', gap: '6px', fontWeight: '600', marginBottom: '8px', color: 'rgba(255,255,255,0.8)' }}>
                     <GitBranch size={14} /> GitHub Username
                   </label>
-                  <div style={{ display: 'flex', gap: '10px' }}>
-                    <div style={{ flex: 1 }}>
-                      <PrefixedLinkInput
+                  <div style={{ display: 'flex', flexWrap: 'wrap', gap: '10px' }}>
+                    <div style={{ flex: '1 1 200px', minWidth: 0 }}>
+                      <PrefixedLinkInput id="sp-github"
                         prefix="github.com/"
                         value={formData.githubUsername}
                         onChange={(e) => setFormData({...formData, githubUsername: e.target.value})}
@@ -220,7 +221,7 @@ export default function StudentPortal() {
                         color: '#ffffff',
                         border: '1px solid rgba(255, 255, 255, 0.08)',
                         borderRadius: '8px',
-                        padding: '0 16px',
+                        padding: '10px 16px',
                         fontWeight: '600',
                         cursor: 'pointer',
                         display: 'flex',
@@ -244,10 +245,10 @@ export default function StudentPortal() {
 
               {formConfig.requestLinkedin && (
                 <div>
-                  <label style={{ display: 'flex', alignItems: 'center', gap: '6px', fontWeight: '600', marginBottom: '8px', color: 'rgba(255,255,255,0.8)' }}>
+                  <label htmlFor="sp-linkedin" style={{ display: 'flex', alignItems: 'center', gap: '6px', fontWeight: '600', marginBottom: '8px', color: 'rgba(255,255,255,0.8)' }}>
                     <Link2 size={14} /> LinkedIn Profile
                   </label>
-                  <PrefixedLinkInput
+                  <PrefixedLinkInput id="sp-linkedin"
                     prefix="linkedin.com/in/"
                     value={formData.linkedinUsername}
                     onChange={(e) => setFormData({...formData, linkedinUsername: e.target.value})}
@@ -258,10 +259,10 @@ export default function StudentPortal() {
 
               {formConfig.requestPortfolio && (
                 <div>
-                  <label style={{ display: 'flex', alignItems: 'center', gap: '6px', fontWeight: '600', marginBottom: '8px', color: 'rgba(255,255,255,0.8)' }}>
+                  <label htmlFor="sp-portfolio" style={{ display: 'flex', alignItems: 'center', gap: '6px', fontWeight: '600', marginBottom: '8px', color: 'rgba(255,255,255,0.8)' }}>
                     <Globe size={14} /> Portfolio URL
                   </label>
-                  <input
+                  <input id="sp-portfolio"
                     type="text"
                     style={{ width: '100%', padding: '12px', backgroundColor: '#1A1D1D', color: '#ffffff', border: '1px solid rgba(255,255,255,0.08)', borderRadius: '8px', outline: 'none' }}
                     value={formData.portfolioUrl}
@@ -272,8 +273,8 @@ export default function StudentPortal() {
               )}
 
               <div>
-                <label style={{ display: 'block', fontWeight: '600', marginBottom: '8px', color: 'rgba(255,255,255,0.8)' }}>Profile Picture (Manual Upload)</label>
-                <input 
+                <label htmlFor="sp-photo" style={{ display: 'block', fontWeight: '600', marginBottom: '8px', color: 'rgba(255,255,255,0.8)' }}>Profile Picture (Manual Upload)</label>
+                <input id="sp-photo" 
                   type="file"
                   accept="image/*"
                   onChange={handleFileChange}
@@ -303,13 +304,13 @@ export default function StudentPortal() {
             </form>
           </div>
         ) : (
-          <div style={{ backgroundColor: '#2B2E2E', padding: '50px', borderRadius: '16px', boxShadow: '0 10px 40px rgba(0,0,0,0.3)', border: '1px solid rgba(255,255,255,0.08)', textAlign: 'center', color: '#ffffff' }}>
+          <div style={{ backgroundColor: '#2B2E2E', padding: 'clamp(20px, 5vw, 50px)', borderRadius: '16px', boxShadow: '0 10px 40px rgba(0,0,0,0.3)', border: '1px solid rgba(255,255,255,0.08)', textAlign: 'center', color: '#ffffff' }}>
             <div style={{ width: '60px', height: '60px', backgroundColor: 'rgba(215, 254, 250, 0.15)', borderRadius: '50%', display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto 20px' }}>
               <Lock size={30} color="#D7FEFA" />
             </div>
-            <h2 style={{ fontSize: '24px', marginBottom: '16px', color: '#ffffff' }}>Securely Transmitted!</h2>
+            <h2 style={{ fontSize: '24px', marginBottom: '16px', color: '#ffffff' }}>Application encrypted</h2>
             <p style={{ color: 'rgba(255, 255, 255, 0.7)', marginBottom: '20px' }}>
-              Your application was AES-encrypted locally and safely delivered to the recruiter.
+              Your application was encrypted in your browser and has not been uploaded anywhere. Copy the encrypted payload below and send it to the recruiter who gave you the code.
             </p>
             <div style={{ backgroundColor: '#1A1D1D', padding: '15px', borderRadius: '8px', border: '1px solid rgba(255,255,255,0.05)', fontSize: '11px', fontFamily: 'monospace', wordBreak: 'break-all', color: '#ffffff', textAlign: 'left' }}>
               <strong>ENCRYPTED PAYLOAD:</strong><br/>

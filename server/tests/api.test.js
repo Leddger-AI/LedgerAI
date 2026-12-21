@@ -236,6 +236,24 @@ describe('Drafts API', () => {
       expect(res.body.drafts[1].templateType).toBe('employee');
     });
 
+    test('D3b: includes goesLiveAt so a scheduled draft shows its go-live time', async () => {
+      mockSupabaseQuery.data = [
+        { draft_id: 'd3', user_id: 'test-user-uid', title: 'Scheduled', config: {}, template_type: 'student', status: 'scheduled',
+          goes_live_at: '2026-12-22T03:30:00+00:00', expires_at: '2026-12-28T01:30:00+00:00', created_at: new Date().toISOString() },
+        { draft_id: 'd4', user_id: 'test-user-uid', title: 'Plain', config: {}, template_type: 'student', status: 'draft',
+          expires_at: null, created_at: new Date().toISOString() },
+      ];
+      mockSupabaseQuery.error = null;
+
+      const res = await request(app)
+        .get('/api/drafts')
+        .set('x-test-uid', 'test-user-uid');
+
+      expect(res.status).toBe(200);
+      expect(res.body.drafts[0].goesLiveAt).toBe('2026-12-22T03:30:00+00:00');
+      expect(res.body.drafts[1].goesLiveAt).toBeNull();
+    });
+
     test('D4: returns empty array when no drafts', async () => {
       mockSupabaseQuery.data = [];
       mockSupabaseQuery.error = null;
@@ -1530,5 +1548,21 @@ describe('Time budgets and projects', () => {
     const cost = await request(app).post('/api/meetings/cost').set('x-test-uid', uid).send({ durationMinutes: 60 });
     expect(rates.status).toBe(404);
     expect(cost.status).toBe(404);
+  });
+});
+
+describe('Interviews API', () => {
+  test('I1: PATCH rejects a status outside scheduled/completed/cancelled', async () => {
+    const created = await request(app).post('/api/interviews').set('x-test-uid', 'test-user-uid')
+      .send({ candidateName: 'Ada', scheduledAt: '2026-12-24T04:30:00.000Z', sendInvite: false });
+    expect(created.status).toBe(201);
+    const id = created.body.interview._id;
+
+    const bad = await request(app).patch(`/api/interviews/${id}`).set('x-test-uid', 'test-user-uid').send({ status: 'bogus' });
+    expect(bad.status).toBe(400);
+
+    const ok = await request(app).patch(`/api/interviews/${id}`).set('x-test-uid', 'test-user-uid').send({ status: 'completed' });
+    expect(ok.status).toBe(200);
+    expect(ok.body.interview.status).toBe('completed');
   });
 });

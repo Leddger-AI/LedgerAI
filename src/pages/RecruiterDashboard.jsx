@@ -32,9 +32,9 @@ export default function RecruiterDashboard() {
   const [showInviteDrawer, setShowInviteDrawer] = useState(false);
   const [inviteTab, setInviteTab] = useState('single'); // 'single' | 'bulk'
   const [singleEmail, setSingleEmail] = useState('');
-  const [singleStatus, setSingleStatus] = useState(''); // '' | 'sending' | 'sent'
+  const [singleStatus, setSingleStatus] = useState(''); // '' | 'unavailable'
   const [bulkCandidates, setBulkCandidates] = useState([]);
-  const [campaignStatus, setCampaignStatus] = useState(''); // '' | 'sending' | 'sent'
+  const [campaignStatus, setCampaignStatus] = useState(''); // '' | 'unavailable'
   const [dragOver, setDragOver] = useState(false);
 
   // Key generator states
@@ -66,25 +66,25 @@ export default function RecruiterDashboard() {
     };
     localStorage.setItem('ledgerai_form_config_' + code, JSON.stringify(formConfig));
     
-    setCandidates([{
-      id: Date.now(),
-      name: 'Incoming Submission...',
-      submittedAt: 'Pending',
-      codeUsed: code,
-      payload: CryptoJS.AES.encrypt(JSON.stringify({
-        idea: 'Quantum computing algorithm for optimizing logistics.',
-        workingProcedure: 'Applying QAOA to TSP variants.',
-        experience: 5,
-        score: 98,
-        githubUsername: 'ChitkulLakshya',
-        manualAvatar: ''
-      }), key).toString()
-    }]);
+    // Start empty: real submissions are added by pasting a candidate's payload.
+    setCandidates([]);
+    setDecryptedData({});
+  };
+
+  const [pastedPayload, setPastedPayload] = useState('');
+  const [pastedCode, setPastedCode] = useState('');
+  const addPastedPayload = () => {
+    const payload = pastedPayload.trim();
+    const codeUsed = (pastedCode || uniqueCode).trim().toUpperCase();
+    if (!payload || !codeUsed) return;
+    setCandidates(prev => [...prev, { id: Date.now(), name: 'Candidate submission', codeUsed, payload }]);
+    setPastedPayload('');
   };
 
   const handleDecrypt = (candidate) => {
     try {
-      const bytes = CryptoJS.AES.decrypt(candidate.payload, encryptionKey);
+      // The key is derived from the code the candidate used, so older codes still decrypt.
+      const bytes = CryptoJS.AES.decrypt(candidate.payload, 'secret-key-' + candidate.codeUsed);
       const decryptedString = bytes.toString(CryptoJS.enc.Utf8);
       if (!decryptedString) throw new Error("Invalid Key");
       
@@ -108,14 +108,8 @@ export default function RecruiterDashboard() {
   };
 
   // Phase 2 Handlers
-  const handleSendSingleInvite = () => {
-    setSingleStatus('sending');
-    setTimeout(() => {
-      setSingleStatus('sent');
-      setSingleEmail('');
-      setTimeout(() => setSingleStatus(''), 3000);
-    }, 1500);
-  };
+  // Invites aren't sent from this page yet; say so instead of pretending.
+  const handleSendSingleInvite = () => setSingleStatus('unavailable');
 
   const handleBulkUpload = (event) => {
     const file = event.target.files[0];
@@ -165,21 +159,11 @@ export default function RecruiterDashboard() {
     }
   };
 
-  const handleRunCampaign = () => {
-    setCampaignStatus('sending');
-    setTimeout(() => {
-      setCampaignStatus('sent');
-      setTimeout(() => {
-        setBulkCandidates([]);
-        setCampaignStatus('');
-        setShowInviteDrawer(false);
-      }, 3000);
-    }, 2000);
-  };
+  const handleRunCampaign = () => setCampaignStatus('unavailable');
 
   return (
-    <div className="lp-wrapper" style={{ minHeight: '100vh', backgroundColor: '#1A1D1D', color: '#fff' }}>
-      <div style={{ maxWidth: '1200px', margin: '0 auto', padding: '120px 40px 40px 40px' }}>
+    <div className="lp-wrapper" style={{ minHeight: '100vh', background: '#1A1D1D', color: '#fff' }}>
+      <div style={{ maxWidth: '1200px', margin: '0 auto', padding: '120px clamp(16px, 4vw, 40px) 40px' }}>
         
         {/* Header Section */}
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '35px', flexWrap: 'wrap', gap: '20px' }}>
@@ -189,7 +173,7 @@ export default function RecruiterDashboard() {
           </div>
           <button 
             className="cz-btn-tour" 
-            style={{ backgroundColor: '#D7FEFA', borderColor: '#D7FEFA', padding: '10px 20px', borderRadius: '9999px', fontSize: '13px', fontWeight: '600' }} 
+            style={{ backgroundColor: '#D7FEFA', borderColor: '#D7FEFA', color: '#1A1D1D', padding: '10px 20px', borderRadius: '9999px', fontSize: '13px', fontWeight: '600' }} 
             onClick={() => navigate('/analytics')}
           >
             Open Analytics Engine
@@ -242,7 +226,7 @@ export default function RecruiterDashboard() {
 
         {/* Tab 1: Form Customizer */}
         {activeTab === 'form-creator' && (
-          <div style={{ display: 'grid', gridTemplateColumns: '1.1fr 1.3fr', gap: '40px', alignItems: 'start' }}>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 340px), 1fr))', gap: 'clamp(20px, 4vw, 40px)', alignItems: 'start' }}>
             
             {/* Customizer Settings Card */}
             <div style={{ backgroundColor: '#2B2E2E', padding: '30px', borderRadius: '16px', border: '1px solid rgba(255,255,255,0.05)', boxShadow: '0 8px 30px rgba(0,0,0,0.2)', display: 'flex', flexDirection: 'column', gap: '24px' }}>
@@ -505,7 +489,7 @@ export default function RecruiterDashboard() {
         {/* Tab 2: Submissions & Key Gen (Original Dashboard) */}
         {activeTab === 'submissions' && (
           <div>
-            <div style={{ display: 'grid', gridTemplateColumns: '1fr 2fr', gap: '40px' }}>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 340px), 1fr))', gap: 'clamp(20px, 4vw, 40px)' }}>
               {/* LEFT COL: Key Generation */}
               <div style={{ backgroundColor: '#2B2E2E', padding: '30px', borderRadius: '16px', border: '1px solid rgba(255,255,255,0.05)', boxShadow: '0 8px 30px rgba(0,0,0,0.2)' }}>
                 <h2 style={{ fontSize: '18px', fontWeight: '700', marginBottom: '20px', display: 'flex', alignItems: 'center', gap: '8px' }}>
@@ -535,8 +519,23 @@ export default function RecruiterDashboard() {
                   <UserCheck size={18} color="#D7FEFA" /> Encrypted Submissions
                 </h2>
                 
+                <div style={{ display: 'flex', gap: '8px', marginBottom: '16px', flexWrap: 'wrap' }}>
+                    <input aria-label="Code the candidate used" value={pastedCode || uniqueCode}
+                      onChange={(e) => setPastedCode(e.target.value)} placeholder="REC-…"
+                      style={{ flex: '0 1 160px', minWidth: 0, padding: '10px', backgroundColor: '#1A1D1D', color: '#fff', border: '1px solid rgba(255,255,255,0.08)', borderRadius: '8px', fontFamily: 'monospace', fontSize: '12px' }} />
+                    <textarea aria-label="Candidate's encrypted payload" rows={2} value={pastedPayload}
+                      onChange={(e) => setPastedPayload(e.target.value)}
+                      placeholder="Paste the encrypted payload a candidate sent you"
+                      style={{ flex: '1 1 240px', minWidth: 0, padding: '10px', backgroundColor: '#1A1D1D', color: '#fff', border: '1px solid rgba(255,255,255,0.08)', borderRadius: '8px', fontFamily: 'monospace', fontSize: '12px' }} />
+                    <button type="button" className="cz-btn-tour" onClick={addPastedPayload} disabled={!pastedPayload.trim() || !(pastedCode || uniqueCode).trim()}
+                      style={{ backgroundColor: '#D7FEFA', borderColor: '#D7FEFA', color: '#1A1D1D', borderRadius: '9999px' }}>
+                      Add submission
+                    </button>
+                </div>
                 {candidates.length === 0 ? (
-                  <div style={{ color: 'rgba(255, 255, 255, 0.5)', textAlign: 'center', padding: '40px 0' }}>No submissions yet. Generate a code.</div>
+                  <div style={{ color: 'rgba(255, 255, 255, 0.5)', textAlign: 'center', padding: '40px 0' }}>
+                    No submissions yet. Candidates send you the encrypted payload shown after they submit; paste it above with the code they used.
+                  </div>
                 ) : (
                   <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
                     {candidates.map(cand => (
@@ -553,7 +552,7 @@ export default function RecruiterDashboard() {
                             </div>
                           </div>
                           {!decryptedData[cand.id] && (
-                            <button className="cz-btn-tour" style={{ backgroundColor: '#D7FEFA', borderColor: '#D7FEFA', borderRadius: '9999px' }} onClick={() => handleDecrypt(cand)}>
+                            <button className="cz-btn-tour" style={{ backgroundColor: '#D7FEFA', borderColor: '#D7FEFA', color: '#1A1D1D', borderRadius: '9999px' }} onClick={() => handleDecrypt(cand)}>
                               Decrypt Data
                             </button>
                           )}
@@ -594,7 +593,7 @@ export default function RecruiterDashboard() {
               <h2 style={{ fontSize: '18px', fontWeight: '700', marginBottom: '20px', display: 'flex', alignItems: 'center', gap: '8px' }}>
                 <FileText size={18} color="#FFFFFF" /> Bulk Resume/Data Upload (CSV)
               </h2>
-              <input type="file" accept=".csv" onChange={handleFileUpload} style={{ marginBottom: '20px', color: '#fff' }} />
+              <input type="file" accept=".csv" aria-label="Upload candidate CSV" onChange={handleFileUpload} style={{ marginBottom: '20px', color: '#fff' }} />
               
               {csvData.length > 0 && (
                 <div>
@@ -734,7 +733,7 @@ export default function RecruiterDashboard() {
 
                 <button 
                   onClick={handleSendSingleInvite}
-                  disabled={!singleEmail || singleStatus === 'sending'}
+                  disabled={!singleEmail}
                   style={{
                     width: '100%',
                     padding: '14px',
@@ -753,8 +752,13 @@ export default function RecruiterDashboard() {
                     opacity: singleEmail ? 1 : 0.6
                   }}
                 >
-                  {singleStatus === 'sending' ? 'Sending Invite...' : singleStatus === 'sent' ? 'Invitation Sent!' : 'Send Invitation'}
+                  Send Invitation
                 </button>
+                {singleStatus === 'unavailable' && (
+                  <p role="status" style={{ marginTop: '10px', fontSize: '12px', color: 'rgba(255,255,255,0.7)' }}>
+                    Not sent: email invites aren't available here yet. Share the access code with the candidate yourself.
+                  </p>
+                )}
               </div>
             )}
 
@@ -826,7 +830,7 @@ export default function RecruiterDashboard() {
                 {/* Campaign Action Button */}
                 <button 
                   onClick={handleRunCampaign}
-                  disabled={bulkCandidates.length === 0 || campaignStatus === 'sending'}
+                  disabled={bulkCandidates.length === 0}
                   style={{
                     width: '100%',
                     padding: '14px',
@@ -845,8 +849,13 @@ export default function RecruiterDashboard() {
                     opacity: bulkCandidates.length > 0 ? 1 : 0.5
                   }}
                 >
-                  {campaignStatus === 'sending' ? 'Running Campaign...' : campaignStatus === 'sent' ? 'Campaign Triggered!' : 'Run Automated Outreach Campaign'}
+                  Run Automated Outreach Campaign
                 </button>
+                {campaignStatus === 'unavailable' && (
+                  <p role="status" style={{ marginTop: '10px', fontSize: '12px', color: 'rgba(255,255,255,0.7)' }}>
+                    Nothing was sent: outreach campaigns aren't available here yet. Use Bulk Campaign in the dashboard.
+                  </p>
+                )}
               </div>
             )}
           </div>

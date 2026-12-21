@@ -223,6 +223,17 @@ describe('GET /api/analytics/overview', () => {
     expect(res.body.totalSubmissions).toBe(3);
   });
 
+  test('should not count a link past its expiry as active', async () => {
+    await createTemplate({ draftId: 'live', status: 'active', expiresAt: new Date(Date.now() + 86400000) });
+    await createTemplate({ draftId: 'old', status: 'active', expiresAt: new Date(Date.now() - 86400000) });
+
+    const res = await request(app).get('/api/analytics/overview').set('x-test-uid', 'test-user-uid');
+    expect(res.body.activeLinks).toBe(1);
+    const list = await request(app).get('/api/analytics/templates').set('x-test-uid', 'test-user-uid');
+    const old = (list.body.templates || list.body).find(t => t.draftId === 'old');
+    expect(old.status).toBe('expired');
+  });
+
   test('should only count own user templates', async () => {
     await createTemplate({ draftId: 'own', ownerUid: 'test-user-uid' });
     await createTemplate({ draftId: 'other', ownerUid: 'other-user' });
@@ -334,6 +345,29 @@ describe('GET /api/analytics/templates/:draftId', () => {
       .set('x-test-uid', 'test-user-uid');
     expect(res.body.fieldStats.experience.completionRate).toBe(50);
     expect(res.body.fieldStats.experience.totalFilled).toBe(1);
+  });
+});
+
+describe('Block-based template fields', () => {
+  test('uses blocks (incl. custom fields) and returns their labels', async () => {
+    await createTemplate({
+      draftId: 'blk',
+      config: {
+        toggles: { fullName: true, programPhase: true },
+        blocks: [
+          { uuid: 'fld-fullName', type: 'text', payload: { label: 'Full Name' } },
+          { uuid: 'a560-custom', type: 'email', payload: { label: 'Contact Email' } },
+          { uuid: 'h1', type: 'heading', payload: { label: 'Intro' } },
+        ],
+      },
+    });
+    await createSubmission({ draftId: 'blk', submittedData: { fullName: 'Ada', 'a560-custom': 'a@b.co' } });
+
+    const res = await request(app).get('/api/analytics/templates/blk').set('x-test-uid', 'test-user-uid');
+    expect(res.status).toBe(200);
+    expect(res.body.enabledFields).toEqual(['fullName', 'a560-custom']);
+    expect(res.body.fieldLabels['a560-custom']).toBe('Contact Email');
+    expect(res.body.fieldStats['a560-custom'].completionRate).toBe(100);
   });
 });
 

@@ -221,8 +221,9 @@ export default function TeamTemplateBuilder() {
           <p className="tb-sidebar-desc">Configure the fields needed to assemble and define a team.</p>
           
           <div style={{ marginTop: '24px' }}>
-            <label style={{ display: 'block', fontSize: '12px', fontWeight: 700, color: 'var(--text-muted)', marginBottom: '8px', textTransform: 'uppercase', letterSpacing: '0.5px' }}>Form Title</label>
+            <label htmlFor="tb-form-title" style={{ display: 'block', fontSize: '12px', fontWeight: 700, color: 'var(--text-muted)', marginBottom: '8px', textTransform: 'uppercase', letterSpacing: '0.5px' }}>Form Title</label>
             <input 
+              id="tb-form-title"
               type="text" 
               className="form-input" 
               style={{ width: '100%', backgroundColor: '#FFFFFF', border: '1px solid #E5E5E5' }}
@@ -256,7 +257,7 @@ export default function TeamTemplateBuilder() {
               type="text" 
               className="form-input" 
               style={{ width: '100%', fontSize: '12px', padding: '6px 10px' }}
-              placeholder="e.g. [ENG]-"
+              placeholder="e.g. [ENG]-" aria-label="Naming convention prefix"
               value={titlePrefix}
               onChange={(e) => setTitlePrefix(e.target.value)}
             />
@@ -287,7 +288,7 @@ export default function TeamTemplateBuilder() {
                       type="text" 
                       className="form-input" 
                       style={{ flex: 1, fontSize: '12px', padding: '6px 10px' }}
-                      placeholder="e.g. Sales"
+                      placeholder="e.g. Sales" aria-label="New department option"
                       value={newDeptInput}
                       onChange={e => setNewDeptInput(e.target.value)}
                       onKeyDown={e => e.key === 'Enter' && handleAddDept()}
@@ -328,7 +329,7 @@ export default function TeamTemplateBuilder() {
                             />
                             {dept}
                           </label>
-                          <button 
+                          <button type="button" aria-label={`Remove department ${dept}`} title={`Remove ${dept}`}
                             style={{ background: 'none', border: 'none', color: '#D1D5DB', cursor: 'pointer', padding: '4px', display: 'flex', alignItems: 'center', justifyContent: 'center' }}
                             onClick={(e) => { e.stopPropagation(); handleRemoveDept(dept); }}
                             onMouseEnter={e => e.currentTarget.style.color = '#EF4444'}
@@ -352,8 +353,9 @@ export default function TeamTemplateBuilder() {
           <h3 className="tb-category-title">Team Membership</h3>
           
           <ToggleRow label="Team Lead Assignment" icon={<Star size={16}/>} active={toggles.teamLead} onClick={() => toggleField('teamLead')}>
-            <label style={{ display: 'block', fontSize: '11px', fontWeight: 600, color: 'var(--text-muted)', marginBottom: '6px', marginTop: '4px' }}>Lead Selection Rule</label>
-            <select 
+            <label htmlFor="tb-lead-rule" style={{ display: 'block', fontSize: '11px', fontWeight: 600, color: 'var(--text-muted)', marginBottom: '6px', marginTop: '4px' }}>Lead Selection Rule</label>
+            <select
+              id="tb-lead-rule"
               className="form-select" 
               style={{ width: '100%', fontSize: '12px', padding: '6px 10px', marginBottom: '12px' }}
               value={leadRestriction}
@@ -377,8 +379,9 @@ export default function TeamTemplateBuilder() {
           <ToggleRow label="Team Members Roster" icon={<Users size={16}/>} active={toggles.teamMembers} onClick={() => toggleField('teamMembers')}>
             <div style={{ display: 'flex', gap: '12px', marginBottom: '12px' }}>
               <div style={{ flex: 1 }}>
-                <label style={{ display: 'block', fontSize: '11px', fontWeight: 600, color: 'var(--text-muted)', marginBottom: '4px' }}>Min Size</label>
-                <input 
+                <label htmlFor="tb-team-min" style={{ display: 'block', fontSize: '11px', fontWeight: 600, color: 'var(--text-muted)', marginBottom: '4px' }}>Min Size</label>
+                <input
+                  id="tb-team-min"
                   type="number" 
                   className="form-input" 
                   style={{ width: '100%', fontSize: '12px', padding: '6px 10px' }}
@@ -388,8 +391,9 @@ export default function TeamTemplateBuilder() {
                 />
               </div>
               <div style={{ flex: 1 }}>
-                <label style={{ display: 'block', fontSize: '11px', fontWeight: 600, color: 'var(--text-muted)', marginBottom: '4px' }}>Max Size</label>
-                <input 
+                <label htmlFor="tb-team-max" style={{ display: 'block', fontSize: '11px', fontWeight: 600, color: 'var(--text-muted)', marginBottom: '4px' }}>Max Size</label>
+                <input
+                  id="tb-team-max"
                   type="number" 
                   className="form-input" 
                   style={{ width: '100%', fontSize: '12px', padding: '6px 10px' }}
@@ -424,24 +428,27 @@ export default function TeamTemplateBuilder() {
         
         {/* Floating Device Toggle */}
         <div className="device-toggle-container">
-          <div 
+          <button type="button"
             className={`device-toggle-btn ${previewMode === 'desktop' ? 'active' : ''}`}
             onClick={() => setPreviewMode('desktop')}
+            aria-label="Desktop preview" aria-pressed={previewMode === 'desktop'}
           >
             <Monitor size={16} />
-          </div>
-          <div 
+          </button>
+          <button type="button"
             className={`device-toggle-btn ${previewMode === 'mobile' ? 'active' : ''}`}
             onClick={() => setPreviewMode('mobile')}
+            aria-label="Mobile preview" aria-pressed={previewMode === 'mobile'}
           >
             <Smartphone size={16} />
-          </div>
-          <div 
+          </button>
+          <button type="button"
             className={`device-toggle-btn ${previewMode === 'tablet' ? 'active' : ''}`}
             onClick={() => setPreviewMode('tablet')}
+            aria-label="Tablet preview" aria-pressed={previewMode === 'tablet'}
           >
             <Tablet size={16} />
-          </div>
+          </button>
         </div>
 
         <div className={`device-frame ${previewMode}`}>
@@ -560,7 +567,9 @@ export default function TeamTemplateBuilder() {
 function ToggleRow({ label, icon, active, onClick, children }) {
   return (
     <div className={`tb-toggle-row ${active ? 'active' : ''}`} style={children && active ? { flexDirection: 'column', alignItems: 'stretch', height: 'auto', padding: '12px', gap: 0 } : {}}>
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', width: '100%', cursor: 'pointer' }} onClick={onClick}>
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', width: '100%', cursor: 'pointer' }} onClick={onClick}
+        role="switch" tabIndex={0} aria-checked={!!active} aria-label={typeof label === 'string' ? label : undefined}
+        onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onClick(); } }}>
         <div className="tb-toggle-label">
           {icon}
           {label}

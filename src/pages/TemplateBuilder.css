@@ -169,6 +169,9 @@
   display: flex;
   align-items: center;
   justify-content: center;
+  border: 0;
+  background: transparent;
+  padding: 0;
   width: 40px;
   height: 32px;
   border-radius: 16px;
@@ -1533,10 +1536,13 @@ input[type="range"].mw-range {
     grid-template-columns: minmax(260px, 320px) minmax(0, 1fr);
     align-items: start;
   }
-  .tb-sidebar { min-width: 0; }
-  .tb-preview-panel { min-width: 0; width: 100%; }
+  .tb-sidebar { min-width: 0; grid-column: 1; }
+  /* The preview is sticky and its sticky range is the whole grid, so a
+     full-width inspector row slid under it (tabs and inputs covered). Keep
+     the inspector in the left column and let the preview span both rows. */
+  .tb-preview-panel { min-width: 0; width: 100%; grid-column: 2; grid-row: 1 / span 2; }
   .tb-inspector {
-    grid-column: 1 / -1;
+    grid-column: 1;
     min-width: 0;
     max-width: none;
     position: static;
