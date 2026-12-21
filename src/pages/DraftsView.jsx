@@ -265,6 +265,10 @@ export default function DraftsView() {
     return draft.templateType === typeFilter || (!draft.templateType && getTemplateIcon(draft).props.className === 'draft-type-icon');
   });
 
+  // The server flips an active link to 'expired' only when someone opens it,
+  // so judge expiry from expiresAt as Active Links does.
+  const effectiveStatus = (d) => (d?.status === 'active' && d.expiresAt && new Date(d.expiresAt) < new Date() ? 'expired' : d?.status);
+
   const getStatusBadge = (status) => {
     switch (status) {
       case 'active':
@@ -329,7 +333,7 @@ export default function DraftsView() {
                 <div className="draft-card-meta">
                   <span>{new Date(draft.createdAt).toLocaleDateString()}</span>
                   <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                    {getStatusBadge(draft.status)}
+                    {getStatusBadge(effectiveStatus(draft))}
                     {draft.status === 'draft' && ['student', 'employee', 'team'].includes(draft.templateType) && (
                       <button
                         className="draft-delete-icon"
@@ -520,8 +524,8 @@ export default function DraftsView() {
         ) : selectedDraft ? (
           <div className="live-link-panel">
             <div className="live-link-title">
-              {selectedDraft.status === 'active' ? <CheckCircle2 size={16} /> : <AlertCircle size={16} />}
-              {selectedDraft.status === 'active' ? 'Link is Live' : 'Link Expired'}
+              {effectiveStatus(selectedDraft) === 'active' ? <CheckCircle2 size={16} /> : <AlertCircle size={16} />}
+              {effectiveStatus(selectedDraft) === 'active' ? 'Link is Live' : 'Link Expired'}
             </div>
             <p style={{ fontSize: '12px', color: '#064E3B', marginBottom: '12px' }}>
               Expires at: {new Date(selectedDraft.expiresAt).toLocaleString()}
