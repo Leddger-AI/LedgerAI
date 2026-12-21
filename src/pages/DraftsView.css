@@ -153,6 +153,7 @@
 }
 .live-link-input {
   flex: 1;
+  min-width: 0;
   padding: 10px;
   border: 1px solid #A7F3D0;
   border-radius: 6px;

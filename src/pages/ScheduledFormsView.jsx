@@ -164,8 +164,8 @@ export default function ScheduledFormsView() {
                 </div>
 
                 {/* Link + Cancel */}
-                <div style={{ display: 'flex', gap: '10px', alignItems: 'center' }}>
-                  <div className="live-link-box" style={{ flex: 1 }}>
+                <div style={{ display: 'flex', gap: '10px', alignItems: 'center', flexWrap: 'wrap' }}>
+                  <div className="live-link-box" style={{ flex: '1 1 220px', minWidth: 0 }}>
                     <input
                       type="text"
                       className="live-link-input"
