@@ -174,13 +174,18 @@ export default function PreviewStudio() {
             spacing: parseInt(theme.spacing?.fieldGap, 10) || 16,
           };
         }
-        await fetch(`${API_BASE_URL}/api/drafts/${id}`, {
+        const res = await fetch(`${API_BASE_URL}/api/drafts/${id}`, {
           method: 'PATCH',
           headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
           body: JSON.stringify({ config: patch }),
         });
         themeDirty.current = false;
         blocksDirty.current = false;
+        // Keep the local copy in step with what was saved; otherwise the next
+        // autosave spreads the stale config and undoes this edit.
+        if (res.ok) {
+          setDrafts((prev) => prev.map((d) => ((d.draftId || d.draft_id) === id ? { ...d, config: patch } : d)));
+        }
       } catch { /* autosave is best-effort */ }
     }, 900);
     return () => clearTimeout(t);
