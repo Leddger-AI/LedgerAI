@@ -125,7 +125,7 @@ export default function ReportsView({ meetings }) {
       </div>
 
       {/* Filter Options */}
-      <div className="glass-panel" style={{ padding: '20px', marginBottom: '24px', display: 'grid', gridTemplateColumns: '1.2fr 1fr 1fr', gap: '20px', alignItems: 'center' }}>
+      <div className="glass-panel fit-grid" style={{ padding: '20px', marginBottom: '24px', alignItems: 'center' }}>
         <div>
           <label style={{ fontSize: '12px', color: 'var(--text-secondary)', marginBottom: '8px', display: 'flex', alignItems: 'center', gap: '6px' }}>
             <Filter size={12} /> Project Taxonomy Code
@@ -177,7 +177,7 @@ export default function ReportsView({ meetings }) {
       </div>
 
       {/* Stats Summary cards */}
-      <div className="kpi-grid" style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '20px', marginBottom: '24px' }}>
+      <div className="fit-grid" style={{ marginBottom: '24px' }}>
         <div className="glass-panel kpi-card" style={{ padding: '16px' }}>
           <div style={{ fontSize: '12px', color: 'var(--text-secondary)', marginBottom: '4px' }}>Filtered Budget Burden</div>
           <div style={{ fontSize: '20px', fontWeight: '800', color: 'var(--text-primary)' }}>${totalSpent.toLocaleString()}</div>
@@ -193,7 +193,7 @@ export default function ReportsView({ meetings }) {
       </div>
 
       {/* Visualizations row */}
-      <div style={{ display: 'grid', gridTemplateColumns: '1.2fr 0.8fr', gap: '20px', marginBottom: '24px' }}>
+      <div className="split-grid" style={{ marginBottom: '24px' }}>
         {/* Cost timeline chart */}
         <div className="glass-panel" style={{ padding: '20px' }}>
           <h3 style={{ fontSize: '14px', fontWeight: '700', color: 'var(--text-primary)', marginBottom: '16px', display: 'flex', alignItems: 'center', gap: '6px' }}>

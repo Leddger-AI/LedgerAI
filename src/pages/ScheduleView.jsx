@@ -126,7 +126,7 @@ export default function ScheduleView() {
             <p style={{ fontSize: '13px' }}>Go to Email Automation, open a draft's Send Campaign modal, and click "Schedule" to schedule a campaign for future delivery.</p>
           </div>
         ) : (
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(380px, 1fr))', gap: '16px' }}>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(min(100%, 380px), 1fr))', gap: '16px' }}>
             {scheduled.map(campaign => (
               <div
                 key={campaign._id}

@@ -65,7 +65,7 @@ export default function ExportView() {
 
         <div style={{ marginBottom: '24px' }}>
           <label style={{ display: 'block', fontSize: '12px', color: 'var(--text-secondary)', marginBottom: '10px' }}>Export Format</label>
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '12px' }}>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 200px), 1fr))', gap: '12px' }}>
             {formats.map(f => {
               const Icon = f.icon;
               const active = selectedFormat === f.id;
@@ -114,10 +114,10 @@ export default function ExportView() {
         </h3>
         <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
           {exportHistory.map(item => (
-            <div key={item.id} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '12px 14px', border: '1px solid var(--border-color)', borderRadius: '8px' }}>
+            <div key={item.id} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '10px', padding: '12px 14px', border: '1px solid var(--border-color)', borderRadius: '8px' }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-                <FileSpreadsheet size={16} style={{ color: 'var(--text-muted)' }} />
-                <div>
+                <FileSpreadsheet size={16} style={{ color: 'var(--text-muted)', flexShrink: 0 }} />
+                <div style={{ overflowWrap: 'anywhere' }}>
                   <div style={{ fontSize: '13px', fontWeight: '600', color: 'var(--text-primary)' }}>{item.name}</div>
                   <div style={{ fontSize: '11px', color: 'var(--text-muted)' }}>{item.size} &middot; {item.date}</div>
                 </div>

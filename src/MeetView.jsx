@@ -57,7 +57,7 @@ export default function MeetView({ onNavigate }) {
         </button>
       </div>
 
-      <div className="kpi-grid" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '20px', marginBottom: '24px' }}>
+      <div className="kpi-grid" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 200px), 1fr))', gap: '20px', marginBottom: '24px' }}>
         <div className="glass-panel kpi-card">
           <div className="kpi-header">
             <span className="kpi-title">Upcoming Meetings</span>
@@ -95,12 +95,12 @@ export default function MeetView({ onNavigate }) {
         <h3 style={{ fontSize: '15px', fontWeight: '700', color: 'var(--text-primary)', marginBottom: '16px' }}>Upcoming Interviews</h3>
         <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
           {upcomingMeets.map(m => (
-            <div key={m.id} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '14px 16px', border: '1px solid var(--border-color)', borderRadius: '10px', backgroundColor: 'rgba(20,20,20,0.02)' }}>
+            <div key={m.id} style={{ display: 'flex', flexWrap: 'wrap', gap: '12px', alignItems: 'center', justifyContent: 'space-between', padding: '14px 16px', border: '1px solid var(--border-color)', borderRadius: '10px', backgroundColor: 'rgba(20,20,20,0.02)' }}>
               <div>
                 <div style={{ fontWeight: '700', fontSize: '13.5px', color: 'var(--text-primary)' }}>{m.candidate}</div>
                 <div style={{ fontSize: '12px', color: 'var(--text-secondary)', marginTop: '2px' }}>{m.role} &middot; {m.type}</div>
               </div>
-              <div style={{ display: 'flex', alignItems: 'center', gap: '20px' }}>
+              <div style={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: '12px' }}>
                 <div style={{ textAlign: 'right' }}>
                   <div style={{ fontSize: '12.5px', fontWeight: '600', color: 'var(--text-primary)' }}>{m.time}</div>
                   <div style={{ fontSize: '11px', color: 'var(--text-muted)' }}>{m.duration}</div>

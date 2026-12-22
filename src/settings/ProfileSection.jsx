@@ -329,15 +329,6 @@ export default function ProfileSection({ user, onAvatarChange }) {
     .toUpperCase()
     .slice(0, 2);
 
-  const rowStyle = {
-    display: 'grid',
-    gridTemplateColumns: '220px minmax(0, 1fr)',
-    gap: '24px',
-    padding: '24px 0',
-    borderBottom: '1px solid var(--border-color)',
-    alignItems: 'start',
-  };
-
   const labelStyle = { fontSize: '13px', fontWeight: 700, color: 'var(--text-primary)' };
   const hintStyle = { fontSize: '12px', color: 'var(--text-muted)', marginTop: '4px' };
 
@@ -358,7 +349,7 @@ export default function ProfileSection({ user, onAvatarChange }) {
       )}
 
       {/* Profile photo — big preview */}
-      <div style={rowStyle}>
+      <div className="settings-row">
         <div>
           <div style={labelStyle}>Profile photo</div>
           <div style={hintStyle}>Appears on your profile and in comments. Any size uploads — auto-compressed to KBs. Re-upload replaces it.</div>
@@ -395,7 +386,7 @@ export default function ProfileSection({ user, onAvatarChange }) {
 
       {/* Personal info */}
       <form onSubmit={handleSave}>
-        <div style={rowStyle}>
+        <div className="settings-row">
           <div>
             <div style={labelStyle}>Personal info</div>
             <div style={hintStyle}>Your name, contact email and role.</div>
@@ -440,7 +431,7 @@ export default function ProfileSection({ user, onAvatarChange }) {
       </form>
 
       {/* Password */}
-      <div style={rowStyle}>
+      <div className="settings-row">
         <div>
           <div style={labelStyle}>Password</div>
           <div style={hintStyle}>Set a new password for your account.</div>
@@ -466,7 +457,7 @@ export default function ProfileSection({ user, onAvatarChange }) {
       </div>
 
       {/* Email preferences */}
-      <div style={{ ...rowStyle, borderBottom: 'none' }}>
+      <div className="settings-row" style={{ borderBottom: 'none' }}>
         <div>
           <div style={labelStyle}>Email preferences</div>
           <div style={hintStyle}>What we send to your inbox. Stored on this device.</div>

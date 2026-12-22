@@ -178,7 +178,7 @@ export default function GithubAnalysis({ githubUsername, projectIdea, experience
   }
 
   return (
-    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: '20px', marginTop: '20px' }}>
+    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 280px), 1fr))', gap: '20px', marginTop: '20px' }}>
       
       {/* 1. Commit Pulse Graph card */}
       <div style={{ backgroundColor: '#1C1E20', border: '1px solid rgba(255, 255, 255, 0.04)', borderRadius: '12px', padding: '20px' }}>

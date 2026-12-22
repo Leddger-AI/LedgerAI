@@ -4,6 +4,8 @@
   /* Logo-matched cream + monochrome palette */
   --bg-main: #F2E8D5;
   --bg-card: #FFFFFF;
+  --bg-secondary: #FFFFFF;
+  --color-blue: #2563EB;
   --bg-card-hover: #FAFAFA;
   --bg-sidebar: #141414;
   --bg-sidebar-active: rgba(255, 255, 255, 0.08);

@@ -46,7 +46,7 @@ export default function AnalysisView() {
         </div>
       </div>
 
-      <div className="kpi-grid" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '20px', marginBottom: '24px' }}>
+      <div className="kpi-grid" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 200px), 1fr))', gap: '20px', marginBottom: '24px' }}>
         <div className="glass-panel kpi-card">
           <div className="kpi-header">
             <span className="kpi-title">Sourced to Hire</span>
@@ -79,7 +79,7 @@ export default function AnalysisView() {
         </div>
       </div>
 
-      <div style={{ display: 'grid', gridTemplateColumns: '1.2fr 0.8fr', gap: '20px', marginBottom: '24px' }}>
+      <div className="split-grid" style={{ marginBottom: '24px' }}>
         {/* Funnel chart */}
         <div className="glass-panel" style={{ padding: '20px' }}>
           <h3 style={{ fontSize: '14px', fontWeight: '700', color: 'var(--text-primary)', marginBottom: '16px' }}>Hiring Funnel</h3>

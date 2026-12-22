@@ -151,7 +151,7 @@ export default function ProjectsView({ meetings, onUpdateMeetingProject }) {
       </div>
 
       {/* KPI stats */}
-      <div className="kpi-grid" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '20px', marginBottom: '24px' }}>
+      <div className="kpi-grid" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 200px), 1fr))', gap: '20px', marginBottom: '24px' }}>
         <div className="glass-panel kpi-card">
           <div className="kpi-header">
             <span className="kpi-title">Active Cost Codes</span>
@@ -210,7 +210,7 @@ export default function ProjectsView({ meetings, onUpdateMeetingProject }) {
           </button>
           <h3 style={{ fontSize: '16px', fontWeight: '600', marginBottom: '16px', color: 'var(--text-primary)' }}>Create New Cost Code</h3>
           
-          <form onSubmit={handleAddProject} style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '16px' }}>
+          <form onSubmit={handleAddProject} className="fit-grid" style={{ gap: '16px' }}>
             <div>
               <label style={{ display: 'block', fontSize: '12px', color: 'var(--text-secondary)', marginBottom: '6px' }}>Project Name</label>
               <input 
@@ -253,7 +253,7 @@ export default function ProjectsView({ meetings, onUpdateMeetingProject }) {
                 style={{ width: '100%', padding: '10px', backgroundColor: 'rgba(255,255,255,0.03)', border: '1px solid var(--border-color)', borderRadius: '6px', color: 'var(--text-primary)', fontSize: '13px' }} 
               />
             </div>
-            <div style={{ gridColumn: 'span 2' }}>
+            <div style={{ gridColumn: '1 / -1' }}>
               <label style={{ display: 'block', fontSize: '12px', color: 'var(--text-secondary)', marginBottom: '6px' }}>Project Description</label>
               <textarea 
                 rows={2}
@@ -263,7 +263,7 @@ export default function ProjectsView({ meetings, onUpdateMeetingProject }) {
                 style={{ width: '100%', padding: '10px', backgroundColor: 'rgba(255,255,255,0.03)', border: '1px solid var(--border-color)', borderRadius: '6px', color: 'var(--text-primary)', fontSize: '13px', resize: 'vertical' }}
               />
             </div>
-            <div style={{ gridColumn: 'span 2', display: 'flex', justifyContent: 'flex-end', gap: '12px' }}>
+            <div style={{ gridColumn: '1 / -1', display: 'flex', justifyContent: 'flex-end', gap: '12px' }}>
               <button 
                 type="button" 
                 className="table-action-btn"
@@ -285,7 +285,7 @@ export default function ProjectsView({ meetings, onUpdateMeetingProject }) {
       )}
 
       {/* Grid of Projects */}
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(340px, 1fr))', gap: '20px', marginBottom: '24px' }}>
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(min(100%, 340px), 1fr))', gap: '20px', marginBottom: '24px' }}>
         {projects.map((proj) => {
           const stats = projectStats[proj.name] || { spent: 0, hours: 0, meetingCount: 0 };
           const burnPercent = proj.budget > 0 ? Math.min(100, Math.round((stats.spent / proj.budget) * 100)) : 0;

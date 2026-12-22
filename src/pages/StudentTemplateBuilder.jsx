@@ -17,6 +17,7 @@ import SortableBlock from '../components/SortableBlock';
 import FieldInspector from '../components/FieldInspector';
 import LayersPanel from '../components/LayersPanel';
 import './TemplateBuilder.css';
+import BuilderTabs from '../components/BuilderTabs';
 
 const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000';
 
@@ -64,6 +65,7 @@ function sectionTitle(key) {
 }
 
 export default function StudentTemplateBuilder() {
+  const [pane, setPane] = useState('fields');
   const location = useLocation();
   // Blocks are the source of truth: order, labels, widths, validation.
   // Toggles/fields are derived at save time for backward compatibility.
@@ -265,7 +267,16 @@ export default function StudentTemplateBuilder() {
   }, [blocks]);
 
   return (
-    <div className="template-builder-container">
+    <div className="template-builder-container" data-pane={pane}>
+      <BuilderTabs
+        active={pane}
+        onChange={setPane}
+        tabs={[
+          { id: 'fields', label: 'Fields' },
+          { id: 'canvas', label: `Canvas (${blocks.length})` },
+          { id: 'settings', label: selectedBlock ? 'Edit field' : 'Layers' },
+        ]}
+      />
       {showSuccess && (
         <div className="success-overlay">
           <video src="/Sucess.webm" autoPlay muted className="success-video" />
@@ -274,7 +285,7 @@ export default function StudentTemplateBuilder() {
       )}
 
       {/* LEFT PANEL - Sidebar Controls */}
-      <div className="tb-sidebar">
+      <div className="tb-sidebar pane-fields">
         <div className="tb-sidebar-header">
           <h1 className="tb-sidebar-title">Student Template</h1>
           <p className="tb-sidebar-desc">Toggle fields, add new ones, then drag them into order on the canvas.</p>
@@ -357,7 +368,7 @@ export default function StudentTemplateBuilder() {
       </div>
 
       {/* CENTER - SORTABLE CANVAS */}
-      <div className="tb-preview-panel">
+      <div className="tb-preview-panel pane-canvas">
 
         {/* Floating Device Toggle */}
         <div className="device-toggle-container">
@@ -425,7 +436,7 @@ export default function StudentTemplateBuilder() {
           onClose={() => setSelectedUuid(null)}
         />
       ) : (
-        <div className="tb-inspector">
+        <div className="tb-inspector pane-settings">
           <div className="tb-inspector-header">
             <div>
               <h3 className="tb-inspector-title">Canvas</h3>

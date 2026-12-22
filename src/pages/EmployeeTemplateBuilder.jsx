@@ -3,6 +3,7 @@ import { useLocation } from 'react-router-dom';
 import { User, Briefcase, Calendar, Star, Target, MessageSquare, ClipboardList, Zap, Monitor, Smartphone, Tablet, Camera, FileUp, Mail } from 'lucide-react';
 import { getAuthToken } from '../supabaseAuth';
 import './TemplateBuilder.css';
+import BuilderTabs from '../components/BuilderTabs';
 
 const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000';
 
@@ -27,6 +28,7 @@ const DEFAULT_TOGGLES = {
 };
 
 export default function EmployeeTemplateBuilder() {
+  const [pane, setPane] = useState('fields');
   const location = useLocation();
   const [toggles, setToggles] = useState(DEFAULT_TOGGLES);
   const [previewMode, setPreviewMode] = useState('desktop');
@@ -149,7 +151,8 @@ export default function EmployeeTemplateBuilder() {
   const hasAnyField = hasAnyBasic || hasAnyEmployment || hasAnyRating || hasAnyFeedback;
 
   return (
-    <div className="template-builder-container">
+    <div className="template-builder-container" data-pane={pane}>
+      <BuilderTabs active={pane} onChange={setPane} tabs={[{ id: 'fields', label: 'Fields' }, { id: 'canvas', label: 'Preview' }]} />
       {showSuccess && (
         <div className="success-overlay">
           <video src="/Sucess.webm" autoPlay muted className="success-video" />
@@ -158,7 +161,7 @@ export default function EmployeeTemplateBuilder() {
       )}
       
       {/* LEFT PANEL - FIELD SELECTOR */}
-      <div className="tb-sidebar">
+      <div className="tb-sidebar pane-fields">
         <div className="tb-sidebar-header">
           <h1 className="tb-sidebar-title">Employee Template</h1>
           <p className="tb-sidebar-desc">Select the fields you want managers to fill out.</p>
@@ -237,7 +240,7 @@ export default function EmployeeTemplateBuilder() {
       </div>
 
       {/* RIGHT PANEL - LIVE PREVIEW */}
-      <div className="tb-preview-panel">
+      <div className="tb-preview-panel pane-canvas">
         
         {/* Floating Device Toggle */}
         <div className="device-toggle-container">

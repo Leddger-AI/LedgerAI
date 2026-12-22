@@ -25,7 +25,7 @@ export default function WelcomeLoader({ subtitle = "Preparing your dashboard..."
       gap: '8px',
       padding: '24px'
     }}>
-      <div style={{ width: '500px', height: '500px' }}>
+      <div style={{ width: 'min(500px, 100vw)', height: 'min(500px, 100vw)' }}>
         {lottieFailed ? (
           <div style={{
             width: '100%', height: '100%',

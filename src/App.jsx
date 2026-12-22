@@ -1,44 +1,11 @@
 import { useState, useMemo, lazy, Suspense, useEffect, useRef, useCallback } from 'react';
 import { Routes, Route, Navigate, useLocation, useNavigate } from 'react-router-dom';
-import {
-  LayoutDashboard,
-  Briefcase,
-  Users,
-  Calendar,
-  FileText,
-  GraduationCap,
-  Settings,
-  AlertTriangle,
-  Clock,
-  Brain,
-  Sparkles,
-  AlertCircle,
-  TrendingUp,
-  X,
-  Send,
-  BarChart3,
-  UserSearch,
-  Video,
-  Download,
-  FileSpreadsheet,
-  Table2,
-  Mail,
-  File,
-  ChevronUp,
-  FolderOpen,
-  User,
-  Building2,
-  Shield,
-  Plug,
-  Palette,
-  Lock,
-  Scale,
-  Timer,
-  Wallet
-} from 'lucide-react';
+import { Brain, Sparkles, AlertCircle, X } from 'lucide-react';
 import './App.css';
+import './DashboardShell.css';
 import { NOT_LIVE, PATH_TAB_MAP, TAB_PATH_MAP } from './dashboardTabs.js';
 import { loginWithGoogleAndCalendar, loginWithGitHub, onAuthChange, signOut as supabaseSignOut, getCurrentSession, getAuthToken } from './supabaseAuth';
+import DashboardShell from './DashboardShell.jsx';
 import Navbar from './Navbar.jsx';
 import ProjectsView from './ProjectsView.jsx';
 import TeamsView from './TeamsView.jsx';
@@ -124,86 +91,6 @@ export default function App() {
   const navigate = useNavigate();
 
   const activeTab = PATH_TAB_MAP[location.pathname] || 'Home';
-
-  const calculatePrimaryNav = (tab) => {
-    if (['Home', 'Command Center', 'Alerts', 'Attribution', 'Live Ticker', 'Budgets'].includes(tab)) return 'Home';
-    if (['Student Template', 'Employee Template', 'Team Template', 'Drafts', 'Active Links', 'Scheduled Forms', 'Preview Studio'].includes(tab)) return 'Templates';
-    if (['Projects', 'Teams', 'Sourcing', 'Calendar', 'Meet', 'Bulk Campaign'].includes(tab)) return 'Workspace';
-    if (['Analysis', 'Template Analytics', 'Reports', 'Export'].includes(tab)) return 'Analytics';
-    if (['Knowledge Base'].includes(tab)) return 'Intelligence';
-    if (['SettingsProfile', 'SettingsDepartments', 'SettingsEmail', 'SettingsAI', 'SettingsIntegrations', 'SettingsAppearance', 'SettingsSecurity'].includes(tab)) return 'Settings';
-    if (['Email Automation', 'Email Body', 'Roster Studio', 'Sent', 'Schedule', 'Files'].includes(tab)) return 'Inbox';
-    return 'Home'; 
-  };
-  
-  const activePrimaryNav = calculatePrimaryNav(activeTab);
-
-  const PRIMARY_NAVS = [
-    { id: 'Home', icon: LayoutDashboard },
-    { id: 'Inbox', icon: Mail },
-    { id: 'Workspace', icon: Briefcase },
-    { id: 'Templates', icon: FileText },
-    { id: 'Analytics', icon: BarChart3 },
-    { id: 'Intelligence', icon: Sparkles },
-    { id: 'Settings', icon: Settings }
-  ];
-
-  const SECONDARY_NAVS = {
-    Home: [
-      { id: 'Home', label: 'Home', icon: LayoutDashboard },
-      { id: 'Command Center', label: 'Command Center', icon: BarChart3 },
-      { id: 'Attribution', label: 'Attribution Queue', icon: Scale },
-      { id: 'Live Ticker', label: 'Live Ticker', icon: Timer },
-      { id: 'Budgets', label: 'Budgets', icon: Wallet },
-      { id: 'Alerts', label: 'Alerts', icon: AlertTriangle }
-    ],
-    Inbox: [
-      { id: 'Email Automation', label: 'Email', icon: Mail },
-      { id: 'Email Body', label: 'Body', icon: FileText },
-      { id: 'Roster Studio', label: 'Roster Studio', icon: Table2 },
-      { id: 'divider2', isDivider: true },
-      { id: 'Sent', label: 'Sent', icon: Send },
-      { id: 'Schedule', label: 'Schedule', icon: Clock },
-      { id: 'Files', label: 'Files', icon: FolderOpen }
-    ],
-    Workspace: [
-      { id: 'Projects', label: 'Projects', icon: Briefcase },
-      { id: 'Teams', label: 'Teams', icon: Users },
-      { id: 'Sourcing', label: 'Sourcing', icon: UserSearch },
-      { id: 'Calendar', label: 'Calendar', icon: Calendar },
-      { id: 'Meet', label: 'Meet', icon: Video },
-      { id: 'Bulk Campaign', label: 'Bulk Campaign', icon: FileSpreadsheet }
-    ],
-    Templates: [
-      { id: 'Student Template', label: 'Student', icon: GraduationCap },
-      { id: 'Employee Template', label: 'Employee', icon: Briefcase },
-      { id: 'Team Template', label: 'Team', icon: Users },
-      { id: 'dividerTemplates1', isDivider: true },
-      { id: 'Drafts', label: 'Drafts', icon: File },
-      { id: 'Active Links', label: 'Active', icon: Send },
-      { id: 'Scheduled Forms', label: 'Schedule', icon: Clock },
-      { id: 'Preview Studio', label: 'Preview Studio', icon: Sparkles }
-    ],
-    Analytics: [
-      { id: 'Template Analytics', label: 'Template Analytics', icon: BarChart3 },
-      { id: 'Analysis', label: 'Recruiting Analysis', icon: TrendingUp },
-      { id: 'Reports', label: 'Reports', icon: FileText },
-      { id: 'Export', label: 'Export', icon: Download }
-    ],
-    Intelligence: [
-      { id: 'Knowledge Base', label: 'Knowledge Base', icon: Sparkles }
-    ],
-    Settings: [
-      { id: 'SettingsProfile', label: 'Profile & Account', icon: User },
-      { id: 'SettingsDepartments', label: 'Departments', icon: Building2 },
-      { id: 'SettingsEmail', label: 'Email Configuration', icon: Mail },
-      { id: 'SettingsAI', label: 'AI & GenAI Keys', icon: Shield },
-      { id: 'SettingsIntegrations', label: 'Integrations', icon: Plug },
-      { id: 'divider_settings', isDivider: true },
-      { id: 'SettingsAppearance', label: 'Appearance', icon: Palette },
-      { id: 'SettingsSecurity', label: 'Account & Security', icon: Lock }
-    ]
-  };
 
   const [datePreset] = useState('This Month');
 
@@ -777,103 +664,8 @@ export default function App() {
   const handleStartDashboard = async () => { navigate('/login'); };
 
   const dashboardUI = (
-    <div className="layout-wrapper">
-      {/* MINI SIDEBAR (LEVEL 1) */}
-      <aside className="mini-sidebar">
-        {/* Avatar Area */}
-        <div className="mini-sidebar-header">
-          <img 
-            src={user?.photoURL || "https://api.dicebear.com/7.x/initials/svg?seed=" + encodeURIComponent(user?.displayName || user?.email || "U")} 
-            alt="Profile" 
-            className="mini-avatar"
-            title={`${user?.displayName || user?.email || "User"}`}
-          />
-        </div>
-
-        {/* Primary Nav Icons */}
-        <nav className="mini-sidebar-nav">
-          {PRIMARY_NAVS.map((nav) => {
-            const Icon = nav.icon;
-            const isActive = activePrimaryNav === nav.id;
-            return (
-              <div
-                key={nav.id}
-                className={`mini-nav-item ${isActive ? 'active' : ''}`}
-                onClick={() => {
-                  const firstSubItemWithPath = SECONDARY_NAVS[nav.id].find(sub => !sub.isDivider && !sub.isHeader && TAB_PATH_MAP[sub.id]);
-                  if (firstSubItemWithPath) {
-                    navigate(TAB_PATH_MAP[firstSubItemWithPath.id]);
-                  }
-                }}
-                title={nav.id}
-              >
-                <Icon size={18} strokeWidth={isActive ? 2.5 : 2} />
-                {activeAlertsCount > 0 && nav.id === 'Home' && (
-                  <span className="mini-nav-dot" />
-                )}
-              </div>
-            );
-          })}
-        </nav>
-      </aside>
-
-      <div className="app-container">
-        {/* SECONDARY SIDEBAR (LEVEL 2) */}
-        <aside className="secondary-sidebar expanded">
-          <div className="secondary-sidebar-header">
-            <h2 className="secondary-title">{activePrimaryNav}</h2>
-          </div>
-          
-          <div className="secondary-sidebar-content">
-            {/* Navigation Groups */}
-            <nav className="secondary-nav-group">
-              {SECONDARY_NAVS[activePrimaryNav].map((subItem) => {
-                if (subItem.isDivider) {
-                  return <hr key={subItem.id} style={{ border: 0, borderTop: '1px solid #F0F0F0', margin: '8px 0' }} />;
-                }
-                if (subItem.isHeader) {
-                  return (
-                    <div key={subItem.id} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '8px 12px 4px 12px', marginTop: '4px' }}>
-                      <span style={{ fontSize: '11px', fontWeight: '600', color: '#141414' }}>{subItem.label}</span>
-                      <ChevronUp size={14} style={{ color: '#141414' }} />
-                    </div>
-                  );
-                }
-
-                const SubIcon = subItem.icon;
-                const isActive = activeTab === subItem.id;
-                
-                const displayCount = subItem.id === 'Alerts' && activeAlertsCount > 0 ? activeAlertsCount : undefined;
-
-                return (
-                  <div
-                    key={subItem.id}
-                    className={`secondary-nav-item ${isActive ? 'active' : ''}`}
-                    onClick={() => handleNavClick(subItem.id)}
-                  >
-                    <SubIcon size={16} strokeWidth={1.5} style={{ color: isActive ? '#141414' : 'inherit' }} />
-                    <span style={{ color: isActive ? '#141414' : 'inherit' }}>{subItem.label}</span>
-
-                    {NOT_LIVE[subItem.id] && displayCount === undefined && (
-                      <span className="nav-preview-tag">Preview</span>
-                    )}
-                    {displayCount !== undefined && (
-                      <span className="nav-count-badge" style={{ color: isActive ? '#141414' : 'inherit', marginLeft: 'auto', fontSize: '12px' }}>
-                        {displayCount}
-                      </span>
-                    )}
-                  </div>
-                );
-              })}
-            </nav>
-          </div>
-        </aside>
-
-      {/* --- MAIN WORKSPACE --- */}
-      <div className="main-content">
-
-        {/* --- VIEWPORT --- */}
-        <main className="dashboard-viewport">
+    <>
+      <DashboardShell activeTab={activeTab} alertsCount={activeAlertsCount} user={user}>
           {apiError && (
             <div className="glass-panel alert-item danger" style={{ marginBottom: '20px', padding: '16px 20px', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
               <div style={{ display: 'flex', gap: '12px', alignItems: 'center' }}>
@@ -1004,8 +796,7 @@ export default function App() {
               </button>
             </div>
           )}
-        </main>
-      </div>
+      </DashboardShell>
 
       {/* --- EDIT ATTRIBUTION MODAL --- */}
       {selectedMeeting && (
@@ -1120,8 +911,7 @@ export default function App() {
           </div>
         </div>
       )}
-    </div>
-    </div>
+    </>
   );
 
   return (

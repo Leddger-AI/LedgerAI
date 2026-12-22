@@ -22,6 +22,7 @@ import FieldPalette from '../components/FieldPalette';
 import FieldInspector from '../components/FieldInspector';
 import LayersPanel from '../components/LayersPanel';
 import './TemplateBuilder.css';
+import BuilderTabs from '../components/BuilderTabs';
 
 const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000';
 
@@ -88,6 +89,7 @@ function HexDot({ label, value, fallback, onChange }) {
 }
 
 export default function PreviewStudio() {
+  const [pane, setPane] = useState('canvas');
   const navigate = useNavigate();
   const [drafts, setDrafts] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -335,16 +337,25 @@ export default function PreviewStudio() {
   const gapPx = parseInt(theme.spacing?.fieldGap, 10) || 16;
 
   return (
-    <div className="template-builder-container">
+    <div className="template-builder-container" data-pane={format !== 'classic' && pane === 'fields' ? 'canvas' : pane}>
+      <BuilderTabs
+        active={pane}
+        onChange={setPane}
+        tabs={[
+          ...(format === 'classic' ? [{ id: 'fields', label: 'Fields' }] : []),
+          { id: 'canvas', label: `Canvas (${blocks.length})` },
+          { id: 'settings', label: selectedBlock ? 'Edit field' : 'Style & publish' },
+        ]}
+      />
       {/* LEFT — palette (visible when classic format + block editing) */}
       {format === 'classic' && (
-        <div className="tb-sidebar" style={{ flex: 0.9 }}>
+        <div className="tb-sidebar pane-fields" style={{ flex: 0.9 }}>
           <FieldPalette onAdd={addBlock} />
         </div>
       )}
 
       {/* CENTER — canvas */}
-      <div className="tb-preview-panel" style={{ flex: format === 'classic' ? 4 : 5 }}>
+      <div className="tb-preview-panel pane-canvas" style={{ flex: format === 'classic' ? 4 : 5 }}>
         <div className="studio-toolbar">
           <div className="device-toggle-container">
             {[
@@ -460,7 +471,7 @@ export default function PreviewStudio() {
       {/* RIGHT — options rail: always shows Theme + Draft picker + Publish.
           When a block is selected: Appearance inspector on top, Theme below.
           When nothing selected: Layers + Theme together. */}
-      <div className="tb-sidebar studio-rail" style={{ flex: 3 }}>
+      <div className="tb-sidebar studio-rail pane-settings" style={{ flex: 3 }}>
         {/* Draft picker + title */}
         <div className="tb-sidebar-header">
           <h1 className="tb-sidebar-title">Preview Studio</h1>

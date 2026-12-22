@@ -1,6 +1,7 @@
 import { useState, useEffect, useCallback } from 'react';
 import { Clock, Copy, Loader2, RefreshCw, Send, GraduationCap, Briefcase, Users, File, XCircle } from 'lucide-react';
 import { getAuthToken } from '../supabaseAuth';
+import './DraftsView.css'; // same cards and link box as Drafts
 
 const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000';
 
@@ -164,8 +165,8 @@ export default function ScheduledFormsView() {
                 </div>
 
                 {/* Link + Cancel */}
-                <div style={{ display: 'flex', gap: '10px', alignItems: 'center' }}>
-                  <div className="live-link-box" style={{ flex: 1 }}>
+                <div style={{ display: 'flex', flexWrap: 'wrap', gap: '10px', alignItems: 'center' }}>
+                  <div className="live-link-box" style={{ flex: '1 1 200px', minWidth: 0 }}>
                     <input
                       type="text"
                       className="live-link-input"

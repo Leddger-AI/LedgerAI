@@ -99,6 +99,8 @@
 /* Toolbar */
 .editor-toolbar {
   display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
   justify-content: space-between;
   align-items: center;
   padding: 12px 20px;
@@ -206,8 +208,14 @@
 }
 
 @media (max-width: 1100px) {
+  /* Stacked: each card is as tall as its content, or it covers the next one. */
   .email-editor-layout {
     grid-template-columns: minmax(0, 1fr);
+    flex: none;
+  }
+  .editor-card {
+    height: auto;
+    min-height: 0;
   }
 }
 

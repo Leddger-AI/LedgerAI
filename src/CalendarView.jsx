@@ -99,7 +99,7 @@ export default function CalendarView({ meetings, onAddMeeting }) {
   };
 
   return (
-    <div className="calendar-view-container" style={{ display: 'grid', gridTemplateColumns: '1.2fr 0.8fr', gap: '24px' }}>
+    <div className="calendar-view-container split-grid">
       
       {/* Left side: Calendar board */}
       <div className="glass-panel" style={{ padding: '24px' }}>
@@ -125,7 +125,7 @@ export default function CalendarView({ meetings, onAddMeeting }) {
         </div>
 
         {/* Days of week header */}
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(7, 1fr)', gap: '8px', textAlign: 'center', fontWeight: '600', fontSize: '12px', color: 'var(--text-muted)', marginBottom: '8px' }}>
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(7, minmax(0, 1fr))', gap: '8px', textAlign: 'center', fontWeight: '600', fontSize: '12px', color: 'var(--text-muted)', marginBottom: '8px' }}>
           <span>MON</span>
           <span>TUE</span>
           <span>WED</span>
@@ -136,7 +136,7 @@ export default function CalendarView({ meetings, onAddMeeting }) {
         </div>
 
         {/* Calendar Monthly Grid */}
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(7, 1fr)', gap: '8px', gridAutoRows: '85px' }}>
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(7, minmax(0, 1fr))', gap: '8px', gridAutoRows: '85px' }}>
           {calendarCells.map((cell, idx) => {
             const isToday = cell.day === 13;
             
@@ -244,7 +244,7 @@ export default function CalendarView({ meetings, onAddMeeting }) {
                 />
               </div>
 
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '8px' }}>
+              <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) minmax(0, 1fr)', gap: '8px' }}>
                 <div>
                   <label style={{ display: 'block', fontSize: '11px', color: 'var(--text-secondary)', marginBottom: '4px' }}>Cost Code</label>
                   <select 
@@ -272,7 +272,7 @@ export default function CalendarView({ meetings, onAddMeeting }) {
                 </div>
               </div>
 
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '8px' }}>
+              <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) minmax(0, 1fr)', gap: '8px' }}>
                 <div>
                   <label style={{ display: 'block', fontSize: '11px', color: 'var(--text-secondary)', marginBottom: '4px' }}>Duration</label>
                   <select 

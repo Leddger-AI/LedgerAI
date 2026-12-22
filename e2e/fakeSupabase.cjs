@@ -5,13 +5,25 @@ const { randomUUID } = require('node:crypto');
 
 const USER_ID = '11111111-1111-4111-8111-111111111111';
 const TOKEN = 'e2e-access-token';
-const freshState = () => ({ tables: {}, requests: [], identities: [
-  { identity_id: 'identity-google', id: 'g1', user_id: USER_ID, provider: 'google' },
-] });
-let state = freshState();
+// A second account, so a test file with its own data can run beside the others.
+const LAYOUT_USER_ID = '99999999-9999-4999-8999-999999999999';
+const LAYOUT_TOKEN = 'e2e-layout-token';
+const USERS = { [TOKEN]: USER_ID, [LAYOUT_TOKEN]: LAYOUT_USER_ID };
 
-const user = () => ({
-  id: USER_ID, aud: 'authenticated', role: 'authenticated', email: 'e2e@example.invalid',
+const googleIdentity = () => [{ identity_id: 'identity-google', id: 'g1', user_id: USER_ID, provider: 'google' }];
+const state = { tables: {}, requests: [], identities: googleIdentity() };
+
+// Replaces one user's rows. Requests and identities are only used by USER_ID.
+function reset(userId, tables) {
+  for (const table of new Set([...Object.keys(state.tables), ...Object.keys(tables)])) {
+    const others = (state.tables[table] || []).filter(row => row.user_id !== userId);
+    state.tables[table] = [...(tables[table] || []), ...others];
+  }
+  if (userId === USER_ID) Object.assign(state, { requests: [], identities: googleIdentity() });
+}
+
+const user = id => ({
+  id, aud: 'authenticated', role: 'authenticated', email: 'e2e@example.invalid',
   user_metadata: { full_name: 'E2E User' }, app_metadata: {}, identities: state.identities,
   created_at: '2026-01-01T00:00:00Z',
 });
@@ -81,14 +93,17 @@ function handle(req, res, body) {
   if (req.method === 'OPTIONS') return send(204);
 
   // Controls used by the tests themselves.
-  if (url.pathname === '/__reset') { state = freshState(); state.tables = body.tables || {}; return send(200, {}); }
-  if (url.pathname === '/__state') return send(200, state);
+  if (url.pathname === '/__reset') { reset(body.userId, body.tables); return send(200, {}); }
+  if (url.pathname === '/__state') {
+    const mine = rows => rows.filter(row => row.user_id === USER_ID);
+    return send(200, { ...state, tables: Object.fromEntries(Object.entries(state.tables).map(([name, rows]) => [name, mine(rows)])) });
+  }
 
   if (url.pathname.startsWith('/auth/v1/')) {
     state.requests.push(`${req.method} ${url.pathname}${url.search}`);
-    const signedIn = req.headers.authorization === `Bearer ${TOKEN}`;
+    const signedIn = USERS[(req.headers.authorization || '').replace('Bearer ', '')];
     if (url.pathname === '/auth/v1/user') {
-      return signedIn ? send(200, user()) : send(401, { code: 401, msg: 'invalid token' });
+      return signedIn ? send(200, user(signedIn)) : send(401, { code: 401, msg: 'invalid token' });
     }
     if (url.pathname === '/auth/v1/user/identities/authorize') {
       return signedIn ? send(200, { url: `http://${req.headers.host}/provider-page` }) : send(401, { msg: 'signed out' });
@@ -124,4 +139,4 @@ function startFakeSupabase(port) {
   return new Promise(resolve => server.listen(port, '127.0.0.1', () => resolve(server)));
 }
 
-module.exports = { startFakeSupabase, USER_ID, TOKEN };
+module.exports = { startFakeSupabase, USER_ID, TOKEN, LAYOUT_USER_ID, LAYOUT_TOKEN };

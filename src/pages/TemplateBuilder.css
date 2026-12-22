@@ -12,7 +12,7 @@
 /* LEFT PANEL (FIELD SELECTOR) — grey tile like Overview sections, no border */
 .tb-sidebar {
   flex: 1;
-  min-width: 320px;
+  min-width: 280px;
   display: flex;
   flex-direction: column;
   border: none;
@@ -45,8 +45,14 @@
 .tb-category {
   padding: 0 24px 24px 24px;
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   gap: 10px;
+}
+
+/* Already inside a padded panel */
+.tb-inspector .tb-category,
+.studio-rail-section .tb-category {
+  padding: 0;
 }
 
 .tb-category-title {
@@ -145,6 +151,7 @@
 /* CENTER PANEL (PREVIEW CANVAS) */
 .tb-preview-panel {
   flex: 2;
+  min-width: 0;
   background-color: transparent;
   display: flex;
   flex-direction: column;
@@ -1234,6 +1241,8 @@ input[type="range"].mw-range {
 
 /* Layers list */
 .layers-list {
+  grid-column: 1 / -1;
+  min-width: 0;
   display: flex;
   flex-direction: column;
   gap: 4px;
@@ -1424,32 +1433,6 @@ input[type="range"].mw-range {
    ========================================================================== */
 
 @media (max-width: 992px) {
-  .template-builder-container {
-    flex-direction: column;
-    overflow-y: auto;
-  }
-
-  .tb-sidebar {
-    min-width: 100%;
-    max-width: 100%;
-    border: 1px solid #E5E5E5;
-    flex: none;
-  }
-
-  .tb-category {
-    grid-template-columns: 1fr;
-  }
-
-  .tb-category-title,
-  .tb-toggle-row:has(input) {
-    grid-column: span 1;
-  }
-
-  .tb-preview-panel {
-    flex: none;
-    padding: 24px 0;
-  }
-
   .form-grid-2 {
     grid-template-columns: 1fr;
   }
@@ -1489,5 +1472,78 @@ input[type="range"].mw-range {
   }
   .compound-input-field:last-child {
     border-bottom: none;
+  }
+}
+
+/* Panel switcher, only for screens without room for the panels side by side */
+.builder-tabs {
+  display: none;
+}
+
+@media (max-width: 1200px) {
+  .template-builder-container {
+    display: block;
+  }
+
+  .template-builder-container[data-pane="fields"] > .pane-canvas,
+  .template-builder-container[data-pane="fields"] > .pane-settings,
+  .template-builder-container[data-pane="canvas"] > .pane-fields,
+  .template-builder-container[data-pane="canvas"] > .pane-settings,
+  .template-builder-container[data-pane="settings"] > .pane-fields,
+  .template-builder-container[data-pane="settings"] > .pane-canvas {
+    display: none;
+  }
+
+  .builder-tabs {
+    display: flex;
+    gap: 4px;
+    margin-bottom: 16px;
+    padding: 4px;
+    border-radius: 12px;
+    background: #F1F1F2;
+  }
+
+  .builder-tabs button {
+    flex: 1;
+    min-height: 44px;
+    padding: 0 8px;
+    border: none;
+    border-radius: 8px;
+    background: none;
+    color: var(--text-secondary);
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+
+  .builder-tabs button[aria-selected="true"] {
+    background: #FFFFFF;
+    color: #141414;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.12);
+  }
+
+  .tb-preview-panel,
+  .tb-inspector {
+    position: static;
+    max-width: none;
+    max-height: none;
+  }
+
+  .tb-palette-grid {
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 120px), 1fr));
+  }
+}
+
+@media (max-width: 767px) {
+  .tb-preview-panel .device-frame {
+    max-width: 100%;
+    height: auto;
+    min-height: 320px;
+    max-height: none;
+    border-width: 6px;
+  }
+
+  .tb-preview-panel .form-paper {
+    padding: 24px 14px;
   }
 }

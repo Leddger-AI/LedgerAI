@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { File, Clock, CheckCircle2, AlertCircle, Link as LinkIcon, Copy, GraduationCap, Briefcase, Users, Trash2, Inbox, Send, XCircle, Pencil } from 'lucide-react';
 import { getAuthToken } from '../supabaseAuth';
@@ -13,6 +13,7 @@ export default function DraftsView() {
   const [drafts, setDrafts] = useState([]);
   const [loading, setLoading] = useState(true);
   const [selectedDraft, setSelectedDraft] = useState(null);
+  const panelRef = useRef(null);
   const [typeFilter, setTypeFilter] = useState('all');
   const [draftToDelete, setDraftToDelete] = useState(null);
   const [deleteVerify, setDeleteVerify] = useState(false);
@@ -154,6 +155,8 @@ export default function DraftsView() {
     setSubmissions([]);
     setShowSubmissions(false);
     setScheduleMode(false);
+    // On narrow screens the panel is below the list, so bring it into view.
+    requestAnimationFrame(() => panelRef.current?.scrollIntoView({ block: 'nearest', behavior: 'smooth' }));
   };
 
   const handleScheduleDraft = async () => {
@@ -314,8 +317,9 @@ export default function DraftsView() {
                         <Pencil size={16} />
                       </button>
                     )}
-                    <button 
-                      className="draft-delete-icon" 
+                    <button
+                      className="draft-delete-icon"
+                      title="Delete draft"
                       onClick={(e) => {
                         e.stopPropagation();
                         setDraftToDelete(draft);
@@ -332,7 +336,7 @@ export default function DraftsView() {
       </div>
 
       {/* RIGHT SIDEBAR - Scheduler */}
-      <div className="drafts-sidebar-panel">
+      <div className="drafts-sidebar-panel" ref={panelRef}>
 
         {/* Mode Toggle: Activate Now vs Schedule */}
         {selectedDraft && selectedDraft.status === 'draft' && (

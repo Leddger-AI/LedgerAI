@@ -433,6 +433,7 @@
   background-color: #FFFFFF;
   border-radius: 12px;
   width: 400px;
+  max-width: calc(100vw - 32px);
   padding: 24px;
   box-shadow: 0 20px 40px rgba(0,0,0,0.2);
 }
@@ -499,3 +500,24 @@
 }
 
 
+
+/* The schedule panel moves under the list. */
+@media (max-width: 900px) {
+  .drafts-container {
+    flex-direction: column;
+    height: auto;
+  }
+  .drafts-main-panel,
+  .drafts-sidebar-panel {
+    flex: none;
+    width: 100%;
+    box-sizing: border-box;
+    padding: 20px 0;
+    overflow: visible;
+  }
+  .drafts-sidebar-panel {
+    border-left: none;
+    border-top: 1px solid #E2E8F0;
+    scroll-margin-top: 16px;
+  }
+}

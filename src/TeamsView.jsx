@@ -119,7 +119,7 @@ export default function TeamsView() {
       </div>
 
       {/* KPI Stats Grid */}
-      <div className="kpi-grid" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '20px', marginBottom: '24px' }}>
+      <div className="kpi-grid" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 200px), 1fr))', gap: '20px', marginBottom: '24px' }}>
         <div className="glass-panel kpi-card">
           <div className="kpi-header">
             <span className="kpi-title">Team Size ({selectedDept})</span>
@@ -184,7 +184,7 @@ export default function TeamsView() {
           </button>
           <h3 style={{ fontSize: '16px', fontWeight: '600', marginBottom: '16px', color: 'var(--text-primary)' }}>Add New Team Member</h3>
           
-          <form onSubmit={handleAddMember} style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: '16px' }}>
+          <form onSubmit={handleAddMember} className="fit-grid" style={{ gap: '16px' }}>
             <div>
               <label style={{ display: 'block', fontSize: '12px', color: 'var(--text-secondary)', marginBottom: '6px' }}>Full Name</label>
               <input 
@@ -264,7 +264,7 @@ export default function TeamsView() {
 
       {/* Filter and Search Bar */}
       <div className="glass-panel" style={{ padding: '16px 20px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '20px', gap: '16px' }}>
-        <div style={{ display: 'flex', gap: '8px', overflowX: 'auto' }}>
+        <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px' }}>
           {departments.map(dept => (
             <button
               key={dept}

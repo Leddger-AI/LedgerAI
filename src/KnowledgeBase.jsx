@@ -271,7 +271,7 @@ export default function KnowledgeBase() {
       </div>
 
       {/* Main Grid */}
-      <div className="kb-grid" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '20px', alignItems: 'start', marginBottom: '24px' }}>
+      <div className="kb-grid split-grid" style={{ alignItems: 'start', marginBottom: '24px' }}>
         
         {/* Left Side: Ingestion Forms */}
         <div className="glass-panel" style={{ padding: '24px' }}>
@@ -306,7 +306,7 @@ export default function KnowledgeBase() {
           </div>
 
           {/* SHARED METADATA CONTROLS */}
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px', marginBottom: '16px' }}>
+          <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) minmax(0, 1fr)', gap: '12px', marginBottom: '16px' }}>
             <div>
               <label style={{ display: 'block', fontSize: '12px', color: 'var(--text-secondary)', marginBottom: '6px' }}>Scope Access Control</label>
               <select 
@@ -330,7 +330,7 @@ export default function KnowledgeBase() {
             </div>
           </div>
 
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px', marginBottom: '20px' }}>
+          <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) minmax(0, 1fr)', gap: '12px', marginBottom: '20px' }}>
             <div>
               <label style={{ display: 'block', fontSize: '12px', color: 'var(--text-secondary)', marginBottom: '6px' }}>Owner Slack User ID</label>
               <input 
@@ -455,7 +455,7 @@ export default function KnowledgeBase() {
 
         {/* Right Side: Active Document Registry & Chunk Database */}
         <div className="glass-panel" style={{ padding: '24px', maxHeight: '530px', overflowY: 'auto' }}>
-          <h3 style={{ fontSize: '16px', fontWeight: '600', marginBottom: '16px', color: 'var(--text-primary)', display: 'flex', alignItems: 'center', justifyItems: 'center', justifyContent: 'space-between' }}>
+          <h3 style={{ fontSize: '16px', fontWeight: '600', marginBottom: '16px', color: 'var(--text-primary)', display: 'flex', flexWrap: 'wrap', gap: '8px', alignItems: 'center', justifyItems: 'center', justifyContent: 'space-between' }}>
             <span style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
               <FileText size={18} style={{ color: 'var(--color-purple)' }} />
               Ingested Documents Registry

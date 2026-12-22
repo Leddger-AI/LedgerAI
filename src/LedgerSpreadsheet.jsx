@@ -433,7 +433,7 @@ export default function LedgerSpreadsheet() {
       {/* --- SAVE TO CLOUD MODAL --- */}
       {showSaveModal && (
         <div className="modal-overlay" style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.5)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 9999 }}>
-          <div className="glass-panel" style={{ maxWidth: '400px', padding: '24px', borderRadius: '12px', background: 'var(--bg-secondary, #1a1d1d)', border: '1px solid var(--border-color, #333)' }}>
+          <div className="glass-panel" style={{ maxWidth: 'min(400px, calc(100vw - 32px))', padding: '24px', borderRadius: '12px', background: 'var(--bg-secondary, #1a1d1d)', border: '1px solid var(--border-color, #333)' }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '16px' }}>
               <h3 style={{ fontSize: '16px', fontWeight: 700, color: 'var(--text-primary, #fff)', display: 'flex', alignItems: 'center', gap: '8px' }}>
                 <Cloud size={18} /> Save to Cloud
@@ -464,7 +464,7 @@ export default function LedgerSpreadsheet() {
       {/* --- LOAD FROM CLOUD MODAL --- */}
       {showLoadModal && (
         <div className="modal-overlay" style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.5)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 9999 }}>
-          <div className="glass-panel" style={{ maxWidth: '500px', maxHeight: '70vh', padding: '24px', borderRadius: '12px', background: 'var(--bg-secondary, #1a1d1d)', border: '1px solid var(--border-color, #333)', display: 'flex', flexDirection: 'column' }}>
+          <div className="glass-panel" style={{ maxWidth: 'min(500px, calc(100vw - 32px))', maxHeight: '70vh', padding: '24px', borderRadius: '12px', background: 'var(--bg-secondary, #1a1d1d)', border: '1px solid var(--border-color, #333)', display: 'flex', flexDirection: 'column' }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '16px' }}>
               <h3 style={{ fontSize: '16px', fontWeight: 700, color: 'var(--text-primary, #fff)', display: 'flex', alignItems: 'center', gap: '8px' }}>
                 <FolderOpen size={18} /> Cloud Files ({cloudFiles.length}/20)
@@ -510,9 +510,9 @@ export default function LedgerSpreadsheet() {
       {/* --- LIMIT REACHED MODAL --- */}
       {showLimitModal && (
         <div className="modal-overlay" style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.5)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 9999 }}>
-          <div className="glass-panel" style={{ maxWidth: '450px', padding: '24px', borderRadius: '12px', background: 'var(--bg-secondary, #1a1d1d)', border: '1px solid rgba(245, 158, 11, 0.3)' }}>
+          <div className="glass-panel" style={{ maxWidth: 'min(450px, calc(100vw - 32px))', padding: '24px', borderRadius: '12px', background: 'var(--bg-secondary, #1a1d1d)', border: '1px solid rgba(245, 158, 11, 0.3)' }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '16px' }}>
-              <h3 style={{ fontSize: '16px', fontWeight: 700, color: '#F59E0B', display: 'flex', alignItems: 'center', gap: '8px' }}>
+              <h3 style={{ fontSize: '16px', fontWeight: 700, color: '#B45309', display: 'flex', alignItems: 'center', gap: '8px' }}>
                 <AlertTriangle size={18} /> Storage Limit Reached
               </h3>
               <X size={18} style={{ cursor: 'pointer', color: 'var(--text-secondary, #888)' }} onClick={() => setShowLimitModal(false)} />
@@ -537,8 +537,8 @@ export default function LedgerSpreadsheet() {
       {/* --- DELETE CONFIRMATION MODAL --- */}
       {deleteTarget && (
         <div className="modal-overlay" style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.5)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 9999 }}>
-          <div className="glass-panel" style={{ maxWidth: '400px', padding: '24px', borderRadius: '12px', background: 'var(--bg-secondary, #1a1d1d)', border: '1px solid rgba(239, 68, 68, 0.3)' }}>
-            <h3 style={{ fontSize: '16px', fontWeight: 700, color: '#EF4444', marginBottom: '12px', display: 'flex', alignItems: 'center', gap: '8px' }}>
+          <div className="glass-panel" style={{ maxWidth: 'min(400px, calc(100vw - 32px))', padding: '24px', borderRadius: '12px', background: 'var(--bg-secondary, #1a1d1d)', border: '1px solid rgba(239, 68, 68, 0.3)' }}>
+            <h3 style={{ fontSize: '16px', fontWeight: 700, color: '#B91C1C', marginBottom: '12px', display: 'flex', alignItems: 'center', gap: '8px' }}>
               <Trash2 size={18} /> Delete File
             </h3>
             <p style={{ fontSize: '14px', color: 'var(--text-secondary, #aaa)', marginBottom: '8px' }}>
@@ -562,8 +562,8 @@ export default function LedgerSpreadsheet() {
       {/* --- EXPORT BEFORE DELETE CONFIRMATION --- */}
       {showExportConfirm && (
         <div className="modal-overlay" style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.5)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 9999 }}>
-          <div className="glass-panel" style={{ maxWidth: '400px', padding: '24px', borderRadius: '12px', background: 'var(--bg-secondary, #1a1d1d)', border: '1px solid rgba(245, 158, 11, 0.3)' }}>
-            <h3 style={{ fontSize: '16px', fontWeight: 700, color: '#F59E0B', marginBottom: '12px', display: 'flex', alignItems: 'center', gap: '8px' }}>
+          <div className="glass-panel" style={{ maxWidth: 'min(400px, calc(100vw - 32px))', padding: '24px', borderRadius: '12px', background: 'var(--bg-secondary, #1a1d1d)', border: '1px solid rgba(245, 158, 11, 0.3)' }}>
+            <h3 style={{ fontSize: '16px', fontWeight: 700, color: '#B45309', marginBottom: '12px', display: 'flex', alignItems: 'center', gap: '8px' }}>
               <Download size={18} /> Export & Delete
             </h3>
             <p style={{ fontSize: '14px', color: 'var(--text-secondary, #aaa)', marginBottom: '16px' }}>

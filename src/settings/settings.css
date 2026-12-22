@@ -322,8 +322,23 @@
   margin-bottom: 16px;
 }
 
+/* A heading on the left, its controls on the right */
+.settings-row {
+  display: grid;
+  grid-template-columns: 220px minmax(0, 1fr);
+  gap: 24px;
+  align-items: start;
+  padding: 24px 0;
+  border-bottom: 1px solid var(--border-color);
+}
+
 /* Responsive */
-@media (maxWidth: 768px) {
+@media (max-width: 767px) {
+  .settings-row {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 16px;
+  }
+
   .settings-grid-2,
   .settings-grid-3 {
     grid-template-columns: 1fr;

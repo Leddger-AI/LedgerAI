@@ -126,7 +126,7 @@
 /* Draft Grid */
 .ea-draft-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr));
   gap: 16px;
 }
 
@@ -655,11 +655,13 @@
 
 .ea-form-row {
   display: flex;
+  flex-wrap: wrap;
   gap: 12px;
 }
 
 .ea-form-row .ea-form-group {
-  flex: 1;
+  flex: 1 1 160px;
+  min-width: 0;
 }
 
 /* Auth Tabs */
@@ -712,6 +714,7 @@
 
 /* Modal Footer */
 .ea-config-modal-footer {
+  flex-wrap: wrap;
   display: flex;
   justify-content: flex-end;
   gap: 10px;
@@ -813,7 +816,7 @@
   gap: 10px;
 }
 
-.ea-csv-upload-btn {
+.ea-form-group .ea-csv-upload-btn {
   display: flex;
   align-items: center;
   gap: 6px;
@@ -860,6 +863,7 @@
 
 .ea-mapping-row {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 12px;
 }
@@ -873,7 +877,8 @@
 }
 
 .ea-mapping-row select {
-  flex: 1;
+  flex: 1 1 140px;
+  min-width: 0;
   padding: 8px 12px;
   border: 1px solid #E2E8F0;
   border-radius: 6px;
@@ -913,9 +918,9 @@
 }
 
 .ea-recipient-entry { display: flex; flex-direction: column; gap: 6px; }
-.ea-manual-variable-fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 8px; padding: 0 34px 6px 0; }
+.ea-manual-variable-fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 150px), 1fr)); gap: 8px; padding: 0 34px 6px 0; }
 .ea-manual-variable-fields label { display: flex; flex-direction: column; gap: 3px; font-size: 11px; color: #64748b; text-transform: capitalize; }
-.ea-manual-variable-fields input { padding: 7px 9px; border: 1px solid #e2e8f0; border-radius: 6px; font-size: 12px; color: #0f172a; }
+.ea-manual-variable-fields input { min-width: 0; padding: 7px 9px; border: 1px solid #e2e8f0; border-radius: 6px; font-size: 12px; color: #0f172a; }
 
 .ea-recipient-email,
 .ea-recipient-name {
@@ -930,10 +935,17 @@
 
 .ea-recipient-email {
   flex: 2;
+  min-width: 0;
 }
 
 .ea-recipient-name {
   flex: 1;
+  min-width: 0;
+}
+
+@media (max-width: 767px) {
+  .ea-recipient-row { flex-wrap: wrap; }
+  .ea-recipient-email { flex: 1 0 100%; }
 }
 
 .ea-recipient-email:focus,
@@ -1008,4 +1020,24 @@
   color: #64748B;
   text-transform: uppercase;
   font-weight: 600;
+}
+
+/* Not enough room for the settings column: show it under the main one. */
+@media (max-width: 900px) {
+  .ea-container {
+    flex-direction: column;
+    height: auto;
+    padding: 0;
+    overflow: visible;
+  }
+  .ea-main,
+  .ea-sidebar {
+    flex: none;
+    width: 100%;
+    overflow: visible;
+  }
+  .ea-header {
+    flex-wrap: wrap;
+    gap: 12px;
+  }
 }

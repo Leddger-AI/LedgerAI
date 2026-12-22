@@ -156,7 +156,7 @@ export default function SourcingView() {
       </div>
 
       {/* KPI stats */}
-      <div className="kpi-grid" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '20px', marginBottom: '24px' }}>
+      <div className="kpi-grid" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 200px), 1fr))', gap: '20px', marginBottom: '24px' }}>
         <div className="glass-panel kpi-card">
           <div className="kpi-header">
             <span className="kpi-title">Active Templates</span>
@@ -201,7 +201,7 @@ export default function SourcingView() {
           <p style={{ fontSize: '13px' }}>Create a form template to start collecting submissions.</p>
         </div>
       ) : (
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(320px, 1fr))', gap: '20px', marginBottom: '24px' }}>
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(min(100%, 320px), 1fr))', gap: '20px', marginBottom: '24px' }}>
           {drafts.map(draft => (
             <div className="glass-panel" key={draft.draftId} style={{ padding: '20px', display: 'flex', flexDirection: 'column', gap: '14px' }}>
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
@@ -258,11 +258,11 @@ export default function SourcingView() {
         <input className="form-input" aria-label="Search candidates" placeholder="Search name or email"
           value={candidateSearch} onChange={e => setCandidateSearch(e.target.value)} style={{ maxWidth: 360, marginBottom: 16 }} />
         {candidateError && <p role="alert">{candidateError}</p>}
-        {filteredCandidates.length === 0 ? <p>No candidates found.</p> : <div style={{ display: 'grid', gap: 8 }}>
+        {filteredCandidates.length === 0 ? <p>No candidates found.</p> : <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr)', gap: 8 }}>
           {filteredCandidates.map(candidate => <button type="button" key={candidate.id}
             onClick={() => openCandidate(candidate.id)} className="table-action-btn"
-            style={{ textAlign: 'left', padding: 12, display: 'flex', justifyContent: 'space-between' }}>
-            <span>{candidate.name || 'Name needs review'} · {candidate.email || 'Email needs review'}</span>
+            style={{ textAlign: 'left', padding: 12, display: 'flex', justifyContent: 'space-between', gap: 12 }}>
+            <span style={{ minWidth: 0, overflowWrap: 'anywhere' }}>{candidate.name || 'Name needs review'} · {candidate.email || 'Email needs review'}</span>
             <span>{candidate.status}</span>
           </button>)}
         </div>}

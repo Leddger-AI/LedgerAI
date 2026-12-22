@@ -3,6 +3,7 @@ import { useLocation } from 'react-router-dom';
 import { Building, Star, Target, ClipboardList, Monitor, Smartphone, Tablet, Users, Tag, Search, Plus, Trash2 } from 'lucide-react';
 import './TemplateBuilder.css';
 import { getAuthToken, getCurrentUser } from '../supabaseAuth';
+import BuilderTabs from '../components/BuilderTabs';
 
 const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000';
 
@@ -16,6 +17,7 @@ const DEFAULT_TOGGLES = {
 };
 
 export default function TeamTemplateBuilder() {
+  const [pane, setPane] = useState('fields');
   const location = useLocation();
   const [toggles, setToggles] = useState(DEFAULT_TOGGLES);
   const [previewMode, setPreviewMode] = useState('desktop');
@@ -206,7 +208,8 @@ export default function TeamTemplateBuilder() {
   const hasAnyField = Object.values(toggles).some(v => v);
 
   return (
-    <div className="template-builder-container">
+    <div className="template-builder-container" data-pane={pane}>
+      <BuilderTabs active={pane} onChange={setPane} tabs={[{ id: 'fields', label: 'Fields' }, { id: 'canvas', label: 'Preview' }]} />
       {showSuccess && (
         <div className="success-overlay">
           <video src="/Sucess.webm" autoPlay muted className="success-video" />
@@ -215,7 +218,7 @@ export default function TeamTemplateBuilder() {
       )}
       
       {/* LEFT PANEL - FIELD SELECTOR */}
-      <div className="tb-sidebar">
+      <div className="tb-sidebar pane-fields">
         <div className="tb-sidebar-header">
           <h1 className="tb-sidebar-title">Team Template</h1>
           <p className="tb-sidebar-desc">Configure the fields needed to assemble and define a team.</p>
@@ -420,7 +423,7 @@ export default function TeamTemplateBuilder() {
       </div>
 
       {/* RIGHT PANEL - LIVE PREVIEW */}
-      <div className="tb-preview-panel">
+      <div className="tb-preview-panel pane-canvas">
         
         {/* Floating Device Toggle */}
         <div className="device-toggle-container">
