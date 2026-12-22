@@ -101,7 +101,9 @@ GOOGLE_EMAIL=your-email@gmail.com
 
 1. Create a Supabase project at [https://app.supabase.com](https://app.supabase.com)
 2. Run the SQL schema: copy `server/supabase_schema.sql` into Supabase Dashboard → SQL Editor → Run
+   - Upgrading an existing project: run `server/otp_challenges_lockdown_migration.sql` once
 3. Enable Google OAuth in Supabase Dashboard → Authentication → Providers → Google
+   - For **Settings → Integrations → Connect**, also turn on **Allow manual linking** in the Authentication settings
 4. Configure environment variables (see above)
 
 ### Backend Setup
@@ -128,6 +130,15 @@ GOOGLE_EMAIL=your-email@gmail.com
    npm run dev
    ```
    This runs both frontend (Vite on `http://localhost:5173`) and backend (Node.js on `http://localhost:5000`) concurrently.
+
+### Tests
+| Command | What it checks |
+|---|---|
+| `npm run lint` | Frontend, server and test code |
+| `npm test` | Server tests |
+| `npm run test:e2e` | Opens every page and runs the main flows in a real browser, against the real API, a temporary MongoDB and a stand-in for Supabase |
+
+The browser tests need Chromium once: `npx playwright install chromium`. All of them also run on GitHub for each pull request.
 
 ---
 

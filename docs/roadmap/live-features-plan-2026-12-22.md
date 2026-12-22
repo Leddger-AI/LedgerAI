@@ -1,6 +1,6 @@
 # Making every feature live: audit and plan
 
-22 December 2026. For review: no application code has changed yet.
+22 December 2026. Phase 0 is done in code; see its status below. Phases 1 to 4 are for review. Screen layout has its own plan: [ui-plan-2026-12-22.md](ui-plan-2026-12-22.md).
 
 ## Summary
 
@@ -91,6 +91,14 @@ Sizes: S = small, M = medium, L = large. Each phase ships separately and is usab
 
 **Done when:** a candidate's status and an edited form survive a refresh; a 5,000-cell sheet saves; Export & Delete downloads the right file; checks pass on GitHub.
 
+**Status, 22 December 2026:** done in code and covered by 297 server tests and 50 browser tests. The tests for these bugs were run on the old code first and failed there. Still to do outside the code:
+
+- Run `server/otp_challenges_lockdown_migration.sql` once in the Supabase SQL Editor (bug 6).
+- Turn on "Allow manual linking" in Supabase Authentication settings (bug 7).
+- Push, watch the checks pass on GitHub, and deploy the frontend and server.
+
+`xlsx` still has no fixed npm release. Uploaded files are now read in a separate worker with a 20-second limit, away from the page and the signed-in session.
+
 ### Phase 1: real meeting cost (L)
 
 - **Data:** add projects, team members and rates; add cost, source and calendar event ID to meetings. The server calculates the cost and stores the rate used, so later rate changes do not rewrite history.
@@ -119,7 +127,7 @@ Sizes: S = small, M = medium, L = large. Each phase ships separately and is usab
 
 ### Phase 4: polish (M)
 
-- Phone layout, keyboard access and page-by-page visual review.
+- Moved to [ui-plan-2026-12-22.md](ui-plan-2026-12-22.md): phone layout, keyboard access and visual review.
 - Paged lists for large accounts, a smaller first download, and one shared API helper in the frontend.
 - Show the intro animation once per session instead of on every full page load.
 
