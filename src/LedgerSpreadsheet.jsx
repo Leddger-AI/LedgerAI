@@ -4,7 +4,7 @@ import { Workbook } from '@fortune-sheet/react';
 import '@fortune-sheet/react/dist/index.css';
 import LuckyExcel from 'luckyexcel';
 import { Upload, Plus, Sparkles, Save, FolderOpen, Trash2, Cloud, AlertTriangle, X, Download } from 'lucide-react';
-import * as XLSX from 'xlsx';
+import { downloadSheets } from './utils/sheetExport';
 import { getAuthToken } from './supabaseAuth';
 import './RosterStudioView.css';
 
@@ -42,24 +42,7 @@ const DEFAULT_SHEET = [
   }
 ];
 
-const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-
-// Reads a cell's display value from either the dense `data` matrix or the
-// sparse `celldata` array, whichever the active sheet happens to have.
-const getCellText = (sheet, r, c) => {
-  if (sheet.data && sheet.data[r] && sheet.data[r][c]) {
-    const cell = sheet.data[r][c];
-    return String(cell?.m ?? cell?.v ?? '').trim();
-  }
-  const found = sheet.celldata?.find((cd) => cd.r === r && cd.c === c);
-  return String(found?.v?.m ?? found?.v?.v ?? '').trim();
-};
-
-const getSheetRowCount = (sheet) => {
-  if (sheet.data) return sheet.data.length;
-  if (sheet.celldata?.length) return Math.max(...sheet.celldata.map((cd) => cd.r)) + 1;
-  return 0;
-};
+const API_BASE = import.meta.env.VITE_API_URL || 'http://localhost:5000';
 
 export default function LedgerSpreadsheet() {
   const [searchParams] = useSearchParams();
@@ -84,7 +67,6 @@ export default function LedgerSpreadsheet() {
   const [deleteTarget, setDeleteTarget] = useState(null);
   const [showExportConfirm, setShowExportConfirm] = useState(null);
 
-  const API_BASE = import.meta.env.VITE_API_URL || 'http://localhost:5000';
 
   // Auto-load file from ?fileId= URL param (used by FilesView "Open" action)
   useEffect(() => {
@@ -190,26 +172,7 @@ export default function LedgerSpreadsheet() {
       return;
     }
 
-    const wb = XLSX.utils.book_new();
-
-    sheets.forEach((sheet) => {
-      const rowCount = getSheetRowCount(sheet);
-      const colCount = sheet.column || 26;
-      const aoa = [];
-
-      for (let r = 0; r < rowCount; r++) {
-        const row = [];
-        for (let c = 0; c < colCount; c++) {
-          row.push(getCellText(sheet, r, c) || '');
-        }
-        aoa.push(row);
-      }
-
-      const ws = XLSX.utils.aoa_to_sheet(aoa);
-      XLSX.utils.book_append_sheet(wb, ws, sheet.name || `Sheet${sheet.order + 1}`);
-    });
-
-    XLSX.writeFile(wb, 'roster-studio.xlsx');
+    downloadSheets(sheets, 'roster-studio');
     setQueueToast({ type: 'success', message: 'Saved to roster-studio.xlsx' });
   }, []);
 
@@ -329,51 +292,40 @@ export default function LedgerSpreadsheet() {
     if (!showExportConfirm) return;
     const { id, name } = showExportConfirm;
 
-    // Export first
-    const sheets = workbookRef.current?.getAllSheets?.();
-    if (sheets && sheets.length > 0) {
-      const wb = XLSX.utils.book_new();
-      sheets.forEach((sheet) => {
-        const rowCount = getSheetRowCount(sheet);
-        const colCount = sheet.column || 26;
-        const aoa = [];
-        for (let r = 0; r < rowCount; r++) {
-          const row = [];
-          for (let c = 0; c < colCount; c++) {
-            row.push(getCellText(sheet, r, c) || '');
-          }
-          aoa.push(row);
-        }
-        const ws = XLSX.utils.aoa_to_sheet(aoa);
-        XLSX.utils.book_append_sheet(wb, ws, sheet.name || `Sheet${sheet.order + 1}`);
-      });
-      XLSX.writeFile(wb, `${name}.xlsx`);
-    }
-
-    // Then delete from cloud
+    setCloudLoading(true);
+    let exported = false;
     try {
       const token = await getAuthToken();
-      if (!token) return;
+      if (!token) throw new Error('Please sign in again.');
+      const headers = { 'Authorization': `Bearer ${token}` };
 
-      const response = await fetch(`${API_BASE}/api/spreadsheets/${id}`, {
-        method: 'DELETE',
-        headers: { 'Authorization': `Bearer ${token}` },
-      });
+      // Export the chosen file itself, not whatever is open in the editor.
+      const loaded = await fetch(`${API_BASE}/api/spreadsheets/${id}`, { headers });
+      const file = await loaded.json();
+      if (!loaded.ok) throw new Error(file.error || 'The file could not be loaded.');
+      downloadSheets(file.spreadsheet?.sheets, name);
+      exported = true;
 
-      if (response.ok) {
-        setQueueToast({ type: 'success', message: `Exported and deleted "${name}".` });
-        handleLoadList();
-      } else {
+      const response = await fetch(`${API_BASE}/api/spreadsheets/${id}`, { method: 'DELETE', headers });
+      if (!response.ok) {
         const result = await response.json();
         throw new Error(result.error || 'Delete failed');
       }
+      setQueueToast({ type: 'success', message: `Exported and deleted "${name}".` });
+      handleLoadList();
     } catch (err) {
-      console.error('Delete error:', err);
-      setQueueToast({ type: 'error', message: 'Delete failed: ' + err.message });
+      console.error('Export and delete error:', err);
+      setQueueToast({
+        type: 'error',
+        message: exported
+          ? `"${name}" was exported but not deleted: ${err.message}`
+          : `Could not export "${name}", so it was not deleted: ${err.message}`,
+      });
     } finally {
+      setCloudLoading(false);
       setShowExportConfirm(null);
     }
-  }, [showExportConfirm]);
+  }, [showExportConfirm, handleLoadList]);
 
   const handleDeleteDirect = useCallback(async (id, name) => {
     try {
@@ -617,7 +569,7 @@ export default function LedgerSpreadsheet() {
             <p style={{ fontSize: '14px', color: 'var(--text-secondary, #aaa)', marginBottom: '16px' }}>
               This will export <strong style={{ color: 'var(--text-primary, #fff)' }}>"{showExportConfirm.name}"</strong> as an .xlsx file to your computer and then delete it from the cloud.
               <br /><br />
-              Continue?
+              The export keeps values. Formulas and formatting are not included.
             </p>
             <div style={{ display: 'flex', gap: '8px', justifyContent: 'flex-end' }}>
               <button className="alert-btn secondary" style={{ padding: '8px 16px', fontSize: '13px', borderRadius: '8px', cursor: 'pointer', border: '1px solid var(--border-color, #444)', background: 'transparent', color: 'var(--text-primary, #fff)' }} onClick={() => setShowExportConfirm(null)}>

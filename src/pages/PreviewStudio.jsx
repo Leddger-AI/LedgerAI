@@ -7,17 +7,16 @@ import {
   arrayMove, SortableContext, sortableKeyboardCoordinates, verticalListSortingStrategy,
 } from '@dnd-kit/sortable';
 import {
-  Monitor, Smartphone, Tablet, Link2, Send, Clock, Eye,
-  Layers, MessageSquare, Star, FileText, CheckCircle2, AlertTriangle, Loader2,
-  ChevronDown, ChevronUp, Plus, PenLine,
+  Monitor, Smartphone, Tablet, Link2, Send, Clock, Eye, Layers, MessageSquare, Star,
+  CheckCircle2, AlertTriangle, Loader2, ChevronDown, ChevronUp, Plus,
 } from 'lucide-react';
 import { getAuthToken } from '../supabaseAuth';
 import { groupBySection, SECTION_TITLES } from '../utils/formFields';
 import {
-  migrateToBlocks, createBlock, blockToField, newBlockId, ThemeSchema, blocksToToggles,
+  migrateToBlocks, createBlock, blockToField, newBlockId, ThemeSchema,
 } from '../utils/formSchema';
 import { themeVars } from '../utils/formTheme';
-import { sectorsFor, FONT_FAMILIES, FONT_WEIGHTS } from '../utils/fieldSectors';
+
 import SortableBlock from '../components/SortableBlock';
 import FieldPalette from '../components/FieldPalette';
 import FieldInspector from '../components/FieldInspector';
@@ -157,31 +156,43 @@ export default function PreviewStudio() {
     if ((!themeDirty.current && !blocksDirty.current) || !draft || draft.status !== 'draft') return;
     const id = draft.draftId || draft.draft_id;
     const t = setTimeout(async () => {
+      // Taken now, so an edit made while this save is running is saved next.
+      const saveBlocks = blocksDirty.current;
+      const saveTheme = themeDirty.current;
+      blocksDirty.current = false;
+      themeDirty.current = false;
+      const patch = { ...(draft.config || {}) };
+      if (saveBlocks) {
+        patch.blocks = blocks;
+        patch.fields = blocks.map(blockToField);
+      }
+      if (saveTheme) {
+        patch.settings = { ...(patch.settings || {}), styles: theme };
+        patch.theme = {
+          accent: theme.colors?.accent,
+          font: theme.fonts?.family,
+          radius: parseInt(theme.border?.radius, 10) || 8,
+          spacing: parseInt(theme.spacing?.fieldGap, 10) || 16,
+        };
+      }
+      // Kept before the request finishes, so a later save never sends older data.
+      setDrafts((list) => list.map((d) => ((d.draftId || d.draft_id) === id ? { ...d, config: patch } : d)));
       try {
         const token = await getAuthToken();
-        if (!token) return;
-        const patch = { ...(draft.config || {}) };
-        if (blocksDirty.current) {
-          patch.blocks = blocks;
-          patch.fields = blocks.map(blockToField);
-        }
-        if (themeDirty.current) {
-          patch.settings = { styles: theme };
-          patch.theme = {
-            accent: theme.colors?.accent,
-            font: theme.fonts?.family,
-            radius: parseInt(theme.border?.radius, 10) || 8,
-            spacing: parseInt(theme.spacing?.fieldGap, 10) || 16,
-          };
-        }
-        await fetch(`${API_BASE_URL}/api/drafts/${id}`, {
+        if (!token) throw new Error('Please sign in again.');
+        const res = await fetch(`${API_BASE_URL}/api/drafts/${id}`, {
           method: 'PATCH',
           headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
           body: JSON.stringify({ config: patch }),
         });
-        themeDirty.current = false;
-        blocksDirty.current = false;
-      } catch { /* autosave is best-effort */ }
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) throw new Error(data.error || 'The server refused the change.');
+        setMsg((current) => (current?.autosave ? null : current));
+      } catch (err) {
+        blocksDirty.current ||= saveBlocks;
+        themeDirty.current ||= saveTheme;
+        setMsg({ type: 'error', text: `Changes not saved: ${err.message}`, autosave: true });
+      }
     }, 900);
     return () => clearTimeout(t);
   }, [blocks, theme, draft]);
@@ -320,12 +331,6 @@ export default function PreviewStudio() {
     }
   };
 
-  const toggleSection = (section) => {
-    const ids = allFields.filter((f) => f.section === section).map((f) => f.id);
-    const allHidden = ids.every((id) => hidden.includes(id));
-    setHidden((prev) => (allHidden ? prev.filter((id) => !ids.includes(id)) : [...new Set([...prev, ...ids])]));
-  };
-
   const radiusPx = parseInt(theme.border?.radius, 10) || 8;
   const gapPx = parseInt(theme.spacing?.fieldGap, 10) || 16;
 
@@ -373,7 +378,7 @@ export default function PreviewStudio() {
                 <h1 className="form-paper-title">{draft?.title || 'Preview Studio'}</h1>
                 <p className="form-paper-subtitle">
                   {blocks.length > 0
-                    ? `${templateType} \u00B7 click a block to edit, drag to reorder`
+                    ? `${templateType} · click a block to edit, drag to reorder`
                     : 'Add blocks from the left palette or pick a saved draft.'}
                 </p>
               </div>
@@ -412,7 +417,7 @@ export default function PreviewStudio() {
                 <div className="form-section">
                   <div className="form-field full">
                     <label className="form-label" style={{ fontSize: '18px' }}>{current.label}</label>
-                    <input type="text" className="form-input" placeholder="Type your answer\u2026" disabled />
+                    <input type="text" className="form-input" placeholder="Type your answer…" disabled />
                   </div>
                   <div style={{ display: 'flex', gap: '8px', marginTop: '16px' }}>
                     <button className="form-btn" disabled={step === 0} onClick={() => setStep((s) => Math.max(0, s - 1))}>Back</button>
@@ -463,7 +468,7 @@ export default function PreviewStudio() {
           <div style={{ marginTop: '16px' }}>
             <label style={{ display: 'block', fontSize: '12px', fontWeight: 700, color: 'var(--text-muted)', marginBottom: '8px', textTransform: 'uppercase', letterSpacing: '0.5px' }}>Saved draft</label>
             {loading ? (
-              <div style={{ display: 'flex', gap: '8px', alignItems: 'center', fontSize: '13px' }}><Loader2 size={14} className="spin" /> Loading\u2026</div>
+              <div style={{ display: 'flex', gap: '8px', alignItems: 'center', fontSize: '13px' }}><Loader2 size={14} className="spin" /> Loading…</div>
             ) : drafts.length === 0 ? (
               <div className="studio-empty">
                 <p>No drafts yet. Create one in a builder and it will appear here for pixel-level editing.</p>
@@ -552,11 +557,11 @@ export default function PreviewStudio() {
                 </select>
               </label>
               <label className="inspector-row">
-                <span className="inspector-label">Corner radius \u2014 {radiusPx}px</span>
+                <span className="inspector-label">Corner radius: {radiusPx}px</span>
                 <input type="range" className="mw-range" min={0} max={24} value={radiusPx} onChange={(e) => updateTheme({ border: { ...theme.border, radius: `${e.target.value}px` } })} />
               </label>
               <label className="inspector-row">
-                <span className="inspector-label">Field spacing \u2014 {gapPx}px</span>
+                <span className="inspector-label">Field spacing: {gapPx}px</span>
                 <input type="range" className="mw-range" min={8} max={32} value={gapPx} onChange={(e) => updateTheme({ spacing: { ...theme.spacing, fieldGap: `${e.target.value}px` } })} />
               </label>
               <label className="inspector-row">
@@ -569,7 +574,7 @@ export default function PreviewStudio() {
                 />
               </label>
               {draft && draft.status !== 'draft' && (
-                <p className="inspector-hint">Theme edits save only on drafts \u2014 activate/schedule locks the form.</p>
+                <p className="inspector-hint">Theme edits save only on drafts. Activating or scheduling locks the form.</p>
               )}
             </div>
           )}

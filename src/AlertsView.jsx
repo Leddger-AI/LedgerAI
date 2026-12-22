@@ -1,5 +1,5 @@
-import React, { useState } from 'react';
-import { Bell, AlertTriangle, AlertCircle, Sparkles, Check, CheckCircle2, Trash2, X } from 'lucide-react';
+import { useState } from 'react';
+import { Bell, AlertTriangle, AlertCircle, Sparkles, Check, CheckCircle2 } from 'lucide-react';
 
 export default function AlertsView({ alerts, onResolveAlert }) {
   const [resolvedHistory, setResolvedHistory] = useState([

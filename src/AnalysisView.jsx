@@ -1,6 +1,5 @@
-import React, { useMemo } from 'react';
 import { BarChart3, TrendingUp, Users, Target, Clock } from 'lucide-react';
-import { ResponsiveContainer, AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip, BarChart, Bar, Cell } from 'recharts';
+import { ResponsiveContainer, AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip, BarChart, Bar } from 'recharts';
 
 const funnelData = [
   { stage: 'Sourced', count: 180 },
@@ -29,7 +28,7 @@ const timeToHireTrend = [
 
 const COLORS = ['#16A34A', '#141414', '#F97316', '#4A4A4A'];
 
-export default function AnalysisView({ meetings }) {
+export default function AnalysisView() {
   const conversionRate = Math.round((funnelData[funnelData.length - 1].count / funnelData[0].count) * 100);
 
   return (

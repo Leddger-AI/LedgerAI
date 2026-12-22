@@ -2,7 +2,7 @@ import React, { useState, useRef, useCallback, useMemo } from 'react';
 import { AgGridReact } from 'ag-grid-react';
 import { AllCommunityModule, ModuleRegistry, themeQuartz } from 'ag-grid-community';
 import { Upload, Plus, Rocket, CheckCircle2, AlertCircle } from 'lucide-react';
-import * as XLSX from 'xlsx';
+import { readWorkbook } from './utils/readWorkbook';
 
 ModuleRegistry.registerModules([AllCommunityModule]);
 
@@ -125,35 +125,18 @@ export default function ExcelCampaignGrid() {
     if (!file) return;
 
     setImportStatus(null);
-    const reader = new FileReader();
-
-    reader.onload = (evt) => {
-      try {
-        const data = new Uint8Array(evt.target.result);
-        const workbook = XLSX.read(data, { type: 'array' });
-        const firstSheetName = workbook.SheetNames[0];
-        const sheet = workbook.Sheets[firstSheetName];
-        const rawRows = XLSX.utils.sheet_to_json(sheet, { defval: '' });
-
-        const mapped = mapImportedRows(rawRows);
-        if (mapped.length === 0) {
-          setImportStatus({ type: 'error', message: 'No rows found in the uploaded file.' });
-          return;
-        }
-
-        setRowData(mapped);
-        setImportStatus({ type: 'success', message: `Imported ${mapped.length} row${mapped.length !== 1 ? 's' : ''} from "${file.name}".` });
-      } catch (err) {
-        console.error('Failed to parse spreadsheet:', err);
-        setImportStatus({ type: 'error', message: 'Could not parse this file. Please upload a valid .xlsx or .csv file.' });
+    readWorkbook(file).then(({ rows }) => {
+      const mapped = mapImportedRows(rows);
+      if (mapped.length === 0) {
+        setImportStatus({ type: 'error', message: 'No rows found in the uploaded file.' });
+        return;
       }
-    };
-
-    reader.onerror = () => {
-      setImportStatus({ type: 'error', message: 'Failed to read the selected file.' });
-    };
-
-    reader.readAsArrayBuffer(file);
+      setRowData(mapped);
+      setImportStatus({ type: 'success', message: `Imported ${mapped.length} row${mapped.length !== 1 ? 's' : ''} from "${file.name}".` });
+    }).catch((err) => {
+      console.error('Failed to parse spreadsheet:', err);
+      setImportStatus({ type: 'error', message: 'Could not parse this file. Please upload a valid .xlsx or .csv file.' });
+    });
     e.target.value = '';
   }, []);
 

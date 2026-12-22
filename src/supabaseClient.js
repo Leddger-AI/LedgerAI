@@ -30,6 +30,7 @@ try {
       getSession: async () => ({ data: { session: null }, error: null }),
       getUser: async () => ({ data: { user: null }, error: null }),
       onAuthStateChange: () => ({ data: { subscription: { unsubscribe: () => {} } } }),
+      linkIdentity: async () => ({ data: null, error: new Error('Supabase client unavailable') }),
       unlinkIdentity: async () => ({ error: new Error('Supabase client unavailable') }),
     },
     from: () => ({

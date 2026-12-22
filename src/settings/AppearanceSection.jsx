@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Palette, Play, CheckCircle2 } from 'lucide-react';
+import { Palette, CheckCircle2 } from 'lucide-react';
 
 export default function AppearanceSection({ demoActive, onToggleDemo, defaultRate = 75, onUpdateSettings }) {
   const [rateInput, setRateInput] = useState(defaultRate);

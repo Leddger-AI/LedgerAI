@@ -1,5 +1,5 @@
-import React, { useState } from 'react';
-import { Download, FileSpreadsheet, FileText, FileJson, File, Clock, Check } from 'lucide-react';
+import { useState } from 'react';
+import { Download, FileSpreadsheet, FileText, File, Clock, Check } from 'lucide-react';
 
 const exportHistory = [
   { id: 1, name: 'HR_Cost_Attribution_Report_This_Month.csv', format: 'CSV', size: '48 KB', date: 'Today, 9:12 AM' },

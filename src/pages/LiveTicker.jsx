@@ -16,6 +16,8 @@ export default function LiveTicker() {
   const [saving, setSaving] = useState(false);
   const [status, setStatus] = useState(null);
   const startRef = useRef(0);
+  const meetingStartRef = useRef(null); // first press of Start, before any pause
+  const meetingEndRef = useRef(null); // last pause; null while running
   const timerRef = useRef(null);
 
   useEffect(() => {
@@ -40,11 +42,14 @@ export default function LiveTicker() {
 
   const start = () => {
     startRef.current = Date.now() - elapsed * 1000;
+    meetingStartRef.current ??= Date.now();
+    meetingEndRef.current = null;
     setRunning(true);
     timerRef.current = setInterval(() => setElapsed((Date.now() - startRef.current) / 1000), 500);
   };
   const pause = () => {
     clearInterval(timerRef.current);
+    meetingEndRef.current = Date.now();
     setElapsed((Date.now() - startRef.current) / 1000);
     setRunning(false);
   };
@@ -53,6 +58,8 @@ export default function LiveTicker() {
     setRunning(false);
     setElapsed(0);
     setStatus(null);
+    meetingStartRef.current = null;
+    meetingEndRef.current = null;
   };
 
   const fmt = (s) => {
@@ -73,6 +80,8 @@ export default function LiveTicker() {
         headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
         body: JSON.stringify({
           title,
+          startTime: new Date(meetingStartRef.current).toISOString(),
+          endTime: new Date(meetingEndRef.current ?? Date.now()).toISOString(),
           durationMinutes: Math.max(1, Math.round(elapsed / 60)),
           attendees: Array.from({ length: attendees }, (_, i) => ({ name: `Attendee ${i + 1}` })),
           aiProject: 'Internal Operations',
@@ -81,8 +90,8 @@ export default function LiveTicker() {
         }),
       });
       if (!res.ok) throw new Error('Failed');
-      setStatus({ type: 'success', message: `Saved — lands in the Attribution Queue for tagging.` });
-      reset();
+      reset(); // clears the status, so it has to come first
+      setStatus({ type: 'success', message: 'Saved. It is in the Attribution Queue for tagging.' });
     } catch {
       setStatus({ type: 'error', message: 'Failed to save meeting.' });
     } finally {

@@ -37,6 +37,7 @@ import {
   Wallet
 } from 'lucide-react';
 import './App.css';
+import { NOT_LIVE, PATH_TAB_MAP, TAB_PATH_MAP } from './dashboardTabs.js';
 import { loginWithGoogleAndCalendar, loginWithGitHub, onAuthChange, signOut as supabaseSignOut, getCurrentSession, getAuthToken } from './supabaseAuth';
 import Navbar from './Navbar.jsx';
 import ProjectsView from './ProjectsView.jsx';
@@ -79,6 +80,16 @@ const ScheduledFormsView = lazy(() => import('./pages/ScheduledFormsView.jsx'));
 
 const API_BASE_URL = import.meta.env.VITE_API_URL || "http://localhost:5000";
 
+// When Google or GitHub refuses a sign-in or link, Supabase returns here with
+// the reason in the address. Read once, before the auth client clears it.
+function readRedirectError() {
+  for (const part of [window.location.search, window.location.hash]) {
+    const reason = new URLSearchParams(part.replace(/^[?#]/, '')).get('error_description');
+    if (reason) return `Your account could not be connected: ${reason}`;
+  }
+  return null;
+}
+
 function normalizeUser(rawUser) {
   if (!rawUser) return null;
   const meta = rawUser.user_metadata || {};
@@ -111,50 +122,6 @@ const DraftsView = lazy(() => import('./pages/DraftsView.jsx'));
 export default function App() {
   const location = useLocation();
   const navigate = useNavigate();
-
-  const PATH_TAB_MAP = {
-    '/dashboard': 'Home',
-    '/dashboard/command-center': 'Command Center',
-    '/dashboard/templates/student': 'Student Template',
-    '/dashboard/templates/employee': 'Employee Template',
-    '/dashboard/templates/team': 'Team Template',
-    '/dashboard/projects': 'Projects',
-    '/dashboard/teams': 'Teams',
-    '/dashboard/calendar': 'Calendar',
-    '/dashboard/reports': 'Reports',
-    '/dashboard/sourcing': 'Sourcing',
-    '/dashboard/bulk-campaign': 'Bulk Campaign',
-    '/dashboard/roster-studio': 'Roster Studio',
-    '/dashboard/files': 'Files',
-    '/dashboard/meet': 'Meet',
-    '/dashboard/export': 'Export',
-    '/dashboard/email-automation': 'Email Automation',
-    '/dashboard/sent': 'Sent',
-    '/dashboard/schedule': 'Schedule',
-    '/dashboard/analysis': 'Analysis',
-    '/dashboard/template-analytics': 'Template Analytics',
-    '/dashboard/attribution': 'Attribution',
-    '/dashboard/live-ticker': 'Live Ticker',
-    '/dashboard/budgets': 'Budgets',
-    '/dashboard/alerts': 'Alerts',
-    '/dashboard/settings/profile': 'SettingsProfile',
-    '/dashboard/settings/departments': 'SettingsDepartments',
-    '/dashboard/settings/email': 'SettingsEmail',
-    '/dashboard/settings/ai': 'SettingsAI',
-    '/dashboard/settings/integrations': 'SettingsIntegrations',
-    '/dashboard/settings/appearance': 'SettingsAppearance',
-    '/dashboard/settings/security': 'SettingsSecurity',
-    '/dashboard/knowledge-base': 'Knowledge Base',
-    '/dashboard/templates/drafts': 'Drafts',
-    '/dashboard/templates/active': 'Active Links',
-    '/dashboard/templates/scheduled': 'Scheduled Forms',
-    '/dashboard/templates/studio': 'Preview Studio',
-    '/dashboard/templates/email-body': 'Email Body'
-  };
-
-  const TAB_PATH_MAP = Object.fromEntries(
-    Object.entries(PATH_TAB_MAP).map(([path, tab]) => [tab, path])
-  );
 
   const activeTab = PATH_TAB_MAP[location.pathname] || 'Home';
 
@@ -191,7 +158,7 @@ export default function App() {
       { id: 'Alerts', label: 'Alerts', icon: AlertTriangle }
     ],
     Inbox: [
-      { id: 'Email Automation', label: 'Email', icon: Mail, count: 46 },
+      { id: 'Email Automation', label: 'Email', icon: Mail },
       { id: 'Email Body', label: 'Body', icon: FileText },
       { id: 'Roster Studio', label: 'Roster Studio', icon: Table2 },
       { id: 'divider2', isDivider: true },
@@ -252,7 +219,7 @@ export default function App() {
   // explicit login (startLoading(true)). Reloads/restores stay silent.
   const [loading, setLoading] = useState(false);
   const [showIntro, setShowIntro] = useState(true);
-  const [apiError, setApiError] = useState(null);
+  const [apiError, setApiError] = useState(readRedirectError);
   const [authErrorModal, setAuthErrorModal] = useState(null);
   
   // Minimum loading display time (5 seconds) for welcome animation — login only
@@ -876,11 +843,7 @@ export default function App() {
                 const SubIcon = subItem.icon;
                 const isActive = activeTab === subItem.id;
                 
-                // Fallback for counts specifically for alerts if missing from mockup data
-                let displayCount = subItem.count;
-                if (subItem.id === 'Alerts' && activeAlertsCount > 0) {
-                  displayCount = activeAlertsCount;
-                }
+                const displayCount = subItem.id === 'Alerts' && activeAlertsCount > 0 ? activeAlertsCount : undefined;
 
                 return (
                   <div
@@ -890,7 +853,10 @@ export default function App() {
                   >
                     <SubIcon size={16} strokeWidth={1.5} style={{ color: isActive ? '#141414' : 'inherit' }} />
                     <span style={{ color: isActive ? '#141414' : 'inherit' }}>{subItem.label}</span>
-                    
+
+                    {NOT_LIVE[subItem.id] && displayCount === undefined && (
+                      <span className="nav-preview-tag">Preview</span>
+                    )}
                     {displayCount !== undefined && (
                       <span className="nav-count-badge" style={{ color: isActive ? '#141414' : 'inherit', marginLeft: 'auto', fontSize: '12px' }}>
                         {displayCount}
@@ -915,7 +881,7 @@ export default function App() {
                   <AlertCircle size={18} />
                 </div>
                 <div>
-                  <h4 style={{ margin: 0, fontWeight: 600, color: 'var(--text-primary)', fontSize: '14px' }}>Sync Error</h4>
+                  <h4 style={{ margin: 0, fontWeight: 600, color: 'var(--text-primary)', fontSize: '14px' }}>Something went wrong</h4>
                   <p style={{ margin: '2px 0 0 0', color: 'var(--text-secondary)', fontSize: '13px' }}>{apiError}</p>
                 </div>
               </div>
@@ -927,6 +893,13 @@ export default function App() {
             </div>
           )}
           
+          {NOT_LIVE[activeTab] && (
+            <div className="not-live-notice" role="note" aria-label="Not live yet">
+              <AlertCircle size={16} aria-hidden="true" />
+              <p><strong>Not live yet.</strong> {NOT_LIVE[activeTab]}</p>
+            </div>
+          )}
+
           {/* Main Dashboard Panel */}
           {activeTab === 'Home' ? (
             <DashboardHome
@@ -991,7 +964,7 @@ export default function App() {
           ) : activeTab === 'Template Analytics' ? (
             <AnalyticsPage user={user} />
           ) : activeTab === 'Analysis' ? (
-            <AnalysisView meetings={meetings} />
+            <AnalysisView />
           ) : activeTab === 'Alerts' ? (
             <AlertsView alerts={alerts} onResolveAlert={handleResolveAlert} />
           ) : activeTab === 'Attribution' ? (
@@ -1155,7 +1128,7 @@ export default function App() {
     <>
       {showIntro && !location.pathname.startsWith('/form/') && <SiteIntro onDone={() => setShowIntro(false)} />}
       {location.pathname !== '/welcome' && location.pathname !== '/login' && location.pathname !== '/auth/github' && !location.pathname.startsWith('/dashboard') && !location.pathname.startsWith('/form/') && (
-        <Navbar onStartDashboard={handleStartDashboard} loading={loading} />
+        <Navbar />
       )}
       <Suspense fallback={
         <div style={{
@@ -1232,7 +1205,7 @@ export default function App() {
           <Route path="/dashboard/*" element={
             <ProtectedRoute user={user} authReady={authReady}>
               {loading && !showIntro && !apiError ? (
-                <WelcomeLoader subtitle="Syncing your calendar and workspace data..." />
+                <WelcomeLoader subtitle="Loading your workspace..." />
               ) : (
                 dashboardUI
               )}

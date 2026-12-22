@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import { useState } from 'react';
 import './CollaboratorNetwork.css';
 import { GitBranch, ArrowRight } from 'lucide-react';
 
@@ -7,7 +7,7 @@ export default function CollaboratorNetwork() {
   const [isAdding, setIsAdding] = useState(false);
   
   // Initial avatars for the cluster
-  const [avatars, setAvatars] = useState([
+  const [avatars] = useState([
     { id: 1, url: 'https://avatars.githubusercontent.com/u/201550648?v=4' }, // ChitkulLakshya
     { id: 2, url: 'https://avatars.githubusercontent.com/u/193770087?v=4' }, // eesha264
     { id: 3, url: 'https://avatars.githubusercontent.com/u/190446018?v=4' }  // thanmayeereddykotha

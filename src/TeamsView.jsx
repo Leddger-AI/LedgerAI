@@ -1,5 +1,5 @@
-import React, { useState, useMemo } from 'react';
-import { Users, UserPlus, DollarSign, Clock, Shield, Search, Filter, Trash2, Edit2, Check, X } from 'lucide-react';
+import { useState, useMemo } from 'react';
+import { Users, UserPlus, DollarSign, Clock, Shield, Search, Trash2, Edit2, Check, X } from 'lucide-react';
 
 const INITIAL_MEMBERS = [
   { id: 1, name: 'Marcus Vance', role: 'Principal Architect', dept: 'Engineering', rate: 120, hours: 28, avatar: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&w=100&h=100&q=80' },

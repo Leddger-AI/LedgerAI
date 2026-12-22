@@ -1,6 +1,6 @@
 import { useRef, useState, useEffect, useCallback } from 'react';
 import Papa from 'papaparse';
-import * as XLSX from 'xlsx';
+import { readWorkbook } from '../utils/readWorkbook';
 import {
   AlignLeft, ChevronDown, Bold, Italic, Underline,
   List, ListOrdered, Variable, X, UploadCloud, FileSpreadsheet,
@@ -263,28 +263,15 @@ export default function EmailBodyEditor() {
         }
       });
     } else if (fileName.endsWith('.xlsx') || fileName.endsWith('.xls')) {
-      const reader = new FileReader();
-      reader.onload = (event) => {
-        try {
-          const data = new Uint8Array(event.target.result);
-          const wb = XLSX.read(data, { type: 'array' });
-          const firstSheet = wb.Sheets[wb.SheetNames[0]];
-          const headerRows = XLSX.utils.sheet_to_json(firstSheet, { header: 1 });
-          const objRows = XLSX.utils.sheet_to_json(firstSheet, { defval: '' });
-          if (headerRows.length > 0) {
-            addVariablesFromHeaders(headerRows[0]);
-            setAttachedSheet({
-              name: file.name,
-              headers: headerRows[0].filter(Boolean).map(String),
-              rows: objRows,
-              ...emailStatsFor(headerRows[0].filter(Boolean).map(String), objRows),
-            });
-          }
-        } catch (err) {
-          console.error('Excel parse error:', err);
-        }
-      };
-      reader.readAsArrayBuffer(file);
+      readWorkbook(file).then(({ headerRow, rows }) => {
+        const headers = headerRow.filter(Boolean).map(String);
+        if (!headers.length) throw new Error('No headers found');
+        addVariablesFromHeaders(headers);
+        setAttachedSheet({ name: file.name, headers, rows, ...emailStatsFor(headers, rows) });
+      }).catch((err) => {
+        console.error('Excel parse error:', err);
+        setSaveStatus({ type: 'error', message: `Could not read "${file.name}": ${err.message}` });
+      });
     }
     
     if (fileInputRef.current) fileInputRef.current.value = '';

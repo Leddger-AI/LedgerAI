@@ -61,7 +61,7 @@ export default function EmailSection() {
         const data = await res.json();
         setAccounts(data.accounts || []);
       }
-    } catch (err) {
+    } catch {
       // ignore
     } finally {
       setLoading(false);
@@ -107,7 +107,7 @@ export default function EmailSection() {
         const data = await res.json().catch(() => ({}));
         showError(data.error || 'Failed to save');
       }
-    } catch (err) {
+    } catch {
       showError('Network error. Please try again.');
     } finally {
       setSaving(false);
@@ -142,7 +142,7 @@ export default function EmailSection() {
       } else {
         showError('Failed to delete account.');
       }
-    } catch (err) {
+    } catch {
       showError('Network error.');
     }
   };
@@ -158,7 +158,7 @@ export default function EmailSection() {
         showSuccess('Default sender updated.');
         fetchAccounts();
       }
-    } catch (err) {
+    } catch {
       showError('Network error.');
     }
   };
@@ -178,7 +178,7 @@ export default function EmailSection() {
         const data = await res.json().catch(() => ({}));
         showError(data.error || 'Test email failed.');
       }
-    } catch (err) {
+    } catch {
       showError('Network error.');
     } finally {
       setTestingId(null);

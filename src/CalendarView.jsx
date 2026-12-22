@@ -1,9 +1,7 @@
-import React, { useState } from 'react';
-import { Calendar as CalendarIcon, Clock, DollarSign, Brain, Plus, X, ChevronLeft, ChevronRight, User, Users, Check } from 'lucide-react';
+import { useState } from 'react';
+import { Calendar as CalendarIcon, Clock, DollarSign, Brain, Plus, X, Users } from 'lucide-react';
 
 export default function CalendarView({ meetings, onAddMeeting }) {
-  // We mock a month grid: June 2026
-  const [currentDate, setCurrentDate] = useState(new Date(2026, 5, 13)); // June 13, 2026
   const [selectedMeeting, setSelectedMeeting] = useState(null);
   const [showScheduleForm, setShowScheduleForm] = useState(false);
 

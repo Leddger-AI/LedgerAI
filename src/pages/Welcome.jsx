@@ -1,4 +1,3 @@
-import React from 'react';
 import { Brain, TrendingUp, CheckCircle2, ArrowRight } from 'lucide-react';
 
 export default function Welcome({ onStartDashboard }) {

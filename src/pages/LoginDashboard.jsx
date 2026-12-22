@@ -1,8 +1,7 @@
-import React from 'react';
 import { useNavigate } from 'react-router-dom';
 import './LoginDashboard.css';
 
-export default function LoginDashboard({ onGoogleLogin, onEmailLogin, loading }) {
+export default function LoginDashboard({ onGoogleLogin, loading }) {
   const navigate = useNavigate();
 
   return (

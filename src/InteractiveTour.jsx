@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import './InteractiveTour.css';
 
 // Custom hook for Intersection Observer
@@ -15,9 +15,7 @@ function useOnScreen(options) {
       observer.observe(ref.current);
     }
     
-    return () => {
-      if (ref.current) observer.unobserve(ref.current);
-    };
+    return () => observer.disconnect();
   }, [ref, options]);
   
   return [ref, isVisible];

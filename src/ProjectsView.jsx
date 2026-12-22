@@ -1,5 +1,5 @@
-import React, { useState, useMemo } from 'react';
-import { Briefcase, DollarSign, Clock, Users, Plus, Edit2, Check, X, AlertTriangle, ArrowUpRight, TrendingUp } from 'lucide-react';
+import { useState, useMemo } from 'react';
+import { Briefcase, DollarSign, Plus, Edit2, Check, X, AlertTriangle, TrendingUp } from 'lucide-react';
 
 export default function ProjectsView({ meetings, onUpdateMeetingProject }) {
   // Pre-configured projects with initial budgets
