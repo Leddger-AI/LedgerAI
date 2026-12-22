@@ -43,7 +43,6 @@ const {
   verifyDriveState,
   exchangeCodeForTokens,
   storeTokens,
-  getValidAccessToken,
   revokeTokens,
   getDriveStatus,
 } = require('./utils/googleDriveOAuth');
@@ -64,7 +63,8 @@ function safeFrontendUrl() {
 const { uploadCSVToDrive, uploadJSONToDrive } = require('./utils/googleDriveUpload');
 const { encrypt } = require('./utils/crypto');
 const { buildTransporterFromAccount, resolveEmailAccount } = require('./utils/emailAccount');
-const { substituteTemplateVars, canonicalizeTemplate, isValidEmail } = require('./utils/emailTemplate');
+const { validateSmtpSettings } = require('./utils/smtpHost');
+const { canonicalizeTemplate, isValidEmail } = require('./utils/emailTemplate');
 const EmailSuppression = require('./models/EmailSuppression');
 const MeetingRate = require('./models/MeetingRate');
 const MeetingSplit = require('./models/MeetingSplit');
@@ -88,9 +88,16 @@ app.use(cors({
       callback(new Error('Not allowed by CORS'));
     }
   },
-  methods: ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS'],
+  methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
   allowedHeaders: ['Content-Type', 'Authorization'],
 }));
+// Spreadsheets and campaigns can be large. Sign-in is checked before the larger
+// body is read, so anonymous requests can never use the higher limit.
+app.use(
+  ['/api/spreadsheets', '/api/email/drafts', '/api/email/send', '/api/email/schedule'],
+  verifyToken,
+  express.json({ limit: '10mb' })
+);
 app.use(express.json({ limit: '100kb' }));
 
 // Minimal in-memory rate limiter (no extra dependency) for unauthenticated
@@ -245,8 +252,9 @@ app.get('/api/user/export', verifyToken, async (req, res) => {
       ProjectBudget.find({ ownerUid: uid }).lean().catch(() => []),
       Spreadsheet.find({ ownerUid: uid }).lean().catch(() => []),
       AnalyticsReport.find({ ownerUid: uid }).lean().catch(() => []),
-      EmailAccount.find({ ownerUid: uid }).lean().catch(() => []),
-      GoogleDriveToken.find({ ownerUid: uid }).lean().catch(() => []),
+      // Credentials are left out: the file is downloaded and may be shared.
+      EmailAccount.find({ ownerUid: uid }).select('-appPassword -refreshToken -clientSecret').lean().catch(() => []),
+      GoogleDriveToken.find({ ownerUid: uid }).select('-accessToken -refreshToken').lean().catch(() => []),
     ]);
     dump.emailDrafts = emailDrafts;
     dump.emailCampaigns = emailCampaigns;
@@ -1882,6 +1890,7 @@ app.post('/api/email/accounts', verifyToken, async (req, res) => {
     };
 
     if (authMethod === 'app_password') {
+      validateSmtpSettings(accountData.smtpHost, accountData.smtpPort);
       if (!appPassword) return res.status(400).json({ error: 'appPassword is required for app_password auth' });
       accountData.appPassword = encrypt(appPassword);
     } else if (authMethod === 'oauth2') {
@@ -1897,7 +1906,7 @@ app.post('/api/email/accounts', verifyToken, async (req, res) => {
     res.status(201).json({ account: formatAccountResponse(account) });
   } catch (error) {
     console.error('Error creating email account:', error);
-    res.status(500).json({ error: 'Failed to create email account' });
+    res.status(error.status || 500).json({ error: error.status ? error.message : 'Failed to create email account' });
   }
 });
 
@@ -1916,6 +1925,7 @@ app.put('/api/email/accounts/:id', verifyToken, async (req, res) => {
     if (label !== undefined) account.label = label;
     if (smtpHost) account.smtpHost = smtpHost;
     if (smtpPort) account.smtpPort = smtpPort;
+    if (account.authMethod === 'app_password') validateSmtpSettings(account.smtpHost, account.smtpPort);
     if (appPassword) account.appPassword = encrypt(appPassword);
     if (refreshToken) account.refreshToken = encrypt(refreshToken);
     if (clientId) account.clientId = clientId;
@@ -1926,7 +1936,7 @@ app.put('/api/email/accounts/:id', verifyToken, async (req, res) => {
     res.json({ account: formatAccountResponse(account) });
   } catch (error) {
     console.error('Error updating email account:', error);
-    res.status(500).json({ error: 'Failed to update email account' });
+    res.status(error.status || 500).json({ error: error.status ? error.message : 'Failed to update email account' });
   }
 });
 
@@ -2715,7 +2725,7 @@ app.delete('/api/user/data', verifyToken, async (req, res) => {
     deleted.mongodb.push(`User (${userResult.deletedCount})`);
 
     // --- Google Drive token cleanup (revoke at Google, doc already wiped above) ---
-    try { await revokeTokens(userId); } catch (e) { /* non-fatal */ }
+    try { await revokeTokens(userId); } catch { /* non-fatal */ }
 
     // --- Cloudinary avatar deletion ---
     try {
@@ -2724,7 +2734,7 @@ app.delete('/api/user/data', verifyToken, async (req, res) => {
         await cloudinary.uploader.destroy(`avatars/${userId}`);
         deleted.cloudinary.push('avatars/' + userId);
       }
-    } catch (cloudinaryErr) {
+    } catch {
       // Non-fatal if Cloudinary fails
     }
 
@@ -2796,7 +2806,7 @@ app.delete('/api/user/account', verifyToken, async (req, res) => {
     deleted.mongodb.push(`User (${userResult.deletedCount})`);
 
     // --- Google Drive token cleanup (revoke at Google, doc already wiped above) ---
-    try { await revokeTokens(userId); } catch (e) { /* non-fatal */ }
+    try { await revokeTokens(userId); } catch { /* non-fatal */ }
 
     try {
       const cloudinary = configureCloudinary();
@@ -2804,7 +2814,7 @@ app.delete('/api/user/account', verifyToken, async (req, res) => {
         await cloudinary.uploader.destroy(`avatars/${userId}`);
         deleted.cloudinary.push('avatars/' + userId);
       }
-    } catch (cloudinaryErr) {
+    } catch {
       // Non-fatal
     }
 
@@ -3366,8 +3376,8 @@ app.delete('/api/analytics/reports/:id', verifyToken, async (req, res) => {
   }
 });
 
-// Central error handler — maps multer upload errors (fileFilter rejections,
-// size limits) to JSON 400s instead of Express's default HTML stack page.
+// Central error handler — maps upload and body-size errors to JSON instead of
+// Express's default HTML stack page.
 app.use((err, req, res, next) => {
   if (!err) return next();
   if (err.code === 'LIMIT_FILE_SIZE') {
@@ -3375,6 +3385,12 @@ app.use((err, req, res, next) => {
   }
   if (/invalid file type/i.test(err.message || '')) {
     return res.status(400).json({ error: err.message });
+  }
+  if (err.type === 'entity.too.large') {
+    return res.status(413).json({ error: 'This is too large to save. Split it into smaller parts and try again.' });
+  }
+  if (err.type === 'entity.parse.failed') {
+    return res.status(400).json({ error: 'The request was not valid JSON.' });
   }
   return next(err);
 });

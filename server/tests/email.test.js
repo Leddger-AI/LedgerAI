@@ -59,6 +59,9 @@ jest.mock('../startupCheck', () => ({
   runStartupChecks: jest.fn(() => Promise.resolve([])),
 }));
 
+// The SMTP host is resolved before connecting; tests have no real DNS.
+jest.mock('node:dns/promises', () => ({ lookup: async () => [{ address: '142.250.102.108', family: 4 }] }));
+
 // Mock nodemailer
 const mockSendMail = jest.fn();
 const mockCreateTransport = jest.fn(() => ({ sendMail: mockSendMail }));

@@ -5,7 +5,6 @@
 const mongoose = require('mongoose');
 const { MongoMemoryServer } = require('mongodb-memory-server');
 const request = require('supertest');
-const path = require('path');
 
 // Mock supabase client
 const mockSupabaseQuery = {
@@ -85,6 +84,9 @@ jest.mock('../startupCheck', () => ({
   runStartupChecks: jest.fn(() => Promise.resolve([])),
 }));
 
+// The SMTP host is resolved before connecting; tests have no real DNS.
+jest.mock('node:dns/promises', () => ({ lookup: async () => [{ address: '142.250.102.108', family: 4 }] }));
+
 // Mock nodemailer — used by buildTransporterFromAccount() when a form-owner's
 // EmailAccount is found (issue #18: form submission notifications)
 const mockSendMail = jest.fn().mockResolvedValue({ messageId: 'test' });
@@ -128,37 +130,11 @@ beforeEach(async () => {
 
 // Helper: create a spreadsheet
 const Spreadsheet = require('../models/Spreadsheet');
-const EmailDraft = require('../models/EmailDraft');
-const EmailConfig = require('../models/EmailConfig');
-const EmailCampaign = require('../models/EmailCampaign');
 const EmailAccount = require('../models/EmailAccount');
 const { encrypt } = require('../utils/crypto');
 
 const createSpreadsheet = async (ownerUid = 'test-user-uid', name = 'Test Sheet', sheets = []) => {
   return Spreadsheet.create({ ownerUid, name, sheets });
-};
-
-const createEmailDraft = async (ownerUid = 'test-user-uid', overrides = {}) => {
-  return EmailDraft.create({
-    ownerUid,
-    subject: 'Test Subject',
-    bodyHtml: '<p>Hello {{name}}</p>',
-    variables: [{ id: 'name', label: 'Name' }],
-    dataSourceType: 'none',
-    ...overrides,
-  });
-};
-
-const createEmailConfig = async (ownerUid = 'test-user-uid', overrides = {}) => {
-  return EmailConfig.create({
-    ownerUid,
-    email: 'test@gmail.com',
-    authMethod: 'app_password',
-    smtpHost: 'smtp.gmail.com',
-    smtpPort: 587,
-    appPassword: 'testpassword',
-    ...overrides,
-  });
 };
 
 const createEmailAccount = async (ownerUid = 'test-user-uid', overrides = {}) => {

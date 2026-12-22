@@ -1,5 +1,6 @@
 module.exports = {
   testEnvironment: 'node',
+  setupFiles: ['<rootDir>/tests/setupEnv.js'],
   testMatch: ['**/tests/**/*.test.js'],
   testPathIgnorePatterns: ['node_modules'],
   collectCoverage: false,

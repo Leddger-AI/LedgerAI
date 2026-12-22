@@ -173,11 +173,10 @@ CREATE POLICY "Users manage own candidates" ON candidates
 CREATE POLICY "Users view own email send log" ON email_send_log
   FOR ALL USING (auth.uid() = user_id);
 
--- OTP Challenges: users manage their own (backend uses the service role
--- key and bypasses this anyway — kept for defense-in-depth consistency
--- with every other per-user table)
-CREATE POLICY "Users manage own otp challenges" ON otp_challenges
-  FOR ALL USING (auth.uid() = user_id);
+-- OTP Challenges: server only. RLS is on with no policy, so signed-in users
+-- cannot read a code hash or reset their own attempt counter and lockout.
+-- The backend uses the service role key, which bypasses RLS.
+REVOKE ALL ON otp_challenges FROM anon, authenticated;
 
 -- ============================================
 -- Indexes

@@ -1,4 +1,5 @@
 const { decrypt } = require('./crypto');
+const { resolveSmtpHost } = require('./smtpHost');
 
 async function buildTransporterFromAccount(account) {
   if (account.authMethod === 'oauth2') {
@@ -34,14 +35,17 @@ async function buildTransporterFromAccount(account) {
     if (process.env.EMAIL_TRANSPORT === 'gmail_api') {
       throw new Error('This server requires a Gmail OAuth2 sender; app-password SMTP is unavailable');
     }
+    const { address, servername } = await resolveSmtpHost(account.smtpHost, account.smtpPort);
     return require('nodemailer').createTransport({
-      host: account.smtpHost,
+      host: address,
       port: account.smtpPort,
       secure: account.smtpPort === 465,
       auth: {
         user: account.email,
         pass: decrypt(account.appPassword),
       },
+      // The certificate is still checked against the name, not the address.
+      ...(servername ? { tls: { servername } } : {}),
     });
   }
 }

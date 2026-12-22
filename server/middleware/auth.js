@@ -7,6 +7,9 @@ if (!supabaseAdmin) {
 }
 
 const verifyToken = async (req, res, next) => {
+  // Already verified earlier in this request (large-body routes check twice).
+  if (req.user) return next();
+
   const authHeader = req.headers.authorization;
 
   if (!authHeader || !authHeader.startsWith('Bearer ')) {

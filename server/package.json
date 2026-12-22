@@ -5,7 +5,7 @@
   "main": "index.js",
   "scripts": {
     "start": "node index.js",
-    "test": "jest --config jest.config.js"
+    "test": "node --experimental-vm-modules node_modules/jest/bin/jest.js --config jest.config.js"
   },
   "keywords": [],
   "author": "",
@@ -22,7 +22,7 @@
     "googleapis": "^174.0.1",
     "mongoose": "^9.9.1",
     "multer": "^2.2.0",
-    "nodemailer": "^9.0.5",
+    "nodemailer": "^10.6.8",
     "pdfkit": "^0.16.0",
     "sharp": "^0.35.3",
     "uuid": "^14.0.1"
@@ -30,9 +30,13 @@
   "devDependencies": {
     "@babel/core": "^7.28.4",
     "@babel/preset-env": "^7.28.4",
+    "@electric-sql/pglite": "^0.6.4",
     "babel-jest": "^30.0.5",
     "jest": "^30.0.5",
-    "mongodb-memory-server": "^10.2.3",
+    "mongodb-memory-server": "^12.1.0",
     "supertest": "^7.1.4"
+  },
+  "overrides": {
+    "gaxios": "^7.3.0"
   }
 }
