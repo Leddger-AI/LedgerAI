@@ -63,7 +63,7 @@ test('Preview Studio keeps field edits when the colours change next', async ({ p
   await page.goto('/dashboard/templates/studio');
   const stored = async () => (await supabaseState()).tables.form_drafts[0].config;
 
-  await page.getByText('Full Name').first().click();
+  await page.getByRole('button', { name: 'Edit Full Name' }).first().click();
   await page.getByLabel('Your text').fill('Your legal name');
   await expect.poll(async () => JSON.stringify((await stored()).blocks)).toContain('Your legal name');
 
@@ -127,7 +127,6 @@ test('a 5,000-cell sheet can be opened and saved from the page', async ({ page, 
 });
 
 test('Integrations: status loads, connecting links this account, disconnecting unlinks it', async ({ page, supabaseState }) => {
-  page.on('dialog', dialog => dialog.accept());
   const status = page.waitForResponse(res => res.url().endsWith('/api/cloudinary/status') && res.request().method() === 'GET');
   await page.goto('/dashboard/settings/integrations');
   expect((await status).status()).toBe(200);
@@ -135,6 +134,13 @@ test('Integrations: status loads, connecting links this account, disconnecting u
   await page.getByRole('button', { name: 'Connect GitHub' }).click();
   await expect.poll(async () => (await supabaseState()).requests.join('\n')).toContain('/user/identities/authorize?provider=github');
   expect((await supabaseState()).requests.filter(r => r.startsWith('GET /auth/v1/authorize'))).toEqual([]);
+
+  await page.goto('/dashboard/settings/integrations');
+  await page.getByRole('button', { name: 'Disconnect GitHub' }).click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Disconnect', exact: true }).click();
+  await expect(page.getByText('GitHub disconnected successfully.')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Connect GitHub' })).toBeVisible();
+  expect((await supabaseState()).identities.map(identity => identity.provider)).toEqual(['google']);
 });
 
 test('Integrations: the only sign-in method cannot be removed', async ({ page, supabaseState }) => {
@@ -173,3 +179,28 @@ test('a refused account link explains why', async ({ page }) => {
   await page.goto('/dashboard?error=server_error&error_code=identity_already_exists&error_description=Identity+is+already+linked+to+another+user');
   await expect(page.getByText('Identity is already linked to another user')).toBeVisible();
 });
+
+for (const timezoneId of ['Asia/Kolkata', 'America/Los_Angeles']) {
+  test.describe(`in ${timezoneId}`, () => {
+    test.use({ timezoneId });
+    test('a form is scheduled for the day that was picked, with only the keyboard', async ({ page, seed, supabaseState }) => {
+      await seed({ form_drafts: [draftRow()] });
+      await page.goto('/dashboard/templates/drafts');
+      await page.getByRole('button', { name: 'Summer internship' }).press('Enter');
+      await page.locator('.drafts-sidebar-panel').getByRole('button', { name: 'Schedule', exact: true }).press('Enter');
+      const year = new Date().getFullYear() + 1;
+      for (const [i, day] of [[0, 14], [1, 20]]) {
+        const calendar = page.locator('.custom-calendar-widget').nth(i);
+        const date = calendar.getByRole('button', { name: `June ${day}, ${year}` });
+        for (let month = 0; month < 18 && !await date.count(); month++) await calendar.getByRole('button', { name: 'Next month' }).press('Enter');
+        await date.press('Enter');
+        await expect(date).toHaveAttribute('aria-pressed', 'true');
+      }
+      await page.getByRole('button', { name: 'Schedule Activation' }).press('Enter');
+      await expect(page.getByText('Goes live at:')).toBeVisible();
+      const [saved] = (await supabaseState()).tables.form_drafts;
+      const localDate = value => new Date(value).toLocaleDateString('en-CA', { timeZone: timezoneId });
+      expect([localDate(saved.goes_live_at), localDate(saved.expires_at)]).toEqual([`${year}-06-14`, `${year}-06-20`]);
+    });
+  });
+}

@@ -8,9 +8,9 @@ const exportHistory = [
 ];
 
 const formats = [
-  { id: 'csv', label: 'CSV', desc: 'Raw tabular data, compatible with Excel & Sheets', icon: FileSpreadsheet, color: 'var(--color-success)' },
+  { id: 'csv', label: 'CSV', desc: 'Raw tabular data, compatible with Excel & Sheets', icon: FileSpreadsheet, color: 'var(--text-success)' },
   { id: 'xlsx', label: 'XLSX', desc: 'Formatted Excel workbook with multiple sheets', icon: FileSpreadsheet, color: 'var(--color-cyan)' },
-  { id: 'pdf', label: 'PDF', desc: 'Print-ready summary report or candidate one-pager', icon: FileText, color: 'var(--color-danger)' },
+  { id: 'pdf', label: 'PDF', desc: 'Print-ready summary report or candidate one-pager', icon: FileText, color: 'var(--text-danger)' },
   { id: 'docx', label: 'DOCX', desc: 'Editable Word document for offer letters & summaries', icon: File, color: 'var(--color-purple)' }
 ];
 
@@ -48,6 +48,7 @@ export default function ExportView() {
             {scopes.map(s => (
               <button
                 key={s}
+                aria-pressed={selectedScope === s}
                 onClick={() => setSelectedScope(s)}
                 style={{
                   padding: '8px 14px', fontSize: '12.5px', borderRadius: '8px', cursor: 'pointer',
@@ -70,7 +71,10 @@ export default function ExportView() {
               const Icon = f.icon;
               const active = selectedFormat === f.id;
               return (
-                <div
+                <button
+                  type="button"
+                  className="plain-button"
+                  aria-pressed={active}
                   key={f.id}
                   onClick={() => setSelectedFormat(f.id)}
                   style={{
@@ -85,7 +89,7 @@ export default function ExportView() {
                     <div style={{ fontSize: '13px', fontWeight: '700', color: 'var(--text-primary)' }}>{f.label}</div>
                     <div style={{ fontSize: '11px', color: 'var(--text-muted)', marginTop: '2px', lineHeight: '1.4' }}>{f.desc}</div>
                   </div>
-                </div>
+                </button>
               );
             })}
           </div>
@@ -98,7 +102,7 @@ export default function ExportView() {
             display: 'flex', alignItems: 'center', gap: '8px', padding: '10px 20px', fontSize: '13px',
             backgroundColor: exported ? 'var(--color-success-glow)' : 'var(--color-cyan-glow)',
             borderColor: 'transparent',
-            color: exported ? 'var(--color-success)' : 'var(--text-primary)'
+            color: exported ? 'var(--text-success)' : 'var(--text-primary)'
           }}
         >
           {exported ? <Check size={15} /> : <Download size={15} />}

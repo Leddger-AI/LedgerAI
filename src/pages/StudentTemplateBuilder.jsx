@@ -6,7 +6,7 @@ import {
 import {
   arrayMove, SortableContext, sortableKeyboardCoordinates, verticalListSortingStrategy,
 } from '@dnd-kit/sortable';
-import { User, Globe, Link, Mail, BookOpen, Star, Target, MessageSquare, ClipboardList, Clock, Layers, Monitor, Smartphone, Tablet, Camera, FileUp } from 'lucide-react';
+import { User, Globe, Link, Mail, BookOpen, Star, Target, MessageSquare, ClipboardList, Clock, Layers, Camera, FileUp } from 'lucide-react';
 import { getAuthToken } from '../supabaseAuth';
 import { fieldDefs, SECTION_TITLES } from '../utils/formFields';
 import {
@@ -18,6 +18,9 @@ import FieldInspector from '../components/FieldInspector';
 import LayersPanel from '../components/LayersPanel';
 import './TemplateBuilder.css';
 import BuilderTabs from '../components/BuilderTabs';
+import { showError } from '../utils/feedback.js';
+import DeviceToggle from '../components/DeviceToggle.jsx';
+import ToggleRow from '../components/ToggleRow.jsx';
 
 const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000';
 
@@ -199,7 +202,7 @@ export default function StudentTemplateBuilder() {
   const handleSaveDraft = async () => {
     const check = validateFormConfig({ blocks, settings: draftSettings });
     if (!check.ok) {
-      alert(`Cannot save — fix these first:\n${check.errors.slice(0, 5).join('\n')}`);
+      showError(`Cannot save — fix these first:\n${check.errors.slice(0, 5).join('\n')}`);
       return;
     }
     setIsSaving(true);
@@ -241,11 +244,11 @@ export default function StudentTemplateBuilder() {
         setTimeout(() => setShowSuccess(false), 2500);
       } else {
         console.error('Failed to save draft:', data.error);
-        alert(data.error || 'Failed to save draft.');
+        showError(data.error || 'Failed to save draft.');
       }
     } catch (err) {
       console.error(err);
-      alert('Error saving draft.');
+      showError('Error saving draft.');
     } finally {
       setIsSaving(false);
     }
@@ -291,8 +294,8 @@ export default function StudentTemplateBuilder() {
           <p className="tb-sidebar-desc">Toggle fields, add new ones, then drag them into order on the canvas.</p>
 
           <div style={{ marginTop: '24px' }}>
-            <label style={{ display: 'block', fontSize: '12px', fontWeight: 700, color: 'var(--text-muted)', marginBottom: '8px', textTransform: 'uppercase', letterSpacing: '0.5px' }}>Form Title</label>
-            <input
+            <label htmlFor="student-form-title" style={{ display: 'block', fontSize: '12px', fontWeight: 700, color: 'var(--text-muted)', marginBottom: '8px', textTransform: 'uppercase', letterSpacing: '0.5px' }}>Form Title</label>
+            <input id="student-form-title"
               type="text"
               className="form-input"
               style={{ width: '100%', backgroundColor: '#FFFFFF', border: '1px solid #E5E5E5' }}
@@ -326,8 +329,8 @@ export default function StudentTemplateBuilder() {
           <ToggleRow label="Full Name" icon={<User size={16}/>} active={toggles.fullName} onClick={() => toggleField('fullName')} />
           <ToggleRow label="Roll Number" icon={<ClipboardList size={16}/>} active={toggles.rollNo} onClick={() => toggleField('rollNo')} />
           <ToggleRow label="College Email" icon={<Mail size={16}/>} active={toggles.collegeEmail} onClick={() => toggleField('collegeEmail')}>
-            <label style={{ display: 'block', fontSize: '11px', fontWeight: 600, color: 'var(--text-muted)', marginBottom: '4px' }}>Email Format Template</label>
-            <input
+            <label htmlFor="student-email-format-template" style={{ display: 'block', fontSize: '11px', fontWeight: 600, color: 'var(--text-muted)', marginBottom: '4px' }}>Email Format Template</label>
+            <input id="student-email-format-template"
               type="text"
               className="form-input"
               style={{ width: '100%', fontSize: '12px', padding: '6px 10px' }}
@@ -371,28 +374,9 @@ export default function StudentTemplateBuilder() {
       <div className="tb-preview-panel pane-canvas">
 
         {/* Floating Device Toggle */}
-        <div className="device-toggle-container">
-          <div
-            className={`device-toggle-btn ${previewMode === 'desktop' ? 'active' : ''}`}
-            onClick={() => setPreviewMode('desktop')}
-          >
-            <Monitor size={16} />
-          </div>
-          <div
-            className={`device-toggle-btn ${previewMode === 'mobile' ? 'active' : ''}`}
-            onClick={() => setPreviewMode('mobile')}
-          >
-            <Smartphone size={16} />
-          </div>
-          <div
-            className={`device-toggle-btn ${previewMode === 'tablet' ? 'active' : ''}`}
-            onClick={() => setPreviewMode('tablet')}
-          >
-            <Tablet size={16} />
-          </div>
-        </div>
+        <DeviceToggle value={previewMode} onChange={setPreviewMode} />
 
-        <div className={`device-frame ${previewMode}`}>
+        <div className={`device-frame ${previewMode}`} tabIndex={0} role="region" aria-label="Form preview">
           <div className="form-paper canvas-guide-wrap">
             {isDragging && <div className="canvas-guide" />}
             <div className="form-paper-header">
@@ -460,23 +444,3 @@ export default function StudentTemplateBuilder() {
 }
 
 // Subcomponents for the Builder UI
-function ToggleRow({ label, icon, active, onClick, children }) {
-  return (
-    <div className={`tb-toggle-row ${active ? 'active' : ''}`} style={children && active ? { flexDirection: 'column', alignItems: 'stretch', height: 'auto', padding: '12px', gap: 0 } : {}}>
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', width: '100%', cursor: 'pointer' }} onClick={onClick}>
-        <div className="tb-toggle-label">
-          {icon}
-          {label}
-        </div>
-        <div className={`tb-switch ${active ? 'on' : ''}`}>
-          <div className="tb-switch-thumb" />
-        </div>
-      </div>
-      {active && children && (
-        <div style={{ marginTop: '12px', paddingTop: '12px', borderTop: '1px solid rgba(0,0,0,0.05)', cursor: 'default' }} onClick={e => e.stopPropagation()}>
-          {children}
-        </div>
-      )}
-    </div>
-  );
-}

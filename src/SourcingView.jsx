@@ -212,7 +212,7 @@ export default function SourcingView() {
                 <span style={{
                   fontSize: '11px', padding: '2px 8px', borderRadius: '4px', fontWeight: '600',
                   backgroundColor: draft.status === 'active' ? 'var(--color-success-glow)' : 'rgba(20,20,20,0.06)',
-                  color: draft.status === 'active' ? 'var(--color-success)' : 'var(--text-muted)'
+                  color: draft.status === 'active' ? 'var(--text-success)' : 'var(--text-muted)'
                 }}>
                   {draft.status ? draft.status.charAt(0).toUpperCase() + draft.status.slice(1) : 'Draft'}
                 </span>
@@ -236,7 +236,7 @@ export default function SourcingView() {
                     title="Copy shareable link"
                     style={{ background: 'none', border: '1px solid var(--border-color)', borderRadius: '6px', padding: '6px 10px', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '5px', fontSize: '11px', color: 'var(--text-secondary)' }}
                   >
-                    {copiedId === draft.draftId ? <Check size={12} style={{ color: 'var(--color-success)' }} /> : <Copy size={12} />}
+                    {copiedId === draft.draftId ? <Check size={12} style={{ color: 'var(--text-success)' }} /> : <Copy size={12} />}
                     {copiedId === draft.draftId ? 'Copied' : 'Copy Link'}
                   </button>
                   <button type="button"

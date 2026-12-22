@@ -123,12 +123,12 @@ export default function LiveTicker() {
         <div className="home-card">
           <div className="home-row">
             <div><div className="home-title">Title</div></div>
-            <div className="home-actions"><input className="home-input" value={title} onChange={(e) => setTitle(e.target.value)} style={{ width: '100%' }} /></div>
+            <div className="home-actions"><input aria-label="Meeting title" className="home-input" value={title} onChange={(e) => setTitle(e.target.value)} style={{ width: '100%' }} /></div>
           </div>
           <div className="home-row">
             <div><div className="home-title">Hourly rate</div><div className="home-meta">Per attendee</div></div>
             <div className="home-actions">
-              <select className="home-select" value={rate} onChange={(e) => setRate(Number(e.target.value))}>
+              <select aria-label="Hourly rate" className="home-select" value={rate} onChange={(e) => setRate(Number(e.target.value))}>
                 <option value={defaultRate}>Default ${defaultRate}/h</option>
                 {rates.map((r) => <option key={r._id} value={r.hourlyRate}>{r.dept}/{r.level} ${r.hourlyRate}/h</option>)}
               </select>
@@ -137,9 +137,9 @@ export default function LiveTicker() {
           <div className="home-row">
             <div><div className="home-title">Attendees</div></div>
             <div className="home-actions">
-              <button className="home-btn" onClick={() => setAttendees(Math.max(1, attendees - 1))}>−</button>
+              <button aria-label="One attendee fewer" className="home-btn" onClick={() => setAttendees(Math.max(1, attendees - 1))}>−</button>
               <span className="home-chip">{attendees}</span>
-              <button className="home-btn" onClick={() => setAttendees(Math.min(200, attendees + 1))}>+</button>
+              <button aria-label="One attendee more" className="home-btn" onClick={() => setAttendees(Math.min(200, attendees + 1))}>+</button>
             </div>
           </div>
           <div className="home-row">

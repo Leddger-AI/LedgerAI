@@ -116,7 +116,7 @@ export default function EmailFlowTour() {
   return (
     <div ref={wrapRef} className="eft-wrap split-left">
       <div className="eft-stagebox">
-      <div className="eft-app">
+      <div className="eft-app" aria-hidden="true">
         <div className="eft-side">
           {ITEMS.map((it) => (
             <div key={it.id} className={`eft-item ${step.page === it.id ? 'active' : ''}`}>

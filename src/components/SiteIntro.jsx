@@ -24,7 +24,11 @@ export default function SiteIntro({ onDone }) {
       return undefined;
     }
     const t = setTimeout(finish, MAX_INTRO_MS);
-    return () => clearTimeout(t);
+    window.addEventListener('keydown', finish); // like a click, any key skips it
+    return () => {
+      clearTimeout(t);
+      window.removeEventListener('keydown', finish);
+    };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 

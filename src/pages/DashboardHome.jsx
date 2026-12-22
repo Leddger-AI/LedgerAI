@@ -139,7 +139,7 @@ export default function DashboardHome({
                 <k.icon size={18} />
               </span>
               <span className="hd-kpi-txt"><b>{k.value}</b><small>{k.label}</small></span>
-              <span className="hd-kpi-delta" style={{ color: k.delta === 'down' ? '#DC2626' : k.delta === 'open' ? '#64748B' : k.delta === 'clear' ? '#94A3B8' : '#16A34A' }}>
+              <span className="hd-kpi-delta" style={{ color: k.delta === 'down' ? 'var(--text-danger)' : k.delta === 'open' ? 'var(--text-secondary)' : k.delta === 'clear' ? 'var(--text-muted)' : 'var(--text-success)' }}>
                 {k.delta === 'down' ? <ArrowDownRight size={16} /> : k.delta === 'open' ? <ChevronRight size={16} /> : k.delta === 'clear' ? <Minus size={16} /> : <ArrowUpRight size={16} />}
               </span>
             </button>

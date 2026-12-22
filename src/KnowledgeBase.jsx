@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import { Sparkles, Upload, FileText, Send, Trash2, Layers, CheckCircle2, Eye } from 'lucide-react';
 import { getAuthToken } from './supabaseAuth';
+import { confirmAction } from './utils/feedback.js';
 
 const API_BASE_URL = import.meta.env.VITE_API_URL || "http://localhost:8000";
 
@@ -232,9 +233,8 @@ export default function KnowledgeBase() {
     }
   };
 
-  const handleDeleteDoc = async (docId, e) => {
-    e.stopPropagation();
-    if (!confirm('Are you sure you want to delete this document and its chunk metadata?')) return;
+  const handleDeleteDoc = async (docId) => {
+    if (!await confirmAction({ title: 'Delete this document?', message: 'Its text and search data will be deleted too.', confirmLabel: 'Delete document' })) return;
     
     setLoading(true);
     setError(null);
@@ -308,8 +308,8 @@ export default function KnowledgeBase() {
           {/* SHARED METADATA CONTROLS */}
           <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) minmax(0, 1fr)', gap: '12px', marginBottom: '16px' }}>
             <div>
-              <label style={{ display: 'block', fontSize: '12px', color: 'var(--text-secondary)', marginBottom: '6px' }}>Scope Access Control</label>
-              <select 
+              <label htmlFor="knowledgebase-scope-access-control" style={{ display: 'block', fontSize: '12px', color: 'var(--text-secondary)', marginBottom: '6px' }}>Scope Access Control</label>
+              <select id="knowledgebase-scope-access-control" 
                 value={scope} 
                 onChange={(e) => setScope(e.target.value)}
                 style={{ width: '100%', padding: '10px', backgroundColor: 'rgba(255,255,255,0.03)', border: '1px solid var(--border-color)', borderRadius: '6px', color: 'var(--text-primary)', fontSize: '13px' }}
@@ -320,8 +320,8 @@ export default function KnowledgeBase() {
               </select>
             </div>
             <div>
-              <label style={{ display: 'block', fontSize: '12px', color: 'var(--text-secondary)', marginBottom: '6px' }}>Slack Team ID</label>
-              <input 
+              <label htmlFor="knowledgebase-slack-team-id" style={{ display: 'block', fontSize: '12px', color: 'var(--text-secondary)', marginBottom: '6px' }}>Slack Team ID</label>
+              <input id="knowledgebase-slack-team-id" 
                 type="text" 
                 value={teamId} 
                 onChange={(e) => setTeamId(e.target.value)}
@@ -332,8 +332,8 @@ export default function KnowledgeBase() {
 
           <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) minmax(0, 1fr)', gap: '12px', marginBottom: '20px' }}>
             <div>
-              <label style={{ display: 'block', fontSize: '12px', color: 'var(--text-secondary)', marginBottom: '6px' }}>Owner Slack User ID</label>
-              <input 
+              <label htmlFor="knowledgebase-owner-slack-user-id" style={{ display: 'block', fontSize: '12px', color: 'var(--text-secondary)', marginBottom: '6px' }}>Owner Slack User ID</label>
+              <input id="knowledgebase-owner-slack-user-id" 
                 type="text" 
                 value={ownerId} 
                 onChange={(e) => setOwnerId(e.target.value)}
@@ -346,7 +346,7 @@ export default function KnowledgeBase() {
                   Chunk Target (Tokens)
                 </label>
                 <div style={{ display: 'flex', gap: '8px' }}>
-                  <select 
+                  <select aria-label="Chunk target in tokens" 
                     value={chunkSize} 
                     onChange={(e) => setChunkSize(parseInt(e.target.value))}
                     style={{ flex: 1, padding: '10px', backgroundColor: 'rgba(255,255,255,0.03)', border: '1px solid var(--border-color)', borderRadius: '6px', color: 'var(--text-primary)', fontSize: '13px' }}
@@ -360,8 +360,8 @@ export default function KnowledgeBase() {
             )}
             {activeSubTab === 'slack' && (
               <div>
-                <label style={{ display: 'block', fontSize: '12px', color: 'var(--text-secondary)', marginBottom: '6px' }}>Slack Thread TS</label>
-                <input 
+                <label htmlFor="knowledgebase-slack-thread-ts" style={{ display: 'block', fontSize: '12px', color: 'var(--text-secondary)', marginBottom: '6px' }}>Slack Thread TS</label>
+                <input id="knowledgebase-slack-thread-ts" 
                   type="text" 
                   value={slackThreadTs} 
                   onChange={(e) => setSlackThreadTs(e.target.value)}
@@ -374,8 +374,11 @@ export default function KnowledgeBase() {
           {/* TAB 1: FILE FORM */}
           {activeSubTab === 'file' && (
             <form onSubmit={handleFileSubmit}>
-              <div 
-                style={{ 
+              <button
+                type="button"
+                className="plain-button"
+                style={{
+                  display: 'block', width: '100%',
                   border: '2px dashed var(--border-color)', borderRadius: '8px', padding: '30px 20px', 
                   textAlign: 'center', cursor: 'pointer', marginBottom: '20px', backgroundColor: 'rgba(255,255,255,0.01)',
                   transition: 'var(--transition-smooth)'
@@ -390,14 +393,14 @@ export default function KnowledgeBase() {
                 <div style={{ fontSize: '11px', color: 'var(--text-muted)' }}>
                   Accepts .txt, .pdf, or .docx text files
                 </div>
-                <input 
+              </button>
+              <input 
                   id="kb-file-input" 
                   type="file" 
                   accept=".txt,.pdf,.docx" 
                   style={{ display: 'none' }} 
                   onChange={handleFileChange} 
                 />
-              </div>
 
               <button
                 type="submit"
@@ -414,10 +417,10 @@ export default function KnowledgeBase() {
           {activeSubTab === 'slack' && (
             <form onSubmit={handleSlackSubmit}>
               <div style={{ marginBottom: '20px' }}>
-                <label style={{ display: 'block', fontSize: '12px', color: 'var(--text-secondary)', marginBottom: '8px' }}>
+                <label htmlFor="knowledgebase-simulated-slack-thread-messages" style={{ display: 'block', fontSize: '12px', color: 'var(--text-secondary)', marginBottom: '8px' }}>
                   Simulated Slack Thread Messages (JSON Array)
                 </label>
-                <textarea
+                <textarea id="knowledgebase-simulated-slack-thread-messages"
                   value={slackMessagesJson}
                   onChange={(e) => setSlackMessagesJson(e.target.value)}
                   rows={8}
@@ -440,13 +443,13 @@ export default function KnowledgeBase() {
           )}
           
           {error && (
-            <div style={{ marginTop: '16px', padding: '12px', backgroundColor: 'var(--color-danger-glow)', border: '1px solid var(--color-danger)', borderRadius: '6px', color: 'var(--color-pink)', fontSize: '13px' }}>
+            <div style={{ marginTop: '16px', padding: '12px', backgroundColor: 'var(--color-danger-glow)', border: '1px solid var(--color-danger)', borderRadius: '6px', color: 'var(--text-danger)', fontSize: '13px' }}>
               Error: {error}
             </div>
           )}
 
           {successMessage && (
-            <div style={{ marginTop: '16px', padding: '12px', backgroundColor: 'var(--color-success-glow)', border: '1px solid var(--color-success)', borderRadius: '6px', color: 'var(--color-success)', fontSize: '13px', display: 'flex', alignItems: 'center', gap: '8px' }}>
+            <div style={{ marginTop: '16px', padding: '12px', backgroundColor: 'var(--color-success-glow)', border: '1px solid var(--color-success)', borderRadius: '6px', color: 'var(--text-success)', fontSize: '13px', display: 'flex', alignItems: 'center', gap: '8px' }}>
               <CheckCircle2 size={16} />
               {successMessage}
             </div>
@@ -477,14 +480,11 @@ export default function KnowledgeBase() {
               {documents.map((doc) => (
                 <div
                   key={doc.document_id}
-                  onClick={() => handleViewDetails(doc.document_id)}
+                  className="button-card"
                   style={{
                     padding: '14px', borderRadius: '8px', border: '1px solid var(--border-color)',
-                    backgroundColor: 'rgba(255,255,255,0.01)', cursor: 'pointer', transition: 'var(--transition-smooth)',
                     display: 'flex', alignItems: 'center', justifyContent: 'space-between'
                   }}
-                  onMouseEnter={(e) => e.currentTarget.style.backgroundColor = 'rgba(255,255,255,0.03)'}
-                  onMouseLeave={(e) => e.currentTarget.style.backgroundColor = 'rgba(255,255,255,0.01)'}
                 >
                   <div style={{ flex: 1, minWidth: 0, paddingRight: '10px' }}>
                     <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '4px' }}>
@@ -499,9 +499,9 @@ export default function KnowledgeBase() {
                         Scope: <strong style={{ color: 'var(--text-primary)' }}>{doc.scope}</strong>
                       </span>
                     </div>
-                    <div style={{ fontSize: '13px', fontWeight: '600', color: 'var(--text-primary)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                    <button type="button" className="plain-button card-button" onClick={() => handleViewDetails(doc.document_id)} style={{ display: 'block', maxWidth: '100%', fontSize: '13px', fontWeight: '600', color: 'var(--text-primary)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
                       {doc.source_type === 'file' ? doc.file_name : `Slack Thread ID: ${doc.document_id.replace('slack_thread_', '')}`}
-                    </div>
+                    </button>
                     
                     {doc.tags && doc.tags.length > 0 && (
                       <div style={{ display: 'flex', flexWrap: 'wrap', gap: '4px', marginTop: '6px' }}>
@@ -518,12 +518,9 @@ export default function KnowledgeBase() {
                     <div style={{ textAlign: 'right', fontSize: '12px', color: 'var(--text-secondary)' }}>
                       <div>{doc.total_chunks} chunk(s)</div>
                     </div>
-                    <Trash2 
-                      size={16} 
-                      className="delete-icon-hover"
-                      style={{ cursor: 'pointer', color: 'var(--text-muted)', transition: 'color 0.2s' }}
-                      onClick={(e) => handleDeleteDoc(doc.document_id, e)}
-                    />
+                    <button type="button" className="plain-button delete-icon-hover" title="Delete document" style={{ color: 'var(--text-muted)' }} onClick={() => handleDeleteDoc(doc.document_id)}>
+                      <Trash2 size={16} />
+                    </button>
                   </div>
                 </div>
               ))}

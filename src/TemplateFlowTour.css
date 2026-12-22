@@ -29,7 +29,7 @@
 }
 
 .tft-month > b { font-size: 15px; color: #141414; display: block; }
-.tft-month > span { font-size: 12px; color: #94A3B8; }
+.tft-month > span { font-size: 12px; color: #5B6B82; }
 
 .tft-monthnav {
   display: flex;
@@ -46,7 +46,7 @@
   text-align: center;
 }
 
-.tft-week span { font-size: 11px; color: #94A3B8; padding: 4px 0; }
+.tft-week span { font-size: 11px; color: #5B6B82; padding: 4px 0; }
 
 .tft-day {
   font-size: 13px;
@@ -179,7 +179,7 @@
   gap: 6px;
   font-size: 12px;
   font-weight: 700;
-  color: #94A3B8;
+  color: #5B6B82;
   padding: 6px 12px;
   border-radius: 999px;
   transition: all 0.3s ease;

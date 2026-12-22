@@ -5,10 +5,12 @@ const { randomUUID } = require('node:crypto');
 
 const USER_ID = '11111111-1111-4111-8111-111111111111';
 const TOKEN = 'e2e-access-token';
-// A second account, so a test file with its own data can run beside the others.
-const LAYOUT_USER_ID = '99999999-9999-4999-8999-999999999999';
-const LAYOUT_TOKEN = 'e2e-layout-token';
-const USERS = { [TOKEN]: USER_ID, [LAYOUT_TOKEN]: LAYOUT_USER_ID };
+// One account each, so test files with their own data can run beside the others.
+const ACCOUNTS = {
+  layout: { id: '99999999-9999-4999-8999-999999999999', token: 'e2e-layout-token' },
+  accessibility: { id: 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', token: 'e2e-accessibility-token' },
+};
+const USERS = { [TOKEN]: USER_ID, ...Object.fromEntries(Object.values(ACCOUNTS).map(({ id, token }) => [token, id])) };
 
 const googleIdentity = () => [{ identity_id: 'identity-google', id: 'g1', user_id: USER_ID, provider: 'google' }];
 const state = { tables: {}, requests: [], identities: googleIdentity() };
@@ -106,6 +108,9 @@ function handle(req, res, body) {
       return signedIn ? send(200, user(signedIn)) : send(401, { code: 401, msg: 'invalid token' });
     }
     if (url.pathname === '/auth/v1/user/identities/authorize') {
+      const provider = url.searchParams.get('provider');
+      // As if the person agreed on the provider's page.
+      if (signedIn === USER_ID) state.identities.push({ identity_id: `identity-${provider}`, id: provider, user_id: USER_ID, provider });
       return signedIn ? send(200, { url: `http://${req.headers.host}/provider-page` }) : send(401, { msg: 'signed out' });
     }
     if (url.pathname.startsWith('/auth/v1/user/identities/') && req.method === 'DELETE') {
@@ -139,4 +144,4 @@ function startFakeSupabase(port) {
   return new Promise(resolve => server.listen(port, '127.0.0.1', () => resolve(server)));
 }
 
-module.exports = { startFakeSupabase, USER_ID, TOKEN, LAYOUT_USER_ID, LAYOUT_TOKEN };
+module.exports = { startFakeSupabase, USER_ID, TOKEN, ACCOUNTS };

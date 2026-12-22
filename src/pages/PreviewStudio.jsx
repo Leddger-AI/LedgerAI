@@ -7,7 +7,7 @@ import {
   arrayMove, SortableContext, sortableKeyboardCoordinates, verticalListSortingStrategy,
 } from '@dnd-kit/sortable';
 import {
-  Monitor, Smartphone, Tablet, Link2, Send, Clock, Eye, Layers, MessageSquare, Star,
+  Link2, Send, Clock, Eye, Layers, MessageSquare, Star,
   CheckCircle2, AlertTriangle, Loader2, ChevronDown, ChevronUp, Plus,
 } from 'lucide-react';
 import { getAuthToken } from '../supabaseAuth';
@@ -23,6 +23,7 @@ import FieldInspector from '../components/FieldInspector';
 import LayersPanel from '../components/LayersPanel';
 import './TemplateBuilder.css';
 import BuilderTabs from '../components/BuilderTabs';
+import DeviceToggle from '../components/DeviceToggle.jsx';
 
 const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000';
 
@@ -357,31 +358,26 @@ export default function PreviewStudio() {
       {/* CENTER — canvas */}
       <div className="tb-preview-panel pane-canvas" style={{ flex: format === 'classic' ? 4 : 5 }}>
         <div className="studio-toolbar">
-          <div className="device-toggle-container">
-            {[
-              { id: 'desktop', icon: Monitor }, { id: 'tablet', icon: Tablet }, { id: 'mobile', icon: Smartphone },
-            ].map((d) => (
-              <div key={d.id} className={`device-toggle-btn ${device === d.id ? 'active' : ''}`} onClick={() => setDevice(d.id)} title={d.id}>
-                <d.icon size={16} />
-              </div>
-            ))}
-          </div>
+          <DeviceToggle value={device} onChange={setDevice} />
           <div className="device-toggle-container studio-format-bar">
             {FORMATS.map((f) => (
-              <div
+              <button
+                type="button"
+                aria-label={f.label}
+                aria-pressed={format === f.id}
                 key={f.id}
-                className={`device-toggle-btn ${format === f.id ? 'active' : ''}`}
+                className={`plain-button device-toggle-btn ${format === f.id ? 'active' : ''}`}
                 onClick={() => { setFormat(f.id); setStep(0); }}
                 title={f.label}
                 style={format === f.id ? {} : { width: 'auto', padding: '0 10px' }}
               >
                 <f.icon size={16} />
-              </div>
+              </button>
             ))}
           </div>
         </div>
 
-        <div className={`device-frame ${device}`}>
+        <div className={`device-frame ${device}`} tabIndex={0} role="region" aria-label="Form preview">
           {format === 'classic' && (
             <div className="form-paper canvas-guide-wrap" style={themeVars(theme)}>
               {isDragging && <div className="canvas-guide" />}
@@ -488,7 +484,7 @@ export default function PreviewStudio() {
                 </button>
               </div>
             ) : (
-              <select className="form-input" style={{ width: '100%' }} value={draftId} onChange={(e) => setDraftId(e.target.value)}>
+              <select aria-label="Saved draft" className="form-input" style={{ width: '100%' }} value={draftId} onChange={(e) => setDraftId(e.target.value)}>
                 {drafts.map((d) => (
                   <option key={d.draftId || d.draft_id} value={d.draftId || d.draft_id}>
                     {d.title} ({d.status || 'draft'})
@@ -516,9 +512,11 @@ export default function PreviewStudio() {
         {/* Layers: always show when classic + blocks present */}
         {format === 'classic' && blocks.length > 0 && !selectedBlock && (
           <div className="studio-rail-section">
-            <h3 className="tb-category-title collapsible" onClick={() => setLayersOpen((v) => !v)}>
+            <h3 className="tb-category-title">
+              <button type="button" className="plain-button collapsible" aria-expanded={layersOpen} onClick={() => setLayersOpen((v) => !v)}>
               Layers ({blocks.length}) {layersOpen ? <ChevronUp size={15} /> : <ChevronDown size={15} />}
-            </h3>
+            </button>
+          </h3>
             {layersOpen && (
               <LayersPanel
                 blocks={blocks}
@@ -533,9 +531,11 @@ export default function PreviewStudio() {
 
         {/* Theme — always visible */}
         <div className="studio-rail-section">
-          <h3 className="tb-category-title collapsible" onClick={() => setThemeOpen((v) => !v)}>
+          <h3 className="tb-category-title">
+              <button type="button" className="plain-button collapsible" aria-expanded={themeOpen} onClick={() => setThemeOpen((v) => !v)}>
             Theme {draft && draft.status !== 'draft' && <span style={{ fontWeight: 400, textTransform: 'none' }}>(locked)</span>}
             {themeOpen ? <ChevronUp size={15} /> : <ChevronDown size={15} />}
+          </button>
           </h3>
           {themeOpen && (
             <div className="studio-theme-grid">
@@ -600,7 +600,7 @@ export default function PreviewStudio() {
             <button className="form-btn" onClick={() => doAction('schedule')} disabled={!draft || acting}><Clock size={14} /> Live tomorrow</button>
           </div>
           {msg && (
-            <div style={{ display: 'flex', gap: '8px', alignItems: 'center', fontSize: '13px', color: msg.type === 'success' ? '#059669' : '#DC2626', marginTop: '8px' }}>
+            <div style={{ display: 'flex', gap: '8px', alignItems: 'center', fontSize: '13px', color: msg.type === 'success' ? 'var(--text-success)' : 'var(--text-danger)', marginTop: '8px' }}>
               {msg.type === 'success' ? <CheckCircle2 size={14} /> : <AlertTriangle size={14} />}{msg.text}
             </div>
           )}

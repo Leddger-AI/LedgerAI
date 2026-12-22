@@ -1,6 +1,7 @@
 import { useState, useEffect, useCallback } from 'react';
 import { Clock, Calendar, Trash2, Loader2, RefreshCw, AlertCircle, Mail, Users } from 'lucide-react';
 import { getAuthToken } from '../supabaseAuth';
+import { showError } from '../utils/feedback.js';
 
 const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000';
 
@@ -78,7 +79,7 @@ export default function ScheduleView() {
       setScheduled(prev => prev.filter(c => c._id !== campaignId));
     } catch (err) {
       console.error('Error cancelling campaign:', err);
-      alert(err.message);
+      showError(err.message);
     } finally {
       setCancelling(null);
     }
@@ -150,7 +151,7 @@ export default function ScheduleView() {
                     borderRadius: '12px',
                     fontWeight: '600',
                     backgroundColor: 'var(--color-success-glow)',
-                    color: 'var(--color-success)'
+                    color: 'var(--text-success)'
                   }}>
                     Scheduled
                   </span>
@@ -186,7 +187,7 @@ export default function ScheduleView() {
                       alignItems: 'center',
                       gap: '6px',
                       fontSize: '12px',
-                      color: '#ef4444',
+                      color: 'var(--text-danger)',
                       opacity: cancelling === campaign._id ? 0.6 : 1
                     }}
                   >

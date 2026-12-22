@@ -268,11 +268,11 @@
 }
 
 .kpi-icon-wrapper.cyan {
-  color: var(--chart-green);
+  color: var(--text-success);
 }
 
 .kpi-icon-wrapper.purple {
-  color: var(--chart-orange);
+  color: var(--text-warning);
 }
 
 .kpi-body {
@@ -303,17 +303,17 @@
 }
 
 .kpi-trend.positive {
-  color: var(--color-success);
+  color: var(--text-success);
   background-color: var(--color-success-glow);
 }
 
 .kpi-trend.negative {
-  color: var(--color-danger);
+  color: var(--text-danger);
   background-color: var(--color-danger-glow);
 }
 
 .kpi-trend.warning {
-  color: var(--color-warning);
+  color: var(--text-warning);
   background-color: var(--color-warning-glow);
 }
 
@@ -536,19 +536,19 @@
 
 .confidence-badge.high {
   background-color: var(--color-success-glow);
-  color: var(--color-success);
+  color: var(--text-success);
   border-color: rgba(20, 20, 20, 0.15);
 }
 
 .confidence-badge.medium {
   background-color: var(--color-warning-glow);
-  color: var(--color-warning);
+  color: var(--text-warning);
   border-color: rgba(20, 20, 20, 0.15);
 }
 
 .confidence-badge.low {
   background-color: var(--color-danger-glow);
-  color: var(--color-pink);
+  color: var(--text-danger);
   border-color: rgba(20, 20, 20, 0.15);
 }
 
@@ -575,7 +575,7 @@
 .table-action-btn.approved {
   background-color: var(--color-success-glow);
   border-color: transparent;
-  color: var(--color-success);
+  color: var(--text-success);
   cursor: default;
   box-shadow: none;
 }
@@ -640,11 +640,11 @@
 }
 
 .alert-icon-wrapper.danger {
-  color: var(--color-pink);
+  color: var(--text-danger);
 }
 
 .alert-icon-wrapper.warning {
-  color: var(--color-warning);
+  color: var(--text-warning);
 }
 
 .alert-icon-wrapper.info {

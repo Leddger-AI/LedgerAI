@@ -3,8 +3,11 @@ import { useNavigate } from 'react-router-dom';
 import { File, Clock, CheckCircle2, AlertCircle, Link as LinkIcon, Copy, GraduationCap, Briefcase, Users, Trash2, Inbox, Send, XCircle, Pencil } from 'lucide-react';
 import { getAuthToken } from '../supabaseAuth';
 import CustomCalendar from '../components/CustomCalendar';
+import { localDay } from '../utils/localDay.js';
 import CustomTimePicker from '../components/CustomTimePicker';
 import './DraftsView.css';
+import { showError } from '../utils/feedback.js';
+import Modal, { CloseButton } from '../components/Modal.jsx';
 
 const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000';
 
@@ -19,7 +22,7 @@ export default function DraftsView() {
   const [deleteVerify, setDeleteVerify] = useState(false);
   const [isDeleting, setIsDeleting] = useState(false);
   
-  const [expiryDate, setExpiryDate] = useState(new Date().toISOString().split('T')[0]);
+  const [expiryDate, setExpiryDate] = useState(() => localDay(new Date()));
   const [expiryTime, setExpiryTime] = useState('07:00');
   const [isActivating, setIsActivating] = useState(false);
   const [submissions, setSubmissions] = useState([]);
@@ -28,7 +31,7 @@ export default function DraftsView() {
 
   // Schedule state
   const [scheduleMode, setScheduleMode] = useState(false);
-  const [goesLiveDate, setGoesLiveDate] = useState(new Date().toISOString().split('T')[0]);
+  const [goesLiveDate, setGoesLiveDate] = useState(() => localDay(new Date()));
   const [goesLiveTime, setGoesLiveTime] = useState('09:00');
   const [isScheduling, setIsScheduling] = useState(false);
   const [isCancellingSchedule, setIsCancellingSchedule] = useState(false);
@@ -57,6 +60,12 @@ export default function DraftsView() {
     return () => clearTimeout(t);
   }, []);
 
+  const closeDelete = () => {
+    if (isDeleting) return;
+    setDraftToDelete(null);
+    setDeleteVerify(false);
+  };
+
   const handleDeleteDraft = async () => {
     if (!draftToDelete || !deleteVerify) return;
     setIsDeleting(true);
@@ -81,7 +90,7 @@ export default function DraftsView() {
 
   const handleActivateDraft = async () => {
     if (!expiryDate || !expiryTime) {
-      alert('Please select both a date and time.');
+      showError('Please select both a date and time.');
       return;
     }
 
@@ -105,11 +114,11 @@ export default function DraftsView() {
         setDrafts(prev => prev.map(d => d.draftId === selectedDraft.draftId ? data.draft : d));
         setSelectedDraft(data.draft);
       } else {
-        alert(data.error || 'Failed to activate draft');
+        showError(data.error || 'Failed to activate draft');
       }
     } catch (err) {
       console.error(err);
-      alert('Network error while activating draft.');
+      showError('Network error while activating draft.');
     } finally {
       setIsActivating(false);
     }
@@ -161,7 +170,7 @@ export default function DraftsView() {
 
   const handleScheduleDraft = async () => {
     if (!goesLiveDate || !goesLiveTime || !expiryDate || !expiryTime) {
-      alert('Please select both go-live and expiry date/time.');
+      showError('Please select both go-live and expiry date/time.');
       return;
     }
 
@@ -171,11 +180,11 @@ export default function DraftsView() {
     const expiryObj = new Date(expiryStr);
 
     if (goesLiveObj <= new Date()) {
-      alert('Go-live time must be in the future.');
+      showError('Go-live time must be in the future.');
       return;
     }
     if (expiryObj <= goesLiveObj) {
-      alert('Expiry must be after the go-live time.');
+      showError('Expiry must be after the go-live time.');
       return;
     }
 
@@ -199,11 +208,11 @@ export default function DraftsView() {
         setDrafts(prev => prev.map(d => d.draftId === selectedDraft.draftId ? data.draft : d));
         setSelectedDraft(data.draft);
       } else {
-        alert(data.error || 'Failed to schedule draft');
+        showError(data.error || 'Failed to schedule draft');
       }
     } catch (err) {
       console.error(err);
-      alert('Network error while scheduling draft.');
+      showError('Network error while scheduling draft.');
     } finally {
       setIsScheduling(false);
     }
@@ -223,11 +232,11 @@ export default function DraftsView() {
         setDrafts(prev => prev.map(d => d.draftId === selectedDraft.draftId ? data.draft : d));
         setSelectedDraft(data.draft);
       } else {
-        alert(data.error || 'Failed to cancel schedule');
+        showError(data.error || 'Failed to cancel schedule');
       }
     } catch (err) {
       console.error(err);
-      alert('Network error while cancelling schedule.');
+      showError('Network error while cancelling schedule.');
     } finally {
       setIsCancellingSchedule(false);
     }
@@ -251,7 +260,7 @@ export default function DraftsView() {
       case 'expired':
         return <span className="status-badge expired">Expired</span>;
       case 'scheduled':
-        return <span className="status-badge" style={{ background: 'rgba(6, 182, 212, 0.1)', color: '#06B6D4' }}>Scheduled</span>;
+        return <span className="status-badge" style={{ background: 'rgba(6, 182, 212, 0.1)', color: '#0E7490' }}>Scheduled</span>;
       default:
         return <span className="status-badge draft">Draft</span>;
     }
@@ -269,20 +278,29 @@ export default function DraftsView() {
         <div className="drafts-filter-toggle">
           <button 
             className={`drafts-filter-btn ${typeFilter === 'student' ? 'active' : ''}`}
+            aria-label="Student forms"
+            aria-pressed={typeFilter === 'student'}
+            title="Student forms"
             onClick={() => setTypeFilter('student')}
           ><GraduationCap size={16} /></button>
           <button 
             className={`drafts-filter-btn ${typeFilter === 'employee' ? 'active' : ''}`}
+            aria-label="Employee forms"
+            aria-pressed={typeFilter === 'employee'}
+            title="Employee forms"
             onClick={() => setTypeFilter('employee')}
           ><Briefcase size={16} /></button>
           <button 
             className={`drafts-filter-btn ${typeFilter === 'team' ? 'active' : ''}`}
+            aria-label="Team forms"
+            aria-pressed={typeFilter === 'team'}
+            title="Team forms"
             onClick={() => setTypeFilter('team')}
           ><Users size={16} /></button>
         </div>
 
         {loading ? (
-          <p style={{ color: '#64748B', fontSize: '13px' }}>Loading drafts...</p>
+          <p style={{ color: 'var(--text-secondary)', fontSize: '13px' }}>Loading drafts...</p>
         ) : drafts.length === 0 ? (
           <div className="empty-state">
             <File size={48} />
@@ -294,12 +312,11 @@ export default function DraftsView() {
             {filteredDrafts.map(draft => (
               <div 
                 key={draft.draftId} 
-                className={`draft-card ${selectedDraft?.draftId === draft.draftId ? 'selected' : ''}`}
-                onClick={() => handleSelectDraft(draft)}
+                className={`draft-card button-card ${selectedDraft?.draftId === draft.draftId ? 'selected' : ''}`}
               >
                 <div className="draft-card-title-row">
                   {getTemplateIcon(draft)}
-                  <div className="draft-card-title">{draft.title}</div>
+                  <button type="button" className="plain-button card-button draft-card-title" aria-pressed={selectedDraft?.draftId === draft.draftId} onClick={() => handleSelectDraft(draft)}>{draft.title}</button>
                 </div>
                 <div className="draft-card-meta">
                   <span>{new Date(draft.createdAt).toLocaleDateString()}</span>
@@ -309,10 +326,7 @@ export default function DraftsView() {
                       <button
                         className="draft-delete-icon"
                         title="Edit in builder"
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          navigate(`/dashboard/templates/${draft.templateType}`, { state: { draft } });
-                        }}
+                        onClick={() => navigate(`/dashboard/templates/${draft.templateType}`, { state: { draft } })}
                       >
                         <Pencil size={16} />
                       </button>
@@ -320,10 +334,7 @@ export default function DraftsView() {
                     <button
                       className="draft-delete-icon"
                       title="Delete draft"
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        setDraftToDelete(draft);
-                      }}
+                      onClick={() => setDraftToDelete(draft)}
                     >
                       <Trash2 size={16} />
                     </button>
@@ -347,7 +358,7 @@ export default function DraftsView() {
                 flex: 1, padding: '10px', fontSize: '12px', fontWeight: 600, cursor: 'pointer',
                 border: 'none', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '6px',
                 background: !scheduleMode ? '#0F172A' : '#F8FAFC',
-                color: !scheduleMode ? '#fff' : '#64748B'
+                color: !scheduleMode ? '#fff' : 'var(--text-secondary)'
               }}
             >
               <LinkIcon size={14} />
@@ -359,7 +370,7 @@ export default function DraftsView() {
                 flex: 1, padding: '10px', fontSize: '12px', fontWeight: 600, cursor: 'pointer',
                 border: 'none', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '6px',
                 background: scheduleMode ? '#0F172A' : '#F8FAFC',
-                color: scheduleMode ? '#fff' : '#64748B'
+                color: scheduleMode ? '#fff' : 'var(--text-secondary)'
               }}
             >
               <Clock size={14} />
@@ -373,12 +384,12 @@ export default function DraftsView() {
           <>
             <div style={{ marginBottom: '16px' }}>
               <label style={{ fontSize: '12px', fontWeight: 600, color: '#0F172A', marginBottom: '8px', display: 'flex', alignItems: 'center', gap: '6px' }}>
-                <Send size={13} style={{ color: '#06B6D4' }} />
+                <Send size={13} style={{ color: '#0E7490' }} />
                 Goes Live At
               </label>
               <CustomCalendar
                 value={goesLiveDate}
-                onChange={(val) => setGoesLiveDate(new Date(val).toISOString().split('T')[0])}
+                onChange={setGoesLiveDate}
               />
             </div>
             <div style={{ marginBottom: '20px' }}>
@@ -390,12 +401,12 @@ export default function DraftsView() {
 
             <div style={{ marginBottom: '16px' }}>
               <label style={{ fontSize: '12px', fontWeight: 600, color: '#0F172A', marginBottom: '8px', display: 'flex', alignItems: 'center', gap: '6px' }}>
-                <Clock size={13} style={{ color: '#EF4444' }} />
+                <Clock size={13} style={{ color: 'var(--text-danger)' }} />
                 Expires At
               </label>
               <CustomCalendar
                 value={expiryDate}
-                onChange={(val) => setExpiryDate(new Date(val).toISOString().split('T')[0])}
+                onChange={setExpiryDate}
               />
             </div>
             <div style={{ marginBottom: '24px' }}>
@@ -409,7 +420,7 @@ export default function DraftsView() {
               className="activate-btn"
               onClick={handleScheduleDraft}
               disabled={isScheduling || !goesLiveDate || !goesLiveTime || !expiryDate || !expiryTime}
-              style={{ background: '#06B6D4' }}
+              style={{ background: '#0E7490' }}
             >
               <Clock size={16} />
               {isScheduling ? 'Scheduling...' : 'Schedule Activation'}
@@ -421,7 +432,7 @@ export default function DraftsView() {
             <div style={{ marginBottom: '16px' }}>
               <CustomCalendar
                 value={expiryDate}
-                onChange={(val) => setExpiryDate(new Date(val).toISOString().split('T')[0])}
+                onChange={setExpiryDate}
               />
             </div>
             <div style={{ marginBottom: '24px' }}>
@@ -441,7 +452,7 @@ export default function DraftsView() {
           </>
         ) : selectedDraft && selectedDraft.status === 'scheduled' ? (
           <div className="live-link-panel">
-            <div className="live-link-title" style={{ color: '#06B6D4' }}>
+            <div className="live-link-title" style={{ color: '#0E7490' }}>
               <Clock size={16} />
               Scheduled
             </div>
@@ -454,13 +465,13 @@ export default function DraftsView() {
               {selectedDraft.expiresAt ? new Date(selectedDraft.expiresAt).toLocaleString() : '—'}
             </div>
             <div className="live-link-box">
-              <input
+              <input aria-label="Link to the form"
                 type="text"
                 className="live-link-input"
                 value={`${window.location.origin}/form/${encodeURIComponent(selectedDraft.title)}/${selectedDraft.draftId}`}
                 readOnly
               />
-              <button
+              <button aria-label="Copy link"
                 type="button"
                 className="copy-btn"
                 onClick={() => navigator.clipboard?.writeText(`${window.location.origin}/form/${encodeURIComponent(selectedDraft.title)}/${selectedDraft.draftId}`)?.catch(() => {})}
@@ -468,13 +479,13 @@ export default function DraftsView() {
                 <Copy size={16} />
               </button>
             </div>
-            <p style={{ fontSize: '11px', color: '#94A3B8', marginTop: '8px', marginBottom: '12px' }}>
+            <p style={{ fontSize: '11px', color: 'var(--text-muted)', marginTop: '8px', marginBottom: '12px' }}>
               Link will be accessible to applicants at the scheduled go-live time.
             </p>
             <button
               onClick={handleCancelSchedule}
               disabled={isCancellingSchedule}
-              style={{ width: '100%', padding: '10px', background: 'none', color: '#EF4444', border: '1px solid rgba(239, 68, 68, 0.3)', borderRadius: '8px', fontSize: '13px', fontWeight: 600, cursor: isCancellingSchedule ? 'not-allowed' : 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '8px', opacity: isCancellingSchedule ? 0.6 : 1 }}
+              style={{ width: '100%', padding: '10px', background: 'none', color: 'var(--text-danger)', border: '1px solid rgba(239, 68, 68, 0.3)', borderRadius: '8px', fontSize: '13px', fontWeight: 600, cursor: isCancellingSchedule ? 'not-allowed' : 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '8px', opacity: isCancellingSchedule ? 0.6 : 1 }}
             >
               <XCircle size={16} />
               {isCancellingSchedule ? 'Cancelling...' : 'Cancel Schedule'}
@@ -490,13 +501,13 @@ export default function DraftsView() {
               Expires at: {new Date(selectedDraft.expiresAt).toLocaleString()}
             </p>
             <div className="live-link-box">
-              <input
+              <input aria-label="Link to the form"
                 type="text"
                 className="live-link-input"
                 value={`${window.location.origin}/form/${encodeURIComponent(selectedDraft.title)}/${selectedDraft.draftId}`}
                 readOnly
               />
-              <button
+              <button aria-label="Copy link"
                 type="button"
                 className="copy-btn"
                 onClick={() => navigator.clipboard?.writeText(`${window.location.origin}/form/${encodeURIComponent(selectedDraft.title)}/${selectedDraft.draftId}`)?.catch(() => {})}
@@ -526,7 +537,7 @@ export default function DraftsView() {
 
       {/* Delete Confirmation Modal */}
       {draftToDelete && (
-        <div className="delete-modal-overlay">
+        <Modal className="delete-modal-overlay" label="Delete draft" onClose={closeDelete}>
           <div className="delete-modal-card">
             <h3 className="delete-modal-title">Delete Draft</h3>
             <p className="delete-modal-desc">
@@ -546,10 +557,7 @@ export default function DraftsView() {
             <div className="delete-modal-actions">
               <button 
                 className="delete-modal-btn cancel"
-                onClick={() => {
-                  setDraftToDelete(null);
-                  setDeleteVerify(false);
-                }}
+                onClick={closeDelete}
                 disabled={isDeleting}
               >
                 Cancel
@@ -563,31 +571,31 @@ export default function DraftsView() {
               </button>
             </div>
           </div>
-        </div>
+        </Modal>
       )}
 
       {showSubmissions && selectedDraft && (
-        <div className="delete-modal-overlay" onClick={() => setShowSubmissions(false)}>
-          <div className="delete-modal-card" style={{ maxWidth: '600px', maxHeight: '80vh', overflow: 'auto' }} onClick={e => e.stopPropagation()}>
+        <Modal className="delete-modal-overlay" label="Submissions" closeOnBackdrop onClose={() => setShowSubmissions(false)}>
+          <div className="delete-modal-card" style={{ maxWidth: '600px', maxHeight: '80vh', overflow: 'auto' }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '16px' }}>
               <h3 className="delete-modal-title" style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
                 <Inbox size={18} />
                 Submissions — {selectedDraft.title}
               </h3>
-              <button onClick={() => setShowSubmissions(false)} style={{ background: 'none', border: 'none', cursor: 'pointer', fontSize: '18px', color: '#94A3B8' }}>&times;</button>
+              <CloseButton onClick={() => setShowSubmissions(false)} />
             </div>
 
             {submissionsLoading ? (
-              <p style={{ color: '#64748B', fontSize: '13px', textAlign: 'center', padding: '20px' }}>Loading submissions...</p>
+              <p style={{ color: 'var(--text-secondary)', fontSize: '13px', textAlign: 'center', padding: '20px' }}>Loading submissions...</p>
             ) : submissions.length === 0 ? (
-              <p style={{ color: '#94A3B8', fontSize: '13px', textAlign: 'center', padding: '40px 0' }}>No submissions yet for this form.</p>
+              <p style={{ color: 'var(--text-muted)', fontSize: '13px', textAlign: 'center', padding: '40px 0' }}>No submissions yet for this form.</p>
             ) : (
               <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
                 {submissions.map((sub, idx) => (
                   <div key={sub.submissionId} style={{ border: '1px solid #E2E8F0', borderRadius: '8px', padding: '14px' }}>
                     <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '8px' }}>
                       <span style={{ fontSize: '13px', fontWeight: 600, color: '#0F172A' }}>Submission #{idx + 1}</span>
-                      <span style={{ fontSize: '11px', color: '#94A3B8' }}>{new Date(sub.submittedAt).toLocaleString()}</span>
+                      <span style={{ fontSize: '11px', color: 'var(--text-muted)' }}>{new Date(sub.submittedAt).toLocaleString()}</span>
                     </div>
                     <div style={{ fontSize: '12px', color: '#475569', lineHeight: '1.5' }}>
                       {Object.entries(sub.submittedData || {}).map(([key, value]) => (
@@ -602,7 +610,7 @@ export default function DraftsView() {
               </div>
             )}
           </div>
-        </div>
+        </Modal>
       )}
     </div>
   );

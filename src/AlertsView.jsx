@@ -40,7 +40,7 @@ export default function AlertsView({ alerts, onResolveAlert }) {
         <div className="section-header" style={{ marginBottom: '20px', borderBottom: 'none', paddingBottom: 0 }}>
           <div>
             <h2 className="section-title">
-              <Bell size={18} style={{ color: 'var(--color-pink)', marginRight: '6px' }} />
+              <Bell size={18} style={{ color: 'var(--text-danger)', marginRight: '6px' }} />
               Active Anomalies & Alerts Feed
             </h2>
             <p className="section-subtitle">Real-time alerts triggered by AI models and budget cost threshold rules</p>
@@ -54,7 +54,7 @@ export default function AlertsView({ alerts, onResolveAlert }) {
         <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
           {activeAlerts.length === 0 ? (
             <div style={{ textAlign: 'center', padding: '60px 10px' }}>
-              <CheckCircle2 size={48} style={{ color: 'var(--color-success)', marginBottom: '16px' }} />
+              <CheckCircle2 size={48} style={{ color: 'var(--text-success)', marginBottom: '16px' }} />
               <h3 style={{ fontSize: '16px', fontWeight: '600', color: 'var(--text-primary)' }}>All Systems Healthy</h3>
               <p style={{ color: 'var(--text-secondary)', fontSize: '13px', marginTop: '4px' }}>
                 No budget anomalies or low confidence attributions detected.
@@ -67,7 +67,7 @@ export default function AlertsView({ alerts, onResolveAlert }) {
                   width: '40px', height: '40px', borderRadius: '50%', display: 'flex', alignItems: 'center', justifyContent: 'center',
                   backgroundColor: alert.type === 'danger' ? 'rgba(244, 63, 94, 0.1)' : 
                                    alert.type === 'warning' ? 'rgba(245, 158, 11, 0.1)' : 'rgba(0, 240, 255, 0.1)',
-                  color: alert.type === 'danger' ? 'var(--color-pink)' : 
+                  color: alert.type === 'danger' ? 'var(--text-danger)' : 
                          alert.type === 'warning' ? 'var(--color-warning)' : 'var(--color-cyan)',
                   flexShrink: 0
                 }}>
@@ -85,7 +85,7 @@ export default function AlertsView({ alerts, onResolveAlert }) {
                       className="table-action-btn"
                       style={{
                         padding: '6px 14px', fontSize: '12px', display: 'flex', alignItems: 'center', gap: '4px',
-                        backgroundColor: 'rgba(16, 185, 129, 0.1)', borderColor: 'rgba(16, 185, 129, 0.2)', color: 'var(--color-success)'
+                        backgroundColor: 'rgba(16, 185, 129, 0.1)', borderColor: 'rgba(16, 185, 129, 0.2)', color: 'var(--text-success)'
                       }}
                       onClick={() => handleResolveClick(alert.id, alert)}
                     >
@@ -109,7 +109,7 @@ export default function AlertsView({ alerts, onResolveAlert }) {
       {/* Right Column: Resolved History */}
       <div className="glass-panel" style={{ padding: '24px' }}>
         <h3 style={{ fontSize: '16px', fontWeight: '700', color: 'var(--text-primary)', marginBottom: '16px', display: 'flex', alignItems: 'center', gap: '6px' }}>
-          <CheckCircle2 size={16} style={{ color: 'var(--color-success)' }} />
+          <CheckCircle2 size={16} style={{ color: 'var(--text-success)' }} />
           Resolution Ledger
         </h3>
         

@@ -1,5 +1,6 @@
 import { useState, useMemo } from 'react';
 import { Users, UserPlus, DollarSign, Clock, Shield, Search, Trash2, Edit2, Check, X } from 'lucide-react';
+import { confirmAction } from './utils/feedback.js';
 
 const INITIAL_MEMBERS = [
   { id: 1, name: 'Marcus Vance', role: 'Principal Architect', dept: 'Engineering', rate: 120, hours: 28, avatar: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&w=100&h=100&q=80' },
@@ -57,8 +58,8 @@ export default function TeamsView() {
     setEditingId(null);
   };
 
-  const handleDeleteMember = (id) => {
-    if (confirm("Are you sure you want to remove this team member?")) {
+  const handleDeleteMember = async (id, name) => {
+    if (await confirmAction({ title: 'Remove this team member?', message: `${name} will be removed from the list.`, confirmLabel: 'Remove' })) {
       setMembers(members.filter(m => m.id !== id));
     }
   };
@@ -176,7 +177,8 @@ export default function TeamsView() {
       {/* Add Member Form Drawer */}
       {showAddForm && (
         <div className="glass-panel" style={{ padding: '24px', marginBottom: '24px', position: 'relative' }}>
-          <button 
+          <button
+            aria-label="Close"
             style={{ position: 'absolute', top: '16px', right: '16px', background: 'none', border: 'none', color: 'var(--text-muted)', cursor: 'pointer' }}
             onClick={() => setShowAddForm(false)}
           >
@@ -186,8 +188,8 @@ export default function TeamsView() {
           
           <form onSubmit={handleAddMember} className="fit-grid" style={{ gap: '16px' }}>
             <div>
-              <label style={{ display: 'block', fontSize: '12px', color: 'var(--text-secondary)', marginBottom: '6px' }}>Full Name</label>
-              <input 
+              <label htmlFor="teams-full-name" style={{ display: 'block', fontSize: '12px', color: 'var(--text-secondary)', marginBottom: '6px' }}>Full Name</label>
+              <input id="teams-full-name" 
                 type="text" 
                 required
                 placeholder="e.g. John Doe"
@@ -197,8 +199,8 @@ export default function TeamsView() {
               />
             </div>
             <div>
-              <label style={{ display: 'block', fontSize: '12px', color: 'var(--text-secondary)', marginBottom: '6px' }}>Role / Designation</label>
-              <input 
+              <label htmlFor="teams-role-designation" style={{ display: 'block', fontSize: '12px', color: 'var(--text-secondary)', marginBottom: '6px' }}>Role / Designation</label>
+              <input id="teams-role-designation" 
                 type="text" 
                 required
                 placeholder="e.g. Senior Frontend Dev"
@@ -208,8 +210,8 @@ export default function TeamsView() {
               />
             </div>
             <div>
-              <label style={{ display: 'block', fontSize: '12px', color: 'var(--text-secondary)', marginBottom: '6px' }}>Department</label>
-              <select 
+              <label htmlFor="teams-department" style={{ display: 'block', fontSize: '12px', color: 'var(--text-secondary)', marginBottom: '6px' }}>Department</label>
+              <select id="teams-department" 
                 value={newDept}
                 onChange={e => setNewDept(e.target.value)}
                 style={{ width: '100%', padding: '10px', backgroundColor: 'rgba(255,255,255,0.03)', border: '1px solid var(--border-color)', borderRadius: '6px', color: 'var(--text-primary)', fontSize: '13px' }}
@@ -220,8 +222,8 @@ export default function TeamsView() {
               </select>
             </div>
             <div>
-              <label style={{ display: 'block', fontSize: '12px', color: 'var(--text-secondary)', marginBottom: '6px' }}>Hourly Cost Rate ($/hr)</label>
-              <input 
+              <label htmlFor="teams-hourly-cost-rate" style={{ display: 'block', fontSize: '12px', color: 'var(--text-secondary)', marginBottom: '6px' }}>Hourly Cost Rate ($/hr)</label>
+              <input id="teams-hourly-cost-rate" 
                 type="number" 
                 required
                 placeholder="e.g. 75"
@@ -231,8 +233,8 @@ export default function TeamsView() {
               />
             </div>
             <div>
-              <label style={{ display: 'block', fontSize: '12px', color: 'var(--text-secondary)', marginBottom: '6px' }}>Monthly Meeting Hours</label>
-              <input 
+              <label htmlFor="teams-monthly-meeting-hours" style={{ display: 'block', fontSize: '12px', color: 'var(--text-secondary)', marginBottom: '6px' }}>Monthly Meeting Hours</label>
+              <input id="teams-monthly-meeting-hours" 
                 type="number" 
                 required
                 placeholder="e.g. 20"
@@ -263,7 +265,7 @@ export default function TeamsView() {
       )}
 
       {/* Filter and Search Bar */}
-      <div className="glass-panel" style={{ padding: '16px 20px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '20px', gap: '16px' }}>
+      <div className="glass-panel" style={{ padding: '16px 20px', display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'center', marginBottom: '20px', gap: '16px' }}>
         <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px' }}>
           {departments.map(dept => (
             <button
@@ -287,8 +289,8 @@ export default function TeamsView() {
           ))}
         </div>
 
-        <div style={{ position: 'relative', width: '240px' }}>
-          <Search size={14} style={{ position: 'absolute', left: '10px', top: '10px', color: 'var(--text-muted)' }} />
+        <div style={{ position: 'relative', flex: '0 1 240px', minWidth: '200px' }}>
+          <Search size={14} style={{ position: 'absolute', left: '10px', top: '50%', transform: 'translateY(-50%)', pointerEvents: 'none', color: 'var(--text-muted)' }} />
           <input
             type="text"
             placeholder="Search member..."
@@ -350,23 +352,23 @@ export default function TeamsView() {
                     <td style={{ padding: '16px' }}>
                       {editingId === m.id ? (
                         <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-                          <input 
+                          <input aria-label="New hourly rate in dollars" 
                             type="number"
                             value={editRate}
                             onChange={e => setEditRate(e.target.value)}
                             style={{ width: '60px', padding: '4px', backgroundColor: 'var(--bg-card)', border: '1px solid var(--border-color)', borderRadius: '4px', color: 'var(--text-primary)', fontSize: '12px' }}
                           />
-                          <button style={{ background: 'none', border: 'none', color: 'var(--color-success)', cursor: 'pointer' }} onClick={() => handleSaveRate(m.id)}>
+                          <button aria-label="Save rate" style={{ background: 'none', border: 'none', color: 'var(--text-success)', cursor: 'pointer' }} onClick={() => handleSaveRate(m.id)}>
                             <Check size={14} />
                           </button>
-                          <button style={{ background: 'none', border: 'none', color: 'var(--color-pink)', cursor: 'pointer' }} onClick={() => setEditingId(null)}>
+                          <button aria-label="Cancel" style={{ background: 'none', border: 'none', color: 'var(--text-danger)', cursor: 'pointer' }} onClick={() => setEditingId(null)}>
                             <X size={14} />
                           </button>
                         </div>
                       ) : (
                         <div style={{ display: 'flex', alignItems: 'center', gap: '6px', color: 'var(--text-primary)' }}>
                           <span>${m.rate}/hr</span>
-                          <button style={{ background: 'none', border: 'none', color: 'var(--text-muted)', cursor: 'pointer' }} onClick={() => handleEditRate(m)}>
+                          <button aria-label={`Change the rate for ${m.name}`} style={{ background: 'none', border: 'none', color: 'var(--text-muted)', cursor: 'pointer' }} onClick={() => handleEditRate(m)}>
                             <Edit2 size={12} />
                           </button>
                         </div>
@@ -377,11 +379,9 @@ export default function TeamsView() {
                       ${(m.rate * m.hours).toLocaleString()}
                     </td>
                     <td style={{ padding: '16px', textAlign: 'right' }}>
-                      <button 
+                      <button aria-label={`Remove ${m.name}`} 
                         style={{ background: 'none', border: 'none', color: 'var(--text-muted)', cursor: 'pointer', transition: 'color 0.2s' }}
-                        onClick={() => handleDeleteMember(m.id)}
-                        onMouseEnter={e => e.currentTarget.style.color = 'var(--color-pink)'}
-                        onMouseLeave={e => e.currentTarget.style.color = 'var(--text-muted)'}
+                        onClick={() => handleDeleteMember(m.id, m.name)}
                       >
                         <Trash2 size={16} />
                       </button>

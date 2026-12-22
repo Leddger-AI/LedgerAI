@@ -58,11 +58,6 @@ export default function CalendarView({ meetings, onAddMeeting }) {
     });
   }
 
-  const handleCellClick = (cell) => {
-    if (cell.empty || cell.meetings.length === 0) return;
-    setSelectedMeeting(cell.meetings[0]); // Select first meeting
-  };
-
   const handleFormSubmit = (e) => {
     e.preventDefault();
     if (!newTitle) return;
@@ -136,7 +131,7 @@ export default function CalendarView({ meetings, onAddMeeting }) {
         </div>
 
         {/* Calendar Monthly Grid */}
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(7, minmax(0, 1fr))', gap: '8px', gridAutoRows: '85px' }}>
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(7, minmax(0, 1fr))', gap: '8px', gridAutoRows: 'minmax(85px, auto)' }}>
           {calendarCells.map((cell, idx) => {
             const isToday = cell.day === 13;
             
@@ -147,28 +142,16 @@ export default function CalendarView({ meetings, onAddMeeting }) {
             return (
               <div
                 key={`day-${cell.day}`}
-                onClick={() => handleCellClick(cell)}
                 style={{
                   backgroundColor: isToday ? 'rgba(0, 240, 255, 0.04)' : 'rgba(255,255,255,0.02)',
                   border: isToday ? '1px solid var(--color-cyan-dim)' : '1px solid var(--border-color)',
                   borderRadius: '8px',
                   padding: '8px',
-                  cursor: cell.meetings.length > 0 ? 'pointer' : 'default',
-                  transition: 'var(--transition-smooth)',
+                                    transition: 'var(--transition-smooth)',
                   position: 'relative',
                   display: 'flex',
                   flexDirection: 'column',
                   justifyContent: 'space-between'
-                }}
-                onMouseEnter={(e) => {
-                  if (cell.meetings.length > 0) {
-                    e.currentTarget.style.borderColor = 'rgba(255,255,255,0.2)';
-                    e.currentTarget.style.backgroundColor = 'rgba(255,255,255,0.04)';
-                  }
-                }}
-                onMouseLeave={(e) => {
-                  e.currentTarget.style.borderColor = isToday ? 'var(--color-cyan-dim)' : 'var(--border-color)';
-                  e.currentTarget.style.backgroundColor = isToday ? 'rgba(0, 240, 255, 0.04)' : 'rgba(255,255,255,0.02)';
                 }}
               >
                 <span style={{ fontSize: '11px', fontWeight: '700', color: isToday ? 'var(--color-cyan)' : 'var(--text-secondary)' }}>
@@ -181,14 +164,15 @@ export default function CalendarView({ meetings, onAddMeeting }) {
                       const color = m.project === 'Project Phoenix' ? 'var(--color-purple)' : 
                                     m.project === 'Client ABC Onboarding' ? 'var(--color-cyan)' : 'var(--color-warning)';
                       return (
-                        <div
+                        <button
                           key={m.id}
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            setSelectedMeeting(m);
-                          }}
+                          type="button"
+                          title={m.title}
+                          className="plain-button small-target"
+                          onClick={() => setSelectedMeeting(m)}
                           style={{
                             fontSize: '9px',
+                            minHeight: '24px',
                             padding: '2px 4px',
                             borderRadius: '3px',
                             backgroundColor: 'rgba(255,255,255,0.04)',
@@ -201,7 +185,7 @@ export default function CalendarView({ meetings, onAddMeeting }) {
                           }}
                         >
                           {m.title}
-                        </div>
+                        </button>
                       );
                     })}
                     {cell.meetings.length > 2 && (
@@ -223,7 +207,8 @@ export default function CalendarView({ meetings, onAddMeeting }) {
         {/* Schedule form */}
         {showScheduleForm && (
           <div className="glass-panel" style={{ padding: '20px', position: 'relative' }}>
-            <button 
+            <button
+              aria-label="Close"
               style={{ position: 'absolute', top: '16px', right: '16px', background: 'none', border: 'none', color: 'var(--text-muted)', cursor: 'pointer' }}
               onClick={() => setShowScheduleForm(false)}
             >
@@ -233,8 +218,8 @@ export default function CalendarView({ meetings, onAddMeeting }) {
             
             <form onSubmit={handleFormSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
               <div>
-                <label style={{ display: 'block', fontSize: '11px', color: 'var(--text-secondary)', marginBottom: '4px' }}>Meeting Title</label>
-                <input 
+                <label htmlFor="calendar-meeting-title" style={{ display: 'block', fontSize: '11px', color: 'var(--text-secondary)', marginBottom: '4px' }}>Meeting Title</label>
+                <input id="calendar-meeting-title" 
                   type="text" 
                   required
                   placeholder="e.g. Phoenix Code Review"
@@ -246,8 +231,8 @@ export default function CalendarView({ meetings, onAddMeeting }) {
 
               <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) minmax(0, 1fr)', gap: '8px' }}>
                 <div>
-                  <label style={{ display: 'block', fontSize: '11px', color: 'var(--text-secondary)', marginBottom: '4px' }}>Cost Code</label>
-                  <select 
+                  <label htmlFor="calendar-cost-code" style={{ display: 'block', fontSize: '11px', color: 'var(--text-secondary)', marginBottom: '4px' }}>Cost Code</label>
+                  <select id="calendar-cost-code" 
                     value={newProject}
                     onChange={e => setNewProject(e.target.value)}
                     style={{ width: '100%', padding: '8px', backgroundColor: 'rgba(255,255,255,0.03)', border: '1px solid var(--border-color)', borderRadius: '6px', color: 'var(--text-primary)', fontSize: '12px' }}
@@ -259,8 +244,8 @@ export default function CalendarView({ meetings, onAddMeeting }) {
                   </select>
                 </div>
                 <div>
-                  <label style={{ display: 'block', fontSize: '11px', color: 'var(--text-secondary)', marginBottom: '4px' }}>Date (June 2026)</label>
-                  <select 
+                  <label htmlFor="calendar-date" style={{ display: 'block', fontSize: '11px', color: 'var(--text-secondary)', marginBottom: '4px' }}>Date (June 2026)</label>
+                  <select id="calendar-date" 
                     value={newDay}
                     onChange={e => setNewDay(parseInt(e.target.value))}
                     style={{ width: '100%', padding: '8px', backgroundColor: 'rgba(255,255,255,0.03)', border: '1px solid var(--border-color)', borderRadius: '6px', color: 'var(--text-primary)', fontSize: '12px' }}
@@ -274,8 +259,8 @@ export default function CalendarView({ meetings, onAddMeeting }) {
 
               <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) minmax(0, 1fr)', gap: '8px' }}>
                 <div>
-                  <label style={{ display: 'block', fontSize: '11px', color: 'var(--text-secondary)', marginBottom: '4px' }}>Duration</label>
-                  <select 
+                  <label htmlFor="calendar-duration" style={{ display: 'block', fontSize: '11px', color: 'var(--text-secondary)', marginBottom: '4px' }}>Duration</label>
+                  <select id="calendar-duration" 
                     value={newDuration}
                     onChange={e => setNewDuration(e.target.value)}
                     style={{ width: '100%', padding: '8px', backgroundColor: 'rgba(255,255,255,0.03)', border: '1px solid var(--border-color)', borderRadius: '6px', color: 'var(--text-primary)', fontSize: '12px' }}
@@ -288,8 +273,8 @@ export default function CalendarView({ meetings, onAddMeeting }) {
                   </select>
                 </div>
                 <div>
-                  <label style={{ display: 'block', fontSize: '11px', color: 'var(--text-secondary)', marginBottom: '4px' }}>Attendees</label>
-                  <input 
+                  <label htmlFor="calendar-attendees" style={{ display: 'block', fontSize: '11px', color: 'var(--text-secondary)', marginBottom: '4px' }}>Attendees</label>
+                  <input id="calendar-attendees" 
                     type="number" 
                     value={newAttendees}
                     onChange={e => setNewAttendees(e.target.value)}
@@ -364,7 +349,7 @@ export default function CalendarView({ meetings, onAddMeeting }) {
                   <span style={{ color: 'var(--text-muted)' }}>Confidence Score</span>
                   <span style={{
                     fontWeight: '600',
-                    color: selectedMeeting.confidence > 80 ? 'var(--color-success)' : selectedMeeting.confidence > 50 ? 'var(--color-warning)' : 'var(--color-pink)'
+                    color: selectedMeeting.confidence > 80 ? 'var(--text-success)' : selectedMeeting.confidence > 50 ? 'var(--text-warning)' : 'var(--text-danger)'
                   }}>
                     {selectedMeeting.confidence}%
                   </span>

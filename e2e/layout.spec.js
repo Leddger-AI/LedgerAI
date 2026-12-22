@@ -1,59 +1,16 @@
 import { PATH_TAB_MAP } from '../src/dashboardTabs.js';
-import { API, LAYOUT_TOKEN, LAYOUT_USER_ID, expect, resetUser, signIn, test as base } from './fixtures.js';
+import { API, expect } from './fixtures.js';
+import { DIALOGS, SCREENS, activeFormPath, authFor, day, loadSample, sampleTest, visitEach } from './sample.js';
 
-// minWidth: the least room a dashboard page may be given at that size.
-const SCREENS = {
-  laptop: { viewport: { width: 1366, height: 768 }, minWidth: 850 },
-  'small laptop': { viewport: { width: 1280, height: 720 }, minWidth: 780 },
-  tablet: { viewport: { width: 820, height: 1180 }, minWidth: 600, touch: true },
-  phone: { viewport: { width: 390, height: 844 }, minWidth: 320, touch: true, mobile: true },
-};
-
-const day = offset => new Date(Date.now() + offset * 86_400_000).toISOString();
-const draft = (n, status, title, type) => ({
-  id: `layout-${n}`, draft_id: `8888888${n}-8888-4888-8888-888888888888`, user_id: LAYOUT_USER_ID,
-  title, template_type: type, status, created_at: day(-3), activated_at: day(-1),
-  expires_at: status === 'draft' ? null : day(5),
-  config: { toggles: { fullName: true, collegeEmail: true }, settings: {} },
-});
-const TABLES = {
-  form_drafts: [
-    draft(1, 'draft', 'Summer internship application for final year students', 'student'),
-    draft(2, 'active', 'Employee review 2026', 'employee'),
-    draft(3, 'scheduled', 'Team retrospective', 'team'),
-  ],
-  candidates: ['Ada Lovelace', 'Bartholomew Featherstonehaugh-Cholmondeley'].map((name, i) => ({
-    id: `7777777${i}-7777-4777-8777-777777777777`, user_id: LAYOUT_USER_ID, name,
-    email: `${name.toLowerCase().replace(/\W/g, '.')}@example.invalid`, status: 'new', created_at: day(-i), updated_at: day(-i),
-  })),
-  meetings: [1, 2].map(i => ({
-    id: `6666666${i}-6666-4666-8666-666666666666`, user_id: LAYOUT_USER_ID, title: `Quarterly planning review ${i}`,
-    start_time: day(-i), end_time: day(-i), attendees: [], project: 'Internal Operations', confidence: 0.4,
-  })),
-};
-
-const test = base.extend({
-  open: async ({ browser }, use) => {
-    const contexts = [];
-    await use(async (name, { signedIn = true } = {}) => {
-      const { viewport, touch, mobile } = SCREENS[name];
-      const context = await browser.newContext({ viewport, hasTouch: touch, isMobile: mobile, reducedMotion: 'reduce' });
-      contexts.push(context);
-      const page = await context.newPage();
-      page.setDefaultTimeout(5_000);
-      if (signedIn) await signIn(page, LAYOUT_USER_ID, LAYOUT_TOKEN);
-      return page;
-    });
-    await Promise.all(contexts.map(context => context.close()));
-  },
-});
+const test = sampleTest('layout');
+test.beforeAll(({ request }) => loadSample(request, 'layout'));
 
 // Lists controls that something else sits on top of once scrolled to.
 const covered = (page, rootSelector) => page.evaluate(selector => {
   const found = [];
   for (const el of document.querySelector(selector).querySelectorAll('button, a, input, select, textarea')) {
     const style = getComputedStyle(el);
-    if (style.visibility === 'hidden' || style.pointerEvents === 'none' || style.opacity === '0' || el.closest('.fortune-container')) continue;
+    if (style.visibility === 'hidden' || style.pointerEvents === 'none' || style.opacity === '0' || el.closest('.fortune-container, [inert]')) continue;
     el.scrollIntoView({ block: 'center', inline: 'center', behavior: 'instant' });
     const box = el.getBoundingClientRect();
     if (box.width < 1 || box.height < 1) continue;
@@ -89,34 +46,13 @@ const misfits = (page, rootSelector) => page.evaluate(selector => {
   return found.slice(0, 5);
 }, rootSelector);
 
-test.beforeAll(async ({ request }) => {
-  await resetUser(request, LAYOUT_USER_ID, TABLES);
-  const headers = { Authorization: `Bearer ${LAYOUT_TOKEN}` };
-  const { drafts } = await (await request.get(`${API}/api/email/drafts`, { headers })).json();
-  if (!drafts.length) {
-    await request.post(`${API}/api/email/drafts`, { headers, data: {
-      subject: 'An invitation to interview for the summer internship programme', bodyHtml: '<p>Hello {{name}}</p>', variables: [{ id: 'name', label: '{{name}}' }],
-    } });
-  }
-  const { spreadsheets } = await (await request.get(`${API}/api/spreadsheets`, { headers })).json();
-  if (!spreadsheets.length) {
-    await request.post(`${API}/api/spreadsheets`, { headers, data: { name: 'Spring campus drive candidates', sheets: [] } });
-  }
-});
-
 for (const [name, { minWidth }] of Object.entries(SCREENS)) {
   test(`every dashboard page fits a ${name}`, async ({ open }) => {
     test.setTimeout(60_000);
     const page = await open(name);
-    await page.goto('/dashboard');
     const main = page.locator('.dashboard-viewport');
-    await expect(main).toBeVisible({ timeout: 15_000 });
     const problems = {};
-    for (const path of Object.keys(PATH_TAB_MAP)) {
-      // Move inside the running app: much faster than reloading for each page.
-      await page.evaluate(to => { history.pushState({}, '', to); dispatchEvent(new PopStateEvent('popstate')); }, path);
-      await page.waitForLoadState('networkidle');
-      await page.waitForTimeout(150);
+    await visitEach(page, Object.keys(PATH_TAB_MAP), async path => {
       const found = await misfits(page, '.dashboard-viewport');
       found.push(...await covered(page, '.dashboard-viewport'));
       const width = await main.evaluate(el => {
@@ -125,7 +61,7 @@ for (const [name, { minWidth }] of Object.entries(SCREENS)) {
       });
       if (width < minWidth) found.unshift(`only ${width}px wide`);
       if (found.length) problems[path] = found;
-    }
+    });
     expect(problems).toEqual({});
   });
 }
@@ -133,7 +69,7 @@ for (const [name, { minWidth }] of Object.entries(SCREENS)) {
 test('public pages and the candidate form fit every screen', async ({ open }) => {
   for (const name of Object.keys(SCREENS)) {
     const page = await open(name, { signedIn: false });
-    for (const path of ['/', '/login', '/privacy', '/terms', '/form/employee-review/88888882-8888-4888-8888-888888888888']) {
+    for (const path of ['/', '/login', '/privacy', '/terms', activeFormPath('layout')]) {
       await page.goto(path);
       if (path.startsWith('/form')) await expect(page.getByRole('heading', { name: 'Employee review 2026' })).toBeVisible();
       await page.waitForTimeout(150);
@@ -178,7 +114,7 @@ test('a form can be edited on a phone', async ({ open }) => {
   await page.getByRole('tab', { name: 'Fields' }).tap();
   await page.getByRole('button', { name: 'Phone', exact: true }).tap();
   await page.getByRole('tab', { name: /Canvas/ }).tap();
-  await page.locator('.device-frame').getByText('Phone', { exact: true }).first().tap();
+  await page.getByRole('button', { name: 'Edit Phone' }).tap();
   await page.getByRole('tab', { name: 'Edit field' }).tap();
   await page.getByLabel('Your text').fill('Mobile number');
   await page.getByRole('tab', { name: /Canvas/ }).tap();
@@ -194,20 +130,6 @@ test('an email can be written on a phone', async ({ open }) => {
 });
 
 // Each dialog: the page, what opens it, and a button inside that must be reachable.
-const DIALOGS = [
-  ['/dashboard/roster-studio', ['Save to Cloud'], 'Save'],
-  ['/dashboard/roster-studio', ['Load from Cloud'], 'Load'],
-  ['/dashboard/roster-studio', ['Load from Cloud', 'Export & Delete'], 'Export & Delete'],
-  ['/dashboard/email-automation', ['Setup Email'], /^Save/],
-  ['/dashboard/email-automation', ['Send Campaign'], 'Cancel'],
-  ['/dashboard/projects', ['New Project Code'], /^(Create|Save|Add)/],
-  ['/dashboard/teams', ['Add Team Member'], /^(Create|Save|Add|Register)/],
-  ['/dashboard/calendar', ['Attributes Scheduler'], 'Log Inbound Meeting'],
-  ['/dashboard/templates/drafts', ['Delete draft'], 'Cancel'],
-  ['/dashboard/settings/email', ['Add Email Account'], /^(Save|Add)/],
-  ['/dashboard/templates/email-body', ['Roster Studio'], 'Close'],
-];
-
 test('dialogs fit a phone, can be reached and can be read', async ({ open }) => {
   const page = await open('phone');
   for (const [path, openers, action] of DIALOGS) {
@@ -238,7 +160,7 @@ test('dialogs fit a phone, can be reached and can be read', async ({ open }) => 
 // Last, because it adds an email account and so changes the pages above.
 // Scheduled far ahead, so the test never tries to send a real email.
 test('a campaign can be scheduled on a phone', async ({ open, request }) => {
-  const headers = { Authorization: `Bearer ${LAYOUT_TOKEN}` };
+  const headers = authFor('layout');
   const account = await request.post(`${API}/api/email/accounts`, { headers, data: {
     email: 'sender@example.invalid', authMethod: 'app_password', appPassword: 'not-a-real-password',
   } });

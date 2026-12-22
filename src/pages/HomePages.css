@@ -46,10 +46,10 @@
   white-space: nowrap;
 }
 
-.home-chip.teal { background: #F0FDF9; color: #0E9384; }
-.home-chip.amber { background: #FEF3C7; color: #B45309; }
+.home-chip.teal { background: #F0FDF9; color: #0F766E; }
+.home-chip.amber { background: #FEF3C7; color: var(--text-warning); }
 .home-chip.red { background: #FEE2E2; color: #B91C1C; }
-.home-chip.green { background: #ECFDF5; color: #059669; }
+.home-chip.green { background: #ECFDF5; color: var(--text-success); }
 
 .home-actions { margin-left: auto; display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
 
@@ -78,11 +78,11 @@
 }
 
 .home-btn.primary { background: #141414; border-color: #141414; color: #fff; }
-.home-btn.teal { background: #0E9384; border-color: #0E9384; color: #fff; }
+.home-btn.teal { background: #0F766E; border-color: #0E9384; color: #fff; }
 .home-btn:disabled { opacity: 0.55; cursor: not-allowed; }
 
 .home-bar { height: 8px; background: #EDF2F7; border-radius: 4px; overflow: hidden; }
-.home-fill { height: 100%; background: #0E9384; border-radius: 4px; transition: width 0.4s ease; }
+.home-fill { height: 100%; background: #0F766E; border-radius: 4px; transition: width 0.4s ease; }
 .home-fill.amber { background: #D97706; }
 .home-fill.red { background: #DC2626; }
 
@@ -92,12 +92,12 @@
   font-size: clamp(48px, 8vw, 96px);
   font-weight: 800;
   letter-spacing: -0.03em;
-  color: #059669;
+  color: var(--text-success);
   font-variant-numeric: tabular-nums;
 }
 
-.ticker-num.amber { color: #D97706; }
-.ticker-num.red { color: #DC2626; }
+.ticker-num.amber { color: var(--text-warning); }
+.ticker-num.red { color: var(--text-danger); }
 
 .ticker-sub { font-size: 13px; color: var(--text-muted, #64748B); }
 

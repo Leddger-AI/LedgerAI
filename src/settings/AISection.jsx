@@ -1,12 +1,12 @@
 import { useState } from 'react';
-import { Shield, CheckCircle2 } from 'lucide-react';
+import { Shield } from 'lucide-react';
+import { showSuccess } from '../utils/feedback.js';
 
 export default function AISection({ defaultRate = 75, confidenceThreshold = 60, onUpdateSettings }) {
   const [rateInput, setRateInput] = useState(defaultRate);
   const [sliderInput, setSliderInput] = useState(confidenceThreshold);
   const [geminiApiKey, setGeminiApiKey] = useState(() => localStorage.getItem('GEMINI_API_KEY') || '');
   const [selectedModel, setSelectedModel] = useState('gemini-2.5-flash');
-  const [successMsg, setSuccessMsg] = useState('');
 
   const handleSave = (e) => {
     e.preventDefault();
@@ -15,26 +15,17 @@ export default function AISection({ defaultRate = 75, confidenceThreshold = 60, 
       confidenceThreshold: parseInt(sliderInput),
     });
     localStorage.setItem('GEMINI_API_KEY', geminiApiKey);
-    setSuccessMsg('AI configurations saved successfully!');
-    setTimeout(() => setSuccessMsg(''), 3000);
+    showSuccess('AI configurations saved successfully!');
   };
 
   const handleClearKey = () => {
     setGeminiApiKey('');
     localStorage.removeItem('GEMINI_API_KEY');
-    setSuccessMsg('Gemini API Key removed.');
-    setTimeout(() => setSuccessMsg(''), 3000);
+    showSuccess('Gemini API Key removed.');
   };
 
   return (
     <div>
-      {successMsg && (
-        <div className="settings-success">
-          <CheckCircle2 size={16} />
-          <span>{successMsg}</span>
-        </div>
-      )}
-
       <form onSubmit={handleSave}>
         <div className="settings-card">
           <div className="settings-card-title">
@@ -47,8 +38,8 @@ export default function AISection({ defaultRate = 75, confidenceThreshold = 60, 
 
           <div className="settings-grid-2">
             <div className="settings-field">
-              <label className="settings-label">Default Hourly Rate per Attendee ($)</label>
-              <input
+              <label htmlFor="ai-default-hourly-rate-per" className="settings-label">Default Hourly Rate per Attendee ($)</label>
+              <input id="ai-default-hourly-rate-per"
                 type="number"
                 className="settings-input"
                 value={rateInput}
@@ -58,11 +49,11 @@ export default function AISection({ defaultRate = 75, confidenceThreshold = 60, 
             </div>
 
             <div className="settings-field">
-              <label className="settings-label" style={{ display: 'flex', justifyContent: 'space-between' }}>
+              <label htmlFor="ai-human-review-trigger-threshold" className="settings-label" style={{ display: 'flex', justifyContent: 'space-between' }}>
                 <span>Human Review Trigger Threshold</span>
                 <strong style={{ color: 'var(--color-cyan)' }}>{sliderInput}%</strong>
               </label>
-              <input
+              <input id="ai-human-review-trigger-threshold"
                 type="range"
                 min="30"
                 max="90"
@@ -88,7 +79,7 @@ export default function AISection({ defaultRate = 75, confidenceThreshold = 60, 
           <div className="settings-field">
             <label className="settings-label">Gemini API Key</label>
             <div style={{ display: 'flex', gap: '8px' }}>
-              <input
+              <input aria-label="Gemini API key"
                 type="password"
                 className="settings-input"
                 placeholder={geminiApiKey ? '••••••••••••••••••••' : 'Paste custom GEMINI_API_KEY...'}
@@ -110,8 +101,8 @@ export default function AISection({ defaultRate = 75, confidenceThreshold = 60, 
 
           <div className="settings-grid-2">
             <div className="settings-field">
-              <label className="settings-label">Active Model</label>
-              <select
+              <label htmlFor="ai-active-model" className="settings-label">Active Model</label>
+              <select id="ai-active-model"
                 className="settings-select"
                 value={selectedModel}
                 onChange={(e) => setSelectedModel(e.target.value)}

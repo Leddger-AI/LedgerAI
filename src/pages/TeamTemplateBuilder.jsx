@@ -1,9 +1,12 @@
 import { useState, useEffect } from 'react';
 import { useLocation } from 'react-router-dom';
-import { Building, Star, Target, ClipboardList, Monitor, Smartphone, Tablet, Users, Tag, Search, Plus, Trash2 } from 'lucide-react';
+import { Building, Star, Target, ClipboardList, Users, Tag, Search, Plus, Trash2 } from 'lucide-react';
 import './TemplateBuilder.css';
 import { getAuthToken, getCurrentUser } from '../supabaseAuth';
 import BuilderTabs from '../components/BuilderTabs';
+import { showError } from '../utils/feedback.js';
+import DeviceToggle from '../components/DeviceToggle.jsx';
+import ToggleRow from '../components/ToggleRow.jsx';
 
 const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000';
 
@@ -195,11 +198,11 @@ export default function TeamTemplateBuilder() {
         setTimeout(() => setShowSuccess(false), 2500);
       } else {
         console.error('Failed to save draft:', data.error);
-        alert(data.error || 'Failed to save draft.');
+        showError(data.error || 'Failed to save draft.');
       }
     } catch (err) {
       console.error(err);
-      alert('Error saving draft.');
+      showError('Error saving draft.');
     } finally {
       setIsSaving(false);
     }
@@ -224,8 +227,8 @@ export default function TeamTemplateBuilder() {
           <p className="tb-sidebar-desc">Configure the fields needed to assemble and define a team.</p>
           
           <div style={{ marginTop: '24px' }}>
-            <label style={{ display: 'block', fontSize: '12px', fontWeight: 700, color: 'var(--text-muted)', marginBottom: '8px', textTransform: 'uppercase', letterSpacing: '0.5px' }}>Form Title</label>
-            <input 
+            <label htmlFor="team-form-title" style={{ display: 'block', fontSize: '12px', fontWeight: 700, color: 'var(--text-muted)', marginBottom: '8px', textTransform: 'uppercase', letterSpacing: '0.5px' }}>Form Title</label>
+            <input id="team-form-title" 
               type="text" 
               className="form-input" 
               style={{ width: '100%', backgroundColor: '#FFFFFF', border: '1px solid #E5E5E5' }}
@@ -254,8 +257,8 @@ export default function TeamTemplateBuilder() {
           <h3 className="tb-category-title">Team Configuration</h3>
           
           <ToggleRow label="Team Name / Title" icon={<ClipboardList size={16}/>} active={toggles.teamTitle} onClick={() => toggleField('teamTitle')}>
-            <label style={{ display: 'block', fontSize: '11px', fontWeight: 600, color: 'var(--text-muted)', marginBottom: '4px' }}>Naming Convention Prefix (Optional)</label>
-            <input 
+            <label htmlFor="team-naming-convention-prefix" style={{ display: 'block', fontSize: '11px', fontWeight: 600, color: 'var(--text-muted)', marginBottom: '4px' }}>Naming Convention Prefix (Optional)</label>
+            <input id="team-naming-convention-prefix" 
               type="text" 
               className="form-input" 
               style={{ width: '100%', fontSize: '12px', padding: '6px 10px' }}
@@ -307,7 +310,7 @@ export default function TeamTemplateBuilder() {
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '12px' }}>
                     <span style={{ fontSize: '11px', fontWeight: 600, color: 'var(--text-muted)' }}>Saved Options ({savedDepartments.length})</span>
                     <button 
-                      style={{ background: 'none', border: 'none', color: '#3B82F6', fontSize: '11px', fontWeight: 600, cursor: 'pointer' }}
+                      style={{ background: 'none', border: 'none', color: '#1D4ED8', fontSize: '11px', fontWeight: 600, cursor: 'pointer' }}
                       onClick={toggleAllDepts}
                     >
                       {selectedDepartments.length === savedDepartments.length ? 'Deselect All' : 'Select All'}
@@ -315,27 +318,25 @@ export default function TeamTemplateBuilder() {
                   </div>
 
                   {savedDepartments.length === 0 ? (
-                    <div style={{ padding: '16px', textAlign: 'center', color: '#9CA3AF', fontSize: '11px', fontStyle: 'italic' }}>
+                    <div style={{ padding: '16px', textAlign: 'center', color: 'var(--text-muted)', fontSize: '11px', fontStyle: 'italic' }}>
                       No departments added yet. Add one above.
                     </div>
                   ) : (
                     <div style={{ display: 'flex', flexDirection: 'column', gap: '2px', maxHeight: '180px', overflowY: 'auto' }}>
                       {savedDepartments.map(dept => (
-                        <div key={dept} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '12px 8px', borderBottom: '1px solid #E5E5E5', backgroundColor: '#FFFFFF', cursor: 'pointer' }} onClick={() => toggleDeptSelection(dept)}>
+                        <div key={dept} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '12px 8px', borderBottom: '1px solid #E5E5E5', backgroundColor: '#FFFFFF' }}>
                           <label style={{ display: 'flex', alignItems: 'center', gap: '10px', fontSize: '12px', color: '#374151', cursor: 'pointer', flex: 1 }}>
                             <input 
                               type="checkbox" 
                               checked={selectedDepartments.includes(dept)}
-                              onChange={() => {}} // Handled by div click
+                              onChange={() => toggleDeptSelection(dept)}
                               style={{ cursor: 'pointer' }}
                             />
                             {dept}
                           </label>
-                          <button 
-                            style={{ background: 'none', border: 'none', color: '#D1D5DB', cursor: 'pointer', padding: '4px', display: 'flex', alignItems: 'center', justifyContent: 'center' }}
-                            onClick={(e) => { e.stopPropagation(); handleRemoveDept(dept); }}
-                            onMouseEnter={e => e.currentTarget.style.color = '#EF4444'}
-                            onMouseLeave={e => e.currentTarget.style.color = '#D1D5DB'}
+                          <button aria-label={`Remove ${dept}`} 
+                            style={{ background: 'none', border: 'none', color: 'var(--text-muted)', cursor: 'pointer', padding: '4px', display: 'flex', alignItems: 'center', justifyContent: 'center' }}
+                            onClick={() => handleRemoveDept(dept)}
                           >
                             <Trash2 size={14} />
                           </button>
@@ -355,8 +356,8 @@ export default function TeamTemplateBuilder() {
           <h3 className="tb-category-title">Team Membership</h3>
           
           <ToggleRow label="Team Lead Assignment" icon={<Star size={16}/>} active={toggles.teamLead} onClick={() => toggleField('teamLead')}>
-            <label style={{ display: 'block', fontSize: '11px', fontWeight: 600, color: 'var(--text-muted)', marginBottom: '6px', marginTop: '4px' }}>Lead Selection Rule</label>
-            <select 
+            <label htmlFor="team-lead-selection-rule" style={{ display: 'block', fontSize: '11px', fontWeight: 600, color: 'var(--text-muted)', marginBottom: '6px', marginTop: '4px' }}>Lead Selection Rule</label>
+            <select id="team-lead-selection-rule" 
               className="form-select" 
               style={{ width: '100%', fontSize: '12px', padding: '6px 10px', marginBottom: '12px' }}
               value={leadRestriction}
@@ -380,8 +381,8 @@ export default function TeamTemplateBuilder() {
           <ToggleRow label="Team Members Roster" icon={<Users size={16}/>} active={toggles.teamMembers} onClick={() => toggleField('teamMembers')}>
             <div style={{ display: 'flex', gap: '12px', marginBottom: '12px' }}>
               <div style={{ flex: 1 }}>
-                <label style={{ display: 'block', fontSize: '11px', fontWeight: 600, color: 'var(--text-muted)', marginBottom: '4px' }}>Min Size</label>
-                <input 
+                <label htmlFor="team-min-size" style={{ display: 'block', fontSize: '11px', fontWeight: 600, color: 'var(--text-muted)', marginBottom: '4px' }}>Min Size</label>
+                <input id="team-min-size" 
                   type="number" 
                   className="form-input" 
                   style={{ width: '100%', fontSize: '12px', padding: '6px 10px' }}
@@ -391,8 +392,8 @@ export default function TeamTemplateBuilder() {
                 />
               </div>
               <div style={{ flex: 1 }}>
-                <label style={{ display: 'block', fontSize: '11px', fontWeight: 600, color: 'var(--text-muted)', marginBottom: '4px' }}>Max Size</label>
-                <input 
+                <label htmlFor="team-max-size" style={{ display: 'block', fontSize: '11px', fontWeight: 600, color: 'var(--text-muted)', marginBottom: '4px' }}>Max Size</label>
+                <input id="team-max-size" 
                   type="number" 
                   className="form-input" 
                   style={{ width: '100%', fontSize: '12px', padding: '6px 10px' }}
@@ -426,28 +427,9 @@ export default function TeamTemplateBuilder() {
       <div className="tb-preview-panel pane-canvas">
         
         {/* Floating Device Toggle */}
-        <div className="device-toggle-container">
-          <div 
-            className={`device-toggle-btn ${previewMode === 'desktop' ? 'active' : ''}`}
-            onClick={() => setPreviewMode('desktop')}
-          >
-            <Monitor size={16} />
-          </div>
-          <div 
-            className={`device-toggle-btn ${previewMode === 'mobile' ? 'active' : ''}`}
-            onClick={() => setPreviewMode('mobile')}
-          >
-            <Smartphone size={16} />
-          </div>
-          <div 
-            className={`device-toggle-btn ${previewMode === 'tablet' ? 'active' : ''}`}
-            onClick={() => setPreviewMode('tablet')}
-          >
-            <Tablet size={16} />
-          </div>
-        </div>
+        <DeviceToggle value={previewMode} onChange={setPreviewMode} />
 
-        <div className={`device-frame ${previewMode}`}>
+        <div className={`device-frame ${previewMode}`} tabIndex={0} role="region" aria-label="Form preview">
           <div className="form-paper">
             
             <div className="form-paper-header">
@@ -479,7 +461,7 @@ export default function TeamTemplateBuilder() {
                   )}
                   {toggles.department && (
                     <div className="form-field full">
-                      <label className="form-label">Department / Function</label>
+                      <span className="form-label">Department / Function</span>
                       {deptInputMode === 'free-text' ? (
                         <input type="text" className="form-input" placeholder="e.g. Engineering" disabled />
                       ) : (
@@ -506,10 +488,10 @@ export default function TeamTemplateBuilder() {
                   <div className="form-field full" style={{ marginBottom: '20px' }}>
                     <label className="form-label">
                       Team Lead
-                      {leadRestriction === 'managers' && <span style={{ marginLeft: '8px', fontSize: '10px', color: '#16A34A', backgroundColor: '#DCFCE7', padding: '2px 6px', borderRadius: '4px' }}>Managers Only</span>}
+                      {leadRestriction === 'managers' && <span style={{ marginLeft: '8px', fontSize: '10px', color: 'var(--text-success)', backgroundColor: '#DCFCE7', padding: '2px 6px', borderRadius: '4px' }}>Managers Only</span>}
                     </label>
                     <div style={{ position: 'relative' }}>
-                      <Search size={16} style={{ position: 'absolute', left: '12px', top: '12px', color: '#9CA3AF' }} />
+                      <Search size={16} style={{ position: 'absolute', left: '12px', top: '12px', color: 'var(--text-muted)' }} />
                       <input 
                         type="text" 
                         className="form-input" 
@@ -528,12 +510,12 @@ export default function TeamTemplateBuilder() {
                       <span style={{ fontWeight: 'normal', color: 'var(--text-muted)' }}>{minMembers} - {maxMembers} required</span>
                     </label>
                     <div style={{ border: '1px dashed #D1D5DB', borderRadius: '8px', padding: '16px', display: 'flex', flexWrap: 'wrap', gap: '8px', backgroundColor: '#F9FAFB' }}>
-                      <button style={{ display: 'flex', alignItems: 'center', gap: '4px', padding: '6px 12px', backgroundColor: 'transparent', border: '1px dashed #9CA3AF', borderRadius: '16px', fontSize: '12px', color: '#6B7280', cursor: 'not-allowed' }}>
+                      <button style={{ display: 'flex', alignItems: 'center', gap: '4px', padding: '6px 12px', backgroundColor: 'transparent', border: '1px dashed #9CA3AF', borderRadius: '16px', fontSize: '12px', color: 'var(--text-secondary)', cursor: 'not-allowed' }}>
                         <Plus size={14} /> Add Member
                       </button>
                     </div>
                     {crossFunctional && (
-                      <p style={{ fontSize: '11px', color: '#6B7280', marginTop: '8px', display: 'flex', alignItems: 'center', gap: '4px' }}>
+                      <p style={{ fontSize: '11px', color: 'var(--text-secondary)', marginTop: '8px', display: 'flex', alignItems: 'center', gap: '4px' }}>
                         <Building size={12} /> Cross-functional members are allowed.
                       </p>
                     )}
@@ -560,27 +542,6 @@ export default function TeamTemplateBuilder() {
 }
 
 // Subcomponents for the Builder UI
-function ToggleRow({ label, icon, active, onClick, children }) {
-  return (
-    <div className={`tb-toggle-row ${active ? 'active' : ''}`} style={children && active ? { flexDirection: 'column', alignItems: 'stretch', height: 'auto', padding: '12px', gap: 0 } : {}}>
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', width: '100%', cursor: 'pointer' }} onClick={onClick}>
-        <div className="tb-toggle-label">
-          {icon}
-          {label}
-        </div>
-        <div className={`tb-switch ${active ? 'on' : ''}`}>
-          <div className="tb-switch-thumb" />
-        </div>
-      </div>
-      {active && children && (
-        <div style={{ marginTop: '12px', paddingTop: '12px', borderTop: '1px solid rgba(0,0,0,0.05)', cursor: 'default' }} onClick={e => e.stopPropagation()}>
-          {children}
-        </div>
-      )}
-    </div>
-  );
-}
-
 // Subcomponents for the Live Preview
 function InputField({ label, placeholder, full }) {
   return (
@@ -599,5 +560,3 @@ function TextareaField({ label, placeholder }) {
     </div>
   );
 }
-
-

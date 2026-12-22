@@ -176,7 +176,7 @@
   padding: 10px 12px;
   font-size: 13px;
   font-weight: 600;
-  color: #94A3B8;
+  color: #5B6B82;
   transition: all 0.3s ease;
 }
 
@@ -412,7 +412,7 @@
 
 .eft-linktext { color: #0E9384; animation: eftIn 0.4s ease; }
 
-.eft-dim { color: #94A3B8; }
+.eft-dim { color: #5B6B82; }
 
 .eft-toggle {
   display: inline-flex;

@@ -34,7 +34,7 @@
 }
 .drafts-header p {
   font-size: 14px;
-  color: #64748B;
+  color: var(--text-secondary);
 }
 
 /* Draft List */
@@ -70,7 +70,7 @@
   justify-content: space-between;
   align-items: center;
   font-size: 12px;
-  color: #64748B;
+  color: var(--text-secondary);
 }
 
 /* Status Badges */
@@ -200,7 +200,7 @@
 }
 .activate-btn:disabled {
   background-color: #F1F5F9;
-  color: #94A3B8;
+  color: var(--text-muted);
   cursor: not-allowed;
   box-shadow: none;
   border-color: #E2E8F0;
@@ -222,7 +222,7 @@
   align-items: center;
   justify-content: center;
   height: 100%;
-  color: #94A3B8;
+  color: var(--text-muted);
   text-align: center;
 }
 .empty-state h3 {
@@ -275,7 +275,7 @@
   text-align: center;
   font-size: 11px;
   font-weight: 700;
-  color: #64748B;
+  color: var(--text-secondary);
 }
 .calendar-grid {
   display: grid;
@@ -284,6 +284,7 @@
 }
 .calendar-day {
   height: 36px;
+  text-align: center;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -294,17 +295,18 @@
   cursor: pointer;
   transition: all 0.2s ease;
 }
-.calendar-day:hover:not(.padding-day) {
+.calendar-day:hover:not(.padding-day, .selected-day) {
   background-color: #F1F5F9;
   color: #0F172A;
 }
 .calendar-day.padding-day {
-  color: #CBD5E1;
+  color: #64748B;
+  font-weight: 400;
   cursor: default;
 }
 .calendar-day.selected-day {
-  background-color: #E2E8F0;
-  color: #0F172A;
+  background-color: #0F172A;
+  color: #FFFFFF;
   font-weight: 700;
 }
 
@@ -366,7 +368,7 @@
 .drafts-filter-btn {
   background: none;
   border: none;
-  color: #64748B;
+  color: var(--text-secondary);
   padding: 8px 16px;
   border-radius: 6px;
   cursor: pointer;
@@ -391,7 +393,7 @@
   gap: 8px;
 }
 .draft-type-icon {
-  color: #64748B;
+  color: var(--text-secondary);
 }
 .selected .draft-type-icon {
   color: #0F172A;
@@ -401,7 +403,7 @@
 .draft-delete-icon {
   background: none;
   border: none;
-  color: #94A3B8;
+  color: var(--text-muted);
   cursor: pointer;
   padding: 4px;
   border-radius: 4px;
@@ -411,7 +413,7 @@
   transition: all 0.2s ease;
 }
 .draft-delete-icon:hover {
-  color: #EF4444;
+  color: var(--text-danger);
   background-color: #FEE2E2;
 }
 
@@ -488,7 +490,7 @@
   color: #0F172A;
 }
 .delete-modal-btn.confirm {
-  background-color: #EF4444;
+  background-color: #DC2626;
   color: #FFFFFF;
 }
 .delete-modal-btn.confirm:hover:not(:disabled) {

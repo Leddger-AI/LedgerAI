@@ -41,6 +41,7 @@ import LoginDashboard from './pages/LoginDashboard.jsx';
 import GitHubAuthRedirect from './pages/GitHubAuthRedirect.jsx';
 import ActiveLinksView from './pages/ActiveLinksView.jsx';
 import EmailBodyEditor from './pages/EmailBodyEditor.jsx';
+import Modal, { CloseButton } from './components/Modal.jsx';
 const SentView = lazy(() => import('./pages/SentView.jsx'));
 const ScheduleView = lazy(() => import('./pages/ScheduleView.jsx'));
 const ScheduledFormsView = lazy(() => import('./pages/ScheduledFormsView.jsx'));
@@ -669,7 +670,7 @@ export default function App() {
           {apiError && (
             <div className="glass-panel alert-item danger" style={{ marginBottom: '20px', padding: '16px 20px', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
               <div style={{ display: 'flex', gap: '12px', alignItems: 'center' }}>
-                <div className="alert-icon-wrapper danger" style={{ width: '32px', height: '32px', display: 'flex', alignItems: 'center', justifyContent: 'center', borderRadius: '50%', backgroundColor: 'rgba(244, 63, 94, 0.1)', color: 'var(--color-pink)' }}>
+                <div className="alert-icon-wrapper danger" style={{ width: '32px', height: '32px', display: 'flex', alignItems: 'center', justifyContent: 'center', borderRadius: '50%', backgroundColor: 'rgba(244, 63, 94, 0.1)', color: 'var(--text-danger)' }}>
                   <AlertCircle size={18} />
                 </div>
                 <div>
@@ -800,11 +801,11 @@ export default function App() {
 
       {/* --- EDIT ATTRIBUTION MODAL --- */}
       {selectedMeeting && (
-        <div className="modal-overlay">
+        <Modal label="Change project" onClose={() => setSelectedMeeting(null)}>
           <div className="glass-panel modal-content">
             <div className="modal-header">
               <h3 className="modal-title">Manual Tag Reattribution</h3>
-              <X className="modal-close-btn" size={18} onClick={() => setSelectedMeeting(null)} />
+              <CloseButton className="modal-close-btn" onClick={() => setSelectedMeeting(null)} />
             </div>
 
             <div style={{ fontSize: '13px', color: 'var(--text-secondary)' }}>
@@ -826,7 +827,7 @@ export default function App() {
             </div>
 
             <div style={{ display: 'flex', gap: '8px', alignItems: 'center', backgroundColor: 'rgba(20,20,20,0.04)', padding: '12px', borderRadius: '8px', border: '1px solid var(--border-color)', fontSize: '12px', color: 'var(--text-muted)' }}>
-              <Brain size={14} style={{ color: '#16A34A', flexShrink: 0 }} />
+              <Brain size={14} style={{ color: 'var(--text-success)', flexShrink: 0 }} />
               <span>Attributing this meeting will feed the reinforcement model to improve future predictions.</span>
             </div>
 
@@ -847,19 +848,19 @@ export default function App() {
               </button>
             </div>
           </div>
-        </div>
+        </Modal>
       )}
 
       {/* --- AUTH ERROR / CONFIGURATION MODAL --- */}
       {authErrorModal && (
-        <div className="modal-overlay">
+        <Modal label="Sign-in provider disabled" onClose={() => setAuthErrorModal(null)}>
           <div className="glass-panel modal-content" style={{ maxWidth: '500px', border: '1px solid rgba(244, 63, 94, 0.3)' }}>
             <div className="modal-header">
-              <h3 className="modal-title" style={{ display: 'flex', alignItems: 'center', gap: '8px', color: 'var(--color-pink)' }}>
+              <h3 className="modal-title" style={{ display: 'flex', alignItems: 'center', gap: '8px', color: 'var(--text-danger)' }}>
                 <AlertCircle size={20} />
                 Auth Provider Disabled
               </h3>
-              <X className="modal-close-btn" size={18} onClick={() => setAuthErrorModal(null)} />
+              <CloseButton className="modal-close-btn" onClick={() => setAuthErrorModal(null)} />
             </div>
 
             <div style={{ display: 'flex', flexDirection: 'column', gap: '14px', fontSize: '13px', lineHeight: '1.5' }}>
@@ -909,7 +910,7 @@ export default function App() {
               </button>
             </div>
           </div>
-        </div>
+        </Modal>
       )}
     </>
   );

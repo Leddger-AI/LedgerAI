@@ -17,6 +17,13 @@ function startOfDay(d) {
   return x.getTime();
 }
 
+// Enter and Space both press a button; stop Space from scrolling the page.
+const isPress = (event) => {
+  if (event.key !== 'Enter' && event.key !== ' ') return false;
+  event.preventDefault();
+  return true;
+};
+
 export default function OverviewDashboard({ dynamicData, projectSpendsSum, meetings, onNavigate }) {
   const [senderOk, setSenderOk] = useState(null);
   const [monthSpend, setMonthSpend] = useState(null);
@@ -247,11 +254,11 @@ export default function OverviewDashboard({ dynamicData, projectSpendsSum, meeti
             </select>
           </div>
           <div className="ov-big">{accuracyLabel}</div>
-          <div className="ov-sub">Anomalies <b style={{ color: '#E4573D' }}>{dynamicData.anomalies}</b> · Unattributed <b>{dynamicData.unattributedHours}h</b></div>
+          <div className="ov-sub">Anomalies <b style={{ color: '#B93A22' }}>{dynamicData.anomalies}</b> · Unattributed <b>{dynamicData.unattributedHours}h</b></div>
           <button type="button" className="ov-link" onClick={() => go('Template Analytics')}>View on chart mode</button>
         </div>
 
-        <div className="ov-card b-trend" role="button" tabIndex={0} title="Open Template Analytics" onClick={() => go('Template Analytics')} onKeyDown={(e) => { if (e.key === 'Enter') go('Template Analytics'); }} style={{ cursor: 'pointer' }}>
+        <div className="ov-card b-trend" role="button" tabIndex={0} title="Open Template Analytics" onClick={() => go('Template Analytics')} onKeyDown={(e) => { if (isPress(e)) go('Template Analytics'); }} style={{ cursor: 'pointer' }}>
           <div className="ov-cardhead"><b>Trend</b>{delta === null ? <span className="ov-sub">no data</span> : <span className={`ov-delta ${delta >= 0 ? 'up' : 'down'}`}>{delta >= 0 ? '+' : ''}{delta}%</span>}</div>
           <div style={{ height: '110px' }}>
             <ResponsiveContainer width="100%" height="100%">
@@ -268,7 +275,7 @@ export default function OverviewDashboard({ dynamicData, projectSpendsSum, meeti
           </div>
         </div>
 
-        <div className="ov-card b-lock ov-center" role="button" tabIndex={0} title="Row-level security — open Security settings" onClick={() => go('SettingsSecurity')} onKeyDown={(e) => { if (e.key === 'Enter') go('SettingsSecurity'); }} style={{ cursor: 'pointer' }}>
+        <div className="ov-card b-lock ov-center" role="button" tabIndex={0} title="Row-level security — open Security settings" onClick={() => go('SettingsSecurity')} onKeyDown={(e) => { if (isPress(e)) go('SettingsSecurity'); }} style={{ cursor: 'pointer' }}>
           <Lock size={15} />
           <div className="ov-label">Data Lock</div>
           <div className="ov-ring"><span>RLS<br />ON</span></div>
@@ -278,25 +285,23 @@ export default function OverviewDashboard({ dynamicData, projectSpendsSum, meeti
           <div className="ov-label">{activeDays.size} Active days</div>
           <div className="ov-sub">{monthName} {year}{dayFilter ? ' · filtered — click again to clear' : ' · click a day'}</div>
           <div className="ov-dots">
-            {monthCells.map((d, i) => (
-              <span
-                key={i}
-                role={d && hasDay(d) ? 'button' : undefined}
-                tabIndex={d && hasDay(d) ? 0 : undefined}
-                onClick={() => {
-                  if (!d || !hasDay(d)) return;
-                  const key = startOfDay(new Date(year, monthIdx, d));
-                  setDayFilter((prev) => (prev === key ? null : key));
-                }}
-                onKeyDown={(e) => {
-                  if ((e.key === 'Enter' || e.key === ' ') && d && hasDay(d)) {
-                    const key = startOfDay(new Date(year, monthIdx, d));
-                    setDayFilter((prev) => (prev === key ? null : key));
-                  }
-                }}
-                className={`ov-dotcell ${d && hasDay(d) ? 'on clickable' : ''} ${d === dayNum ? 'today' : ''}`}
-              />
-            ))}
+            {monthCells.map((d, i) => {
+              const className = `ov-dotcell ${d === dayNum ? 'today' : ''}`;
+              if (!d || !hasDay(d)) return <span key={i} className={className} />;
+              const key = startOfDay(new Date(year, monthIdx, d));
+              const label = `Meetings on ${monthName} ${d}`;
+              return (
+                <button
+                  key={i}
+                  type="button"
+                  className={`plain-button ${className} on clickable`}
+                  aria-label={label}
+                  aria-pressed={dayFilter === key}
+                  title={label}
+                  onClick={() => setDayFilter((prev) => (prev === key ? null : key))}
+                />
+              );
+            })}
           </div>
         </div>
 
@@ -308,19 +313,19 @@ export default function OverviewDashboard({ dynamicData, projectSpendsSum, meeti
             <>
               <div className="ov-rings">
                 {top4.map((p, i) => (
-                  <div key={p.name} className="ov-ring-i clickable" role="button" tabIndex={0} title={`Filter activity: ${p.name}`} onClick={() => setQuery(p.name)} onKeyDown={(e) => { if (e.key === 'Enter') setQuery(p.name); }} style={{ width: `${150 - i * 28}px`, height: `${150 - i * 28}px`, background: `rgba(228,87,61,${0.16 + (3 - i) * 0.2})`, cursor: 'pointer' }}>
+                  <div key={p.name} className="ov-ring-i clickable" role="button" tabIndex={0} title={`Filter activity: ${p.name}`} onClick={() => setQuery(p.name)} onKeyDown={(e) => { if (isPress(e)) setQuery(p.name); }} style={{ width: `${150 - i * 28}px`, height: `${150 - i * 28}px`, background: `rgba(228,87,61,${0.16 + (3 - i) * 0.2})`, cursor: 'pointer' }}>
                     <span>${p.cost >= 1000 ? `${(p.cost / 1000).toFixed(1)}K` : Math.round(p.cost)}</span>
                   </div>
                 ))}
               </div>
-              <div className="ov-legend">{top4.map((p) => <span key={p.name} className="clickable" role="button" tabIndex={0} onClick={() => setQuery(p.name)} onKeyDown={(e) => { if (e.key === 'Enter') setQuery(p.name); }} style={{ cursor: 'pointer' }}>{p.name}</span>)}</div>
+              <div className="ov-legend">{top4.map((p) => <span key={p.name} className="clickable" role="button" tabIndex={0} onClick={() => setQuery(p.name)} onKeyDown={(e) => { if (isPress(e)) setQuery(p.name); }} style={{ cursor: 'pointer' }}>{p.name}</span>)}</div>
             </>
           )}
         </div>
 
         <div className="ov-card b-activity">
           <div className="ov-cardhead"><b>Activity manager</b><span className="ov-icons">⋮ ✦ Filters</span></div>
-          <div className="ov-search"><Search size={14} /><input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search in activities…" /></div>
+          <div className="ov-search"><Search size={14} /><input aria-label="Search in activities" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search in activities…" /></div>
           <div className="ov-chips">
             {['All', 'Team', 'Insights', 'Today'].map((c) => (
               <button type="button" key={c} className={`ov-chip ${c === chip ? 'on' : ''}`} onClick={() => setChip(c)}>{c} ×</button>
@@ -333,7 +338,7 @@ export default function OverviewDashboard({ dynamicData, projectSpendsSum, meeti
                 {activity.length === 0
                   ? <span className="ov-sub">No bars yet</span>
                   : activity.map((m, i) => (
-                    <span key={m.id || i} className="ov-bar clickable" role="button" tabIndex={0} title={m.title} onClick={() => setQuery(m.title || '')} onKeyDown={(e) => { if (e.key === 'Enter') setQuery(m.title || ''); }} style={{ height: `${12 + ((maxAct ? (Number(m.cost) || 0) / maxAct : 0) * 44)}px`, background: i % 2 ? ACCENT : '#141414', cursor: 'pointer' }} />
+                    <span key={m.id || i} className="ov-bar clickable" role="button" tabIndex={0} aria-label={`Filter activity: ${m.title}`} title={m.title} onClick={() => setQuery(m.title || '')} onKeyDown={(e) => { if (isPress(e)) setQuery(m.title || ''); }} style={{ height: `${12 + ((maxAct ? (Number(m.cost) || 0) / maxAct : 0) * 44)}px`, background: i % 2 ? ACCENT : '#141414', cursor: 'pointer' }} />
                   ))}
               </div>
             </div>

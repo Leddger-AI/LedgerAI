@@ -50,18 +50,18 @@ const FormPreviewCard = ({ draft }) => {
           </div>
         ))}
         {fields.length > 3 && (
-          <div style={{ fontSize: '11px', color: '#94A3B8', textAlign: 'center', marginTop: '4px' }}>
+          <div style={{ fontSize: '11px', color: 'var(--text-muted)', textAlign: 'center', marginTop: '4px' }}>
             + {fields.length - 3} more fields
           </div>
         )}
         {fields.length === 0 && (
-          <div style={{ fontSize: '11px', color: '#94A3B8', textAlign: 'center' }}>No fields defined</div>
+          <div style={{ fontSize: '11px', color: 'var(--text-muted)', textAlign: 'center' }}>No fields defined</div>
         )}
       </div>
       
       <div className="form-preview-footer">
         <div className="form-preview-link-box">
-          <input 
+          <input aria-label={`Link to ${title}`} 
             type="text" 
             className="form-preview-link-input" 
             value={liveLink} 

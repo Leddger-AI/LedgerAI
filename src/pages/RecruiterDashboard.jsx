@@ -8,6 +8,7 @@ import PrefixedLinkInput from '../components/PrefixedLinkInput';
 import CandidateAvatar from '../components/CandidateAvatar';
 import GithubAnalysis from '../components/GithubAnalysis';
 import '../LandingPage.css';
+import { showError } from '../utils/feedback.js';
 
 export default function RecruiterDashboard() {
   const navigate = useNavigate();
@@ -87,7 +88,7 @@ export default function RecruiterDashboard() {
       const parsed = JSON.parse(decryptedString);
       setDecryptedData(prev => ({ ...prev, [candidate.id]: parsed }));
     } catch {
-      alert("Decryption failed. Invalid one-time key or corrupted data.");
+      showError("Decryption failed. Invalid one-time key or corrupted data.");
     }
   };
 

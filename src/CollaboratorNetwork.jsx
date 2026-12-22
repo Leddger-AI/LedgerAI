@@ -70,10 +70,11 @@ export default function CollaboratorNetwork() {
 
           {/* Input Section */}
           <div className="cn-input-area">
-            <label className="cn-input-label">GITHUB USERNAME</label>
+            <label className="cn-input-label" htmlFor="cn-github-username">GITHUB USERNAME</label>
             <div className="cn-input-row">
               <input 
                 type="text" 
+                id="cn-github-username"
                 className="cn-clean-input" 
                 placeholder="e.g. torvalds" 
                 value={username}
@@ -81,7 +82,8 @@ export default function CollaboratorNetwork() {
                 onKeyDown={(e) => e.key === 'Enter' && handleJoin()}
                 disabled={isAdding}
               />
-              <button 
+              <button
+                aria-label="Join"
                 className={`cn-join-btn ${username.trim() ? 'active' : ''}`}
                 onClick={handleJoin}
                 disabled={!username.trim() || isAdding}

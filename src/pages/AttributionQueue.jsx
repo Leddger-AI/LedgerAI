@@ -108,11 +108,11 @@ export default function AttributionQueue() {
       {error && <div className="ea-test-status error"><AlertTriangle size={14} />{error}</div>}
       <div className="home-card">
         {queue.length === 0 ? (
-          <div className="home-empty"><CheckCircle2 size={28} style={{ color: '#059669' }} /><p>Queue clear — every meeting is confidently attributed.</p></div>
+          <div className="home-empty"><CheckCircle2 size={28} style={{ color: 'var(--text-success)' }} /><p>Queue clear — every meeting is confidently attributed.</p></div>
         ) : queue.map((m) => (
           <div key={m.id}>
             <div className="home-row">
-              <Scale size={16} style={{ color: '#0E9384', flexShrink: 0 }} />
+              <Scale size={16} style={{ color: '#0F766E', flexShrink: 0 }} />
               <div>
                 <div className="home-title">{m.title}</div>
                 <div className="home-meta">
@@ -128,7 +128,7 @@ export default function AttributionQueue() {
             </div>
             {editId === m.id && (
               <div className="home-row">
-                <select className="home-select" value={editProject} onChange={(e) => setEditProject(e.target.value)}>
+                <select aria-label="Project" className="home-select" value={editProject} onChange={(e) => setEditProject(e.target.value)}>
                   {PROJECTS.map((p) => <option key={p} value={p}>{p}</option>)}
                 </select>
                 <div className="home-actions">
@@ -138,14 +138,14 @@ export default function AttributionQueue() {
             )}
             {splitId === m.id && (
               <div className="home-row">
-                <select className="home-select" value={splitA.project} onChange={(e) => setSplitA({ ...splitA, project: e.target.value })}>
+                <select aria-label="First project" className="home-select" value={splitA.project} onChange={(e) => setSplitA({ ...splitA, project: e.target.value })}>
                   {PROJECTS.map((p) => <option key={p} value={p}>{p}</option>)}
                 </select>
-                <input className="home-input" type="number" min="1" max="99" value={splitA.pct} onChange={(e) => setSplitA({ ...splitA, pct: Number(e.target.value) })} style={{ width: '80px' }} />
-                <select className="home-select" value={splitB.project} onChange={(e) => setSplitB({ ...splitB, project: e.target.value })}>
+                <input aria-label="First project share in percent" className="home-input" type="number" min="1" max="99" value={splitA.pct} onChange={(e) => setSplitA({ ...splitA, pct: Number(e.target.value) })} style={{ width: '80px' }} />
+                <select aria-label="Second project" className="home-select" value={splitB.project} onChange={(e) => setSplitB({ ...splitB, project: e.target.value })}>
                   {PROJECTS.map((p) => <option key={p} value={p}>{p}</option>)}
                 </select>
-                <input className="home-input" type="number" min="1" max="99" value={splitB.pct} onChange={(e) => setSplitB({ ...splitB, pct: Number(e.target.value) })} style={{ width: '80px' }} />
+                <input aria-label="Second project share in percent" className="home-input" type="number" min="1" max="99" value={splitB.pct} onChange={(e) => setSplitB({ ...splitB, pct: Number(e.target.value) })} style={{ width: '80px' }} />
                 <div className="home-actions">
                   <button className="home-btn teal" disabled={acting === m.id} onClick={() => applySplit(m)}>Split {splitA.pct + splitB.pct}%</button>
                 </div>

@@ -1,26 +1,18 @@
 import { useState } from 'react';
-import { Palette, CheckCircle2 } from 'lucide-react';
+import { Palette } from 'lucide-react';
+import { showSuccess } from '../utils/feedback.js';
 
 export default function AppearanceSection({ demoActive, onToggleDemo, defaultRate = 75, onUpdateSettings }) {
   const [rateInput, setRateInput] = useState(defaultRate);
-  const [successMsg, setSuccessMsg] = useState('');
 
   const handleSaveRate = (e) => {
     e.preventDefault();
     onUpdateSettings({ defaultRate: parseInt(rateInput) });
-    setSuccessMsg('Preferences saved!');
-    setTimeout(() => setSuccessMsg(''), 3000);
+    showSuccess('Preferences saved!');
   };
 
   return (
     <div>
-      {successMsg && (
-        <div className="settings-success">
-          <CheckCircle2 size={16} />
-          <span>{successMsg}</span>
-        </div>
-      )}
-
       <div className="settings-card">
         <div className="settings-card-title">
           <Palette size={18} style={{ color: 'var(--color-cyan)' }} />
@@ -35,8 +27,12 @@ export default function AppearanceSection({ demoActive, onToggleDemo, defaultRat
             <div className="settings-toggle-label">Demo Mode</div>
             <div className="settings-toggle-hint">Load pre-compiled mock datasets into the workspace.</div>
           </div>
-          <div
-            className={`settings-toggle-switch ${demoActive ? 'active' : ''}`}
+          <button
+            type="button"
+            role="switch"
+            aria-checked={!!demoActive}
+            aria-label="Demo Mode"
+            className={`plain-button settings-toggle-switch ${demoActive ? 'active' : ''}`}
             onClick={onToggleDemo}
           />
         </div>
@@ -53,8 +49,8 @@ export default function AppearanceSection({ demoActive, onToggleDemo, defaultRat
           </div>
 
           <div className="settings-field">
-            <label className="settings-label">Default Hourly Rate ($)</label>
-            <input
+            <label htmlFor="appearance-default-hourly-rate" className="settings-label">Default Hourly Rate ($)</label>
+            <input id="appearance-default-hourly-rate"
               type="number"
               className="settings-input"
               value={rateInput}

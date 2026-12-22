@@ -127,10 +127,10 @@ export default function ReportsView({ meetings }) {
       {/* Filter Options */}
       <div className="glass-panel fit-grid" style={{ padding: '20px', marginBottom: '24px', alignItems: 'center' }}>
         <div>
-          <label style={{ fontSize: '12px', color: 'var(--text-secondary)', marginBottom: '8px', display: 'flex', alignItems: 'center', gap: '6px' }}>
+          <label htmlFor="reports-project-taxonomy-code" style={{ fontSize: '12px', color: 'var(--text-secondary)', marginBottom: '8px', display: 'flex', alignItems: 'center', gap: '6px' }}>
             <Filter size={12} /> Project Taxonomy Code
           </label>
-          <select 
+          <select id="reports-project-taxonomy-code" 
             value={projectFilter}
             onChange={e => setProjectFilter(e.target.value)}
             style={{ width: '100%', padding: '10px', backgroundColor: 'rgba(255,255,255,0.03)', border: '1px solid var(--border-color)', borderRadius: '6px', color: 'var(--text-primary)', fontSize: '13px' }}
@@ -144,10 +144,10 @@ export default function ReportsView({ meetings }) {
         </div>
 
         <div>
-          <label style={{ fontSize: '12px', color: 'var(--text-secondary)', marginBottom: '8px', display: 'flex', alignItems: 'center', gap: '6px' }}>
+          <label htmlFor="reports-date-range-preset" style={{ fontSize: '12px', color: 'var(--text-secondary)', marginBottom: '8px', display: 'flex', alignItems: 'center', gap: '6px' }}>
             <Calendar size={12} /> Date Range Preset
           </label>
-          <select 
+          <select id="reports-date-range-preset" 
             value={dateRange}
             onChange={e => setDateRange(e.target.value)}
             style={{ width: '100%', padding: '10px', backgroundColor: 'rgba(255,255,255,0.03)', border: '1px solid var(--border-color)', borderRadius: '6px', color: 'var(--text-primary)', fontSize: '13px' }}
@@ -164,7 +164,7 @@ export default function ReportsView({ meetings }) {
             <strong style={{ color: 'var(--color-cyan)' }}>{minConfidence}%</strong>
           </label>
           <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-            <input 
+            <input aria-label="Minimum AI confidence" 
               type="range" 
               min="0" 
               max="100" 

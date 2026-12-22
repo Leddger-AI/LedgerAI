@@ -7,7 +7,7 @@ function MiniPreview({ block, emailFormat }) {
   const label = (
     <span className="form-label">
       {payload.label}
-      {payload.isRequired && <span style={{ color: '#DC2626' }}> *</span>}
+      {payload.isRequired && <span style={{ color: 'var(--text-danger)' }}> *</span>}
     </span>
   );
   switch (block.type) {
@@ -90,18 +90,19 @@ export default function SortableBlock({ block, selected, onSelect, onDelete, onD
     attributes, listeners, setNodeRef, transform, transition, isDragging,
   } = useSortable({ id: block.uuid });
   const hidden = !!block.style?.hidden;
+  const name = block.payload?.label || block.type;
 
   return (
     <div
       ref={setNodeRef}
       style={{ transform: CSS.Transform.toString(transform), transition, opacity: isDragging ? 0.5 : hidden ? 0.55 : 1 }}
-      className={`canvas-block ${selected ? 'selected' : ''} ${hidden ? 'is-hidden' : ''}`}
-      onClick={() => onSelect(block.uuid)}
+      className={`canvas-block button-card ${selected ? 'selected' : ''} ${hidden ? 'is-hidden' : ''}`}
     >
-      <div className="canvas-block-handle" {...attributes} {...listeners} title="Drag to reorder">
+      <button type="button" className="plain-button card-button" aria-label={`Edit ${name}`} aria-pressed={selected} onClick={() => onSelect(block.uuid)} />
+      <div className="canvas-block-handle above-card-button" {...attributes} {...listeners} aria-label={`Move ${name}`} title="Drag to reorder">
         <GripVertical size={14} />
       </div>
-      <div className="canvas-block-body">
+      <div className="canvas-block-body" inert>
         <MiniPreview block={block} emailFormat={emailFormat} />
       </div>
       <div className="canvas-block-actions">
@@ -111,7 +112,7 @@ export default function SortableBlock({ block, selected, onSelect, onDelete, onD
             type="button"
             className="canvas-block-delete"
             title="Duplicate field"
-            onClick={(e) => { e.stopPropagation(); onDuplicate(block.uuid); }}
+            onClick={() => onDuplicate(block.uuid)}
           >
             <Copy size={13} />
           </button>
@@ -120,7 +121,7 @@ export default function SortableBlock({ block, selected, onSelect, onDelete, onD
           type="button"
           className="canvas-block-delete"
           title="Remove field"
-          onClick={(e) => { e.stopPropagation(); onDelete(block.uuid); }}
+          onClick={() => onDelete(block.uuid)}
         >
           <Trash2 size={13} />
         </button>

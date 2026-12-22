@@ -91,7 +91,7 @@ Sizes: S = small, M = medium, L = large. Each phase ships separately and is usab
 
 **Done when:** a candidate's status and an edited form survive a refresh; a 5,000-cell sheet saves; Export & Delete downloads the right file; checks pass on GitHub.
 
-**Status, 22 December 2026:** done in code and covered by 297 server tests and 50 browser tests (61 with the layout tests added later). The tests for these bugs were run on the old code first and failed there. Still to do outside the code:
+**Status, 22 December 2026:** done in code and covered by 297 server tests and 50 browser tests (73 with the layout and accessibility tests added later). The tests for these bugs were run on the old code first and failed there. Still to do outside the code:
 
 - Run `server/otp_challenges_lockdown_migration.sql` once in the Supabase SQL Editor (bug 6).
 - Turn on "Allow manual linking" in Supabase Authentication settings (bug 7).

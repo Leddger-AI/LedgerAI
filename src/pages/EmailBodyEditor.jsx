@@ -9,6 +9,7 @@ import {
 import { getAuthToken } from '../supabaseAuth';
 import { extractVars, normHeader, canonicalizeTemplate } from '../utils/templateBind';
 import './EmailBodyEditor.css';
+import Modal, { CloseButton } from '../components/Modal.jsx';
 
 const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000';
 
@@ -421,6 +422,10 @@ export default function EmailBodyEditor() {
             <div 
               className="subject-input"
               contentEditable
+              role="textbox"
+              aria-label="Subject"
+              aria-multiline="false"
+              tabIndex={0}
               ref={subjectRef}
               onBlur={() => handleBlur('subject')}
               onFocus={() => setActiveEditor('subject')}
@@ -435,6 +440,10 @@ export default function EmailBodyEditor() {
             <div 
               className="body-input"
               contentEditable
+              role="textbox"
+              aria-label="Email body"
+              aria-multiline="true"
+              tabIndex={0}
               ref={bodyRef}
               onBlur={() => handleBlur('body')}
               onFocus={() => setActiveEditor('body')}
@@ -492,10 +501,10 @@ export default function EmailBodyEditor() {
                 {showVariables && (
                   <div className="variables-dropdown">
                     <div style={{ padding: '4px 8px', borderBottom: '1px solid #E2E8F0', marginBottom: '4px', display: 'flex', gap: '8px', alignItems: 'center' }}>
-                      <span style={{ fontSize: '11px', color: '#64748B' }}>
+                      <span style={{ fontSize: '11px', color: 'var(--text-secondary)' }}>
                         {varFilter ? `matching “${varFilter}” — click to insert` : 'click to insert at caret'}
                       </span>
-                      <label style={{ marginLeft: 'auto', fontSize: '11px', color: '#64748B', display: 'flex', gap: '4px', alignItems: 'center', cursor: 'pointer' }}>
+                      <label style={{ marginLeft: 'auto', fontSize: '11px', color: 'var(--text-secondary)', display: 'flex', gap: '4px', alignItems: 'center', cursor: 'pointer' }}>
                         <input type="checkbox" checked={autoSuggestBody} onChange={e => { setAutoSuggestBody(e.target.checked); if (!e.target.checked) setVarFilter(''); }} />
                         auto
                       </label>
@@ -693,11 +702,11 @@ export default function EmailBodyEditor() {
 
           {/* Roster Studio Modal */}
           {showRosterModal && (
-            <div className="ds-modal-overlay" onClick={() => !cloudImporting && setShowRosterModal(false)}>
-              <div className="ds-modal" onClick={(e) => e.stopPropagation()}>
+            <Modal className="ds-modal-overlay" label="Select a Roster Studio spreadsheet" closeOnBackdrop onClose={() => !cloudImporting && setShowRosterModal(false)}>
+              <div className="ds-modal">
                 <div className="ds-modal-header">
                   <h3>Select a Roster Studio Spreadsheet</h3>
-                  <X size={18} className="ds-modal-close" onClick={() => !cloudImporting && setShowRosterModal(false)} />
+                  <CloseButton className="ds-modal-close" onClick={() => !cloudImporting && setShowRosterModal(false)} />
                 </div>
                 <div className="ds-modal-body">
                   {cloudLoading ? (
@@ -720,9 +729,10 @@ export default function EmailBodyEditor() {
                   ) : (
                     <div className="ds-cloud-list">
                       {cloudFiles.map((file) => (
-                        <div
+                        <button
+                          type="button"
                           key={file._id}
-                          className={`ds-cloud-item ${cloudSelectedId === file._id ? 'selected' : ''}`}
+                          className={`plain-button ds-cloud-item ${cloudSelectedId === file._id ? 'selected' : ''}`}
                           onClick={() => !cloudImporting && handleCloudFileSelect(file._id, file.name)}
                         >
                           <FileSpreadsheet size={16} />
@@ -733,7 +743,7 @@ export default function EmailBodyEditor() {
                           {cloudImporting && cloudSelectedId === file._id && (
                             <Loader2 size={14} className="ds-spinner" />
                           )}
-                        </div>
+                        </button>
                       ))}
                     </div>
                   )}
@@ -742,7 +752,7 @@ export default function EmailBodyEditor() {
                   <button className="ds-modal-btn cancel" onClick={() => setShowRosterModal(false)}>Close</button>
                 </div>
               </div>
-            </div>
+            </Modal>
           )}
 
           {/* Import Status */}

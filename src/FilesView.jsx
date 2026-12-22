@@ -2,11 +2,13 @@ import { useState, useEffect, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
   FolderOpen, FileSpreadsheet, Search, Trash2, Download, ExternalLink,
-  Plus, Calendar, Table2, Columns3, HardDrive, X, AlertTriangle, Loader2,
+  Plus, Calendar, Table2, Columns3, HardDrive, AlertTriangle, Loader2,
 } from 'lucide-react';
 import { getAuthToken } from './supabaseAuth';
 import { downloadSheets } from './utils/sheetExport';
 import './FilesView.css';
+import { showError } from './utils/feedback.js';
+import Modal, { CloseButton } from './components/Modal.jsx';
 
 const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000';
 
@@ -58,6 +60,7 @@ export default function FilesView() {
   const [deleteTarget, setDeleteTarget] = useState(null);
   const [deleting, setDeleting] = useState(false);
   const [exporting, setExporting] = useState(null);
+  const [deleteError, setDeleteError] = useState(null);
   const [count, setCount] = useState(0);
   const [limit] = useState(20);
 
@@ -106,7 +109,7 @@ export default function FilesView() {
       downloadSheets(data.spreadsheet.sheets, file.name);
     } catch (err) {
       console.error('Export failed:', err);
-      alert('Failed to export file. Please try again.');
+      showError('Failed to export file. Please try again.');
     } finally {
       setExporting(null);
     }
@@ -115,6 +118,7 @@ export default function FilesView() {
   const handleDelete = async () => {
     if (!deleteTarget) return;
     setDeleting(true);
+    setDeleteError(null);
     try {
       const token = await getAuthToken();
       const res = await fetch(`${API_BASE_URL}/api/spreadsheets/${deleteTarget._id}`, {
@@ -127,10 +131,16 @@ export default function FilesView() {
       setDeleteTarget(null);
     } catch (err) {
       console.error('Delete failed:', err);
-      alert('Failed to delete file. Please try again.');
+      setDeleteError('Failed to delete file. Please try again.');
     } finally {
       setDeleting(false);
     }
+  };
+
+  const closeDelete = () => {
+    if (deleting) return;
+    setDeleteTarget(null);
+    setDeleteError(null);
   };
 
   const filtered = files
@@ -193,10 +203,10 @@ export default function FilesView() {
             className="files-search-input"
           />
           {searchQuery && (
-            <X size={14} className="files-search-clear" onClick={() => setSearchQuery('')} />
+            <CloseButton size={14} className="files-search-clear" aria-label="Clear search" onClick={() => setSearchQuery('')} />
           )}
         </div>
-        <select
+        <select aria-label="Sort files"
           value={sortBy}
           onChange={(e) => setSortBy(e.target.value)}
           className="files-sort-select"
@@ -306,11 +316,11 @@ export default function FilesView() {
 
       {/* Delete confirmation modal */}
       {deleteTarget && (
-        <div className="files-modal-overlay" onClick={() => !deleting && setDeleteTarget(null)}>
-          <div className="files-modal" onClick={(e) => e.stopPropagation()}>
+        <Modal className="files-modal-overlay" label="Delete file" closeOnBackdrop onClose={closeDelete}>
+          <div className="files-modal">
             <div className="files-modal-header">
               <h3>Delete File</h3>
-              <X size={18} className="files-modal-close" onClick={() => !deleting && setDeleteTarget(null)} />
+              <CloseButton className="files-modal-close" onClick={closeDelete} />
             </div>
             <div className="files-modal-body">
               <AlertTriangle size={36} className="files-modal-warning" />
@@ -321,9 +331,10 @@ export default function FilesView() {
                 This action cannot be undone. The file will be permanently removed from cloud storage.
                 Export it first if you need a copy.
               </p>
+              {deleteError && <p role="alert" className="files-modal-error">{deleteError}</p>}
             </div>
             <div className="files-modal-actions">
-              <button className="files-modal-btn cancel" onClick={() => setDeleteTarget(null)} disabled={deleting}>
+              <button className="files-modal-btn cancel" onClick={closeDelete} disabled={deleting}>
                 Cancel
               </button>
               <button className="files-modal-btn delete" onClick={handleDelete} disabled={deleting}>
@@ -335,7 +346,7 @@ export default function FilesView() {
               </button>
             </div>
           </div>
-        </div>
+        </Modal>
       )}
     </div>
   );

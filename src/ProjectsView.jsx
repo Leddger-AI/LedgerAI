@@ -192,7 +192,7 @@ export default function ProjectsView({ meetings, onUpdateMeetingProject }) {
           </div>
           <div className="kpi-body">
             <span className="kpi-value">${totalSpent.toLocaleString()}</span>
-            <span className="kpi-trend" style={{ color: totalSpent > totalBudget ? 'var(--color-pink)' : 'var(--color-success)' }}>
+            <span className="kpi-trend" style={{ color: totalSpent > totalBudget ? 'var(--text-danger)' : 'var(--text-success)' }}>
               {totalBudget > 0 ? Math.round((totalSpent / totalBudget) * 100) : 0}% Used
             </span>
           </div>
@@ -202,7 +202,8 @@ export default function ProjectsView({ meetings, onUpdateMeetingProject }) {
       {/* Add Project Form Modal/Panel */}
       {showAddProject && (
         <div className="glass-panel" style={{ padding: '24px', marginBottom: '24px', position: 'relative' }}>
-          <button 
+          <button
+            aria-label="Close"
             style={{ position: 'absolute', top: '16px', right: '16px', background: 'none', border: 'none', color: 'var(--text-muted)', cursor: 'pointer' }}
             onClick={() => setShowAddProject(false)}
           >
@@ -212,8 +213,8 @@ export default function ProjectsView({ meetings, onUpdateMeetingProject }) {
           
           <form onSubmit={handleAddProject} className="fit-grid" style={{ gap: '16px' }}>
             <div>
-              <label style={{ display: 'block', fontSize: '12px', color: 'var(--text-secondary)', marginBottom: '6px' }}>Project Name</label>
-              <input 
+              <label htmlFor="projects-project-name" style={{ display: 'block', fontSize: '12px', color: 'var(--text-secondary)', marginBottom: '6px' }}>Project Name</label>
+              <input id="projects-project-name" 
                 type="text" 
                 required
                 placeholder="e.g. Project Apollo"
@@ -223,8 +224,8 @@ export default function ProjectsView({ meetings, onUpdateMeetingProject }) {
               />
             </div>
             <div>
-              <label style={{ display: 'block', fontSize: '12px', color: 'var(--text-secondary)', marginBottom: '6px' }}>Taxonomy Code (Unique ID)</label>
-              <input 
+              <label htmlFor="projects-taxonomy-code" style={{ display: 'block', fontSize: '12px', color: 'var(--text-secondary)', marginBottom: '6px' }}>Taxonomy Code (Unique ID)</label>
+              <input id="projects-taxonomy-code" 
                 type="text" 
                 required
                 placeholder="e.g. APL-101"
@@ -234,8 +235,8 @@ export default function ProjectsView({ meetings, onUpdateMeetingProject }) {
               />
             </div>
             <div>
-              <label style={{ display: 'block', fontSize: '12px', color: 'var(--text-secondary)', marginBottom: '6px' }}>Project Lead</label>
-              <input 
+              <label htmlFor="projects-project-lead" style={{ display: 'block', fontSize: '12px', color: 'var(--text-secondary)', marginBottom: '6px' }}>Project Lead</label>
+              <input id="projects-project-lead" 
                 type="text" 
                 placeholder="e.g. Jane Doe"
                 value={newProjLead}
@@ -244,8 +245,8 @@ export default function ProjectsView({ meetings, onUpdateMeetingProject }) {
               />
             </div>
             <div>
-              <label style={{ display: 'block', fontSize: '12px', color: 'var(--text-secondary)', marginBottom: '6px' }}>Meeting Cost Budget ($)</label>
-              <input 
+              <label htmlFor="projects-meeting-cost-budget" style={{ display: 'block', fontSize: '12px', color: 'var(--text-secondary)', marginBottom: '6px' }}>Meeting Cost Budget ($)</label>
+              <input id="projects-meeting-cost-budget" 
                 type="number" 
                 placeholder="e.g. 5000"
                 value={newProjBudget}
@@ -254,8 +255,8 @@ export default function ProjectsView({ meetings, onUpdateMeetingProject }) {
               />
             </div>
             <div style={{ gridColumn: '1 / -1' }}>
-              <label style={{ display: 'block', fontSize: '12px', color: 'var(--text-secondary)', marginBottom: '6px' }}>Project Description</label>
-              <textarea 
+              <label htmlFor="projects-project-description" style={{ display: 'block', fontSize: '12px', color: 'var(--text-secondary)', marginBottom: '6px' }}>Project Description</label>
+              <textarea id="projects-project-description" 
                 rows={2}
                 placeholder="Core objective and key deliverables of the project..."
                 value={newProjDesc}
@@ -305,7 +306,7 @@ export default function ProjectsView({ meetings, onUpdateMeetingProject }) {
                   <span style={{
                     fontSize: '11px', padding: '2px 8px', borderRadius: '4px', fontWeight: '600',
                     backgroundColor: isOverBudget ? 'rgba(244, 63, 94, 0.15)' : 'rgba(16, 185, 129, 0.15)',
-                    color: isOverBudget ? 'var(--color-pink)' : 'var(--color-success)'
+                    color: isOverBudget ? 'var(--text-danger)' : 'var(--text-success)'
                   }}>
                     {isOverBudget ? 'Budget Alert' : 'Healthy'}
                   </span>
@@ -335,24 +336,24 @@ export default function ProjectsView({ meetings, onUpdateMeetingProject }) {
                       ${stats.spent.toLocaleString()} / 
                       {editingId === proj.id ? (
                         <span style={{ display: 'inline-flex', alignItems: 'center', gap: '4px', marginLeft: '6px' }}>
-                          <input 
+                          <input aria-label="New budget in dollars" 
                             type="number"
                             className="search-input"
                             value={editBudgetVal}
                             onChange={e => setEditBudgetVal(e.target.value)}
                             style={{ width: '80px', height: '24px', padding: '0 4px', fontSize: '12px' }}
                           />
-                          <button style={{ background: 'none', border: 'none', color: 'var(--color-success)', cursor: 'pointer' }} onClick={() => handleSaveBudget(proj.id)}>
+                          <button aria-label="Save budget" style={{ background: 'none', border: 'none', color: 'var(--text-success)', cursor: 'pointer' }} onClick={() => handleSaveBudget(proj.id)}>
                             <Check size={14} />
                           </button>
-                          <button style={{ background: 'none', border: 'none', color: 'var(--color-pink)', cursor: 'pointer' }} onClick={() => setEditingId(null)}>
+                          <button aria-label="Cancel" style={{ background: 'none', border: 'none', color: 'var(--text-danger)', cursor: 'pointer' }} onClick={() => setEditingId(null)}>
                             <X size={14} />
                           </button>
                         </span>
                       ) : (
-                        <span style={{ color: 'var(--color-cyan)', marginLeft: '4px', cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: '4px' }} onClick={() => handleEditBudget(proj)}>
+                        <button type="button" className="plain-button" title={`Change the budget for ${proj.name}`} style={{ marginLeft: '4px', display: 'inline-flex', alignItems: 'center', gap: '4px' }} onClick={() => handleEditBudget(proj)}>
                           ${proj.budget.toLocaleString()} <Edit2 size={10} />
-                        </span>
+                        </button>
                       )}
                     </span>
                   </div>
@@ -377,7 +378,7 @@ export default function ProjectsView({ meetings, onUpdateMeetingProject }) {
               </div>
 
               {isOverBudget && (
-                <div style={{ display: 'flex', gap: '8px', alignItems: 'center', backgroundColor: 'rgba(244, 63, 94, 0.08)', border: '1px solid rgba(244, 63, 94, 0.15)', borderRadius: '6px', padding: '8px 12px', fontSize: '11px', color: 'var(--color-pink)', marginTop: '8px' }}>
+                <div style={{ display: 'flex', gap: '8px', alignItems: 'center', backgroundColor: 'rgba(244, 63, 94, 0.08)', border: '1px solid rgba(244, 63, 94, 0.15)', borderRadius: '6px', padding: '8px 12px', fontSize: '11px', color: 'var(--text-danger)', marginTop: '8px' }}>
                   <AlertTriangle size={14} />
                   <span>Cost overrun alert: Reconsider recurring meetings load.</span>
                 </div>
@@ -406,7 +407,7 @@ export default function ProjectsView({ meetings, onUpdateMeetingProject }) {
                 <tr key={meeting.id} style={{ borderBottom: '1px solid var(--border-color)', fontSize: '13px' }}>
                   <td style={{ padding: '16px', fontWeight: '600', color: 'var(--text-primary)' }}>{meeting.title}</td>
                   <td style={{ padding: '16px' }}>
-                    <select
+                    <select aria-label={`Project for ${meeting.title}`}
                       value={meeting.project}
                       onChange={(e) => onUpdateMeetingProject(meeting.id, e.target.value)}
                       style={{

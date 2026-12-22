@@ -2,10 +2,10 @@ import { test as base, expect } from '@playwright/test';
 import fake from './fakeSupabase.cjs';
 import ports from './ports.cjs';
 
-const { USER_ID, TOKEN, LAYOUT_USER_ID, LAYOUT_TOKEN } = fake;
+const { USER_ID, TOKEN, ACCOUNTS } = fake;
 const SUPABASE = `http://127.0.0.1:${ports.SUPABASE_PORT}`;
 export const API = `http://127.0.0.1:${ports.API_PORT}`;
-export { USER_ID, LAYOUT_USER_ID, LAYOUT_TOKEN, expect };
+export { USER_ID, ACCOUNTS, expect };
 
 export const auth = { Authorization: `Bearer ${TOKEN}` };
 

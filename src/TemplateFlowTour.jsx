@@ -137,7 +137,7 @@ export default function TemplateFlowTour() {
         <p className="eft-caption live">{CAPTIONS[step.beat]}</p>
       </aside>
 
-      <div className="tft-app">
+      <div className="tft-app" aria-hidden="true">
         <div className="eft-side">
           {ITEMS.map((it) => (
             <div key={it.id} className={`eft-item ${step.page === it.id || (step.page === 'student' && it.id === 'student') || (step.page === 'schedule' && it.id === 'schedule') ? 'active' : ''}`}>

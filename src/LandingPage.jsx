@@ -64,10 +64,10 @@ export default function LandingPage({ onStartDashboard, loading, apiError, onCle
     <div className="lp-wrapper">
       {/* Home Page Top Header Navbar */}
       <header className={`cz-home-header ${scrollHeaderVisible ? 'visible' : 'hidden'}`}>
-        <div className="cz-logo" onClick={onStartDashboard} style={{ cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '10px' }}>
-          <img src="/logo.webp" alt="Leddger Logo" style={{ width: '32px', height: '32px', borderRadius: '8px' }} />
+        <button type="button" className="plain-button cz-logo" onClick={onStartDashboard} style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+          <img src="/logo.webp" alt="" style={{ width: '32px', height: '32px', borderRadius: '8px' }} />
           Leddger
-        </div>
+        </button>
         <div className="cz-nav-right">
           <button className="cz-btn-login" onClick={onStartDashboard} disabled={loading}>Log In</button>
           <button className="cz-btn-tour" onClick={onStartDashboard} disabled={loading}>Sign Up</button>
@@ -96,7 +96,7 @@ export default function LandingPage({ onStartDashboard, loading, apiError, onCle
           boxShadow: '0 4px 15px rgba(0,0,0,0.6)'
         }}>
           <span>{apiError}</span>
-          <button 
+          <button aria-label="Dismiss error" 
             onClick={onClearError} 
             style={{ background: 'none', border: 'none', color: '#D7FEFA', cursor: 'pointer', fontWeight: '700', fontSize: '12px' }}
           >

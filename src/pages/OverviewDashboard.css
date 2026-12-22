@@ -36,7 +36,7 @@
   display: inline-flex;
   align-items: center;
   gap: 10px;
-  background: #E4573D;
+  background: #C4432B;
   color: #fff;
   border: none;
   border-radius: 999px;
@@ -48,7 +48,7 @@
 
 .ov-countbadge {
   background: #fff;
-  color: #E4573D;
+  color: #B93A22;
   border-radius: 999px;
   font-size: 11px;
   font-weight: 800;
@@ -94,7 +94,7 @@
   width: 7px;
   height: 7px;
   border-radius: 50%;
-  background: #E4573D;
+  background: #C4432B;
 }
 
 .ov-ask {
@@ -191,7 +191,7 @@
 .ov-link {
   background: none;
   border: none;
-  color: #E4573D;
+  color: #B93A22;
   font-size: 12px;
   font-weight: 700;
   cursor: pointer;
@@ -241,6 +241,8 @@
   margin-top: 8px;
 }
 
+.ov-dotcell.clickable { width: 100%; }
+
 .ov-ring-i {
   position: absolute;
   bottom: 0;
@@ -251,7 +253,7 @@
   padding-top: 12px;
   font-size: 12px;
   font-weight: 800;
-  color: #7C2D12;
+  color: #431407;
 }
 
 .ov-legend { display: flex; gap: 10px; flex-wrap: wrap; font-size: 11px; color: var(--text-muted, #64748B); margin-top: 10px; }
@@ -292,7 +294,7 @@
 .ov-actcost { font-size: 13px; font-weight: 800; }
 
 .ov-delta { font-size: 12px; font-weight: 800; padding: 3px 10px; border-radius: 999px; background: #FEE2E2; color: #B91C1C; }
-.ov-delta.up { background: #ECFDF5; color: #059669; }
+.ov-delta.up { background: #ECFDF5; color: var(--text-success); }
 
 .ov-faces { display: flex; gap: 6px; margin-top: 8px; }
 .ov-face {
@@ -349,7 +351,7 @@
 .ov-plans { display: flex; flex-direction: column; gap: 10px; font-size: 12px; font-weight: 600; }
 .ov-plans b { font-size: 12px; margin-bottom: 2px; }
 .ov-plans span { display: flex; align-items: center; gap: 8px; color: #475569; }
-.ov-plans i { width: 18px; height: 18px; border-radius: 50%; background: #E4573D; display: inline-block; flex-shrink: 0; }
+.ov-plans i { width: 18px; height: 18px; border-radius: 50%; background: #C4432B; display: inline-block; flex-shrink: 0; }
 
 .ov-verify {
   border: 1px dashed rgba(20, 20, 20, 0.15);

@@ -3,6 +3,7 @@ import { Lock, FileSignature, UploadCloud, Link2, GitBranch, Globe } from 'lucid
 import CryptoJS from 'crypto-js';
 import '../LandingPage.css'; // Inherit styling
 import { getCurrentUser } from '../supabaseAuth';
+import { showError, showSuccess } from '../utils/feedback.js';
 
 // Default field template used when no recruiter config is found for a code
 // (e.g. testing the portal directly without going through the Recruiter Dashboard first).
@@ -58,7 +59,7 @@ export default function StudentPortal() {
         githubUsername: username
       }));
       localStorage.setItem('github_access_token', token);
-      alert(`Successfully connected GitHub account: ${username}!`);
+      showSuccess(`Successfully connected GitHub account: ${username}!`);
       window.history.replaceState({}, document.title, window.location.pathname);
     }
   }, []);
@@ -85,7 +86,7 @@ export default function StudentPortal() {
       setFormConfig(stored ? JSON.parse(stored) : DEFAULT_FORM_CONFIG);
       setIsCodeValid(true);
     } else {
-      alert("Invalid code format. Must start with REC-");
+      showError("Invalid code format. Must start with REC-");
     }
   };
 

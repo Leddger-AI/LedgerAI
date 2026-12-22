@@ -46,7 +46,7 @@
 }
 .subject-input:empty:before {
   content: attr(placeholder);
-  color: #94A3B8;
+  color: var(--text-muted);
   pointer-events: none;
   display: block; /* For Firefox */
 }
@@ -74,7 +74,7 @@
 }
 .body-input:empty:before {
   content: attr(placeholder);
-  color: #94A3B8;
+  color: var(--text-muted);
   pointer-events: none;
   display: block; /* For Firefox */
 }
@@ -86,7 +86,7 @@
 .variable-pill {
   display: inline-block;
   background-color: #EFF6FF;
-  color: #3B82F6;
+  color: #1D4ED8;
   padding: 2px 8px;
   border-radius: 12px;
   font-size: 13px;
@@ -112,6 +112,7 @@
 
 .toolbar-left {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 4px;
 }
@@ -331,7 +332,7 @@
 
 .data-source-desc {
   font-size: 13px;
-  color: #64748B;
+  color: var(--text-secondary);
   margin: 0 0 20px 0;
   line-height: 1.5;
 }
@@ -365,7 +366,7 @@
   background-color: #ECFDF5;
   border: 1px solid #A7F3D0;
   border-radius: 6px;
-  color: #059669;
+  color: var(--text-success);
   font-size: 13px;
   font-weight: 500;
   text-align: center;
@@ -383,7 +384,7 @@
   border: 1px solid #A7F3D0;
   border-radius: 4px;
   background-color: #FFFFFF;
-  color: #059669;
+  color: var(--text-success);
   font-size: 11px;
   font-weight: 600;
   cursor: pointer;
@@ -414,7 +415,7 @@
   border: 1px solid #E2E8F0;
   border-radius: 8px;
   background-color: #FFFFFF;
-  color: #64748B;
+  color: var(--text-secondary);
   font-size: 13px;
   font-weight: 600;
   cursor: pointer;
@@ -461,7 +462,7 @@
 .ds-roster-chip button {
   border: none;
   background: none;
-  color: #3B82F6;
+  color: #1D4ED8;
   font-size: 12px;
   font-weight: 600;
   cursor: pointer;
@@ -539,7 +540,7 @@
 }
 
 .ds-modal-close {
-  color: #94a3b8;
+  color: var(--text-muted);
   cursor: pointer;
 }
 
@@ -601,11 +602,11 @@
 .ds-cloud-loading span,
 .ds-cloud-error span {
   font-size: 13px;
-  color: #64748B;
+  color: var(--text-secondary);
 }
 
 .ds-cloud-error {
-  color: #EF4444;
+  color: var(--text-danger);
 }
 
 .ds-cloud-empty p {
@@ -617,7 +618,7 @@
 
 .ds-cloud-empty span {
   font-size: 12px;
-  color: #94A3B8;
+  color: var(--text-muted);
 }
 
 .ds-retry-btn {
@@ -685,7 +686,7 @@
 
 .ds-cloud-item-meta {
   font-size: 11px;
-  color: #94A3B8;
+  color: var(--text-muted);
 }
 
 .ds-spinner {
@@ -745,12 +746,12 @@
 }
 
 .save-toast.success {
-  background-color: #10B981;
+  background-color: #047857;
   color: #FFFFFF;
 }
 
 .save-toast.error {
-  background-color: #EF4444;
+  background-color: #DC2626;
   color: #FFFFFF;
 }
 
@@ -801,13 +802,13 @@
   white-space: nowrap;
 }
 
-.insight-chip.ok { background: #ECFDF5; color: #059669; }
-.insight-chip.warn { background: #FEF3C7; color: #B45309; }
+.insight-chip.ok { background: #ECFDF5; color: var(--text-success); }
+.insight-chip.warn { background: #FEF3C7; color: var(--text-warning); }
 .insight-chip.bad { background: #FEE2E2; color: #B91C1C; }
 
 .insight-hint {
   font-size: 11px;
-  color: #94A3B8;
+  color: var(--text-muted);
   margin: 8px 0 0 0;
   line-height: 1.5;
 }

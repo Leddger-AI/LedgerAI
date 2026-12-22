@@ -12,8 +12,13 @@
   --border-color: rgba(20, 20, 20, 0.08);
   --border-hover: rgba(20, 20, 20, 0.18);
   --text-primary: #141414;
-  --text-secondary: rgba(20, 20, 20, 0.65);
-  --text-muted: rgba(20, 20, 20, 0.42);
+  --text-secondary: rgba(20, 20, 20, 0.74);
+  --text-muted: rgba(20, 20, 20, 0.64);
+  /* Status colors dark enough for text; the --color-* ones are for shapes */
+  --text-success: #166534;
+  --text-warning: #92400E;
+  --text-danger: #B91C1C;
+  --focus-ring: #2563EB;
 
   /* Sidebar sits on a black surface (like the logo's "R"), needs light text */
   --text-on-dark: #FFFFFF;
@@ -174,4 +179,116 @@ body {
 [class^="luckysheet-"] * {
   -ms-overflow-style: auto;
   scrollbar-width: auto;
+}
+
+/* Keyboard focus, everywhere. !important because many controls remove it. */
+:focus-visible {
+  outline: 2px solid var(--focus-ring) !important;
+  outline-offset: 2px !important;
+}
+[class^="fortune-"] :focus-visible,
+[class^="luckysheet-"] :focus-visible,
+dialog:focus-visible {
+  outline: none !important;
+}
+
+/* A real button that looks like the text or card it replaces */
+/* Icons keep their size when the text beside them is long */
+:where(svg.lucide) {
+  flex-shrink: 0;
+}
+
+:where(.plain-button) {
+  font: inherit;
+  color: inherit;
+  text-align: inherit;
+  letter-spacing: inherit;
+  background: none;
+  border: 0;
+  padding: 0;
+  cursor: pointer;
+}
+
+/* The main action of a card or row: its button fills the whole card, and any
+   other control in the card stays on top. */
+.button-card {
+  position: relative;
+}
+.button-card .card-button::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+}
+/* No text of its own: the button is only the click area */
+.button-card .card-button:empty {
+  position: absolute;
+  inset: 0;
+}
+.button-card .card-button:focus-visible {
+  outline: none !important;
+}
+.button-card:has(.card-button:focus-visible) {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
+}
+.button-card :is(button, a, input, select):not(.card-button),
+.button-card .above-card-button {
+  position: relative;
+  z-index: 1;
+}
+
+/* Pop-up windows (components/Modal.jsx): the class passed in styles them */
+dialog.modal-root {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  color: inherit;
+}
+dialog.modal-root::backdrop {
+  background: none;
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* For people who ask their device for less movement */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+/* Phones: everything you tap is at least 44px. Not the spreadsheet, whose grid
+   sets its own sizes, nor chart dots and calendar days, which cannot fit. */
+@media (max-width: 767px) {
+  :is(.dashboard-viewport, dialog, .form-paper, .message-bar) :is(button, select, textarea, a[class], [role='button'], input:not([type='checkbox'], [type='radio'], [type='range'], [type='color'])):not(.card-button, .settings-toggle-switch, .small-target, .ov-bar, .ov-dotcell, .ov-ring-i, [class^='fortune-'] *) {
+    min-height: 44px;
+  }
+  .dashboard-viewport a[class]:has(> svg:only-child),
+  :is(.dashboard-viewport, dialog, .message-bar) button:not(.card-button, .small-target, .ov-dotcell, [class^='fortune-'] *) {
+    min-width: 44px;
+  }
+  :is(.dashboard-viewport, dialog) label:has(> input:is([type='checkbox'], [type='radio'])) {
+    min-height: 44px;
+  }
+  :is(.dashboard-viewport, dialog) input[type='range'] {
+    height: 44px !important;
+    background: none !important;
+  }
 }

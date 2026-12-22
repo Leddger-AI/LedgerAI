@@ -519,7 +519,7 @@ export default function TemplateDetailAnalytics({ draftId, onBack }) {
             {/* Pagination */}
             {submissionsTotalPages > 1 && (
               <div className="analytics-pagination">
-                <button
+                <button aria-label="Previous page"
                   onClick={() => fetchSubmissions(submissionsPage - 1)}
                   disabled={submissionsPage === 1}
                   className="analytics-page-btn"
@@ -529,7 +529,7 @@ export default function TemplateDetailAnalytics({ draftId, onBack }) {
                 <span className="analytics-page-info">
                   Page {submissionsPage} of {submissionsTotalPages}
                 </span>
-                <button
+                <button aria-label="Next page"
                   onClick={() => fetchSubmissions(submissionsPage + 1)}
                   disabled={submissionsPage === submissionsTotalPages}
                   className="analytics-page-btn"

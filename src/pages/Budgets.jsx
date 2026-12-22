@@ -96,7 +96,7 @@ export default function Budgets() {
       {error && <div className="ea-test-status error"><AlertTriangle size={14} />{error}</div>}
       <div className="home-card">
         <div className="home-row">
-          <Wallet size={16} style={{ color: '#0E9384', flexShrink: 0 }} />
+          <Wallet size={16} style={{ color: '#0F766E', flexShrink: 0 }} />
           <input className="home-input" value={project} onChange={(e) => setProject(e.target.value)} placeholder="Project name" style={{ flex: 2 }} />
           <input className="home-input" type="number" min="0" value={cap} onChange={(e) => setCap(e.target.value)} placeholder="Monthly cap $" style={{ flex: 1 }} />
           <div className="home-actions">
@@ -123,7 +123,7 @@ export default function Budgets() {
                 <div className="home-actions">
                   {r.monthlyCap > 0 && <span className={`home-chip ${tone || 'teal'}`}>{pct}%</span>}
                   {r.monthlyCap > 0 && pct >= 100 && <span className="home-chip red">BREACH</span>}
-                  {r.monthlyCap > 0 && <button className="home-btn" onClick={() => remove(r)}><Trash2 size={14} /></button>}
+                  {r.monthlyCap > 0 && <button aria-label="Delete budget" className="home-btn" onClick={() => remove(r)}><Trash2 size={14} /></button>}
                 </div>
               </div>
               {r.monthlyCap > 0 && (

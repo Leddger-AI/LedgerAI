@@ -1,7 +1,8 @@
 import { useState, useRef, useEffect } from 'react';
-import { Upload, CheckCircle2, Loader2, AlertCircle, Trash2 } from 'lucide-react';
+import { Upload, Loader2, Trash2 } from 'lucide-react';
 import { getAuthToken } from '../supabaseAuth';
 import { supabase } from '../supabaseClient';
+import { showError, showSuccess } from '../utils/feedback.js';
 
 const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000';
 const ACCEPTED_TYPES = ['image/jpeg', 'image/png', 'image/webp', 'image/gif'];
@@ -49,8 +50,6 @@ export default function ProfileSection({ user, onAvatarChange }) {
   const [removing, setRemoving] = useState(false);
   const [saving, setSaving] = useState(false);
   const [loading, setLoading] = useState(true);
-  const [successMsg, setSuccessMsg] = useState('');
-  const [errorMsg, setErrorMsg] = useState('');
   const [newPassword, setNewPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
   const [pwSaving, setPwSaving] = useState(false);
@@ -74,18 +73,6 @@ export default function ProfileSection({ user, onAvatarChange }) {
       }
     };
   }, []);
-
-  const showSuccess = (msg) => {
-    setSuccessMsg(msg);
-    setErrorMsg('');
-    setTimeout(() => setSuccessMsg(''), 3000);
-  };
-
-  const showError = (msg) => {
-    setErrorMsg(msg);
-    setSuccessMsg('');
-    setTimeout(() => setErrorMsg(''), 4000);
-  };
 
   // Fetch profile from backend on mount
   useEffect(() => {
@@ -163,7 +150,6 @@ export default function ProfileSection({ user, onAvatarChange }) {
     setAvatarUrl(previewUrl);
     onAvatarChange?.(previewUrl);
     setUploading(true);
-    setErrorMsg('');
     let keepPreview = false;
     try {
       const token = await getAuthToken();
@@ -235,7 +221,6 @@ export default function ProfileSection({ user, onAvatarChange }) {
   const handleAvatarRemove = async () => {
     profileRequestGenerationRef.current += 1;
     setRemoving(true);
-    setErrorMsg('');
     try {
       const token = await getAuthToken();
       if (!token) {
@@ -265,7 +250,6 @@ export default function ProfileSection({ user, onAvatarChange }) {
   const handleSave = async (e) => {
     e.preventDefault();
     setSaving(true);
-    setErrorMsg('');
     try {
       const token = await getAuthToken();
       if (!token) {
@@ -334,19 +318,6 @@ export default function ProfileSection({ user, onAvatarChange }) {
 
   return (
     <div style={{ width: '100%' }}>
-      {successMsg && (
-        <div className="settings-success">
-          <CheckCircle2 size={16} />
-          <span>{successMsg}</span>
-        </div>
-      )}
-
-      {errorMsg && (
-        <div className="settings-success" style={{ background: 'var(--color-danger-glow)', borderColor: 'var(--color-danger)', color: 'var(--color-danger)' }}>
-          <AlertCircle size={16} />
-          <span>{errorMsg}</span>
-        </div>
-      )}
 
       {/* Profile photo — big preview */}
       <div className="settings-row">
@@ -395,26 +366,26 @@ export default function ProfileSection({ user, onAvatarChange }) {
             {loading && <div className="settings-hint">Loading saved profile details...</div>}
             <div className="settings-grid-2">
               <div className="settings-field">
-                <label className="settings-label">First name</label>
-                <input type="text" className="settings-input" value={firstName} onChange={(e) => setFirstName(e.target.value)} placeholder="Anita" />
+                <label htmlFor="profile-first-name" className="settings-label">First name</label>
+                <input id="profile-first-name" type="text" className="settings-input" value={firstName} onChange={(e) => setFirstName(e.target.value)} placeholder="Anita" />
               </div>
               <div className="settings-field">
-                <label className="settings-label">Last name</label>
-                <input type="text" className="settings-input" value={lastName} onChange={(e) => setLastName(e.target.value)} placeholder="Cruz" />
+                <label htmlFor="profile-last-name" className="settings-label">Last name</label>
+                <input id="profile-last-name" type="text" className="settings-input" value={lastName} onChange={(e) => setLastName(e.target.value)} placeholder="Cruz" />
               </div>
             </div>
             <div className="settings-field">
-              <label className="settings-label">Email</label>
-              <input type="email" className="settings-input" value={email} readOnly />
+              <label htmlFor="profile-email" className="settings-label">Email</label>
+              <input id="profile-email" type="email" className="settings-input" value={email} readOnly />
             </div>
             <div className="settings-field">
-              <label className="settings-label">Role</label>
-              <input type="text" className="settings-input" value={role || 'Member'} readOnly />
+              <label htmlFor="profile-role" className="settings-label">Role</label>
+              <input id="profile-role" type="text" className="settings-input" value={role || 'Member'} readOnly />
               <div className="settings-hint">Managed by your workspace admin.</div>
             </div>
             <div className="settings-field">
-              <label className="settings-label">Timezone</label>
-              <select className="settings-select" value={timezone} onChange={(e) => setTimezone(e.target.value)}>
+              <label htmlFor="profile-timezone" className="settings-label">Timezone</label>
+              <select id="profile-timezone" className="settings-select" value={timezone} onChange={(e) => setTimezone(e.target.value)}>
                 <option value="" disabled>Select your timezone</option>
                 {TIMEZONES.map((t) => (
                   <option key={t.value} value={t.value}>{t.label}</option>
@@ -439,12 +410,12 @@ export default function ProfileSection({ user, onAvatarChange }) {
         <div style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
           <div className="settings-grid-2">
             <div className="settings-field">
-              <label className="settings-label">New password</label>
-              <input type="password" className="settings-input" value={newPassword} onChange={(e) => setNewPassword(e.target.value)} placeholder="••••••••••••" />
+              <label htmlFor="profile-new-password" className="settings-label">New password</label>
+              <input id="profile-new-password" type="password" className="settings-input" value={newPassword} onChange={(e) => setNewPassword(e.target.value)} placeholder="••••••••••••" />
             </div>
             <div className="settings-field">
-              <label className="settings-label">Confirm password</label>
-              <input type="password" className="settings-input" value={confirmPassword} onChange={(e) => setConfirmPassword(e.target.value)} placeholder="••••••••••••" />
+              <label htmlFor="profile-confirm-password" className="settings-label">Confirm password</label>
+              <input id="profile-confirm-password" type="password" className="settings-input" value={confirmPassword} onChange={(e) => setConfirmPassword(e.target.value)} placeholder="••••••••••••" />
               <div className="settings-hint">Minimum 12 characters.</div>
             </div>
           </div>
@@ -473,13 +444,13 @@ export default function ProfileSection({ user, onAvatarChange }) {
                 <div className="settings-toggle-label">{item.title}</div>
                 <div className="settings-toggle-hint">{item.hint}</div>
               </div>
-              <div
-                className={`settings-toggle-switch ${prefs[item.key] ? 'active' : ''}`}
+              <button
+                type="button"
+                aria-label={item.title}
+                className={`plain-button settings-toggle-switch ${prefs[item.key] ? 'active' : ''}`}
                 onClick={() => setPrefs((p) => ({ ...p, [item.key]: !p[item.key] }))}
                 role="switch"
                 aria-checked={!!prefs[item.key]}
-                tabIndex={0}
-                onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') setPrefs((p) => ({ ...p, [item.key]: !p[item.key] })); }}
               />
             </div>
           ))}

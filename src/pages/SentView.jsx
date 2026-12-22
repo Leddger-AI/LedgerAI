@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { Send, RefreshCw, AlertCircle, Loader2 } from 'lucide-react';
 import { getAuthToken } from '../supabaseAuth';
 import '../EmailAutomationView.css';
+import { confirmAction } from '../utils/feedback.js';
 
 const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000';
 const retryable = new Set(['failed', 'pending', 'unknown']);
@@ -57,7 +58,7 @@ export default function SentView() {
     const rows = detail.recipients.filter(r => selected.includes(r._id));
     if (!rows.length) return;
     const includeUnknown = rows.some(r => r.status === 'unknown');
-    if (includeUnknown && !window.confirm('Some deliveries may already have succeeded. Retry these uncertain recipients anyway?')) return;
+    if (includeUnknown && !await confirmAction({ title: 'Send again to uncertain recipients?', message: 'Some of these emails may already have arrived, so people could get them twice.', confirmLabel: 'Send again', danger: false })) return;
     setBusy(true); setError(null);
     try {
       const data = await authFetch(`/api/email/campaigns/${detail._id}/retry`, {

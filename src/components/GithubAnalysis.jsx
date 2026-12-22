@@ -88,13 +88,13 @@ export default function GithubAnalysis({ githubUsername, projectIdea, experience
       let defaultLangs = [
         { name: 'TypeScript', percentage: 65, color: '#00f0ff' },
         { name: 'Python', percentage: 25, color: '#b55fe6' },
-        { name: 'Shell', percentage: 10, color: '#f59e0b' }
+        { name: 'Shell', percentage: 10, color: 'var(--text-warning)' }
       ];
       if (projectIdea && (projectIdea.toLowerCase().includes('python') || projectIdea.toLowerCase().includes('algorithm') || projectIdea.toLowerCase().includes('ai'))) {
         defaultLangs = [
           { name: 'Python', percentage: 70, color: '#b55fe6' },
           { name: 'TypeScript', percentage: 20, color: '#00f0ff' },
-          { name: 'Docker', percentage: 10, color: '#10b981' }
+          { name: 'Docker', percentage: 10, color: 'var(--text-success)' }
         ];
       }
       setLanguages(defaultLangs);
@@ -151,13 +151,13 @@ export default function GithubAnalysis({ githubUsername, projectIdea, experience
       let defaultLangs = [
         { name: 'TypeScript', percentage: 65, color: '#00f0ff' },
         { name: 'Python', percentage: 25, color: '#b55fe6' },
-        { name: 'Shell', percentage: 10, color: '#f59e0b' }
+        { name: 'Shell', percentage: 10, color: 'var(--text-warning)' }
       ];
       if (projectIdea && (projectIdea.toLowerCase().includes('python') || projectIdea.toLowerCase().includes('algorithm') || projectIdea.toLowerCase().includes('ai'))) {
         defaultLangs = [
           { name: 'Python', percentage: 70, color: '#b55fe6' },
           { name: 'TypeScript', percentage: 20, color: '#00f0ff' },
-          { name: 'Docker', percentage: 10, color: '#10b981' }
+          { name: 'Docker', percentage: 10, color: 'var(--text-success)' }
         ];
       }
       setLanguages(defaultLangs);
@@ -263,7 +263,7 @@ export default function GithubAnalysis({ githubUsername, projectIdea, experience
       <div style={{ backgroundColor: '#1C1E20', border: '1px solid rgba(255, 255, 255, 0.04)', borderRadius: '12px', padding: '20px', display: 'flex', flexDirection: 'column', gap: '14px' }}>
         <h4 style={{ margin: '0', fontSize: '11px', fontWeight: '700', color: '#FFFFFF', letterSpacing: '0.08em', textTransform: 'uppercase', display: 'flex', alignItems: 'center', gap: '8px' }}>
           AI Attribution Summary
-          <span style={{ fontSize: '10px', fontWeight: '700', letterSpacing: '0', textTransform: 'none', backgroundColor: 'rgba(245,158,11,0.15)', color: '#F59E0B', padding: '2px 8px', borderRadius: '999px' }}>
+          <span style={{ fontSize: '10px', fontWeight: '700', letterSpacing: '0', textTransform: 'none', backgroundColor: 'rgba(245,158,11,0.15)', color: 'var(--text-warning)', padding: '2px 8px', borderRadius: '999px' }}>
             Heuristic estimate
           </span>
         </h4>

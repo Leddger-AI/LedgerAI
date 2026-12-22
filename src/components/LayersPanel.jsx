@@ -13,21 +13,22 @@ export default function LayersPanel({ blocks, selectedUuid, onSelect, onToggleHi
           return (
             <div
               key={b.uuid}
-              className={`layers-row ${selectedUuid === b.uuid ? 'selected' : ''} ${hidden ? 'is-hidden' : ''}`}
-              onClick={() => onSelect(b.uuid)}
+              className={`layers-row button-card ${selectedUuid === b.uuid ? 'selected' : ''} ${hidden ? 'is-hidden' : ''}`}
             >
               <span className="layers-index">{i + 1}</span>
-              <span className="layers-name">{b.payload?.label || b.type}</span>
+              <button type="button" className="plain-button card-button layers-name" aria-pressed={selectedUuid === b.uuid} onClick={() => onSelect(b.uuid)}>
+                {b.payload?.label || b.type}
+              </button>
               <span className="canvas-block-type">{b.type}</span>
               <button
                 type="button" className="canvas-block-delete" title={hidden ? 'Show' : 'Hide'}
-                onClick={(e) => { e.stopPropagation(); onToggleHidden(b.uuid); }}
+                onClick={() => onToggleHidden(b.uuid)}
               >
                 {hidden ? <EyeOff size={13} /> : <Eye size={13} />}
               </button>
               <button
                 type="button" className="canvas-block-delete" title="Remove"
-                onClick={(e) => { e.stopPropagation(); onDelete(b.uuid); }}
+                onClick={() => onDelete(b.uuid)}
               >
                 <Trash2 size={13} />
               </button>

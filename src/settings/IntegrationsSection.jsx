@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import { Cloud, CheckCircle2, Loader2, RefreshCw, AlertCircle, GitBranch, Plug, HardDrive } from 'lucide-react';
 import { getUserIdentities, unlinkProvider, linkProvider, getAuthToken } from '../supabaseAuth';
+import { confirmAction, showError, showSuccess } from '../utils/feedback.js';
 
 const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000';
 
@@ -8,23 +9,9 @@ export default function IntegrationsSection() {
   const [identities, setIdentities] = useState([]);
   const [loading, setLoading] = useState(true);
   const [actionLoading, setActionLoading] = useState(null);
-  const [successMsg, setSuccessMsg] = useState('');
-  const [errorMsg, setErrorMsg] = useState('');
   const [cloudinaryStatus, setCloudinaryStatus] = useState(null);
   const [cloudinaryChecking, setCloudinaryChecking] = useState(false);
   const [driveStatus, setDriveStatus] = useState(null);
-
-  const showSuccess = (msg) => {
-    setSuccessMsg(msg);
-    setErrorMsg('');
-    setTimeout(() => setSuccessMsg(''), 3000);
-  };
-
-  const showError = (msg) => {
-    setErrorMsg(msg);
-    setSuccessMsg('');
-    setTimeout(() => setErrorMsg(''), 4000);
-  };
 
   const fetchIdentities = async () => {
     setLoading(true);
@@ -91,7 +78,7 @@ export default function IntegrationsSection() {
   };
 
   const handleDisconnectDrive = async () => {
-    if (!confirm('Disconnect Google Drive? You can reconnect anytime.')) return;
+    if (!await confirmAction({ title: 'Disconnect Google Drive?', message: 'You can reconnect at any time.', confirmLabel: 'Disconnect' })) return;
     setActionLoading('drive-disconnect');
     try {
       const token = await getAuthToken();
@@ -150,7 +137,7 @@ export default function IntegrationsSection() {
   const handleDisconnect = async (provider, providerName) => {
     const identity = identities.find((id) => id.provider === provider);
     if (!identity) return;
-    if (!confirm(`Disconnect ${providerName}? You will no longer be able to sign in with it.`)) return;
+    if (!await confirmAction({ title: `Disconnect ${providerName}?`, message: 'You will no longer be able to sign in with it.', confirmLabel: 'Disconnect' })) return;
     setActionLoading(`${provider}-disconnect`);
     try {
       const { error } = await unlinkProvider(identity);
@@ -178,20 +165,6 @@ export default function IntegrationsSection() {
 
   return (
     <div>
-      {successMsg && (
-        <div className="settings-success">
-          <CheckCircle2 size={16} />
-          <span>{successMsg}</span>
-        </div>
-      )}
-
-      {errorMsg && (
-        <div className="settings-success" style={{ background: 'var(--color-danger-glow)', borderColor: 'var(--color-danger)', color: 'var(--color-danger)' }}>
-          <AlertCircle size={16} />
-          <span>{errorMsg}</span>
-        </div>
-      )}
-
       {/* GitHub sign-in */}
       <div className="settings-card">
         <div className="settings-card-title" style={{ justifyContent: 'space-between', display: 'flex' }}>

@@ -109,13 +109,13 @@ export default function MeetView({ onNavigate }) {
                   onClick={() => handleCopy(m)}
                   style={{ background: 'none', border: '1px solid var(--border-color)', borderRadius: '6px', padding: '6px 10px', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '5px', fontSize: '11px', color: 'var(--text-secondary)' }}
                 >
-                  {copiedId === m.id ? <Check size={12} style={{ color: 'var(--color-success)' }} /> : <Link2 size={12} />}
+                  {copiedId === m.id ? <Check size={12} style={{ color: 'var(--text-success)' }} /> : <Link2 size={12} />}
                   {copiedId === m.id ? 'Copied' : 'Copy Link'}
                 </button>
                 <button
                   type="button"
                   className="table-action-btn"
-                  style={{ display: 'flex', alignItems: 'center', gap: '6px', padding: '7px 14px', fontSize: '12px', backgroundColor: 'var(--color-success-glow)', borderColor: 'transparent', color: 'var(--color-success)' }}
+                  style={{ display: 'flex', alignItems: 'center', gap: '6px', padding: '7px 14px', fontSize: '12px', backgroundColor: 'var(--color-success-glow)', borderColor: 'transparent', color: 'var(--text-success)' }}
                   onClick={() => handleJoin(m)}
                 >
                   <Video size={13} />
@@ -150,7 +150,7 @@ export default function MeetView({ onNavigate }) {
                     <span style={{
                       fontSize: '11px', padding: '3px 8px', borderRadius: '4px', fontWeight: '600',
                       backgroundColor: m.outcome.includes('Advanced') ? 'var(--color-success-glow)' : 'var(--color-danger-glow)',
-                      color: m.outcome.includes('Advanced') ? 'var(--color-success)' : 'var(--color-danger)'
+                      color: m.outcome.includes('Advanced') ? 'var(--text-success)' : 'var(--text-danger)'
                     }}>
                       {m.outcome}
                     </span>

@@ -26,7 +26,7 @@
 }
 .active-links-header p {
   font-size: 14px;
-  color: #64748B;
+  color: var(--text-secondary);
 }
 
 /* Grid */
@@ -149,7 +149,7 @@
   align-items: center;
   justify-content: center;
   padding: 60px;
-  color: #64748B;
+  color: var(--text-secondary);
   text-align: center;
 }
 .empty-state h3 {

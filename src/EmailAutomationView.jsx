@@ -12,6 +12,7 @@ import {
   extractVars, normHeader, canonicalizeTemplate, autoMapVariables, substitutePreview as substitutePreviewShared,
 } from './utils/templateBind';
 import './EmailAutomationView.css';
+import Modal from './components/Modal.jsx';
 
 const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000';
 
@@ -713,8 +714,8 @@ export default function EmailAutomationView() {
               <h3>New email template</h3>
             </div>
             <div className="ea-form-group">
-              <label>Subject (type d1.. or {'{{'} to auto-insert Excel columns)</label>
-              <input
+              <label htmlFor="email-subject">Subject (type d1.. or {'{{'} to auto-insert Excel columns)</label>
+              <input id="email-subject"
                 ref={composerSubjectRef}
                 type="text"
                 value={composerSubject}
@@ -727,8 +728,8 @@ export default function EmailAutomationView() {
               />
             </div>
             <div className="ea-form-group">
-              <label>Body (type d1.. or {'{{'} to auto-insert Excel columns)</label>
-              <textarea
+              <label htmlFor="email-body">Body (type d1.. or {'{{'} to auto-insert Excel columns)</label>
+              <textarea id="email-body"
                 ref={composerBodyRef}
                 value={composerBody}
                 onChange={e => { setComposerBody(e.target.value); requestAnimationFrame(() => refreshSuggest('body')); }}
@@ -744,10 +745,10 @@ export default function EmailAutomationView() {
                   {suggest.matches.map(h => {
                     const row = attachedFile.rows[0] || {};
                     return (
-                      <div key={h} className="ea-mapping-row" style={{ cursor: 'pointer' }} onClick={() => applySuggestion(h)}>
+                      <button key={h} type="button" className="plain-button ea-mapping-row" onClick={() => applySuggestion(h)}>
                         <span className="ea-mapping-var">{`{{${h}}}`}</span>
                         <span style={{ fontSize: '12px', opacity: 0.7 }}>{String(row[h] ?? '').slice(0, 40) || '—'}</span>
-                      </div>
+                      </button>
                     );
                   })}
                 </div>
@@ -806,13 +807,12 @@ export default function EmailAutomationView() {
             {drafts.map(draft => (
               <div
                 key={draft._id}
-                className={`ea-draft-card ${selectedDraft === draft._id ? 'selected' : ''}`}
-                onClick={() => handleDraftClick(draft)}
+                className={`ea-draft-card button-card ${selectedDraft === draft._id ? 'selected' : ''}`}
               >
                 <div className="ea-draft-card-body">
-                  {draft.subject && (
-                    <div className="ea-draft-subject">{draft.subject}</div>
-                  )}
+                  <button type="button" className="plain-button card-button ea-draft-subject" onClick={() => handleDraftClick(draft)}>
+                    {draft.subject || 'Untitled draft'}
+                  </button>
                   <div className="ea-draft-preview">
                     {stripHtml(draft.bodyPreview || '').substring(0, 120) || 'No content'}
                     {stripHtml(draft.bodyPreview || '').length > 120 ? '...' : ''}
@@ -834,14 +834,15 @@ export default function EmailAutomationView() {
                   <div className="ea-draft-actions">
                     <button
                       className="ea-draft-send"
-                      onClick={(e) => { e.stopPropagation(); openSendModal(draft); }}
+                      onClick={() => openSendModal(draft)}
                       title="Send Campaign"
                     >
                       <Send size={14} />
                     </button>
                     <button
                       className="ea-draft-delete"
-                      onClick={(e) => { e.stopPropagation(); handleDeleteDraft(draft._id); }}
+                      title="Delete draft"
+                      onClick={() => handleDeleteDraft(draft._id)}
                     >
                       <Trash2 size={14} />
                     </button>
@@ -864,7 +865,7 @@ export default function EmailAutomationView() {
           <div className="ea-draft-detail">
             <div className="ea-draft-detail-header">
               <h3>{draftDetail.subject || 'Untitled Draft'}</h3>
-              <button onClick={() => { setSelectedDraft(null); setDraftDetail(null); }}>
+              <button aria-label="Close" onClick={() => { setSelectedDraft(null); setDraftDetail(null); }}>
                 <X size={18} />
               </button>
             </div>
@@ -976,17 +977,17 @@ export default function EmailAutomationView() {
       </div>
 
       {showConfigModal && (
-        <div className="ea-config-modal-overlay" onClick={() => setShowConfigModal(false)}>
-          <div className="ea-config-modal" onClick={e => e.stopPropagation()}>
+        <Modal className="ea-config-modal-overlay" label="Email configuration" closeOnBackdrop onClose={() => setShowConfigModal(false)}>
+          <div className="ea-config-modal">
             <div className="ea-config-modal-header">
               <h3>Email Configuration</h3>
-              <button onClick={() => setShowConfigModal(false)}><X size={18} /></button>
+              <button aria-label="Close" onClick={() => setShowConfigModal(false)}><X size={18} /></button>
             </div>
 
             <div className="ea-config-modal-body">
               <div className="ea-form-group">
-                <label>Sender Email</label>
-                <input
+                <label htmlFor="email-sender-email">Sender Email</label>
+                <input id="email-sender-email"
                   type="email"
                   value={configForm.email}
                   onChange={e => setConfigForm(prev => ({ ...prev, email: e.target.value }))}
@@ -1016,8 +1017,8 @@ export default function EmailAutomationView() {
                 <>
                   <div className="ea-form-row">
                     <div className="ea-form-group">
-                      <label>SMTP Host</label>
-                      <input
+                      <label htmlFor="email-smtp-host">SMTP Host</label>
+                      <input id="email-smtp-host"
                         type="text"
                         value={configForm.smtpHost}
                         onChange={e => setConfigForm(prev => ({ ...prev, smtpHost: e.target.value }))}
@@ -1025,8 +1026,8 @@ export default function EmailAutomationView() {
                       />
                     </div>
                     <div className="ea-form-group">
-                      <label>SMTP Port</label>
-                      <input
+                      <label htmlFor="email-smtp-port">SMTP Port</label>
+                      <input id="email-smtp-port"
                         type="number"
                         value={configForm.smtpPort}
                         onChange={e => setConfigForm(prev => ({ ...prev, smtpPort: parseInt(e.target.value) }))}
@@ -1035,8 +1036,8 @@ export default function EmailAutomationView() {
                     </div>
                   </div>
                   <div className="ea-form-group">
-                    <label>App Password</label>
-                    <input
+                    <label htmlFor="email-app-password">App Password</label>
+                    <input id="email-app-password"
                       type="password"
                       value={configForm.appPassword}
                       onChange={e => setConfigForm(prev => ({ ...prev, appPassword: e.target.value }))}
@@ -1048,8 +1049,8 @@ export default function EmailAutomationView() {
               ) : (
                 <>
                   <div className="ea-form-group">
-                    <label>Client ID</label>
-                    <input
+                    <label htmlFor="email-client-id">Client ID</label>
+                    <input id="email-client-id"
                       type="text"
                       value={configForm.clientId}
                       onChange={e => setConfigForm(prev => ({ ...prev, clientId: e.target.value }))}
@@ -1057,8 +1058,8 @@ export default function EmailAutomationView() {
                     />
                   </div>
                   <div className="ea-form-group">
-                    <label>Client Secret</label>
-                    <input
+                    <label htmlFor="email-client-secret">Client Secret</label>
+                    <input id="email-client-secret"
                       type="password"
                       value={configForm.clientSecret}
                       onChange={e => setConfigForm(prev => ({ ...prev, clientSecret: e.target.value }))}
@@ -1066,8 +1067,8 @@ export default function EmailAutomationView() {
                     />
                   </div>
                   <div className="ea-form-group">
-                    <label>Refresh Token</label>
-                    <input
+                    <label htmlFor="email-refresh-token">Refresh Token</label>
+                    <input id="email-refresh-token"
                       type="password"
                       value={configForm.refreshToken}
                       onChange={e => setConfigForm(prev => ({ ...prev, refreshToken: e.target.value }))}
@@ -1094,21 +1095,21 @@ export default function EmailAutomationView() {
               </button>
             </div>
           </div>
-        </div>
+        </Modal>
       )}
 
       {showSendModal && (
-        <div className="ea-config-modal-overlay" onClick={() => setShowSendModal(false)}>
-          <div className="ea-send-modal" onClick={e => e.stopPropagation()}>
+        <Modal className="ea-config-modal-overlay" label="Send campaign" closeOnBackdrop onClose={() => setShowSendModal(false)}>
+          <div className="ea-send-modal">
             <div className="ea-config-modal-header">
               <h3>Send Campaign</h3>
-              <button onClick={() => setShowSendModal(false)}><X size={18} /></button>
+              <button aria-label="Close" onClick={() => setShowSendModal(false)}><X size={18} /></button>
             </div>
 
             <div className="ea-config-modal-body">
               {sendStatus ? (
                 <div className="ea-send-result">
-                  <CheckCircle2 size={40} style={{ color: '#16A34A' }} />
+                  <CheckCircle2 size={40} style={{ color: 'var(--text-success)' }} />
                   <h4>Campaign {sendStatus.status === 'needs_review' ? 'Needs Review' : sendStatus.status}</h4>
                   {['queued', 'sending', 'scheduled'].includes(sendStatus.status) && <p>Delivery is in progress. You can close this window and check Recent Campaigns or Sent Emails.</p>}
                   {sendStatus.status === 'needs_review' && <p>One or more delivery results are uncertain. Review them in Sent Emails before retrying.</p>}
@@ -1137,8 +1138,8 @@ export default function EmailAutomationView() {
               ) : (
                 <>
                   <div className="ea-form-group">
-                    <label>Campaign Name</label>
-                    <input
+                    <label htmlFor="email-campaign-name">Campaign Name</label>
+                    <input id="email-campaign-name"
                       type="text"
                       value={campaignName}
                       onChange={e => setCampaignName(e.target.value)}
@@ -1155,8 +1156,8 @@ export default function EmailAutomationView() {
                   </div>
 
                   <div className="ea-form-group">
-                    <label>Sender Account</label>
-                    <select
+                    <label htmlFor="email-sender-account">Sender Account</label>
+                    <select id="email-sender-account"
                       value={selectedAccountId || ''}
                       onChange={e => setSelectedAccountId(e.target.value || null)}
                     >
@@ -1328,11 +1329,11 @@ export default function EmailAutomationView() {
               <>
                 {showSchedulePicker && (
                   <div style={{ padding: '16px 24px', borderTop: '1px solid var(--border-color)', display: 'flex', flexDirection: 'column', gap: '12px' }}>
-                    <label style={{ fontSize: '13px', fontWeight: '600', color: 'var(--text-primary)', display: 'flex', alignItems: 'center', gap: '6px' }}>
+                    <label htmlFor="email-schedule-date-time" style={{ fontSize: '13px', fontWeight: '600', color: 'var(--text-primary)', display: 'flex', alignItems: 'center', gap: '6px' }}>
                       <Clock size={14} style={{ color: 'var(--color-cyan)' }} />
                       Schedule Date & Time
                     </label>
-                    <input
+                    <input id="email-schedule-date-time"
                       type="datetime-local"
                       value={scheduleDateTime}
                       onChange={(e) => setScheduleDateTime(e.target.value)}
@@ -1403,7 +1404,7 @@ export default function EmailAutomationView() {
               </div>
             )}
           </div>
-        </div>
+        </Modal>
       )}
     </div>
   );
