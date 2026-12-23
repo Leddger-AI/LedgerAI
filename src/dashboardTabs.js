@@ -46,14 +46,9 @@ export const TAB_PATH_MAP = Object.fromEntries(
 // Pages that do not do what they appear to yet, and what to tell the user.
 // Remove an entry when its feature ships (see docs/roadmap).
 export const NOT_LIVE = {
-  Projects: 'These are sample projects. Changes are not saved.',
-  Teams: 'These are sample people and rates. Changes are not saved.',
-  Calendar: 'No calendar is connected yet. Meetings added here are not saved.',
   Meet: 'These interviews and meeting links are samples.',
   'Bulk Campaign': 'This page checks your list but does not send email yet. To send, use Inbox > Email.',
   Analysis: 'This funnel is sample data, not your candidates.',
   Export: 'This page does not create files yet, and the history is a sample. To export form data, use Template Analytics.',
   'Knowledge Base': 'Documents cannot be uploaded or searched yet. What you see is an example.',
-  Alerts: 'Alerts are not created automatically yet, and the resolved history is a sample.',
-  SettingsAI: 'These settings are not saved to your account and nothing uses them yet. Do not enter an API key.',
 };

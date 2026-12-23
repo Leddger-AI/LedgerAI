@@ -1,395 +1,227 @@
-import { useState } from 'react';
-import { Calendar as CalendarIcon, Clock, DollarSign, Brain, Plus, X, Users } from 'lucide-react';
+import { useEffect, useMemo, useState } from 'react';
+import { ChevronLeft, ChevronRight, Loader2, Plus, Trash2 } from 'lucide-react';
+import CalendarConnection from './components/CalendarConnection.jsx';
+import Modal, { CloseButton } from './components/Modal.jsx';
+import { api } from './utils/api.js';
+import { confirmAction, showError, showSuccess } from './utils/feedback.js';
+import { localDay } from './utils/localDay.js';
+import { UNASSIGNED, duration, money } from './utils/meetings.js';
+import './pages/HomePages.css';
 
-export default function CalendarView({ meetings, onAddMeeting }) {
-  const [selectedMeeting, setSelectedMeeting] = useState(null);
-  const [showScheduleForm, setShowScheduleForm] = useState(false);
+const WEEKDAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+const SHOWN_IN_A_DAY = 2;
+const fromDay = (day) => new Date(`${day}T00:00`);
+const sum = (meetings) => meetings.reduce((total, meeting) => total + meeting.cost, 0);
 
-  // New Meeting Form
-  const [newTitle, setNewTitle] = useState('');
-  const [newProject, setNewProject] = useState('Project Phoenix');
-  const [newDuration, setNewDuration] = useState('1h 00m');
-  const [newAttendees, setNewAttendees] = useState('4');
-  const [newDay, setNewDay] = useState(13); // Default June 13
+/** How a cost was worked out, so it can be checked by hand. */
+function CostBreakdown({ rates, cost }) {
+  const groups = new Map();
+  for (const { name, rate, from } of rates.people) {
+    const key = `${rate}|${from}`;
+    groups.set(key, { rate, from, names: [...(groups.get(key)?.names || []), name] });
+  }
+  const label = { member: 'own rate', department: 'department rate', default: 'default rate' };
+  return (
+    <details className="cost-breakdown">
+      <summary>How this cost was worked out</summary>
+      <ul>
+        {[...groups.values()].map(({ rate, from, names }) => (
+          <li key={`${rate}${from}`}>{names.slice(0, 5).join(', ')}{names.length > 5 && ` and ${names.length - 5} more`}: {money(rate)}/h{names.length > 1 && ' each'} ({label[from]})</li>
+        ))}
+      </ul>
+      <p>{duration(rates.minutes)} × {money(rates.hourlyTotal)}/h in total = <strong>{money(cost)}</strong></p>
+    </details>
+  );
+}
 
-  // Map meetings to days of June 2026 (1 to 30)
-  // Let's associate original list to mock days:
-  // Meeting 1: June 11
-  // Meeting 2: June 12 (Yesterday)
-  // Meeting 3: June 12 (Yesterday)
-  // Meeting 4: June 11 (2 days ago)
-  // Meeting 5: June 10 (3 days ago)
-  // Meeting 6: June 9 (4 days ago)
-  const getMeetingDay = (m) => {
-    if (m.day) return m.day;
-    if (m.id === 1) return 11;
-    if (m.id === 2) return 12;
-    if (m.id === 3) return 12;
-    if (m.id === 4) return 11;
-    if (m.id === 5) return 10;
-    if (m.id === 6) return 9;
-    return 13; // default to today
+function MeetingCard({ meeting, projects, onChanged }) {
+  const [busy, setBusy] = useState(false);
+  const run = async (action) => {
+    setBusy(true);
+    try { await action(); onChanged(); }
+    catch (error) { showError(error.message); }
+    finally { setBusy(false); }
   };
+  const tag = (project) => run(async () => {
+    const { alsoTagged } = await api(`/meetings/${meeting.id}/attribution`, { method: 'PUT', body: { aiProject: project } });
+    showSuccess(alsoTagged ? `Saved, also for ${alsoTagged} more with the same title.` : 'Project saved.');
+  });
+  const remove = async () => {
+    const message = meeting.isFromCalendar
+      ? 'It is removed from your costs here and will not be imported again. Your Google Calendar does not change.'
+      : 'It is removed from your costs.';
+    if (await confirmAction({ title: `Remove "${meeting.title}"?`, message, confirmLabel: 'Remove' })) run(() => api(`/meetings/${meeting.id}`, { method: 'DELETE' }));
+  };
+  const isSplit = meeting.projectCosts.length > 1;
+  const names = projects.filter((project) => project.status === 'active' || project.name === meeting.project).map((project) => project.name);
 
-  const meetingsByDay = {};
-  meetings.forEach(m => {
-    const day = getMeetingDay(m);
-    if (!meetingsByDay[day]) meetingsByDay[day] = [];
-    meetingsByDay[day].push(m);
+  return (
+    <li className="meeting-card">
+      <div className="meeting-card-head">
+        <div>
+          <h4>{meeting.title}</h4>
+          <p className="home-meta">{meeting.time} · {meeting.duration} · {meeting.attendeeCount} {meeting.attendeeCount === 1 ? 'person' : 'people'}{meeting.isPlanned && ' · planned'}</p>
+        </div>
+        <strong className="meeting-cost">{money(meeting.cost)}</strong>
+      </div>
+      {isSplit && <p className="home-meta">Split: {meeting.projectCosts.map((part) => `${part.project} ${part.pct}% (${money(part.cost)})`).join(', ')}</p>}
+      <div className="meeting-card-actions">
+        <select aria-label={`Project for ${meeting.title}`} className="home-select" value={isSplit || meeting.project === UNASSIGNED ? '' : meeting.project} disabled={busy} onChange={(event) => tag(event.target.value)}>
+          <option value="" disabled>{isSplit ? 'Split between projects' : 'Choose a project'}</option>
+          {names.map((name) => <option key={name}>{name}</option>)}
+        </select>
+        {meeting.status === 'needs_review' && <span className="home-chip amber">Needs review</span>}
+        <button type="button" className="home-btn" aria-label={`Remove ${meeting.title}`} onClick={remove} disabled={busy}><Trash2 size={14} /></button>
+      </div>
+      {meeting.rates && <CostBreakdown rates={meeting.rates} cost={meeting.cost} />}
+    </li>
+  );
+}
+
+function LogMeeting({ day, projects, onClose, onSaved }) {
+  const [form, setForm] = useState({ title: '', day, time: '10:00', minutes: '30', project: '', others: '1' });
+  const [team, setTeam] = useState([]);
+  const [chosen, setChosen] = useState(new Set());
+  const [saving, setSaving] = useState(false);
+  useEffect(() => { api('/team').then(({ members }) => setTeam(members), () => {}); }, []);
+  const field = (name) => ({ value: form[name], onChange: (event) => setForm({ ...form, [name]: event.target.value }) });
+  const toggle = (id) => setChosen((before) => {
+    const next = new Set(before);
+    if (!next.delete(id)) next.add(id);
+    return next;
   });
 
-  // June 2026 starts on a Monday (1)
-  // Total days in June = 30
-  const daysInMonth = 30;
-  const startDayOffset = 1; // Monday offset (0 for Sunday, 1 for Monday etc.)
-  const calendarCells = [];
-
-  // Empty cells at the start
-  for (let i = 0; i < startDayOffset; i++) {
-    calendarCells.push({ empty: true });
-  }
-
-  // Days
-  for (let day = 1; day <= daysInMonth; day++) {
-    calendarCells.push({
-      day,
-      date: new Date(2026, 5, day),
-      meetings: meetingsByDay[day] || []
-    });
-  }
-
-  const handleFormSubmit = (e) => {
-    e.preventDefault();
-    if (!newTitle) return;
-
-    // Calculate mock cost
-    const durationMins = newDuration.includes('h') 
-      ? parseInt(newDuration.split('h')[0]) * 60 + (newDuration.includes('m') ? parseInt(newDuration.split('h')[1].replace('m','').trim()) : 0)
-      : parseInt(newDuration.replace('m','').trim());
-    
-    const count = parseInt(newAttendees) || 1;
-    const rate = 75; // Default rate
-    const calculatedCost = Math.round((durationMins / 60) * count * rate);
-
-    const createdMeeting = {
-      id: Date.now(),
-      title: newTitle,
-      duration: newDuration,
-      attendeeCount: count,
-      cost: calculatedCost,
-      project: newProject,
-      confidence: 90,
-      status: 'approved',
-      time: '02:00 PM',
-      day: newDay // store the day index
-    };
-
-    onAddMeeting(createdMeeting);
-    setShowScheduleForm(false);
-    
-    // reset form
-    setNewTitle('');
-    setNewDuration('1h 00m');
-    setNewAttendees('4');
+  const save = async (event) => {
+    event.preventDefault();
+    const people = team.filter((member) => chosen.has(member.id)).map(({ name, email, dept }) => ({ name, email: email || undefined, dept: dept || undefined }));
+    const others = Array.from({ length: Number(form.others) || 0 }, (_, index) => ({ name: `Guest ${index + 1}` }));
+    if (!people.length && !others.length) { showError('Add at least one person.'); return; }
+    setSaving(true);
+    try {
+      const { meeting } = await api('/meetings', { method: 'POST', body: {
+        title: form.title, startTime: new Date(`${form.day}T${form.time}`).toISOString(), durationMinutes: Number(form.minutes),
+        attendees: [...people, ...others], project: form.project || undefined,
+      } });
+      showSuccess(`Meeting saved. It cost ${money(meeting.cost)}.`);
+      onSaved(form.day);
+    } catch (error) {
+      showError(error.message);
+      setSaving(false);
+    }
   };
 
   return (
-    <div className="calendar-view-container split-grid">
-      
-      {/* Left side: Calendar board */}
-      <div className="glass-panel" style={{ padding: '24px' }}>
-        <div className="section-header" style={{ marginBottom: '20px', borderBottom: 'none', paddingBottom: 0 }}>
-          <div>
-            <h2 className="section-title" style={{ fontSize: '18px' }}>
-              <CalendarIcon size={18} style={{ color: 'var(--color-cyan)', marginRight: '6px' }} />
-              Active Calendar Ledger
-            </h2>
-            <p className="section-subtitle">June 2026</p>
-          </div>
-          
-          <div style={{ display: 'flex', gap: '8px' }}>
-            <button 
-              className="table-action-btn"
-              style={{ display: 'flex', alignItems: 'center', gap: '6px', padding: '6px 12px' }}
-              onClick={() => setShowScheduleForm(true)}
-            >
-              <Plus size={14} />
-              <span>Attributes Scheduler</span>
-            </button>
-          </div>
+    <Modal label="Log a meeting" onClose={onClose}>
+      <form className="glass-panel modal-content cost-form" onSubmit={save}>
+        <div className="modal-header">
+          <h3 className="modal-title">Log a meeting</h3>
+          <CloseButton className="modal-close-btn" onClick={onClose} />
         </div>
-
-        {/* Days of week header */}
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(7, minmax(0, 1fr))', gap: '8px', textAlign: 'center', fontWeight: '600', fontSize: '12px', color: 'var(--text-muted)', marginBottom: '8px' }}>
-          <span>MON</span>
-          <span>TUE</span>
-          <span>WED</span>
-          <span>THU</span>
-          <span>FRI</span>
-          <span>SAT</span>
-          <span>SUN</span>
+        <label>Title<input className="home-input" required maxLength={500} data-autofocus {...field('title')} /></label>
+        <div className="cost-form-row">
+          <label>Date<input className="home-input" type="date" required {...field('day')} /></label>
+          <label>Start<input className="home-input" type="time" required {...field('time')} /></label>
+          <label>Minutes<input className="home-input" type="number" min="1" max="1440" required {...field('minutes')} /></label>
         </div>
-
-        {/* Calendar Monthly Grid */}
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(7, minmax(0, 1fr))', gap: '8px', gridAutoRows: 'minmax(85px, auto)' }}>
-          {calendarCells.map((cell, idx) => {
-            const isToday = cell.day === 13;
-            
-            if (cell.empty) {
-              return <div key={`empty-${idx}`} style={{ backgroundColor: 'rgba(255,255,255,0.01)', border: '1px solid transparent', borderRadius: '8px' }} />;
-            }
-
-            return (
-              <div
-                key={`day-${cell.day}`}
-                style={{
-                  backgroundColor: isToday ? 'rgba(0, 240, 255, 0.04)' : 'rgba(255,255,255,0.02)',
-                  border: isToday ? '1px solid var(--color-cyan-dim)' : '1px solid var(--border-color)',
-                  borderRadius: '8px',
-                  padding: '8px',
-                                    transition: 'var(--transition-smooth)',
-                  position: 'relative',
-                  display: 'flex',
-                  flexDirection: 'column',
-                  justifyContent: 'space-between'
-                }}
-              >
-                <span style={{ fontSize: '11px', fontWeight: '700', color: isToday ? 'var(--color-cyan)' : 'var(--text-secondary)' }}>
-                  {cell.day}
-                </span>
-
-                {cell.meetings.length > 0 && (
-                  <div style={{ display: 'flex', flexDirection: 'column', gap: '3px' }}>
-                    {cell.meetings.slice(0, 2).map((m) => {
-                      const color = m.project === 'Project Phoenix' ? 'var(--color-purple)' : 
-                                    m.project === 'Client ABC Onboarding' ? 'var(--color-cyan)' : 'var(--color-warning)';
-                      return (
-                        <button
-                          key={m.id}
-                          type="button"
-                          title={m.title}
-                          className="plain-button small-target"
-                          onClick={() => setSelectedMeeting(m)}
-                          style={{
-                            fontSize: '9px',
-                            minHeight: '24px',
-                            padding: '2px 4px',
-                            borderRadius: '3px',
-                            backgroundColor: 'rgba(255,255,255,0.04)',
-                            borderLeft: `2.5px solid ${color}`,
-                            color: 'var(--text-primary)',
-                            textOverflow: 'ellipsis',
-                            overflow: 'hidden',
-                            whiteSpace: 'nowrap',
-                            fontWeight: '500'
-                          }}
-                        >
-                          {m.title}
-                        </button>
-                      );
-                    })}
-                    {cell.meetings.length > 2 && (
-                      <span style={{ fontSize: '8px', color: 'var(--text-muted)', textAlign: 'right' }}>
-                        +{cell.meetings.length - 2} more
-                      </span>
-                    )}
-                  </div>
-                )}
-              </div>
-            );
-          })}
-        </div>
-      </div>
-
-      {/* Right side: Meeting details panel */}
-      <div style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
-        
-        {/* Schedule form */}
-        {showScheduleForm && (
-          <div className="glass-panel" style={{ padding: '20px', position: 'relative' }}>
-            <button
-              aria-label="Close"
-              style={{ position: 'absolute', top: '16px', right: '16px', background: 'none', border: 'none', color: 'var(--text-muted)', cursor: 'pointer' }}
-              onClick={() => setShowScheduleForm(false)}
-            >
-              <X size={16} />
-            </button>
-            <h3 style={{ fontSize: '14px', fontWeight: '600', marginBottom: '12px', color: 'var(--text-primary)' }}>Schedule Meeting</h3>
-            
-            <form onSubmit={handleFormSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
-              <div>
-                <label htmlFor="calendar-meeting-title" style={{ display: 'block', fontSize: '11px', color: 'var(--text-secondary)', marginBottom: '4px' }}>Meeting Title</label>
-                <input id="calendar-meeting-title" 
-                  type="text" 
-                  required
-                  placeholder="e.g. Phoenix Code Review"
-                  value={newTitle}
-                  onChange={e => setNewTitle(e.target.value)}
-                  style={{ width: '100%', padding: '8px', backgroundColor: 'rgba(255,255,255,0.03)', border: '1px solid var(--border-color)', borderRadius: '6px', color: 'var(--text-primary)', fontSize: '12px' }} 
-                />
-              </div>
-
-              <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) minmax(0, 1fr)', gap: '8px' }}>
-                <div>
-                  <label htmlFor="calendar-cost-code" style={{ display: 'block', fontSize: '11px', color: 'var(--text-secondary)', marginBottom: '4px' }}>Cost Code</label>
-                  <select id="calendar-cost-code" 
-                    value={newProject}
-                    onChange={e => setNewProject(e.target.value)}
-                    style={{ width: '100%', padding: '8px', backgroundColor: 'rgba(255,255,255,0.03)', border: '1px solid var(--border-color)', borderRadius: '6px', color: 'var(--text-primary)', fontSize: '12px' }}
-                  >
-                    <option value="Project Phoenix">Project Phoenix</option>
-                    <option value="Client ABC Onboarding">Client ABC Onboarding</option>
-                    <option value="Q4 Marketing Strategy">Q4 Marketing Strategy</option>
-                    <option value="Internal Operations">Internal Operations</option>
-                  </select>
-                </div>
-                <div>
-                  <label htmlFor="calendar-date" style={{ display: 'block', fontSize: '11px', color: 'var(--text-secondary)', marginBottom: '4px' }}>Date (June 2026)</label>
-                  <select id="calendar-date" 
-                    value={newDay}
-                    onChange={e => setNewDay(parseInt(e.target.value))}
-                    style={{ width: '100%', padding: '8px', backgroundColor: 'rgba(255,255,255,0.03)', border: '1px solid var(--border-color)', borderRadius: '6px', color: 'var(--text-primary)', fontSize: '12px' }}
-                  >
-                    {Array.from({ length: 30 }, (_, i) => i + 1).map(day => (
-                      <option key={day} value={day}>June {day}</option>
-                    ))}
-                  </select>
-                </div>
-              </div>
-
-              <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) minmax(0, 1fr)', gap: '8px' }}>
-                <div>
-                  <label htmlFor="calendar-duration" style={{ display: 'block', fontSize: '11px', color: 'var(--text-secondary)', marginBottom: '4px' }}>Duration</label>
-                  <select id="calendar-duration" 
-                    value={newDuration}
-                    onChange={e => setNewDuration(e.target.value)}
-                    style={{ width: '100%', padding: '8px', backgroundColor: 'rgba(255,255,255,0.03)', border: '1px solid var(--border-color)', borderRadius: '6px', color: 'var(--text-primary)', fontSize: '12px' }}
-                  >
-                    <option value="30m">30m</option>
-                    <option value="45m">45m</option>
-                    <option value="1h 00m">1h 00m</option>
-                    <option value="1h 30m">1h 30m</option>
-                    <option value="2h 00m">2h 00m</option>
-                  </select>
-                </div>
-                <div>
-                  <label htmlFor="calendar-attendees" style={{ display: 'block', fontSize: '11px', color: 'var(--text-secondary)', marginBottom: '4px' }}>Attendees</label>
-                  <input id="calendar-attendees" 
-                    type="number" 
-                    value={newAttendees}
-                    onChange={e => setNewAttendees(e.target.value)}
-                    style={{ width: '100%', padding: '8px', backgroundColor: 'rgba(255,255,255,0.03)', border: '1px solid var(--border-color)', borderRadius: '6px', color: 'var(--text-primary)', fontSize: '12px' }} 
-                  />
-                </div>
-              </div>
-
-              <button 
-                type="submit" 
-                className="table-action-btn"
-                style={{ width: '100%', padding: '10px', fontSize: '12px', marginTop: '6px', backgroundColor: 'rgba(0, 240, 255, 0.12)', borderColor: 'rgba(0, 240, 255, 0.2)', color: 'var(--color-cyan)' }}
-              >
-                Log Inbound Meeting
-              </button>
-            </form>
-          </div>
+        {team.length > 0 && (
+          <fieldset>
+            <legend>Team members</legend>
+            {team.map((member) => (
+              <label key={member.id} className="cost-check">
+                <input type="checkbox" checked={chosen.has(member.id)} onChange={() => toggle(member.id)} /> {member.name}
+              </label>
+            ))}
+          </fieldset>
         )}
-
-        {/* Selected meeting details card */}
-        <div className="glass-panel" style={{ padding: '24px', flex: 1, minHeight: '300px', display: 'flex', flexDirection: 'column', justifyContent: 'space-between' }}>
-          {selectedMeeting ? (
-            <div>
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '16px' }}>
-                <span style={{ fontSize: '11px', color: 'var(--text-muted)' }}>Meeting Inspector</span>
-                <span style={{
-                  fontSize: '10px', padding: '2px 6px', borderRadius: '4px', textTransform: 'uppercase', fontWeight: 'bold',
-                  backgroundColor: selectedMeeting.project === 'Project Phoenix' ? 'rgba(181, 95, 230, 0.15)' : 
-                                  selectedMeeting.project === 'Client ABC Onboarding' ? 'rgba(6, 182, 212, 0.15)' : 'rgba(245, 158, 11, 0.15)',
-                  color: selectedMeeting.project === 'Project Phoenix' ? 'var(--color-purple)' : 
-                         selectedMeeting.project === 'Client ABC Onboarding' ? 'var(--color-cyan)' : 'var(--color-warning)'
-                }}>
-                  {selectedMeeting.project}
-                </span>
-              </div>
-
-              <h3 style={{ fontSize: '16px', fontWeight: '700', color: 'var(--text-primary)', marginBottom: '8px', lineHeight: '1.4' }}>
-                {selectedMeeting.title}
-              </h3>
-              
-              <div style={{ fontSize: '12px', color: 'var(--text-secondary)', display: 'flex', alignItems: 'center', gap: '14px', marginBottom: '20px' }}>
-                <span style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
-                  <Clock size={12} /> {selectedMeeting.duration}
-                </span>
-                <span style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
-                  <Users size={12} /> {selectedMeeting.attendeeCount} Attendees
-                </span>
-              </div>
-
-              {/* Cost card */}
-              <div style={{ display: 'flex', alignItems: 'center', gap: '12px', padding: '16px', backgroundColor: 'rgba(255,255,255,0.01)', border: '1px solid var(--border-color)', borderRadius: '8px', marginBottom: '20px' }}>
-                <div style={{
-                  width: '40px', height: '40px', borderRadius: '8px', backgroundColor: 'rgba(0, 240, 255, 0.08)',
-                  display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'var(--color-cyan)'
-                }}>
-                  <DollarSign size={20} />
-                </div>
-                <div>
-                  <div style={{ fontSize: '11px', color: 'var(--text-muted)' }}>Attributed HR Cost</div>
-                  <strong style={{ fontSize: '18px', color: 'var(--color-cyan)' }}>${selectedMeeting.cost.toLocaleString()}</strong>
-                </div>
-              </div>
-
-              {/* AI Details */}
-              <div style={{ borderTop: '1px solid var(--border-color)', paddingTop: '16px' }}>
-                <h4 style={{ fontSize: '12px', fontWeight: '600', color: 'var(--text-secondary)', marginBottom: '8px', display: 'flex', alignItems: 'center', gap: '6px' }}>
-                  <Brain size={14} style={{ color: 'var(--color-purple)' }} />
-                  AI Attribution Diagnosis
-                </h4>
-                
-                <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '12px', marginBottom: '6px' }}>
-                  <span style={{ color: 'var(--text-muted)' }}>Confidence Score</span>
-                  <span style={{
-                    fontWeight: '600',
-                    color: selectedMeeting.confidence > 80 ? 'var(--text-success)' : selectedMeeting.confidence > 50 ? 'var(--text-warning)' : 'var(--text-danger)'
-                  }}>
-                    {selectedMeeting.confidence}%
-                  </span>
-                </div>
-
-                <div style={{ height: '4px', width: '100%', backgroundColor: 'rgba(255,255,255,0.05)', borderRadius: '2px', overflow: 'hidden', marginBottom: '12px' }}>
-                  <div style={{
-                    height: '100%',
-                    width: `${selectedMeeting.confidence}%`,
-                    backgroundColor: selectedMeeting.confidence > 80 ? 'var(--color-success)' : selectedMeeting.confidence > 50 ? 'var(--color-warning)' : 'var(--color-pink)'
-                  }} />
-                </div>
-
-                <p style={{ fontSize: '12px', color: 'var(--text-muted)', lineHeight: '1.5' }}>
-                  {selectedMeeting.project === 'Unassigned' 
-                    ? 'Defaulted to Unassigned due to missing keyword correlations. Action needed.'
-                    : `Classified by the engine taxonomy model. Key meeting details match ${selectedMeeting.project} attributes.`}
-                </p>
-              </div>
-            </div>
-          ) : (
-            <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', flex: 1, color: 'var(--text-muted)', textAlign: 'center', padding: '20px' }}>
-              <CalendarIcon size={32} style={{ opacity: 0.5, marginBottom: '8px' }} />
-              <div style={{ fontSize: '13px' }}>Select a meeting from the calendar board to inspect details.</div>
-            </div>
-          )}
-
-          {selectedMeeting && (
-            <button
-              className="table-action-btn"
-              style={{ width: '100%', padding: '8px', fontSize: '12px', marginTop: '16px' }}
-              onClick={() => setSelectedMeeting(null)}
-            >
-              Close Inspector
-            </button>
-          )}
+        <label>{team.length ? 'Other people (default rate)' : 'People'}<input className="home-input" type="number" min="0" max="200" required {...field('others')} /></label>
+        <label>Project
+          <select className="home-select" {...field('project')}>
+            <option value="">Choose from the title</option>
+            {projects.filter((project) => project.status === 'active').map((project) => <option key={project.id}>{project.name}</option>)}
+          </select>
+        </label>
+        <div className="modal-footer">
+          <button type="button" className="home-btn" onClick={onClose}>Cancel</button>
+          <button type="submit" className="home-btn primary" disabled={saving}>{saving && <Loader2 size={14} className="spin" />} Save meeting</button>
         </div>
+      </form>
+    </Modal>
+  );
+}
 
+export default function CalendarView({ meetings, projects, onChanged }) {
+  const today = localDay(new Date());
+  const [selected, setSelected] = useState(today);
+  const [month, setMonth] = useState(today.slice(0, 7));
+  const [logging, setLogging] = useState(false);
+
+  const byDay = useMemo(() => {
+    const days = new Map();
+    // Meetings come newest first; a day reads from morning to evening.
+    for (const meeting of [...meetings].reverse()) if (meeting.day) days.set(meeting.day, [...(days.get(meeting.day) || []), meeting]);
+    return days;
+  }, [meetings]);
+
+  const first = fromDay(`${month}-01`);
+  const length = new Date(first.getFullYear(), first.getMonth() + 1, 0).getDate();
+  const cells = [...Array((first.getDay() + 6) % 7).fill(null), ...Array.from({ length }, (_, index) => `${month}-${String(index + 1).padStart(2, '0')}`)];
+  const move = (step) => setMonth(localDay(new Date(first.getFullYear(), first.getMonth() + step, 1)).slice(0, 7));
+  const open = (day) => { setSelected(day); setMonth(day.slice(0, 7)); };
+
+  const monthMeetings = cells.filter(Boolean).flatMap((day) => byDay.get(day) || []);
+  const planned = sum(monthMeetings.filter((meeting) => meeting.isPlanned));
+  const chosen = byDay.get(selected) || [];
+
+  return (
+    <div className="home-page">
+      <div className="home-head cost-head">
+        <div>
+          <h2>Calendar</h2>
+          <p>Every meeting and what it costs.</p>
+        </div>
+        <button type="button" className="home-btn primary" onClick={() => setLogging(true)}><Plus size={14} /> Log a meeting</button>
+      </div>
+      <div className="home-card"><CalendarConnection onChanged={onChanged} /></div>
+
+      <div className="split-grid">
+        <section className="home-card" aria-label="Month">
+          <div className="month-head">
+            <h3>{first.toLocaleDateString(undefined, { month: 'long', year: 'numeric' })}</h3>
+            <div className="home-actions">
+              <button type="button" className="home-btn" aria-label="Previous month" onClick={() => move(-1)}><ChevronLeft size={16} /></button>
+              <button type="button" className="home-btn" onClick={() => open(today)}>Today</button>
+              <button type="button" className="home-btn" aria-label="Next month" onClick={() => move(1)}><ChevronRight size={16} /></button>
+            </div>
+          </div>
+          <p className="home-meta">{money(sum(monthMeetings) - planned)} spent{planned > 0 && `, ${money(planned)} planned`} · {monthMeetings.length} {monthMeetings.length === 1 ? 'meeting' : 'meetings'}</p>
+          <div className="month-grid" aria-hidden="true">{WEEKDAYS.map((name) => <span key={name} className="month-weekday">{name}</span>)}</div>
+          <div className="month-grid">
+            {cells.map((day, index) => {
+              if (!day) return <span key={`empty-${index}`} />;
+              const list = byDay.get(day) || [];
+              const label = `${fromDay(day).toLocaleDateString(undefined, { month: 'long', day: 'numeric' })}, ${list.length ? `${list.length} ${list.length === 1 ? 'meeting' : 'meetings'}, ${money(sum(list))}` : 'no meetings'}`;
+              return (
+                <button key={day} type="button" className={`plain-button small-target month-day${day === today ? ' today' : ''}`} aria-pressed={day === selected} aria-current={day === today ? 'date' : undefined} onClick={() => setSelected(day)}>
+                  <span className="visually-hidden">{label}</span>
+                  <span className="month-number" aria-hidden="true">{Number(day.slice(8))}</span>
+                  {list.slice(0, SHOWN_IN_A_DAY).map((meeting) => <span key={meeting.id} className={`month-meeting${meeting.status === 'needs_review' ? ' review' : ''}`}>{meeting.title}</span>)}
+                  {list.length > SHOWN_IN_A_DAY && <span className="month-more">+{list.length - SHOWN_IN_A_DAY} more</span>}
+                  {list.length > 0 && <span className="month-count" aria-hidden="true">{list.length}</span>}
+                </button>
+              );
+            })}
+          </div>
+        </section>
+
+        <section className="home-card" aria-label="Selected day">
+          <h3>{fromDay(selected).toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric' })}</h3>
+          {chosen.length === 0
+            ? <p className="home-empty">No meetings on this day.</p>
+            : <><p className="home-meta">{money(sum(chosen))} in total</p><ul className="meeting-list">{chosen.map((meeting) => <MeetingCard key={meeting.id} meeting={meeting} projects={projects} onChanged={onChanged} />)}</ul></>}
+        </section>
       </div>
 
+      {logging && <LogMeeting day={selected} projects={projects} onClose={() => setLogging(false)} onSaved={(day) => { setLogging(false); open(day); onChanged(); }} />}
     </div>
   );
 }

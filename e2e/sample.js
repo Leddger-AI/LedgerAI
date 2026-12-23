@@ -32,10 +32,31 @@ function sampleTables(name) {
       id: `${owner.slice(0, 7)}${i}-7777-4777-8777-777777777777`, user_id: owner, name: person,
       email: `${person.toLowerCase().replace(/\W/g, '.')}@example.invalid`, status: 'new', created_at: day(-i), updated_at: day(-i),
     })),
-    meetings: [1, 2].map(i => ({
-      id: `${owner.slice(0, 7)}${i}-6666-4666-8666-666666666666`, user_id: owner, title: `Quarterly planning review ${i}`,
-      start_time: day(-i), end_time: day(-i), attendees: [], project: 'Internal Operations', confidence: 0.4,
+    projects: [
+      ['Website relaunch', { code: 'WEB-1', lead: 'Marcus Vance', keywords: ['homepage', 'checkout'], description: 'New public site and shop' }],
+      ['Hiring', {}],
+      ['Old intranet', { status: 'archived' }],
+    ].map(([title, more], i) => ({ id: `${owner.slice(0, 7)}${i}-5555-4555-8555-555555555555`, user_id: owner, name: title, keywords: [], status: 'active', ...more })),
+    team_members: [
+      ['Marcus Vance', { email: 'marcus.vance@example.invalid', role: 'Director', dept: 'Product', hourly_rate: 120 }],
+      ['Priya Raman', { email: 'priya.raman@example.invalid', dept: 'Product', hourly_rate: null }],
+    ].map(([person, more], i) => ({ id: `${owner.slice(0, 7)}${i}-4444-4444-8444-444444444444`, user_id: owner, name: person, ...more })),
+    meetings: [
+      ['Homepage review', 0, { ai_project: 'Website relaunch', ai_confidence: 90, tagged_by: 'keyword' }],
+      ['Quarterly planning review', 0, { ai_project: null, ai_confidence: 0, requires_human_review: true }],
+      ['Interviews: product designer', -1, { ai_project: 'Hiring', ai_confidence: 100, tagged_by: 'person', calendar_event_id: 'event-1', source: 'google_calendar' }],
+      ['Checkout workshop', 2, { ai_project: 'Website relaunch', ai_confidence: 90, tagged_by: 'keyword' }],
+    ].map(([title, offset, more], i) => ({
+      id: `${owner.slice(0, 7)}${i}-6666-4666-8666-666666666666`, user_id: owner, title,
+      start_time: day(offset), end_time: day(offset + 1 / 24), duration_minutes: 60, cost: 195, requires_human_review: false, excluded: false, source: 'manual',
+      attendees: [{ name: 'Marcus Vance', email: 'marcus.vance@example.invalid' }, { name: 'Bartholomew Featherstonehaugh', email: 'bartholomew.featherstonehaugh@example.invalid' }],
+      rate_details: { minutes: 60, hourlyTotal: 195, people: [{ name: 'Marcus Vance', rate: 120, from: 'member' }, { name: 'Bartholomew Featherstonehaugh', rate: 75, from: 'default' }] },
+      ...more,
     })),
+    alerts: [
+      ['Hiring has reached its monthly cap', { type: 'danger', dedupe_key: 'budget:sample', resolved: false }],
+      ['Expensive meeting: Checkout workshop', { type: 'warning', dedupe_key: 'expensive:sample', resolved: true, resolved_at: day(-1) }],
+    ].map(([title, more], i) => ({ id: `${owner.slice(0, 7)}${i}-3333-4333-8333-333333333333`, user_id: owner, title, description: '$195 of $150 is spent this month.', created_at: day(-2), ...more })),
   };
   return tables;
 }
@@ -65,6 +86,8 @@ export async function loadSample(request, account) {
       subject: 'An invitation to interview for the summer internship programme', bodyHtml: '<p>Hello {{name}}</p>', variables: [{ id: 'name', label: '{{name}}' }],
     } });
   }
+  await request.post(`${API}/api/budgets`, { headers, data: { project: 'Hiring', monthlyCap: 150 } });
+  await request.post(`${API}/api/rates`, { headers, data: { dept: 'Product', hourlyRate: 95 } });
   const { spreadsheets } = await (await request.get(`${API}/api/spreadsheets`, { headers })).json();
   if (!spreadsheets.length) {
     await request.post(`${API}/api/spreadsheets`, { headers, data: { name: 'Spring campus drive candidates', sheets: [] } });
@@ -90,9 +113,9 @@ export const DIALOGS = [
   ['/dashboard/roster-studio', ['Load from Cloud', 'Export & Delete'], 'Export & Delete'],
   ['/dashboard/email-automation', ['Setup Email'], /^Save/],
   ['/dashboard/email-automation', ['Send Campaign'], 'Cancel'],
-  ['/dashboard/projects', ['New Project Code'], /^(Create|Save|Add)/],
-  ['/dashboard/teams', ['Add Team Member'], /^(Create|Save|Add|Register)/],
-  ['/dashboard/calendar', ['Attributes Scheduler'], 'Log Inbound Meeting'],
+  ['/dashboard/projects', ['New project'], 'Save project'],
+  ['/dashboard/teams', ['Add team member'], 'Save'],
+  ['/dashboard/calendar', ['Log a meeting'], 'Save meeting'],
   ['/dashboard/templates/drafts', ['Delete draft'], 'Cancel'],
   ['/dashboard/settings/email', ['Add Email Account'], /^(Save|Add)/],
   ['/dashboard/templates/email-body', ['Roster Studio'], 'Close'],

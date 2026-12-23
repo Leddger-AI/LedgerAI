@@ -22,14 +22,13 @@
 
 ### 2. Dual-Database Authentication Flow
 *   Powered by **Supabase Auth** and **Google OAuth** (redirect-based).
-*   Extracts a **Supabase Access Token** (JWT, verifies client identity to the backend) and a **Google Provider Token** (authorizes the backend to query read-only calendar events for the past 7 days).
+*   Extracts a **Supabase Access Token** (JWT, verifies client identity to the backend).
 *   User data (profiles, drafts, submissions, meetings, alerts) stored in **Supabase (PostgreSQL)** with Row Level Security.
 *   Spreadsheet data stored in **MongoDB** with a 20-file limit per user.
 
 ### 3. AI Cost Attribution Classifier
-*   Classifies meetings into project categories (`Project Phoenix`, `Client ABC Onboarding`, `Q4 Marketing Strategy`, `Internal Operations`) based on descriptions and titles.
-*   Uses **Gemini 2.5 Flash** with custom system instructions.
-*   Features a **graceful heuristic fallback** mapping keywords if the Gemini API key is missing or calls fail.
+*   Assigns each meeting to one of the user's own projects: earlier choices first, then project keywords, then (optional) Google Gemini.
+*   Uncertain meetings wait in the Attribution Queue for a person. See [Meetings, cost and alerts](docs/migration/meetings-alerts-supabase.md).
 
 ### 4. Spreadsheet Cloud Storage with 20-File Limit
 *   Save FortuneSheet workbooks to MongoDB cloud storage.
@@ -54,7 +53,7 @@
 *   **Auth:** Supabase Auth (Google OAuth redirect flow, email/password).
 *   **Backend:** Node.js, Express 5, Supabase JS SDK (JWT verification), Google APIs (Calendar sync), Nodemailer (email notifications).
 *   **Databases:** Supabase (PostgreSQL) for user/auth data, MongoDB (Mongoose) for spreadsheet data.
-*   **AI:** Google Gemini 2.5 Flash (project attribution classifier).
+*   **AI:** Google Gemini, optional, called only from the server (project attribution).
 
 ---
 
@@ -102,6 +101,8 @@ GOOGLE_EMAIL=your-email@gmail.com
 1. Create a Supabase project at [https://app.supabase.com](https://app.supabase.com)
 2. Run the SQL schema: copy `server/supabase_schema.sql` into Supabase Dashboard → SQL Editor → Run
    - Upgrading an existing project: run `server/otp_challenges_lockdown_migration.sql` once
+   - Also run `server/meeting_cost_migration.sql` once, **before** deploying the server that uses it
+   - To import meetings, see [Google Calendar Connect](docs/connections/03-google-calendar-connect.md)
 3. Enable Google OAuth in Supabase Dashboard → Authentication → Providers → Google
    - For **Settings → Integrations → Connect**, also turn on **Allow manual linking** in the Authentication settings
 4. Configure environment variables (see above)
@@ -150,7 +151,7 @@ The browser tests need Chromium once: `npx playwright install chromium`. All of 
 - [Supabase Auth — Backend](docs/migration/supabase-auth-backend.md)
 - [Dual-Database Architecture](docs/migration/dual-database-architecture.md)
 - [Spreadsheet Cloud Storage & 20-File Limit](docs/migration/spreadsheet-cloud-storage.md)
-- [Meetings & Alerts Persistence](docs/migration/meetings-alerts-supabase.md)
+- [Meetings, Cost and Alerts](docs/migration/meetings-alerts-supabase.md)
 - [Supabase Setup Guide](docs/migration/supabase-setup-guide.md)
 
 ### Architecture & Features

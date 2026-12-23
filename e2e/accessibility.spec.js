@@ -128,10 +128,12 @@ const PANELS = [
   ['/dashboard/templates/drafts', ['Team retrospective']],
   ['/dashboard/templates/studio', ['Edit Full Name']],
   ['/dashboard/email-automation', ['New template']],
-  ['/dashboard/teams', ['Add Team Member']],
-  ['/dashboard/teams', ['Change the rate for Marcus Vance']],
-  ['/dashboard/projects', ['New Project Code']],
-  ['/dashboard/calendar', ['Attributes Scheduler']],
+  ['/dashboard/teams', ['Add team member']],
+  ['/dashboard/teams', ['Edit Marcus Vance']],
+  ['/dashboard/projects', ['Edit Website relaunch']],
+  ['/dashboard/attribution', ['Split']],
+  ['/dashboard/projects', ['Show archived (1)']],
+  ['/dashboard/calendar', ['Log a meeting']],
   ['/dashboard/settings/email', ['Add Email Account']],
 ];
 for (const screen of ['laptop', 'phone']) {

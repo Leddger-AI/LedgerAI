@@ -1,158 +1,100 @@
-import { useState, useEffect, useCallback } from 'react';
-import { CheckCircle2, Loader2, AlertTriangle, GitBranch, Scale } from 'lucide-react';
-import { getAuthToken } from '../supabaseAuth';
+import { useState } from 'react';
+import { CheckCircle2, GitBranch, Loader2, Sparkles } from 'lucide-react';
+import { api } from '../utils/api.js';
+import { showError, showSuccess } from '../utils/feedback.js';
+import { UNASSIGNED, money } from '../utils/meetings.js';
 import './HomePages.css';
 
-const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000';
-const PROJECTS = ['Project Phoenix', 'Client ABC Onboarding', 'Q4 Marketing Strategy', 'Corporate Operations', 'Internal Operations'];
+const REASON = { keyword: 'more than one project fits its title', ai: 'the AI was not sure', history: 'an earlier choice' };
 
-function normConf(m) {
-  const c = Number(m.ai_confidence ?? m.aiConfidence ?? 100);
-  return c <= 1 ? c * 100 : c;
+function Item({ meeting, names, onChanged }) {
+  const suggested = names.includes(meeting.project) ? meeting.project : '';
+  const [project, setProject] = useState(suggested);
+  const [splitting, setSplitting] = useState(false);
+  const [second, setSecond] = useState('');
+  const [share, setShare] = useState('50');
+  const [busy, setBusy] = useState(false);
+
+  const save = async () => {
+    setBusy(true);
+    try {
+      if (splitting) {
+        await api(`/meetings/${meeting.id}/split`, { method: 'POST', body: { parts: [{ aiProject: project, pct: Number(share) }, { aiProject: second, pct: 100 - Number(share) }] } });
+        showSuccess('Meeting split between two projects.');
+      } else {
+        const { alsoTagged } = await api(`/meetings/${meeting.id}/attribution`, { method: 'PUT', body: { aiProject: project } });
+        showSuccess(alsoTagged ? `Saved, also for ${alsoTagged} more with the same title.` : 'Saved.');
+      }
+      onChanged();
+    } catch (error) {
+      showError(error.message);
+      setBusy(false);
+    }
+  };
+  const options = (without) => names.filter((name) => name !== without).map((name) => <option key={name}>{name}</option>);
+  const isReady = project && (!splitting || (second && second !== project && share > 0 && share < 100));
+
+  return (
+    <div className="home-row">
+      <div style={{ flex: '1 1 220px', minWidth: 0 }}>
+        <div className="home-title" style={{ overflowWrap: 'anywhere' }}>{meeting.title}</div>
+        <div className="home-meta">{meeting.day && `${new Date(meeting.start_time).toLocaleDateString()} · `}{meeting.duration} · {meeting.attendeeCount} {meeting.attendeeCount === 1 ? 'person' : 'people'} · {money(meeting.cost)}</div>
+        <div className="home-meta">{meeting.project === UNASSIGNED ? 'No project found' : `Suggested: ${meeting.project} (${REASON[meeting.taggedBy] || `${meeting.confidence}% sure`})`}</div>
+      </div>
+      <div className="home-actions">
+        <select aria-label={`Project for ${meeting.title}`} className="home-select" value={project} onChange={(event) => setProject(event.target.value)}>
+          <option value="" disabled>Choose a project</option>{options()}
+        </select>
+        {splitting && (
+          <>
+            <input aria-label="First project share in percent" className="home-input" type="number" min="1" max="99" value={share} onChange={(event) => setShare(event.target.value)} style={{ width: '76px' }} />
+            <select aria-label="Second project" className="home-select" value={second} onChange={(event) => setSecond(event.target.value)}>
+              <option value="" disabled>And</option>{options(project)}
+            </select>
+            <span className="home-meta">{100 - (Number(share) || 0)}%</span>
+          </>
+        )}
+        <button type="button" className="home-btn teal" aria-label={`Save the project for ${meeting.title}`} disabled={busy || !isReady} onClick={save}>Save</button>
+        <button type="button" className="home-btn" aria-pressed={splitting} onClick={() => setSplitting(!splitting)}><GitBranch size={14} /> Split</button>
+      </div>
+    </div>
+  );
 }
 
-export default function AttributionQueue() {
-  const [meetings, setMeetings] = useState([]);
-  const [splits, setSplits] = useState({});
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState(null);
-  const [acting, setActing] = useState(null);
-  const [editId, setEditId] = useState(null);
-  const [editProject, setEditProject] = useState('');
-  const [splitId, setSplitId] = useState(null);
-  const [splitA, setSplitA] = useState({ project: PROJECTS[0], pct: 50 });
-  const [splitB, setSplitB] = useState({ project: PROJECTS[3], pct: 50 });
+export default function AttributionQueue({ meetings, projects, onChanged, onNavigate }) {
+  const [tagging, setTagging] = useState(false);
+  const queue = meetings.filter((meeting) => meeting.status === 'needs_review');
+  const names = projects.filter((project) => project.status === 'active').map((project) => project.name);
 
-  const fetchAll = useCallback(async () => {
-    setLoading(true);
-    setError(null);
+  const tryAgain = async () => {
+    setTagging(true);
     try {
-      const token = await getAuthToken();
-      if (!token) { setError('Not authenticated.'); return; }
-      const [mRes, sRes] = await Promise.all([
-        fetch(`${API_BASE_URL}/api/meetings`, { headers: { Authorization: `Bearer ${token}` } }),
-        fetch(`${API_BASE_URL}/api/meetings/splits`, { headers: { Authorization: `Bearer ${token}` } }),
-      ]);
-      if (mRes.ok) {
-        const d = await mRes.json();
-        setMeetings(d.meetings || []);
-      }
-      if (sRes.ok) {
-        const d = await sRes.json();
-        const map = {};
-        (d.splits || []).forEach((s) => { map[s.meetingId] = s; });
-        setSplits(map);
-      }
-    } catch {
-      setError('Failed to load queue.');
-    } finally {
-      setLoading(false);
-    }
-  }, []);
-
-  useEffect(() => {
-    const t = setTimeout(fetchAll, 0);
-    return () => clearTimeout(t);
-  }, [fetchAll]);
-
-  const queue = meetings.filter((m) => m.requires_human_review || normConf(m) < 70);
-
-  const applyAttribution = async (m, project, reason) => {
-    setActing(m.id);
-    try {
-      const token = await getAuthToken();
-      const res = await fetch(`${API_BASE_URL}/api/meetings/${m.id}/attribution`, {
-        method: 'PUT',
-        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
-        body: JSON.stringify({ aiProject: project, overrideReason: reason || null }),
-      });
-      if (!res.ok) throw new Error('Failed');
-      setEditId(null);
-      fetchAll();
-    } catch {
-      setError('Failed to update attribution.');
-    } finally {
-      setActing(null);
-    }
+      const { tagged } = await api('/meetings/retag', { method: 'POST' });
+      showSuccess(tagged ? `${tagged} ${tagged === 1 ? 'meeting was' : 'meetings were'} added to a project.` : 'No new matches. Add keywords to your projects to match more.');
+      onChanged();
+    } catch (error) { showError(error.message); }
+    finally { setTagging(false); }
   };
-
-  const applySplit = async (m) => {
-    if (splitA.pct + splitB.pct !== 100) { setError('Split must sum to 100.'); return; }
-    setActing(m.id);
-    try {
-      const token = await getAuthToken();
-      const res = await fetch(`${API_BASE_URL}/api/meetings/${m.id}/split`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
-        body: JSON.stringify({ parts: [{ aiProject: splitA.project, pct: Number(splitA.pct) }, { aiProject: splitB.project, pct: Number(splitB.pct) }] }),
-      });
-      const data = await res.json().catch(() => ({}));
-      if (!res.ok) throw new Error(data.error || 'Failed');
-      setSplitId(null);
-      fetchAll();
-    } catch (err) {
-      setError(err.message);
-    } finally {
-      setActing(null);
-    }
-  };
-
-  if (loading) return <div className="home-empty"><Loader2 size={20} className="spin" /> Loading review queue…</div>;
 
   return (
     <div className="home-page">
-      <div className="home-head">
-        <h2>Attribution Queue</h2>
-        <p>Accept, change, or split ambiguous meetings. Every decision is audit-logged.</p>
+      <div className="home-head cost-head">
+        <div>
+          <h2>Attribution Queue</h2>
+          <p>Meetings that need you to choose a project. Your choice is remembered for the same title.</p>
+        </div>
+        {queue.length > 0 && names.length > 0 && <button type="button" className="home-btn" onClick={tryAgain} disabled={tagging}>{tagging ? <Loader2 size={14} className="spin" /> : <Sparkles size={14} />} Find projects again</button>}
       </div>
-      {error && <div className="ea-test-status error"><AlertTriangle size={14} />{error}</div>}
+      {queue.length > 0 && names.length === 0 && (
+        <div className="home-card calendar-connection">
+          <p className="cost-note">Add your projects first. Meetings that match their keywords leave this list by themselves.</p>
+          <button type="button" className="home-btn teal" onClick={() => onNavigate('Projects')}>Add projects</button>
+        </div>
+      )}
       <div className="home-card">
-        {queue.length === 0 ? (
-          <div className="home-empty"><CheckCircle2 size={28} style={{ color: 'var(--text-success)' }} /><p>Queue clear — every meeting is confidently attributed.</p></div>
-        ) : queue.map((m) => (
-          <div key={m.id}>
-            <div className="home-row">
-              <Scale size={16} style={{ color: '#0F766E', flexShrink: 0 }} />
-              <div>
-                <div className="home-title">{m.title}</div>
-                <div className="home-meta">
-                  {m.duration_minutes}m · {(m.attendees || []).length} attendees · {m.ai_project || 'Unattributed'} ({Math.round(normConf(m))}%)
-                  {splits[m.id] && ` · split ${splits[m.id].parts.map((p) => `${p.aiProject} ${p.pct}%`).join(' / ')}`}
-                </div>
-              </div>
-              <div className="home-actions">
-                <button className="home-btn" disabled={acting === m.id} onClick={() => applyAttribution(m, m.ai_project || 'Internal Operations', 'accepted as-is')}>Accept</button>
-                <button className="home-btn" onClick={() => { setEditId(editId === m.id ? null : m.id); setEditProject(m.ai_project || PROJECTS[0]); }}>Change</button>
-                <button className="home-btn" onClick={() => setSplitId(splitId === m.id ? null : m.id)}><GitBranch size={14} /> Split</button>
-              </div>
-            </div>
-            {editId === m.id && (
-              <div className="home-row">
-                <select aria-label="Project" className="home-select" value={editProject} onChange={(e) => setEditProject(e.target.value)}>
-                  {PROJECTS.map((p) => <option key={p} value={p}>{p}</option>)}
-                </select>
-                <div className="home-actions">
-                  <button className="home-btn teal" disabled={acting === m.id} onClick={() => applyAttribution(m, editProject, 'manual re-tag')}>Apply</button>
-                </div>
-              </div>
-            )}
-            {splitId === m.id && (
-              <div className="home-row">
-                <select aria-label="First project" className="home-select" value={splitA.project} onChange={(e) => setSplitA({ ...splitA, project: e.target.value })}>
-                  {PROJECTS.map((p) => <option key={p} value={p}>{p}</option>)}
-                </select>
-                <input aria-label="First project share in percent" className="home-input" type="number" min="1" max="99" value={splitA.pct} onChange={(e) => setSplitA({ ...splitA, pct: Number(e.target.value) })} style={{ width: '80px' }} />
-                <select aria-label="Second project" className="home-select" value={splitB.project} onChange={(e) => setSplitB({ ...splitB, project: e.target.value })}>
-                  {PROJECTS.map((p) => <option key={p} value={p}>{p}</option>)}
-                </select>
-                <input aria-label="Second project share in percent" className="home-input" type="number" min="1" max="99" value={splitB.pct} onChange={(e) => setSplitB({ ...splitB, pct: Number(e.target.value) })} style={{ width: '80px' }} />
-                <div className="home-actions">
-                  <button className="home-btn teal" disabled={acting === m.id} onClick={() => applySplit(m)}>Split {splitA.pct + splitB.pct}%</button>
-                </div>
-              </div>
-            )}
-          </div>
-        ))}
+        {queue.length === 0
+          ? <div className="home-empty"><CheckCircle2 size={28} style={{ color: 'var(--text-success)' }} /><p>Nothing to review. Every meeting has a project.</p></div>
+          : queue.map((meeting) => <Item key={meeting.id} meeting={meeting} names={names} onChanged={onChanged} />)}
       </div>
     </div>
   );

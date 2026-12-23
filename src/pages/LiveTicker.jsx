@@ -1,14 +1,13 @@
 import { useState, useEffect, useRef } from 'react';
 import { Timer, Play, Pause, RotateCcw, Save, Loader2, AlertTriangle, CheckCircle2 } from 'lucide-react';
-import { getAuthToken } from '../supabaseAuth';
+import { api } from '../utils/api.js';
+import { money } from '../utils/meetings.js';
 import './HomePages.css';
 
-const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000';
-
-export default function LiveTicker() {
+export default function LiveTicker({ onChanged }) {
   const [rates, setRates] = useState([]);
   const [defaultRate, setDefaultRate] = useState(75);
-  const [rate, setRate] = useState(75);
+  const [rateId, setRateId] = useState('');
   const [attendees, setAttendees] = useState(4);
   const [title, setTitle] = useState('Live meeting');
   const [running, setRunning] = useState(false);
@@ -21,23 +20,16 @@ export default function LiveTicker() {
   const timerRef = useRef(null);
 
   useEffect(() => {
-    (async () => {
-      try {
-        const token = await getAuthToken();
-        if (!token) return;
-        const res = await fetch(`${API_BASE_URL}/api/rates`, { headers: { Authorization: `Bearer ${token}` } });
-        if (res.ok) {
-          const d = await res.json();
-          setRates(d.rates || []);
-          setDefaultRate(d.defaultHourlyRate || 75);
-          setRate(d.defaultHourlyRate || 75);
-        }
-      } catch { /* defaults stand */ }
-    })();
+    api('/rates').then((data) => {
+      setRates(data.rates);
+      setDefaultRate(data.defaultHourlyRate);
+    }, () => { /* the usual default stands */ });
     return () => clearInterval(timerRef.current);
   }, []);
 
-  const cost = (elapsed / 3600) * Number(rate) * Math.max(attendees, 1);
+  const chosen = rates.find((item) => item._id === rateId);
+  const rate = chosen ? chosen.hourlyRate : defaultRate;
+  const cost = (elapsed / 3600) * rate * Math.max(attendees, 1);
   const tone = cost >= 200 ? 'red' : cost >= 50 ? 'amber' : '';
 
   const start = () => {
@@ -74,26 +66,22 @@ export default function LiveTicker() {
     setSaving(true);
     setStatus(null);
     try {
-      const token = await getAuthToken();
-      const res = await fetch(`${API_BASE_URL}/api/meetings`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
-        body: JSON.stringify({
-          title,
-          startTime: new Date(meetingStartRef.current).toISOString(),
-          endTime: new Date(meetingEndRef.current ?? Date.now()).toISOString(),
-          durationMinutes: Math.max(1, Math.round(elapsed / 60)),
-          attendees: Array.from({ length: attendees }, (_, i) => ({ name: `Attendee ${i + 1}` })),
-          aiProject: 'Internal Operations',
-          aiConfidence: 50,
-          requiresHumanReview: true,
-        }),
-      });
-      if (!res.ok) throw new Error('Failed');
+      const group = chosen && { dept: chosen.dept, level: chosen.level, region: chosen.region };
+      const { meeting } = await api('/meetings', { method: 'POST', body: {
+        title,
+        startTime: new Date(meetingStartRef.current).toISOString(),
+        endTime: new Date(meetingEndRef.current ?? Date.now()).toISOString(),
+        durationMinutes: Math.max(1, Math.round(elapsed / 60)),
+        attendees: Array.from({ length: attendees }, (_, i) => ({ name: `Attendee ${i + 1}`, ...group })),
+      } });
       reset(); // clears the status, so it has to come first
-      setStatus({ type: 'success', message: 'Saved. It is in the Attribution Queue for tagging.' });
-    } catch {
-      setStatus({ type: 'error', message: 'Failed to save meeting.' });
+      setStatus({
+        type: 'success',
+        message: `Saved: ${meeting.duration_minutes} min, ${money(meeting.cost)}. ${meeting.requires_human_review ? 'It is in the Attribution Queue for tagging.' : `Added to ${meeting.ai_project}.`}`,
+      });
+      onChanged?.();
+    } catch (error) {
+      setStatus({ type: 'error', message: error.message });
     } finally {
       setSaving(false);
     }
@@ -128,9 +116,9 @@ export default function LiveTicker() {
           <div className="home-row">
             <div><div className="home-title">Hourly rate</div><div className="home-meta">Per attendee</div></div>
             <div className="home-actions">
-              <select aria-label="Hourly rate" className="home-select" value={rate} onChange={(e) => setRate(Number(e.target.value))}>
-                <option value={defaultRate}>Default ${defaultRate}/h</option>
-                {rates.map((r) => <option key={r._id} value={r.hourlyRate}>{r.dept}/{r.level} ${r.hourlyRate}/h</option>)}
+              <select aria-label="Hourly rate" className="home-select" value={rateId} onChange={(e) => setRateId(e.target.value)}>
+                <option value="">Default {money(defaultRate)}/h</option>
+                {rates.map((r) => <option key={r._id} value={r._id}>{[r.dept, r.level, r.region].filter((part) => part !== 'default').join(' / ')} {money(r.hourlyRate)}/h</option>)}
               </select>
             </div>
           </div>
@@ -144,7 +132,7 @@ export default function LiveTicker() {
           </div>
           <div className="home-row">
             <div><div className="home-title">Burn rate</div></div>
-            <div className="home-actions"><span className="home-chip">${((Number(rate) * attendees) / 60).toFixed(2)}/min</span></div>
+            <div className="home-actions"><span className="home-chip">${((rate * attendees) / 60).toFixed(2)}/min</span></div>
           </div>
         </div>
       </div>

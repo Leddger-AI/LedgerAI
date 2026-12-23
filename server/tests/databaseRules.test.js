@@ -16,6 +16,8 @@ test.each([
   'own profile still readable',
   'fresh schema protects security codes',
   'migration fixes a database created with the old rule',
+  'fresh schema keeps meeting cost data apart and unique',
+  'meeting cost migration upgrades a database that has meetings',
 ])('%s', name => {
   expect(results[name]).toBe('ok');
 });

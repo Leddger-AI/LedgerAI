@@ -1,125 +1,81 @@
-import { useState } from 'react';
-import { Shield } from 'lucide-react';
-import { showSuccess } from '../utils/feedback.js';
+import { useEffect, useState } from 'react';
+import { DollarSign, Loader2, Sparkles } from 'lucide-react';
+import { api } from '../utils/api.js';
+import { showError, showSuccess } from '../utils/feedback.js';
 
-export default function AISection({ defaultRate = 75, confidenceThreshold = 60, onUpdateSettings }) {
-  const [rateInput, setRateInput] = useState(defaultRate);
-  const [sliderInput, setSliderInput] = useState(confidenceThreshold);
-  const [geminiApiKey, setGeminiApiKey] = useState(() => localStorage.getItem('GEMINI_API_KEY') || '');
-  const [selectedModel, setSelectedModel] = useState('gemini-2.5-flash');
+const FIELDS = ['defaultHourlyRate', 'expensiveMeetingCost', 'confidenceThreshold', 'aiTagging'];
 
-  const handleSave = (e) => {
-    e.preventDefault();
-    onUpdateSettings({
-      defaultRate: parseInt(rateInput),
-      confidenceThreshold: parseInt(sliderInput),
-    });
-    localStorage.setItem('GEMINI_API_KEY', geminiApiKey);
-    showSuccess('AI configurations saved successfully!');
-  };
+export default function AISection({ onChanged }) {
+  const [settings, setSettings] = useState(null);
+  const [error, setError] = useState(null);
+  const [saving, setSaving] = useState(false);
 
-  const handleClearKey = () => {
-    setGeminiApiKey('');
-    localStorage.removeItem('GEMINI_API_KEY');
-    showSuccess('Gemini API Key removed.');
+  useEffect(() => {
+    localStorage.removeItem('GEMINI_API_KEY'); // an earlier version kept a key in the browser
+    api('/meeting-settings').then(setSettings, (failure) => setError(failure.message));
+  }, []);
+
+  if (error) return <div className="settings-card" role="alert">{error}</div>;
+  if (!settings) return <div className="settings-card" role="status"><Loader2 size={16} className="spin" /> Loading settings…</div>;
+
+  const set = (name, value) => setSettings({ ...settings, [name]: value });
+  const save = async (event) => {
+    event.preventDefault();
+    setSaving(true);
+    try {
+      setSettings(await api('/meeting-settings', { method: 'PUT', body: Object.fromEntries(FIELDS.map((name) => [name, settings[name]])) }));
+      showSuccess('Settings saved.');
+      onChanged?.();
+    } catch (failure) {
+      showError(failure.message);
+    } finally {
+      setSaving(false);
+    }
   };
 
   return (
-    <div>
-      <form onSubmit={handleSave}>
-        <div className="settings-card">
-          <div className="settings-card-title">
-            <Shield size={18} style={{ color: 'var(--color-purple)' }} />
-            HR Financial & Burden Tuning
-          </div>
-          <div className="settings-card-desc">
-            Adjust core hourly billing metrics and AI confidence filters.
-          </div>
-
-          <div className="settings-grid-2">
-            <div className="settings-field">
-              <label htmlFor="ai-default-hourly-rate-per" className="settings-label">Default Hourly Rate per Attendee ($)</label>
-              <input id="ai-default-hourly-rate-per"
-                type="number"
-                className="settings-input"
-                value={rateInput}
-                onChange={(e) => setRateInput(e.target.value)}
-              />
-              <div className="settings-hint">Used as fallback when individual cost rates are unavailable.</div>
-            </div>
-
-            <div className="settings-field">
-              <label htmlFor="ai-human-review-trigger-threshold" className="settings-label" style={{ display: 'flex', justifyContent: 'space-between' }}>
-                <span>Human Review Trigger Threshold</span>
-                <strong style={{ color: 'var(--color-cyan)' }}>{sliderInput}%</strong>
-              </label>
-              <input id="ai-human-review-trigger-threshold"
-                type="range"
-                min="30"
-                max="90"
-                value={sliderInput}
-                onChange={(e) => setSliderInput(parseInt(e.target.value))}
-                className="settings-range"
-                style={{ marginTop: '14px' }}
-              />
-              <div className="settings-hint">Meetings with AI confidence below this score are flagged for audit.</div>
-            </div>
-          </div>
-        </div>
-
-        <div className="settings-card">
-          <div className="settings-card-title">
-            <Shield size={18} style={{ color: 'var(--color-purple)' }} />
-            Gemini GenAI Client Keys
-          </div>
-          <div className="settings-card-desc">
-            Configure your Gemini API key and model selection for AI-powered features.
-          </div>
-
+    <form onSubmit={save}>
+      <div className="settings-card">
+        <div className="settings-card-title"><DollarSign size={18} aria-hidden="true" /> Meeting cost</div>
+        <div className="settings-card-desc">A new rate applies to coming meetings. Past ones keep their cost.</div>
+        <div className="settings-grid-2">
           <div className="settings-field">
-            <label className="settings-label">Gemini API Key</label>
-            <div style={{ display: 'flex', gap: '8px' }}>
-              <input aria-label="Gemini API key"
-                type="password"
-                className="settings-input"
-                placeholder={geminiApiKey ? '••••••••••••••••••••' : 'Paste custom GEMINI_API_KEY...'}
-                value={geminiApiKey}
-                onChange={(e) => setGeminiApiKey(e.target.value)}
-              />
-              {geminiApiKey && (
-                <button
-                  type="button"
-                  className="settings-btn settings-btn-danger"
-                  onClick={handleClearKey}
-                >
-                  Clear
-                </button>
-              )}
-            </div>
-            <div className="settings-hint">Saved in local browser context. If empty, system defaults to keyword heuristic fallback.</div>
+            <label htmlFor="ai-default-rate" className="settings-label">Default hourly rate per person ($)</label>
+            <input id="ai-default-rate" type="number" min="0" step="0.01" required className="settings-input" value={settings.defaultHourlyRate} onChange={(event) => set('defaultHourlyRate', event.target.value)} />
+            <div className="settings-hint">For people without their own or a department rate. Set those in Teams.</div>
           </div>
-
-          <div className="settings-grid-2">
-            <div className="settings-field">
-              <label htmlFor="ai-active-model" className="settings-label">Active Model</label>
-              <select id="ai-active-model"
-                className="settings-select"
-                value={selectedModel}
-                onChange={(e) => setSelectedModel(e.target.value)}
-              >
-                <option value="gemini-2.5-flash">Gemini 2.5 Flash (Default Speed)</option>
-                <option value="gemini-2.5-pro">Gemini 2.5 Pro (Max Accuracy)</option>
-              </select>
-            </div>
+          <div className="settings-field">
+            <label htmlFor="ai-expensive" className="settings-label">Alert me when one meeting costs ($)</label>
+            <input id="ai-expensive" type="number" min="0" step="0.01" required className="settings-input" value={settings.expensiveMeetingCost} onChange={(event) => set('expensiveMeetingCost', event.target.value)} />
+            <div className="settings-hint">This much or more. Enter 0 for no alerts.</div>
           </div>
         </div>
+      </div>
 
-        <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
-          <button type="submit" className="settings-btn settings-btn-primary">
-            Save All AI Configurations
-          </button>
+      <div className="settings-card">
+        <div className="settings-card-title"><Sparkles size={18} aria-hidden="true" /> Choosing a project</div>
+        <div className="settings-card-desc">Your earlier choices and your project keywords are used first. AI is only asked about meetings they do not cover.</div>
+        <div className="settings-toggle">
+          <div>
+            <div className="settings-toggle-label">Ask AI about the rest</div>
+            <div className="settings-toggle-hint">
+              {settings.aiAvailable
+                ? 'Sends meeting titles and your project names, descriptions and keywords to Google Gemini. No attendees, emails or times.'
+                : 'Not available: an administrator has to add a Gemini key to the server first.'}
+            </div>
+          </div>
+          <button type="button" role="switch" aria-checked={settings.aiTagging} aria-label="Ask AI about the rest" disabled={!settings.aiAvailable && !settings.aiTagging} className={`plain-button settings-toggle-switch ${settings.aiTagging ? 'active' : ''}`} onClick={() => set('aiTagging', !settings.aiTagging)} />
         </div>
-      </form>
-    </div>
+        <div className="settings-field" style={{ marginTop: '18px' }}>
+          <label htmlFor="ai-threshold" className="settings-label">Send to review when less sure than {settings.confidenceThreshold}%</label>
+          <input id="ai-threshold" type="range" min="30" max="95" step="5" className="settings-range" value={settings.confidenceThreshold} onChange={(event) => set('confidenceThreshold', Number(event.target.value))} />
+          <div className="settings-hint">Higher means you check more meetings yourself in the Attribution Queue.</div>
+        </div>
+      </div>
+
+      <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
+        <button type="submit" className="settings-btn settings-btn-primary" disabled={saving}>{saving && <Loader2 size={14} className="spin" />} Save settings</button>
+      </div>
+    </form>
   );
 }

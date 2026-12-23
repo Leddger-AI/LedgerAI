@@ -13,9 +13,7 @@ export default function SettingsView({
   onResetData,
   onToggleDemo,
   demoActive,
-  defaultRate = 75,
-  confidenceThreshold = 60,
-  onUpdateSettings,
+  onChanged,
   onLogout,
   onAvatarChange,
 }) {
@@ -27,24 +25,11 @@ export default function SettingsView({
     case 'email':
       return <EmailSection />;
     case 'ai':
-      return (
-        <AISection
-          defaultRate={defaultRate}
-          confidenceThreshold={confidenceThreshold}
-          onUpdateSettings={onUpdateSettings}
-        />
-      );
+      return <AISection onChanged={onChanged} />;
     case 'integrations':
-      return <IntegrationsSection />;
+      return <IntegrationsSection onChanged={onChanged} />;
     case 'appearance':
-      return (
-        <AppearanceSection
-          demoActive={demoActive}
-          onToggleDemo={onToggleDemo}
-          defaultRate={defaultRate}
-          onUpdateSettings={onUpdateSettings}
-        />
-      );
+      return <AppearanceSection demoActive={demoActive} onToggleDemo={onToggleDemo} />;
     case 'security':
       return (
         <SecuritySection

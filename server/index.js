@@ -47,19 +47,7 @@ const {
   getDriveStatus,
 } = require('./utils/googleDriveOAuth');
 
-// FRONTEND_URL allowlist for OAuth redirects — a poisoned env value must not
-// turn the Drive callback into an open redirect to an attacker site.
-function safeFrontendUrl() {
-  const fallback = 'http://localhost:5173';
-  const raw = process.env.FRONTEND_URL || fallback;
-  try {
-    const u = new URL(raw);
-    if (u.protocol !== 'http:' && u.protocol !== 'https:') return fallback;
-    return raw.replace(/\/$/, '');
-  } catch {
-    return fallback;
-  }
-}
+const { safeFrontendUrl } = require('./utils/frontendUrl');
 const { uploadCSVToDrive, uploadJSONToDrive } = require('./utils/googleDriveUpload');
 const { encrypt } = require('./utils/crypto');
 const { buildTransporterFromAccount, resolveEmailAccount } = require('./utils/emailAccount');
@@ -69,10 +57,12 @@ const EmailSuppression = require('./models/EmailSuppression');
 const MeetingRate = require('./models/MeetingRate');
 const MeetingSplit = require('./models/MeetingSplit');
 const ProjectBudget = require('./models/ProjectBudget');
+const MeetingSettings = require('./models/MeetingSettings');
+const CalendarConnection = require('./models/CalendarConnection');
 const { logAudit } = require('./utils/audit');
 const { sendFormSubmissionEmail, buildSubmissionEmailHtml, sendOtpEmail } = require('./utils/emailService');
 const { createOtpChallenge, verifyOtpChallenge } = require('./utils/otp');
-const { scheduleCampaign, cancelScheduledCampaign, stopAgenda, getAgenda, isAgendaReady, scheduleDraftActivation, cancelDraftActivation, scheduleAnalyticsReport, cancelAnalyticsReport } = require('./scheduler');
+const { scheduleCampaign, cancelScheduledCampaign, stopAgenda, getAgenda, isAgendaReady, scheduleDraftActivation, cancelDraftActivation, scheduleAnalyticsReport, cancelAnalyticsReport, scheduleCalendarSync } = require('./scheduler');
 const { v4: uuidv4, validate: isUuid } = require('uuid');
 const { runStartupChecks } = require('./startupCheck');
 
@@ -226,7 +216,7 @@ app.get('/api/audit-log', verifyToken, async (req, res) => {
 app.get('/api/user/export', verifyToken, async (req, res) => {
   try {
     const uid = req.user.uid;
-    const tables = ['profiles', 'form_drafts', 'form_submissions', 'meetings', 'alerts', 'candidates', 'email_send_log'];
+    const tables = ['profiles', 'form_drafts', 'form_submissions', 'meetings', 'alerts', 'projects', 'team_members', 'candidates', 'email_send_log'];
     const dump = {};
     for (const t of tables) {
       try {
@@ -240,7 +230,7 @@ app.get('/api/user/export', verifyToken, async (req, res) => {
     const AuditLog = require('./models/AuditLog');
     const GoogleDriveToken = require('./models/GoogleDriveToken');
     const [emailDrafts, emailCampaigns, suppressions, rates, audits,
-      templates, submissions, splits, budgets, sheets, reports, accounts, driveTokens] = await Promise.all([
+      templates, submissions, splits, budgets, sheets, reports, accounts, driveTokens, meetingSettings, calendarConnections] = await Promise.all([
       EmailDraft.find({ ownerUid: uid }).lean().catch(() => []),
       EmailCampaign.find({ ownerUid: uid }).lean().catch(() => []),
       EmailSuppression.find({ ownerUid: uid }).lean().catch(() => []),
@@ -255,6 +245,8 @@ app.get('/api/user/export', verifyToken, async (req, res) => {
       // Credentials are left out: the file is downloaded and may be shared.
       EmailAccount.find({ ownerUid: uid }).select('-appPassword -refreshToken -clientSecret').lean().catch(() => []),
       GoogleDriveToken.find({ ownerUid: uid }).select('-accessToken -refreshToken').lean().catch(() => []),
+      MeetingSettings.find({ ownerUid: uid }).lean().catch(() => []),
+      CalendarConnection.find({ ownerUid: uid }).select('-accessToken -refreshToken -syncToken').lean().catch(() => []),
     ]);
     dump.emailDrafts = emailDrafts;
     dump.emailCampaigns = emailCampaigns;
@@ -269,6 +261,8 @@ app.get('/api/user/export', verifyToken, async (req, res) => {
     dump.analyticsReports = reports;
     dump.emailAccounts = accounts;
     dump.googleDriveTokens = driveTokens;
+    dump.meetingSettings = meetingSettings;
+    dump.calendarConnections = calendarConnections;
     logAudit(uid, 'dsr.export', 'user', uid, { tables: Object.keys(dump) });
     res.json({ user_id: uid, exported_at: new Date().toISOString(), data: dump });
   } catch (error) {
@@ -1305,388 +1299,8 @@ app.get('/api/spreadsheets/:id/headers', verifyToken, async (req, res) => {
   }
 });
 
-// ==========================================
-// MEETINGS ENDPOINTS (Supabase)
-// ==========================================
-
-app.get('/api/meetings', verifyToken, async (req, res) => {
-  try {
-    const { data, error } = await supabase
-      .from('meetings')
-      .select('*')
-      .eq('user_id', req.user.uid)
-      .order('created_at', { ascending: false });
-    if (error) throw error;
-    res.json({ meetings: data || [] });
-  } catch (error) {
-    console.error('Error fetching meetings:', error);
-    res.status(500).json({ error: 'Failed to fetch meetings' });
-  }
-});
-
-app.post('/api/meetings', verifyToken, async (req, res) => {
-  try {
-    const { title, startTime, endTime, durationMinutes, attendees, aiProject, aiConfidence, requiresHumanReview } = req.body;
-    const { data, error } = await supabase
-      .from('meetings')
-      .insert({
-        user_id: req.user.uid,
-        title,
-        start_time: startTime,
-        end_time: endTime,
-        duration_minutes: durationMinutes,
-        attendees: attendees || [],
-        ai_project: aiProject,
-        ai_confidence: aiConfidence,
-        requires_human_review: requiresHumanReview || false,
-      })
-      .select('*')
-      .single();
-    if (error) throw error;
-    res.json({ meeting: data });
-  } catch (error) {
-    console.error('Error saving meeting:', error);
-    res.status(500).json({ error: 'Failed to save meeting' });
-  }
-});
-
-app.delete('/api/meetings/:id', verifyToken, async (req, res) => {
-  try {
-    const { error } = await supabase
-      .from('meetings')
-      .delete()
-      .eq('id', req.params.id)
-      .eq('user_id', req.user.uid);
-    if (error) throw error;
-    // Delete orphaned cost splits or budget/attribution reads join ghost rows
-    await MeetingSplit.deleteMany({ ownerUid: req.user.uid, meetingId: req.params.id })
-      .catch(err => console.error('MongoDB sync error (delete splits):', err));
-    res.json({ message: 'Meeting deleted' });
-    logAudit(req.user.uid, 'meeting.deleted', 'meeting', req.params.id, null);
-  } catch (error) {
-    console.error('Error deleting meeting:', error);
-    res.status(500).json({ error: 'Failed to delete meeting' });
-  }
-});
-
-// --- Meeting Rates (finance-grade cost) ---
-const DEFAULT_HOURLY_RATE = 75;
-
-app.get('/api/rates', verifyToken, async (req, res) => {
-  try {
-    const rates = await MeetingRate.find({ ownerUid: req.user.uid }).sort({ dept: 1, level: 1 });
-    res.json({ rates, defaultHourlyRate: DEFAULT_HOURLY_RATE });
-  } catch (error) {
-    console.error('Error fetching rates:', error);
-    res.status(500).json({ error: 'Failed to fetch rates' });
-  }
-});
-
-app.post('/api/rates', verifyToken, async (req, res) => {
-  try {
-    const { dept, level, region, hourlyRate } = req.body || {};
-    if (hourlyRate === undefined || Number(hourlyRate) < 0) {
-      return res.status(400).json({ error: 'hourlyRate (>=0) is required' });
-    }
-    const doc = await MeetingRate.findOneAndUpdate(
-      {
-        ownerUid: req.user.uid,
-        dept: dept || 'default',
-        level: level || 'default',
-        region: region || 'default',
-      },
-      { hourlyRate: Number(hourlyRate), updatedAt: new Date() },
-      { upsert: true, new: true, setDefaultsOnInsert: true }
-    );
-    logAudit(req.user.uid, 'rate.upserted', 'meeting_rate', doc._id, { hourlyRate: doc.hourlyRate });
-    res.status(201).json({ rate: doc });
-  } catch (error) {
-    if (error.code === 11000) return res.status(409).json({ error: 'Rate already exists for this dept/level/region' });
-    console.error('Error saving rate:', error);
-    res.status(500).json({ error: 'Failed to save rate' });
-  }
-});
-
-app.delete('/api/rates/:id', verifyToken, async (req, res) => {
-  try {
-    if (!isValidObjectId(req.params.id)) return res.status(400).json({ error: 'Invalid rate id format' });
-    const r = await MeetingRate.findOneAndDelete({ _id: req.params.id, ownerUid: req.user.uid });
-    if (!r) return res.status(404).json({ error: 'Rate not found' });
-    logAudit(req.user.uid, 'rate.deleted', 'meeting_rate', req.params.id, null);
-    res.json({ message: 'Rate deleted' });
-  } catch (error) {
-    console.error('Error deleting rate:', error);
-    res.status(500).json({ error: 'Failed to delete rate' });
-  }
-});
-
-// Cost preview: uses matching rate or default. Never writes.
-app.post('/api/meetings/cost', verifyToken, async (req, res) => {
-  try {
-    const { durationMinutes, attendeeCount, dept, level, region } = req.body || {};
-    if (!durationMinutes || Number(durationMinutes) <= 0) {
-      return res.status(400).json({ error: 'durationMinutes (>0) is required' });
-    }
-    const rate = await MeetingRate.findOne({
-      ownerUid: req.user.uid,
-      dept: dept || 'default',
-      level: level || 'default',
-      region: region || 'default',
-    }).lean();
-    const hourly = rate ? rate.hourlyRate : DEFAULT_HOURLY_RATE;
-    const hours = Number(durationMinutes) / 60;
-    const attendees = attendeeCount === undefined ? 1 : Number(attendeeCount);
-    const cost = Math.round(hours * hourly * attendees * 100) / 100;
-    res.json({ cost, hourlyRate: hourly, matched: !!rate, defaultHourlyRate: DEFAULT_HOURLY_RATE });
-  } catch (error) {
-    console.error('Error calculating cost:', error);
-    res.status(500).json({ error: 'Failed to calculate cost' });
-  }
-});
-
-// AI attribution override ledger: human corrects AI tag. Old+new kept in audit.
-app.put('/api/meetings/:id/attribution', verifyToken, async (req, res) => {
-  try {
-    const { aiProject, overrideReason } = req.body || {};
-    if (!aiProject) return res.status(400).json({ error: 'aiProject is required' });
-    const { data: existing, error: fetchError } = await supabase
-      .from('meetings')
-      .select('id,ai_project,ai_confidence')
-      .eq('id', req.params.id)
-      .eq('user_id', req.user.uid)
-      .single();
-    if (fetchError) return res.status(404).json({ error: 'Meeting not found' });
-    const { data, error } = await supabase
-      .from('meetings')
-      .update({ ai_project: aiProject, requires_human_review: false })
-      .eq('id', req.params.id)
-      .eq('user_id', req.user.uid)
-      .select('*')
-      .single();
-    if (error) throw error;
-    logAudit(req.user.uid, 'meeting.attribution_overridden', 'meeting', req.params.id, {
-      oldProject: existing?.ai_project || null,
-      newProject: aiProject,
-      overrideReason: overrideReason || null,
-    });
-    res.json({ meeting: data });
-  } catch (error) {
-    console.error('Error overriding attribution:', error);
-    res.status(500).json({ error: 'Failed to override attribution' });
-  }
-});
-
-// --- Meeting Cost Splits (attribution queue: split one meeting %) ---
-
-app.get('/api/meetings/splits', verifyToken, async (req, res) => {
-  try {
-    const splits = await MeetingSplit.find({ ownerUid: req.user.uid }).sort({ updatedAt: -1 }).lean();
-    res.json({ splits });
-  } catch (error) {
-    console.error('Error fetching splits:', error);
-    res.status(500).json({ error: 'Failed to fetch splits' });
-  }
-});
-
-app.post('/api/meetings/:id/split', verifyToken, async (req, res) => {
-  try {
-    const { parts } = req.body || {};
-    if (!Array.isArray(parts) || parts.length < 2) {
-      return res.status(400).json({ error: 'parts array with at least 2 entries is required' });
-    }
-    for (const p of parts) {
-      if (!p.aiProject || typeof p.pct !== 'number' || p.pct <= 0 || p.pct > 100) {
-        return res.status(400).json({ error: 'Each part needs aiProject and pct (0-100]' });
-      }
-    }
-    const total = parts.reduce((a, p) => a + p.pct, 0);
-    if (Math.abs(total - 100) > 0.01) {
-      return res.status(400).json({ error: `Percentages must sum to 100 (got ${total})` });
-    }
-    const { data: meeting, error: fetchError } = await supabase
-      .from('meetings')
-      .select('id,ai_project')
-      .eq('id', req.params.id)
-      .eq('user_id', req.user.uid)
-      .single();
-    if (fetchError) return res.status(404).json({ error: 'Meeting not found' });
-
-    const split = await MeetingSplit.findOneAndUpdate(
-      { ownerUid: req.user.uid, meetingId: req.params.id },
-      { parts, updatedAt: new Date() },
-      { upsert: true, new: true, setDefaultsOnInsert: true }
-    );
-    // Primary (largest) part becomes the meeting tag; review cleared
-    const primary = [...parts].sort((a, b) => b.pct - a.pct)[0];
-    await supabase
-      .from('meetings')
-      .update({ ai_project: primary.aiProject, requires_human_review: false })
-      .eq('id', req.params.id)
-      .eq('user_id', req.user.uid);
-    logAudit(req.user.uid, 'meeting.split', 'meeting', req.params.id, { from: meeting?.ai_project || null, parts });
-    res.status(201).json({ split });
-  } catch (error) {
-    console.error('Error splitting meeting:', error);
-    res.status(500).json({ error: 'Failed to split meeting' });
-  }
-});
-
-// --- Project Budgets (monthly caps + live spend) ---
-
-app.get('/api/budgets', verifyToken, async (req, res) => {
-  try {
-    const budgets = await ProjectBudget.find({ ownerUid: req.user.uid }).sort({ project: 1 }).lean();
-    res.json({ budgets });
-  } catch (error) {
-    console.error('Error fetching budgets:', error);
-    res.status(500).json({ error: 'Failed to fetch budgets' });
-  }
-});
-
-app.post('/api/budgets', verifyToken, async (req, res) => {
-  try {
-    const { project, monthlyCap } = req.body || {};
-    if (!project || typeof project !== 'string') return res.status(400).json({ error: 'project is required' });
-    if (monthlyCap === undefined || Number(monthlyCap) < 0) return res.status(400).json({ error: 'monthlyCap (>=0) is required' });
-    const doc = await ProjectBudget.findOneAndUpdate(
-      { ownerUid: req.user.uid, project: project.trim() },
-      { monthlyCap: Number(monthlyCap), updatedAt: new Date() },
-      { upsert: true, new: true, setDefaultsOnInsert: true }
-    );
-    logAudit(req.user.uid, 'budget.upserted', 'project_budget', doc._id, { project: doc.project, monthlyCap: doc.monthlyCap });
-    res.status(201).json({ budget: doc });
-  } catch (error) {
-    console.error('Error saving budget:', error);
-    res.status(500).json({ error: 'Failed to save budget' });
-  }
-});
-
-app.delete('/api/budgets/:id', verifyToken, async (req, res) => {
-  try {
-    if (!isValidObjectId(req.params.id)) return res.status(400).json({ error: 'Invalid budget id format' });
-    const r = await ProjectBudget.findOneAndDelete({ _id: req.params.id, ownerUid: req.user.uid });
-    if (!r) return res.status(404).json({ error: 'Budget not found' });
-    logAudit(req.user.uid, 'budget.deleted', 'project_budget', req.params.id, null);
-    res.json({ message: 'Budget deleted' });
-  } catch (error) {
-    console.error('Error deleting budget:', error);
-    res.status(500).json({ error: 'Failed to delete budget' });
-  }
-});
-
-// Live spend per project for the current month + cap usage
-app.get('/api/budgets/overview', verifyToken, async (req, res) => {
-  try {
-    const now = new Date();
-    const monthStart = new Date(now.getFullYear(), now.getMonth(), 1).toISOString();
-    const { data: meetings, error } = await supabase
-      .from('meetings')
-      .select('duration_minutes,attendees,ai_project,start_time')
-      .eq('user_id', req.user.uid)
-      .gte('start_time', monthStart)
-      .limit(2000);
-    if (error) throw error;
-    const defRate = await MeetingRate.findOne({
-      ownerUid: req.user.uid, dept: 'default', level: 'default', region: 'default',
-    }).lean();
-    const hourly = defRate ? defRate.hourlyRate : 75;
-    const spend = {};
-    for (const m of meetings || []) {
-      const mins = Number(m.duration_minutes) || 0;
-      const n = Array.isArray(m.attendees) ? m.attendees.length : 0;
-      const cost = Math.round(((mins / 60) * hourly * Math.max(n, 1)) * 100) / 100;
-      const p = m.ai_project || 'Unattributed';
-      spend[p] = Math.round(((spend[p] || 0) + cost) * 100) / 100;
-    }
-    const budgets = await ProjectBudget.find({ ownerUid: req.user.uid }).lean();
-    const rows = budgets.map(b => ({
-      project: b.project,
-      monthlyCap: b.monthlyCap,
-      spent: spend[b.project] || 0,
-      pct: b.monthlyCap > 0 ? Math.round(((spend[b.project] || 0) / b.monthlyCap) * 100) : 0,
-    }));
-    const unattributed = Object.entries(spend)
-      .filter(([p]) => !budgets.some(b => b.project === p))
-      .map(([project, spent]) => ({ project, monthlyCap: 0, spent, pct: 0 }));
-    res.json({ month: monthStart.slice(0, 7), hourlyRate: hourly, rows: [...rows, ...unattributed] });
-  } catch (error) {
-    console.error('Error building budget overview:', error);
-    res.status(500).json({ error: 'Failed to build budget overview' });
-  }
-});
-
-// ==========================================
-// ALERTS ENDPOINTS (Supabase)
-// ==========================================
-
-app.get('/api/alerts', verifyToken, async (req, res) => {
-  try {
-    const { data, error } = await supabase
-      .from('alerts')
-      .select('*')
-      .eq('user_id', req.user.uid)
-      .order('created_at', { ascending: false });
-    if (error) throw error;
-    res.json({ alerts: data || [] });
-  } catch (error) {
-    console.error('Error fetching alerts:', error);
-    res.status(500).json({ error: 'Failed to fetch alerts' });
-  }
-});
-
-app.post('/api/alerts', verifyToken, async (req, res) => {
-  try {
-    const { type, title, description } = req.body;
-    const { data, error } = await supabase
-      .from('alerts')
-      .insert({
-        user_id: req.user.uid,
-        type: type || 'info',
-        title,
-        description,
-        resolved: false,
-      })
-      .select('*')
-      .single();
-    if (error) throw error;
-    res.json({ alert: data });
-  } catch (error) {
-    console.error('Error saving alert:', error);
-    res.status(500).json({ error: 'Failed to save alert' });
-  }
-});
-
-app.put('/api/alerts/:id/resolve', verifyToken, async (req, res) => {
-  try {
-    const { data, error } = await supabase
-      .from('alerts')
-      .update({ resolved: true })
-      .eq('id', req.params.id)
-      .eq('user_id', req.user.uid)
-      .select('*')
-      .single();
-    if (error) throw error;
-    res.json({ alert: data });
-  } catch (error) {
-    console.error('Error resolving alert:', error);
-    res.status(500).json({ error: 'Failed to resolve alert' });
-  }
-});
-
-app.delete('/api/alerts/:id', verifyToken, async (req, res) => {
-  try {
-    const { error } = await supabase
-      .from('alerts')
-      .delete()
-      .eq('id', req.params.id)
-      .eq('user_id', req.user.uid);
-    if (error) throw error;
-    res.json({ message: 'Alert deleted' });
-  } catch (error) {
-    console.error('Error deleting alert:', error);
-    res.status(500).json({ error: 'Failed to delete alert' });
-  }
-});
+// Meetings, rates, team, projects, budgets, alerts and Google Calendar
+app.use('/api', require('./routes/meetings'), require('./routes/projects'), require('./routes/googleCalendar'));
 
 // ==========================================
 // EMAIL AUTOMATION ENDPOINTS
@@ -2656,6 +2270,61 @@ app.post('/api/user/send-otp', verifyToken, async (req, res) => {
   }
 });
 
+// Deletes everything a person saved, for both endpoints below. Their profile and
+// sign-in are handled there.
+async function wipeUserData(userId) {
+  const deleted = { supabase: [], mongodb: [], cloudinary: [] };
+
+  // First, while the saved tokens still exist: withdraw access at Google.
+  try { await revokeTokens(userId); } catch { /* non-fatal */ }
+  try { await require('./utils/googleCalendar').disconnect(userId); } catch { /* non-fatal */ }
+
+  for (const table of ['form_drafts', 'form_submissions', 'meetings', 'alerts', 'projects', 'team_members', 'candidates', 'email_send_log']) {
+    const { error } = await supabase.from(table).delete().eq('user_id', userId);
+    if (!error) deleted.supabase.push(table);
+  }
+
+  // Fail loudly per collection so partial wipes surface.
+  const mongoModels = [
+    { name: 'EmailAccount', model: EmailAccount },
+    { name: 'EmailConfig', model: EmailConfig },
+    { name: 'EmailDraft', model: EmailDraft },
+    { name: 'EmailCampaign', model: EmailCampaign },
+    { name: 'EmailSuppression', model: EmailSuppression },
+    { name: 'MeetingRate', model: MeetingRate },
+    { name: 'MeetingSplit', model: MeetingSplit },
+    { name: 'ProjectBudget', model: ProjectBudget },
+    { name: 'MeetingSettings', model: MeetingSettings },
+    { name: 'AuditLog', model: require('./models/AuditLog') },
+    { name: 'Spreadsheet', model: Spreadsheet },
+    { name: 'AnalyticsReport', model: AnalyticsReport },
+    { name: 'TemplateData', model: TemplateData },
+    { name: 'TemplateSubmission', model: TemplateSubmission },
+    { name: 'GoogleDriveToken', model: require('./models/GoogleDriveToken') },
+    { name: 'CalendarConnection', model: CalendarConnection },
+  ];
+  for (const { name, model } of mongoModels) {
+    try {
+      const result = await model.deleteMany({ ownerUid: userId });
+      deleted.mongodb.push(`${name} (${result.deletedCount})`);
+    } catch (e) {
+      deleted.mongodb.push(`${name} (ERROR: ${e.message})`);
+    }
+  }
+  // User model uses firebaseUid
+  const userResult = await require('./models/User').deleteMany({ firebaseUid: userId });
+  deleted.mongodb.push(`User (${userResult.deletedCount})`);
+
+  try {
+    const cloudinary = configureCloudinary();
+    if (cloudinary) {
+      await cloudinary.uploader.destroy(`avatars/${userId}`);
+      deleted.cloudinary.push('avatars/' + userId);
+    }
+  } catch { /* non-fatal */ }
+  return deleted;
+}
+
 // DELETE /api/user/data — wipe all user data from Supabase + MongoDB + Cloudinary (keeps auth account)
 app.delete('/api/user/data', verifyToken, async (req, res) => {
   try {
@@ -2675,14 +2344,7 @@ app.delete('/api/user/data', verifyToken, async (req, res) => {
       return res.status(status).json({ error });
     }
 
-    const deleted = { supabase: [], mongodb: [], cloudinary: [] };
-
-    // --- Supabase deletions ---
-    const supabaseTables = ['form_drafts', 'form_submissions', 'meetings', 'alerts', 'candidates', 'email_send_log'];
-    for (const table of supabaseTables) {
-      const { error } = await supabase.from(table).delete().eq('user_id', userId);
-      if (!error) deleted.supabase.push(table);
-    }
+    const deleted = await wipeUserData(userId);
 
     // Reset profile (keep row, clear data)
     await supabase.from('profiles').update({
@@ -2692,51 +2354,6 @@ app.delete('/api/user/data', verifyToken, async (req, res) => {
       updated_at: new Date().toISOString(),
     }).eq('id', userId);
     deleted.supabase.push('profiles (reset)');
-
-    // --- MongoDB deletions (fail loudly per collection so partial wipes surface) ---
-    const mongoModels = [
-      { name: 'EmailAccount', model: EmailAccount },
-      { name: 'EmailConfig', model: EmailConfig },
-      { name: 'EmailDraft', model: EmailDraft },
-      { name: 'EmailCampaign', model: EmailCampaign },
-      { name: 'EmailSuppression', model: EmailSuppression },
-      { name: 'MeetingRate', model: MeetingRate },
-      { name: 'MeetingSplit', model: MeetingSplit },
-      { name: 'ProjectBudget', model: ProjectBudget },
-      { name: 'AuditLog', model: require('./models/AuditLog') },
-      { name: 'Spreadsheet', model: Spreadsheet },
-      { name: 'AnalyticsReport', model: AnalyticsReport },
-      { name: 'TemplateData', model: TemplateData },
-      { name: 'TemplateSubmission', model: TemplateSubmission },
-      { name: 'GoogleDriveToken', model: require('./models/GoogleDriveToken') },
-    ];
-    for (const { name, model } of mongoModels) {
-      try {
-        const result = await model.deleteMany({ ownerUid: userId });
-        deleted.mongodb.push(`${name} (${result.deletedCount})`);
-      } catch (e) {
-        deleted.mongodb.push(`${name} (ERROR: ${e.message})`);
-      }
-    }
-
-    // User model uses firebaseUid
-    const User = require('./models/User');
-    const userResult = await User.deleteMany({ firebaseUid: userId });
-    deleted.mongodb.push(`User (${userResult.deletedCount})`);
-
-    // --- Google Drive token cleanup (revoke at Google, doc already wiped above) ---
-    try { await revokeTokens(userId); } catch { /* non-fatal */ }
-
-    // --- Cloudinary avatar deletion ---
-    try {
-      const cloudinary = configureCloudinary();
-      if (cloudinary) {
-        await cloudinary.uploader.destroy(`avatars/${userId}`);
-        deleted.cloudinary.push('avatars/' + userId);
-      }
-    } catch {
-      // Non-fatal if Cloudinary fails
-    }
 
     res.json({ success: true, deleted });
   } catch (error) {
@@ -2764,59 +2381,10 @@ app.delete('/api/user/account', verifyToken, async (req, res) => {
       return res.status(status).json({ error });
     }
 
-    // First, wipe all user data (same as DELETE /api/user/data)
-    const deleted = { supabase: [], mongodb: [], cloudinary: [] };
-
-    const supabaseTables = ['form_drafts', 'form_submissions', 'meetings', 'alerts', 'candidates', 'email_send_log'];
-    for (const table of supabaseTables) {
-      const { error } = await supabase.from(table).delete().eq('user_id', userId);
-      if (!error) deleted.supabase.push(table);
-    }
+    const deleted = await wipeUserData(userId);
 
     await supabase.from('profiles').delete().eq('id', userId);
     deleted.supabase.push('profiles (deleted)');
-
-    const mongoModels = [
-      { name: 'EmailAccount', model: EmailAccount },
-      { name: 'EmailConfig', model: EmailConfig },
-      { name: 'EmailDraft', model: EmailDraft },
-      { name: 'EmailCampaign', model: EmailCampaign },
-      { name: 'EmailSuppression', model: EmailSuppression },
-      { name: 'MeetingRate', model: MeetingRate },
-      { name: 'MeetingSplit', model: MeetingSplit },
-      { name: 'ProjectBudget', model: ProjectBudget },
-      { name: 'AuditLog', model: require('./models/AuditLog') },
-      { name: 'Spreadsheet', model: Spreadsheet },
-      { name: 'AnalyticsReport', model: AnalyticsReport },
-      { name: 'TemplateData', model: TemplateData },
-      { name: 'TemplateSubmission', model: TemplateSubmission },
-      { name: 'GoogleDriveToken', model: require('./models/GoogleDriveToken') },
-    ];
-    for (const { name, model } of mongoModels) {
-      try {
-        const result = await model.deleteMany({ ownerUid: userId });
-        deleted.mongodb.push(`${name} (${result.deletedCount})`);
-      } catch (e) {
-        deleted.mongodb.push(`${name} (ERROR: ${e.message})`);
-      }
-    }
-
-    const User = require('./models/User');
-    const userResult = await User.deleteMany({ firebaseUid: userId });
-    deleted.mongodb.push(`User (${userResult.deletedCount})`);
-
-    // --- Google Drive token cleanup (revoke at Google, doc already wiped above) ---
-    try { await revokeTokens(userId); } catch { /* non-fatal */ }
-
-    try {
-      const cloudinary = configureCloudinary();
-      if (cloudinary) {
-        await cloudinary.uploader.destroy(`avatars/${userId}`);
-        deleted.cloudinary.push('avatars/' + userId);
-      }
-    } catch {
-      // Non-fatal
-    }
 
     // Delete the auth account from Supabase
     const { error: authDeleteError } = await supabase.auth.admin.deleteUser(userId);
@@ -3405,6 +2973,7 @@ if (require.main === module) {
         await getAgenda();
         await require('./utils/emailCampaignFlow').requeueWaitingCampaigns();
         emailWorkerReconciled = true;
+        await scheduleCalendarSync();
       } catch (err) { console.error('Email worker initialization failed:', err); }
     }
     console.log(`🚀 Server running on port ${PORT} (bound to 0.0.0.0)`);

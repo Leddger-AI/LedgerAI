@@ -122,6 +122,10 @@ async function initAgenda() {
     await report.save();
   }, { priority: 'normal', concurrency: 1 });
 
+  agenda.define('sync calendars', async () => {
+    await require('./utils/calendarSync').syncAllCalendars();
+  }, { priority: 'normal', concurrency: 1 });
+
   await agenda.start();
   initialized = true;
   console.log('✅ Agenda scheduler started');
@@ -181,6 +185,12 @@ async function cancelAnalyticsReport(reportId) {
   console.log(`[Scheduler] Analytics report ${reportId} cancelled`);
 }
 
+/** Keeps connected calendars up to date. Safe to call at every start: one job. */
+async function scheduleCalendarSync() {
+  const a = await getAgenda();
+  await a.every(process.env.CALENDAR_SYNC_EVERY || '15 minutes', 'sync calendars');
+}
+
 async function stopAgenda() {
   if (agenda) {
     await agenda.stop();
@@ -193,7 +203,7 @@ async function stopAgenda() {
 
 function isAgendaReady() {
   return !!(initialized && agenda &&
-    ['send email campaign', 'activate form draft', 'send analytics report']
+    ['send email campaign', 'activate form draft', 'send analytics report', 'sync calendars']
       .every(name => typeof agenda.definitions?.[name]?.fn === 'function'));
 }
 
@@ -207,4 +217,5 @@ module.exports = {
   cancelDraftActivation,
   scheduleAnalyticsReport,
   cancelAnalyticsReport,
+  scheduleCalendarSync,
 };

@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs';
 import * as XLSX from 'xlsx';
+import ports from './ports.cjs';
 import { API, USER_ID, auth, expect, test } from './fixtures.js';
 
 const DRAFT_ID = '22222222-2222-4222-8222-222222222222';
@@ -133,6 +134,7 @@ test('Integrations: status loads, connecting links this account, disconnecting u
 
   await page.getByRole('button', { name: 'Connect GitHub' }).click();
   await expect.poll(async () => (await supabaseState()).requests.join('\n')).toContain('/user/identities/authorize?provider=github');
+  await page.waitForURL('**/provider-page');
   expect((await supabaseState()).requests.filter(r => r.startsWith('GET /auth/v1/authorize'))).toEqual([]);
 
   await page.goto('/dashboard/settings/integrations');
@@ -159,7 +161,156 @@ test('a Live Ticker meeting counts toward this month\'s budget', async ({ page, 
   expect(new Date(meeting.end_time) - new Date(meeting.start_time)).toBeGreaterThanOrEqual(1000);
   expect(Math.abs(Date.now() - new Date(meeting.end_time))).toBeLessThan(30_000);
   await page.goto('/dashboard/budgets');
-  await expect(page.getByText('Internal Operations')).toBeVisible();
+  await expect(page.getByText('Unassigned')).toBeVisible();
+  await expect(page.getByText(/spent, no cap/)).toBeVisible();
+});
+
+// Rates, caps and the calendar connection are kept outside the stand-in database.
+async function clearMeetingCosts(request) {
+  const get = async path => (await request.get(`${API}/api/${path}`, { headers: auth })).json();
+  for (const { _id } of (await get('rates')).rates) await request.delete(`${API}/api/rates/${_id}`, { headers: auth });
+  for (const { _id } of (await get('budgets')).budgets) await request.delete(`${API}/api/budgets/${_id}`, { headers: auth });
+  await request.delete(`${API}/api/google-calendar`, { headers: auth });
+}
+
+test.describe('meeting cost', () => {
+  const timezoneId = 'Asia/Kolkata';
+  test.use({ timezoneId });
+  const localDay = time => new Date(time).toLocaleDateString('en-CA', { timeZone: timezoneId });
+  const longDay = time => new Date(time).toLocaleDateString('en-US', { timeZone: timezoneId, month: 'long', day: 'numeric' });
+
+  test('a connected calendar shows the right meetings on the right days, with one cost on every screen', async ({ page, request }) => {
+    test.setTimeout(60_000);
+    await clearMeetingCosts(request);
+    const google = data => request.post(`http://127.0.0.1:${ports.GOOGLE_PORT}/__set`, { data });
+    // Already over, and in this month even when the test runs just after midnight on the 1st.
+    const started = Math.max(Date.now() - 2 * 3_600_000, Date.parse(`${localDay(Date.now()).slice(0, 7)}-01T00:00:00+05:30`));
+    // One in the morning here is still the day before in UTC.
+    const planned = Date.parse(`${localDay(Date.now() + 86_400_000)}T01:00:00+05:30`);
+    const event = (id, summary, start, minutes, people) => ({
+      id, summary, status: 'confirmed', eventType: 'default',
+      start: { dateTime: new Date(start).toISOString() }, end: { dateTime: new Date(start + minutes * 60_000).toISOString() },
+      attendees: people.map(email => ({ email, responseStatus: 'accepted' })),
+    });
+    const [ada, grace, guest] = ['ada', 'grace', 'guest'].map(name => `${name}@example.invalid`);
+    await google({ reset: true, events: [event('a', 'Homepage kickoff', started, 45, [ada, grace, guest]), event('b', 'Night handover', planned, 30, [ada, grace])] });
+
+    // Rates: Ada has her own, Grace her department's, the guest the default of $75.
+    await page.goto('/dashboard/teams');
+    const addMember = async (name, email, dept, rate) => {
+      await page.getByRole('button', { name: 'Add team member' }).click();
+      const form = page.getByRole('dialog');
+      await form.getByLabel('Name').fill(name);
+      await form.getByLabel(/^Email/).fill(email);
+      await form.getByLabel('Department').fill(dept);
+      await form.getByLabel(/^Rate per hour/).fill(rate);
+      await form.getByRole('button', { name: 'Save' }).click();
+      await expect(form).toBeHidden();
+    };
+    await addMember('Ada', ada, 'Engineering', '120.50');
+    await addMember('Grace', grace, 'Engineering', '');
+    await page.getByLabel('Department', { exact: true }).fill('Engineering');
+    await page.getByLabel('Department rate per hour').fill('90');
+    await page.getByRole('button', { name: 'Save rate' }).click();
+    await expect(page.getByText('$90/h (department)')).toBeVisible();
+
+    await page.goto('/dashboard/projects');
+    await page.getByRole('button', { name: 'New project' }).click();
+    const form = page.getByRole('dialog');
+    await form.getByLabel('Name').fill('Website relaunch');
+    await form.getByLabel(/^Keywords/).fill('homepage, checkout');
+    await form.getByLabel(/^Monthly cap/).fill('250');
+    await form.getByRole('button', { name: 'Save project' }).click();
+    await expect(page.getByRole('heading', { name: 'Website relaunch' })).toBeVisible();
+
+    await page.goto('/dashboard/calendar');
+    await page.getByRole('button', { name: 'Connect Google Calendar' }).click();
+    await expect(page.getByText('Google Calendar connected. 2 meetings imported.')).toBeVisible();
+    expect(page.url()).not.toContain('calendar_');
+    await page.goto('/dashboard/calendar');
+    const selected = page.getByRole('region', { name: 'Selected day' });
+    const openDay = async time => {
+      const cell = page.getByRole('button', { name: new RegExp(`^${longDay(time)}, 1 meeting,`) });
+      await page.getByRole('button', { name: 'Today' }).click();
+      if (localDay(time) > localDay(Date.now()) && !await cell.count()) await page.getByRole('button', { name: 'Next month' }).click();
+      await cell.click();
+    };
+    await openDay(planned);
+    await expect(selected.getByRole('listitem')).toHaveCount(1);
+    await expect(selected).toContainText('Night handover');
+    await expect(selected).toContainText('$105.25'); // 0.5 h x (120.50 + 90)
+    await openDay(started);
+    await expect(selected.getByRole('heading', { name: 'Homepage kickoff' })).toBeVisible();
+
+    // By hand: 0.75 h x (120.50 + 90 + 75) = 214.125
+    const cost = '$214.13';
+    await expect(selected).toContainText(cost);
+    await selected.getByText('How this cost was worked out').click();
+    await expect(selected.getByText('45m × $285.50/h in total = $214.13')).toBeVisible();
+    for (const path of ['projects', 'budgets', 'reports', '', 'command-center']) {
+      await page.goto(`/dashboard/${path}`);
+      await expect(page.locator('.dashboard-viewport').getByText(cost).first(), path || 'home').toBeVisible();
+    }
+    await page.goto('/dashboard/alerts');
+    await expect(page.getByRole('region', { name: 'Active alerts' })).toContainText('Website relaunch');
+
+    // A raise does not rewrite what the past meeting cost.
+    await page.goto('/dashboard/teams');
+    await page.getByRole('button', { name: 'Edit Ada' }).click();
+    await page.getByRole('dialog').getByLabel(/^Rate per hour/).fill('200');
+    await page.getByRole('dialog').getByRole('button', { name: 'Save' }).click();
+    await expect(page.getByText('$200/h')).toBeVisible();
+    await google({ events: [{ id: 'b', status: 'cancelled', start: {}, end: {} }] });
+    await page.goto('/dashboard/calendar');
+    await openDay(planned);
+    await expect(selected).toContainText('$145'); // 0.5 h x (200 + 90)
+    await page.getByRole('button', { name: 'Update now' }).click();
+    await expect(page.getByText('Calendar updated: 1 removed.')).toBeVisible();
+    await expect(selected).toContainText('No meetings on this day.');
+    await openDay(started);
+    await expect(selected).toContainText(cost);
+  });
+
+  test('a meeting logged by hand waits in the queue until it has a project', async ({ page, request, supabaseState }) => {
+    await clearMeetingCosts(request);
+    await page.goto('/dashboard/projects');
+    await page.getByRole('button', { name: 'New project' }).click();
+    await page.getByRole('dialog').getByLabel('Name').fill('Hiring');
+    await page.getByRole('button', { name: 'Save project' }).click();
+    await expect(page.getByRole('heading', { name: 'Hiring' })).toBeVisible();
+    await page.goto('/dashboard/calendar');
+    for (let i = 0; i < 2; i++) {
+      await page.getByRole('button', { name: 'Log a meeting' }).click();
+      const form = page.getByRole('dialog');
+      await form.getByLabel('Title', { exact: true }).fill('Panel chat');
+      await form.getByLabel('Start').fill('00:00');
+      await form.getByLabel('Minutes').fill('40');
+      await form.getByLabel('People').fill('3');
+      await form.getByRole('button', { name: 'Save meeting' }).click();
+      await expect(form).toBeHidden();
+    }
+    await expect(page.getByRole('region', { name: 'Selected day' })).toContainText('$300 in total'); // 2 x (40/60 h x 3 x 75)
+    await page.goto('/dashboard/attribution');
+    await page.getByLabel('Project for Panel chat').first().selectOption('Hiring');
+    await page.getByRole('button', { name: 'Save the project for Panel chat' }).first().click();
+    await expect(page.getByText('Saved, also for 1 more with the same title.')).toBeVisible();
+    await expect(page.getByText('Nothing to review.')).toBeVisible();
+    expect((await supabaseState()).tables.meetings.map(meeting => meeting.ai_project)).toEqual(['Hiring', 'Hiring']);
+  });
+
+  test('cost settings are saved to the account', async ({ page, request }) => {
+    await clearMeetingCosts(request);
+    await page.goto('/dashboard/settings/ai');
+    await expect(page.getByRole('switch', { name: 'Ask AI about the rest' })).toBeDisabled(); // no key on this server
+    await page.getByLabel('Default hourly rate per person ($)').fill('82.5');
+    await page.getByRole('button', { name: 'Save settings' }).click();
+    await expect(page.getByText('Settings saved.')).toBeVisible();
+    await page.reload();
+    await expect(page.getByLabel('Default hourly rate per person ($)')).toHaveValue('82.5');
+    await page.goto('/dashboard/live-ticker');
+    await expect(page.getByText('Default $82.50/h')).toBeAttached();
+    await clearMeetingCosts(request);
+  });
 });
 
 test('an Excel file can be imported for a campaign, and a broken one is explained', async ({ page }) => {

@@ -1,440 +1,163 @@
-import { useState, useMemo } from 'react';
-import { Briefcase, DollarSign, Plus, Edit2, Check, X, AlertTriangle, TrendingUp } from 'lucide-react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import { Archive, ArchiveRestore, Loader2, Pencil, Plus, Trash2 } from 'lucide-react';
+import Modal, { CloseButton } from './components/Modal.jsx';
+import { api, timeZone } from './utils/api.js';
+import { confirmAction, showError, showSuccess } from './utils/feedback.js';
+import { duration, money } from './utils/meetings.js';
+import './pages/HomePages.css';
 
-export default function ProjectsView({ meetings, onUpdateMeetingProject }) {
-  // Pre-configured projects with initial budgets
-  const [projects, setProjects] = useState([
-    {
-      id: 'PHX-408',
-      name: 'Project Phoenix',
-      code: 'PHX-408',
-      lead: 'Marcus Vance',
-      budget: 15000,
-      status: 'Active',
-      description: 'Core database upgrades, migration to PostgreSQL cluster, and scaling backend architecture.'
-    },
-    {
-      id: 'ABC-ONB',
-      name: 'Client ABC Onboarding',
-      code: 'ABC-ONB',
-      lead: 'Evelyn Choi',
-      budget: 8000,
-      status: 'Active',
-      description: 'Client coordination, feedback loops, frontend integration, and pilot onboarding for Client ABC.'
-    },
-    {
-      id: 'MKT-Q4',
-      name: 'Q4 Marketing Strategy',
-      code: 'MKT-Q4',
-      lead: 'David Miller',
-      budget: 5000,
-      status: 'Active',
-      description: 'Social media campaigns, ad design, growth metrics, and customer acquisition marketing.'
-    },
-    {
-      id: 'CORP-OPS',
-      name: 'Internal Operations',
-      code: 'CORP-OPS',
-      lead: 'Sarah Jenkins',
-      budget: 12000,
-      status: 'Active',
-      description: 'General administrative tasks, HR catchups, recurring standups, and internal resource management.'
+function ProjectForm({ project, budget, onClose, onSaved }) {
+  const [form, setForm] = useState({
+    name: project?.name || '', code: project?.code || '', lead: project?.lead || '', description: project?.description || '',
+    keywords: (project?.keywords || []).join(', '), cap: budget?.monthlyCap ? String(budget.monthlyCap) : '',
+  });
+  const [saving, setSaving] = useState(false);
+  const field = (name) => ({ value: form[name], onChange: (event) => setForm({ ...form, [name]: event.target.value }) });
+
+  const save = async (event) => {
+    event.preventDefault();
+    setSaving(true);
+    try {
+      const body = { name: form.name, code: form.code, lead: form.lead, description: form.description, keywords: form.keywords.split(',').map((word) => word.trim()).filter(Boolean) };
+      const { project: saved, tagged } = await api(project ? `/projects/${project.id}` : '/projects', { method: project ? 'PUT' : 'POST', body });
+      const cap = Number(form.cap) || 0;
+      if (cap > 0 && cap !== budget?.monthlyCap) await api('/budgets', { method: 'POST', body: { project: saved.name, monthlyCap: cap } });
+      if (!cap && budget?.budgetId) await api(`/budgets/${budget.budgetId}`, { method: 'DELETE' });
+      showSuccess(tagged ? `Project saved. ${tagged} waiting ${tagged === 1 ? 'meeting was' : 'meetings were'} added to a project.` : 'Project saved.');
+      onSaved();
+    } catch (error) {
+      showError(error.message);
+      setSaving(false);
     }
-  ]);
-
-  const [editingId, setEditingId] = useState(null);
-  const [editBudgetVal, setEditBudgetVal] = useState('');
-  const [showAddProject, setShowAddProject] = useState(false);
-  
-  // Add Project Form State
-  const [newProjName, setNewProjName] = useState('');
-  const [newProjCode, setNewProjCode] = useState('');
-  const [newProjLead, setNewProjLead] = useState('');
-  const [newProjBudget, setNewProjBudget] = useState('');
-  const [newProjDesc, setNewProjDesc] = useState('');
-
-  // Calculate stats dynamically from meetings
-  const projectStats = useMemo(() => {
-    const stats = {};
-    projects.forEach(p => {
-      stats[p.name] = { spent: 0, hours: 0, meetingCount: 0 };
-    });
-
-    meetings.forEach(m => {
-      // Normalise matching names
-      let matchName = 'Internal Operations';
-      if (m.project === 'Project Phoenix') matchName = 'Project Phoenix';
-      else if (m.project === 'Client ABC Onboarding') matchName = 'Client ABC Onboarding';
-      else if (m.project === 'Q4 Marketing Strategy') matchName = 'Q4 Marketing Strategy';
-
-      if (!stats[matchName]) {
-        stats[matchName] = { spent: 0, hours: 0, meetingCount: 0 };
-      }
-
-      stats[matchName].spent += m.cost;
-      stats[matchName].meetingCount += 1;
-
-      // Extract duration in hours
-      let hr = 0;
-      if (m.duration) {
-        const hMatch = m.duration.match(/(\d+)h/);
-        const mMatch = m.duration.match(/(\d+)m/);
-        if (hMatch) hr += parseInt(hMatch[1]);
-        if (mMatch) hr += parseInt(mMatch[1]) / 60;
-      }
-      stats[matchName].hours += hr;
-    });
-
-    return stats;
-  }, [meetings, projects]);
-
-  const totalBudget = projects.reduce((acc, p) => acc + p.budget, 0);
-  const totalSpent = Object.values(projectStats).reduce((acc, curr) => acc + curr.spent, 0);
-
-  const handleEditBudget = (proj) => {
-    setEditingId(proj.id);
-    setEditBudgetVal(proj.budget.toString());
-  };
-
-  const handleSaveBudget = (id) => {
-    const parsed = parseFloat(editBudgetVal);
-    if (!isNaN(parsed) && parsed >= 0) {
-      setProjects(projects.map(p => p.id === id ? { ...p, budget: parsed } : p));
-    }
-    setEditingId(null);
-  };
-
-  const handleAddProject = (e) => {
-    e.preventDefault();
-    if (!newProjName || !newProjCode) return;
-
-    const newProj = {
-      id: newProjCode,
-      name: newProjName,
-      code: newProjCode,
-      lead: newProjLead || 'TBD',
-      budget: parseFloat(newProjBudget) || 5000,
-      status: 'Active',
-      description: newProjDesc || 'No description provided.'
-    };
-
-    setProjects([...projects, newProj]);
-    setShowAddProject(false);
-    
-    // Clear form
-    setNewProjName('');
-    setNewProjCode('');
-    setNewProjLead('');
-    setNewProjBudget('');
-    setNewProjDesc('');
   };
 
   return (
-    <div className="projects-container">
-      {/* Header title */}
-      <div className="section-header">
+    <Modal label={project ? `Edit ${project.name}` : 'New project'} onClose={onClose}>
+      <form className="glass-panel modal-content cost-form" onSubmit={save}>
+        <div className="modal-header">
+          <h3 className="modal-title">{project ? 'Edit project' : 'New project'}</h3>
+          <CloseButton className="modal-close-btn" onClick={onClose} />
+        </div>
+        <label>Name<input className="home-input" required maxLength={120} data-autofocus {...field('name')} /></label>
+        <label>Keywords, separated by commas
+          <input className="home-input" placeholder="homepage, checkout" {...field('keywords')} />
+          <span className="cost-hint">A meeting with one of these words in its title is added to this project.</span>
+        </label>
+        <div className="cost-form-row">
+          <label>Code<input className="home-input" maxLength={40} {...field('code')} /></label>
+          <label>Lead<input className="home-input" maxLength={200} {...field('lead')} /></label>
+          <label>Monthly cap ($)<input className="home-input" type="number" min="0" step="0.01" placeholder="No cap" {...field('cap')} /></label>
+        </div>
+        <label>Description<textarea className="home-input" rows={3} maxLength={1000} {...field('description')} /></label>
+        <div className="modal-footer">
+          <button type="button" className="home-btn" onClick={onClose}>Cancel</button>
+          <button type="submit" className="home-btn primary" disabled={saving}>{saving && <Loader2 size={14} className="spin" />} Save project</button>
+        </div>
+      </form>
+    </Modal>
+  );
+}
+
+export default function ProjectsView({ meetings, projects, onChanged }) {
+  const [editing, setEditing] = useState(null); // a project, or 'new'
+  const [rows, setRows] = useState(new Map());
+  const [showArchived, setShowArchived] = useState(false);
+
+  const loadMonth = useCallback(async () => {
+    try {
+      const overview = await api(`/budgets/overview?timeZone=${encodeURIComponent(timeZone())}`);
+      setRows(new Map(overview.rows.map((row) => [row.project, row])));
+    } catch (error) {
+      showError(error.message);
+    }
+  }, []);
+  useEffect(() => { loadMonth(); }, [loadMonth, meetings, projects]);
+
+  const totals = useMemo(() => {
+    const all = new Map();
+    for (const meeting of meetings.filter((item) => !item.isPlanned)) {
+      for (const { project, cost, pct } of meeting.projectCosts) {
+        const total = all.get(project) || { cost: 0, minutes: 0, count: 0 };
+        all.set(project, { cost: total.cost + cost, minutes: total.minutes + (meeting.minutes * pct) / 100, count: total.count + 1 });
+      }
+    }
+    return all;
+  }, [meetings]);
+
+  const change = async (action, done) => {
+    try { await action(); showSuccess(done); onChanged(); }
+    catch (error) { showError(error.message); }
+  };
+  const archive = (project) => change(
+    () => api(`/projects/${project.id}`, { method: 'PUT', body: { status: project.status === 'active' ? 'archived' : 'active' } }),
+    project.status === 'active' ? 'Project archived. Its history stays.' : 'Project restored.',
+  );
+  const remove = async (project) => {
+    if (await confirmAction({ title: `Delete ${project.name}?`, message: 'It has no meetings, so no costs are lost. Its monthly cap is deleted too.', confirmLabel: 'Delete' })) {
+      change(() => api(`/projects/${project.id}`, { method: 'DELETE' }), 'Project deleted.');
+    }
+  };
+
+  const archived = projects.filter((project) => project.status !== 'active');
+  const shown = projects.filter((project) => showArchived || project.status === 'active');
+  const hasMeetings = new Set(meetings.flatMap((meeting) => meeting.projectCosts.map((part) => part.project)));
+
+  return (
+    <div className="home-page">
+      <div className="home-head cost-head">
         <div>
-          <h2 className="section-title">
-            <Briefcase size={20} style={{ color: 'var(--color-purple)' }} />
-            Taxonomy & Project Cost Codes
-          </h2>
-          <p className="section-subtitle">Manage project scopes, cost caps, and real-time meeting expenditure burn rates</p>
+          <h2>Projects</h2>
+          <p>What each project spends on meetings.</p>
         </div>
-        <button 
-          className="table-action-btn"
-          style={{ display: 'flex', alignItems: 'center', gap: '6px', padding: '8px 16px' }}
-          onClick={() => setShowAddProject(!showAddProject)}
-        >
-          <Plus size={16} />
-          <span>New Project Code</span>
-        </button>
+        <button type="button" className="home-btn primary" onClick={() => setEditing('new')}><Plus size={14} /> New project</button>
       </div>
 
-      {/* KPI stats */}
-      <div className="kpi-grid" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 200px), 1fr))', gap: '20px', marginBottom: '24px' }}>
-        <div className="glass-panel kpi-card">
-          <div className="kpi-header">
-            <span className="kpi-title">Active Cost Codes</span>
-            <div className="kpi-icon-wrapper purple">
-              <Briefcase size={16} />
-            </div>
-          </div>
-          <div className="kpi-body">
-            <span className="kpi-value">{projects.length} Codes</span>
-            <span className="kpi-trend positive">
-              Stable
-            </span>
-          </div>
+      {shown.length === 0 ? (
+        <div className="home-card home-empty">
+          <p>No projects yet. Add one with a few keywords, and matching meetings are added to it for you.</p>
         </div>
-
-        <div className="glass-panel kpi-card">
-          <div className="kpi-header">
-            <span className="kpi-title">Total Allocated Budget</span>
-            <div className="kpi-icon-wrapper cyan">
-              <DollarSign size={16} />
-            </div>
-          </div>
-          <div className="kpi-body">
-            <span className="kpi-value">${totalBudget.toLocaleString()}</span>
-            <span className="kpi-trend positive">
-              <TrendingUp size={12} />
-              Approved
-            </span>
-          </div>
-        </div>
-
-        <div className="glass-panel kpi-card">
-          <div className="kpi-header">
-            <span className="kpi-title">Attributed Meeting Spend</span>
-            <div className="kpi-icon-wrapper purple">
-              <DollarSign size={16} />
-            </div>
-          </div>
-          <div className="kpi-body">
-            <span className="kpi-value">${totalSpent.toLocaleString()}</span>
-            <span className="kpi-trend" style={{ color: totalSpent > totalBudget ? 'var(--text-danger)' : 'var(--text-success)' }}>
-              {totalBudget > 0 ? Math.round((totalSpent / totalBudget) * 100) : 0}% Used
-            </span>
-          </div>
-        </div>
-      </div>
-
-      {/* Add Project Form Modal/Panel */}
-      {showAddProject && (
-        <div className="glass-panel" style={{ padding: '24px', marginBottom: '24px', position: 'relative' }}>
-          <button
-            aria-label="Close"
-            style={{ position: 'absolute', top: '16px', right: '16px', background: 'none', border: 'none', color: 'var(--text-muted)', cursor: 'pointer' }}
-            onClick={() => setShowAddProject(false)}
-          >
-            <X size={18} />
-          </button>
-          <h3 style={{ fontSize: '16px', fontWeight: '600', marginBottom: '16px', color: 'var(--text-primary)' }}>Create New Cost Code</h3>
-          
-          <form onSubmit={handleAddProject} className="fit-grid" style={{ gap: '16px' }}>
-            <div>
-              <label htmlFor="projects-project-name" style={{ display: 'block', fontSize: '12px', color: 'var(--text-secondary)', marginBottom: '6px' }}>Project Name</label>
-              <input id="projects-project-name" 
-                type="text" 
-                required
-                placeholder="e.g. Project Apollo"
-                value={newProjName}
-                onChange={e => setNewProjName(e.target.value)}
-                style={{ width: '100%', padding: '10px', backgroundColor: 'rgba(255,255,255,0.03)', border: '1px solid var(--border-color)', borderRadius: '6px', color: 'var(--text-primary)', fontSize: '13px' }} 
-              />
-            </div>
-            <div>
-              <label htmlFor="projects-taxonomy-code" style={{ display: 'block', fontSize: '12px', color: 'var(--text-secondary)', marginBottom: '6px' }}>Taxonomy Code (Unique ID)</label>
-              <input id="projects-taxonomy-code" 
-                type="text" 
-                required
-                placeholder="e.g. APL-101"
-                value={newProjCode}
-                onChange={e => setNewProjCode(e.target.value)}
-                style={{ width: '100%', padding: '10px', backgroundColor: 'rgba(255,255,255,0.03)', border: '1px solid var(--border-color)', borderRadius: '6px', color: 'var(--text-primary)', fontSize: '13px' }} 
-              />
-            </div>
-            <div>
-              <label htmlFor="projects-project-lead" style={{ display: 'block', fontSize: '12px', color: 'var(--text-secondary)', marginBottom: '6px' }}>Project Lead</label>
-              <input id="projects-project-lead" 
-                type="text" 
-                placeholder="e.g. Jane Doe"
-                value={newProjLead}
-                onChange={e => setNewProjLead(e.target.value)}
-                style={{ width: '100%', padding: '10px', backgroundColor: 'rgba(255,255,255,0.03)', border: '1px solid var(--border-color)', borderRadius: '6px', color: 'var(--text-primary)', fontSize: '13px' }} 
-              />
-            </div>
-            <div>
-              <label htmlFor="projects-meeting-cost-budget" style={{ display: 'block', fontSize: '12px', color: 'var(--text-secondary)', marginBottom: '6px' }}>Meeting Cost Budget ($)</label>
-              <input id="projects-meeting-cost-budget" 
-                type="number" 
-                placeholder="e.g. 5000"
-                value={newProjBudget}
-                onChange={e => setNewProjBudget(e.target.value)}
-                style={{ width: '100%', padding: '10px', backgroundColor: 'rgba(255,255,255,0.03)', border: '1px solid var(--border-color)', borderRadius: '6px', color: 'var(--text-primary)', fontSize: '13px' }} 
-              />
-            </div>
-            <div style={{ gridColumn: '1 / -1' }}>
-              <label htmlFor="projects-project-description" style={{ display: 'block', fontSize: '12px', color: 'var(--text-secondary)', marginBottom: '6px' }}>Project Description</label>
-              <textarea id="projects-project-description" 
-                rows={2}
-                placeholder="Core objective and key deliverables of the project..."
-                value={newProjDesc}
-                onChange={e => setNewProjDesc(e.target.value)}
-                style={{ width: '100%', padding: '10px', backgroundColor: 'rgba(255,255,255,0.03)', border: '1px solid var(--border-color)', borderRadius: '6px', color: 'var(--text-primary)', fontSize: '13px', resize: 'vertical' }}
-              />
-            </div>
-            <div style={{ gridColumn: '1 / -1', display: 'flex', justifyContent: 'flex-end', gap: '12px' }}>
-              <button 
-                type="button" 
-                className="table-action-btn"
-                style={{ backgroundColor: 'transparent', borderColor: 'var(--border-color)', color: 'var(--text-secondary)' }}
-                onClick={() => setShowAddProject(false)}
-              >
-                Cancel
-              </button>
-              <button 
-                type="submit" 
-                className="table-action-btn"
-                style={{ backgroundColor: 'rgba(0, 240, 255, 0.12)', borderColor: 'rgba(0, 240, 255, 0.2)', color: 'var(--color-cyan)' }}
-              >
-                Add Code
-              </button>
-            </div>
-          </form>
+      ) : (
+        <div className="project-grid">
+          {shown.map((project) => {
+            const { spent = 0, planned = 0, monthlyCap = 0, pct = 0 } = rows.get(project.name) || {};
+            const total = totals.get(project.name) || { cost: 0, minutes: 0, count: 0 };
+            const tone = pct >= 100 ? 'red' : pct >= 80 ? 'amber' : '';
+            return (
+              <article key={project.id} className="home-card project-card" aria-label={project.name}>
+                <div>
+                  <h3>{project.name}</h3>
+                  <p className="home-meta">{[project.code, project.lead && `Lead: ${project.lead}`, project.status !== 'active' && 'Archived'].filter(Boolean).join(' · ')}</p>
+                </div>
+                {project.description && <p className="cost-note">{project.description}</p>}
+                <div>
+                  <p className="home-title">{money(spent)}{monthlyCap > 0 && ` of ${money(monthlyCap)}`} this month</p>
+                  {planned > 0 && <p className="home-meta">{money(planned)} more is planned</p>}
+                  {monthlyCap > 0 && <div className="home-bar" role="img" aria-label={`${pct}% of the monthly cap`}><div className={`home-fill ${tone}`} style={{ width: `${Math.min(100, pct)}%` }} /></div>}
+                </div>
+                <p className="home-meta">All time: {money(total.cost)} · {total.count} {total.count === 1 ? 'meeting' : 'meetings'} · {duration(total.minutes)}</p>
+                {project.keywords?.length > 0 && <div className="project-words">{project.keywords.map((word) => <span key={word} className="home-chip teal">{word}</span>)}</div>}
+                <div className="home-actions">
+                  <button type="button" className="home-btn" aria-label={`Edit ${project.name}`} onClick={() => setEditing(project)}><Pencil size={14} /> Edit</button>
+                  <button type="button" className="home-btn" aria-label={`${project.status === 'active' ? 'Archive' : 'Restore'} ${project.name}`} onClick={() => archive(project)}>
+                    {project.status === 'active' ? <><Archive size={14} /> Archive</> : <><ArchiveRestore size={14} /> Restore</>}
+                  </button>
+                  {!hasMeetings.has(project.name) && <button type="button" className="home-btn" aria-label={`Delete ${project.name}`} onClick={() => remove(project)}><Trash2 size={14} /></button>}
+                </div>
+              </article>
+            );
+          })}
         </div>
       )}
+      {archived.length > 0 && <div><button type="button" className="home-btn" aria-pressed={showArchived} onClick={() => setShowArchived(!showArchived)}>{showArchived ? 'Hide' : 'Show'} archived ({archived.length})</button></div>}
 
-      {/* Grid of Projects */}
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(min(100%, 340px), 1fr))', gap: '20px', marginBottom: '24px' }}>
-        {projects.map((proj) => {
-          const stats = projectStats[proj.name] || { spent: 0, hours: 0, meetingCount: 0 };
-          const burnPercent = proj.budget > 0 ? Math.min(100, Math.round((stats.spent / proj.budget) * 100)) : 0;
-          const isOverBudget = stats.spent > proj.budget;
-
-          return (
-            <div className="glass-panel" key={proj.id} style={{ padding: '20px', display: 'flex', flexDirection: 'column', justifyContent: 'space-between' }}>
-              <div>
-                {/* Card Title & Code */}
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '12px' }}>
-                  <div>
-                    <h3 style={{ fontSize: '16px', fontWeight: '700', color: 'var(--text-primary)', display: 'flex', alignItems: 'center', gap: '8px' }}>
-                      {proj.name}
-                    </h3>
-                    <span style={{ fontSize: '11px', color: 'var(--text-muted)' }}>Code: {proj.code}</span>
-                  </div>
-                  <span style={{
-                    fontSize: '11px', padding: '2px 8px', borderRadius: '4px', fontWeight: '600',
-                    backgroundColor: isOverBudget ? 'rgba(244, 63, 94, 0.15)' : 'rgba(16, 185, 129, 0.15)',
-                    color: isOverBudget ? 'var(--text-danger)' : 'var(--text-success)'
-                  }}>
-                    {isOverBudget ? 'Budget Alert' : 'Healthy'}
-                  </span>
-                </div>
-
-                <p style={{ fontSize: '13px', color: 'var(--text-secondary)', marginBottom: '16px', lineHeight: '1.5' }}>
-                  {proj.description}
-                </p>
-
-                {/* Team Lead / Meta info */}
-                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px', fontSize: '12px', color: 'var(--text-secondary)', marginBottom: '16px', borderTop: '1px solid var(--border-color)', paddingTop: '12px' }}>
-                  <div>
-                    <div style={{ color: 'var(--text-muted)', marginBottom: '2px' }}>Lead Owner</div>
-                    <strong style={{ color: 'var(--text-primary)' }}>{proj.lead}</strong>
-                  </div>
-                  <div>
-                    <div style={{ color: 'var(--text-muted)', marginBottom: '2px' }}>Meeting Burden</div>
-                    <strong style={{ color: 'var(--text-primary)' }}>{stats.meetingCount} meetings ({Math.round(stats.hours)} hrs)</strong>
-                  </div>
-                </div>
-
-                {/* Budget details & Burn bar */}
-                <div style={{ marginBottom: '12px' }}>
-                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: '12px', marginBottom: '6px' }}>
-                    <span style={{ color: 'var(--text-muted)' }}>Cost Consumed</span>
-                    <span style={{ fontWeight: '600', color: 'var(--text-primary)' }}>
-                      ${stats.spent.toLocaleString()} / 
-                      {editingId === proj.id ? (
-                        <span style={{ display: 'inline-flex', alignItems: 'center', gap: '4px', marginLeft: '6px' }}>
-                          <input aria-label="New budget in dollars" 
-                            type="number"
-                            className="search-input"
-                            value={editBudgetVal}
-                            onChange={e => setEditBudgetVal(e.target.value)}
-                            style={{ width: '80px', height: '24px', padding: '0 4px', fontSize: '12px' }}
-                          />
-                          <button aria-label="Save budget" style={{ background: 'none', border: 'none', color: 'var(--text-success)', cursor: 'pointer' }} onClick={() => handleSaveBudget(proj.id)}>
-                            <Check size={14} />
-                          </button>
-                          <button aria-label="Cancel" style={{ background: 'none', border: 'none', color: 'var(--text-danger)', cursor: 'pointer' }} onClick={() => setEditingId(null)}>
-                            <X size={14} />
-                          </button>
-                        </span>
-                      ) : (
-                        <button type="button" className="plain-button" title={`Change the budget for ${proj.name}`} style={{ marginLeft: '4px', display: 'inline-flex', alignItems: 'center', gap: '4px' }} onClick={() => handleEditBudget(proj)}>
-                          ${proj.budget.toLocaleString()} <Edit2 size={10} />
-                        </button>
-                      )}
-                    </span>
-                  </div>
-
-                  {/* Progress Bar */}
-                  <div style={{ height: '6px', width: '100%', backgroundColor: 'rgba(255,255,255,0.05)', borderRadius: '3px', overflow: 'hidden' }}>
-                    <div style={{
-                      height: '100%',
-                      width: `${burnPercent}%`,
-                      backgroundColor: isOverBudget ? 'var(--color-pink)' : burnPercent > 80 ? 'var(--color-warning)' : 'var(--color-cyan)',
-                      boxShadow: isOverBudget ? 'none' : '0 0 8px var(--color-cyan-glow)',
-                      borderRadius: '3px',
-                      transition: 'width 0.5s ease-out'
-                    }} />
-                  </div>
-
-                  <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '11px', marginTop: '4px', color: 'var(--text-muted)' }}>
-                    <span>{burnPercent}% Spent</span>
-                    <span>${Math.max(0, proj.budget - stats.spent).toLocaleString()} Remaining</span>
-                  </div>
-                </div>
-              </div>
-
-              {isOverBudget && (
-                <div style={{ display: 'flex', gap: '8px', alignItems: 'center', backgroundColor: 'rgba(244, 63, 94, 0.08)', border: '1px solid rgba(244, 63, 94, 0.15)', borderRadius: '6px', padding: '8px 12px', fontSize: '11px', color: 'var(--text-danger)', marginTop: '8px' }}>
-                  <AlertTriangle size={14} />
-                  <span>Cost overrun alert: Reconsider recurring meetings load.</span>
-                </div>
-              )}
-            </div>
-          );
-        })}
-      </div>
-
-      {/* Associated Meeting Log */}
-      <div className="glass-panel" style={{ padding: '24px' }}>
-        <h3 style={{ fontSize: '16px', fontWeight: '700', color: 'var(--text-primary)', marginBottom: '16px' }}>Project Allocation Registry</h3>
-        <div style={{ overflowX: 'auto' }}>
-          <table className="meetings-table" style={{ width: '100%', borderCollapse: 'collapse' }}>
-            <thead>
-              <tr style={{ borderBottom: '1px solid var(--border-color)', textAlign: 'left' }}>
-                <th style={{ padding: '12px 16px', color: 'var(--text-muted)', fontSize: '11px', textTransform: 'uppercase' }}>Meeting</th>
-                <th style={{ padding: '12px 16px', color: 'var(--text-muted)', fontSize: '11px', textTransform: 'uppercase' }}>Project Tag</th>
-                <th style={{ padding: '12px 16px', color: 'var(--text-muted)', fontSize: '11px', textTransform: 'uppercase' }}>Duration</th>
-                <th style={{ padding: '12px 16px', color: 'var(--text-muted)', fontSize: '11px', textTransform: 'uppercase' }}>Attendees</th>
-                <th style={{ padding: '12px 16px', color: 'var(--text-muted)', fontSize: '11px', textTransform: 'uppercase' }}>Meeting Cost</th>
-              </tr>
-            </thead>
-            <tbody>
-              {meetings.map((meeting) => (
-                <tr key={meeting.id} style={{ borderBottom: '1px solid var(--border-color)', fontSize: '13px' }}>
-                  <td style={{ padding: '16px', fontWeight: '600', color: 'var(--text-primary)' }}>{meeting.title}</td>
-                  <td style={{ padding: '16px' }}>
-                    <select aria-label={`Project for ${meeting.title}`}
-                      value={meeting.project}
-                      onChange={(e) => onUpdateMeetingProject(meeting.id, e.target.value)}
-                      style={{
-                        padding: '6px 10px',
-                        backgroundColor: 'rgba(255, 255, 255, 0.04)',
-                        border: '1px solid var(--border-color)',
-                        borderRadius: '6px',
-                        color: 'var(--text-primary)',
-                        fontSize: '12px',
-                        cursor: 'pointer'
-                      }}
-                    >
-                      <option value="Project Phoenix">Project Phoenix</option>
-                      <option value="Client ABC Onboarding">Client ABC Onboarding</option>
-                      <option value="Q4 Marketing Strategy">Q4 Marketing Strategy</option>
-                      <option value="Internal Operations">Internal Operations</option>
-                    </select>
-                  </td>
-                  <td style={{ padding: '16px', color: 'var(--text-secondary)' }}>{meeting.duration}</td>
-                  <td style={{ padding: '16px', color: 'var(--text-secondary)' }}>{meeting.attendeeCount}</td>
-                  <td style={{ padding: '16px', fontWeight: 'bold', color: 'var(--color-cyan)' }}>${meeting.cost.toLocaleString()}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      </div>
+      {editing && (
+        <ProjectForm
+          project={editing === 'new' ? null : editing}
+          budget={editing === 'new' ? null : rows.get(editing.name)}
+          onClose={() => setEditing(null)}
+          onSaved={() => { setEditing(null); onChanged(); }}
+        />
+      )}
     </div>
   );
 }

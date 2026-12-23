@@ -1,11 +1,12 @@
 import { useState, useEffect } from 'react';
-import { Cloud, CheckCircle2, Loader2, RefreshCw, AlertCircle, GitBranch, Plug, HardDrive } from 'lucide-react';
+import { Cloud, CheckCircle2, Loader2, RefreshCw, AlertCircle, CalendarDays, GitBranch, Plug, HardDrive } from 'lucide-react';
 import { getUserIdentities, unlinkProvider, linkProvider, getAuthToken } from '../supabaseAuth';
+import CalendarConnection from '../components/CalendarConnection.jsx';
 import { confirmAction, showError, showSuccess } from '../utils/feedback.js';
 
 const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000';
 
-export default function IntegrationsSection() {
+export default function IntegrationsSection({ onChanged }) {
   const [identities, setIdentities] = useState([]);
   const [loading, setLoading] = useState(true);
   const [actionLoading, setActionLoading] = useState(null);
@@ -223,7 +224,7 @@ export default function IntegrationsSection() {
           </span>
         </div>
         <div className="settings-card-desc">
-          Sign in to this account with Google as well. Calendar sync is not available yet.
+          Sign in to this account with Google as well. This does not share your calendar.
         </div>
         <div style={{ marginTop: '12px' }}>
           {hasProvider('google') ? (
@@ -247,6 +248,12 @@ export default function IntegrationsSection() {
             </button>
           )}
         </div>
+      </div>
+
+      <div className="settings-card">
+        <div className="settings-card-title"><CalendarDays size={18} aria-hidden="true" /> Google Calendar</div>
+        <div className="settings-card-desc">Imports your meetings, so their cost and project are worked out for you.</div>
+        <CalendarConnection canDisconnect onChanged={onChanged} />
       </div>
 
       {/* Google Drive Integration */}

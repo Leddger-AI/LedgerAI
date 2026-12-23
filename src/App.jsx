@@ -1,10 +1,10 @@
 import { useState, useMemo, lazy, Suspense, useEffect, useRef, useCallback } from 'react';
 import { Routes, Route, Navigate, useLocation, useNavigate } from 'react-router-dom';
-import { Brain, Sparkles, AlertCircle, X } from 'lucide-react';
+import { Sparkles, AlertCircle, X } from 'lucide-react';
 import './App.css';
 import './DashboardShell.css';
 import { NOT_LIVE, PATH_TAB_MAP, TAB_PATH_MAP } from './dashboardTabs.js';
-import { loginWithGoogleAndCalendar, loginWithGitHub, onAuthChange, signOut as supabaseSignOut, getCurrentSession, getAuthToken } from './supabaseAuth';
+import { loginWithGoogleAndCalendar, loginWithGitHub, onAuthChange, signOut as supabaseSignOut, getCurrentSession } from './supabaseAuth';
 import DashboardShell from './DashboardShell.jsx';
 import Navbar from './Navbar.jsx';
 import ProjectsView from './ProjectsView.jsx';
@@ -42,6 +42,9 @@ import GitHubAuthRedirect from './pages/GitHubAuthRedirect.jsx';
 import ActiveLinksView from './pages/ActiveLinksView.jsx';
 import EmailBodyEditor from './pages/EmailBodyEditor.jsx';
 import Modal, { CloseButton } from './components/Modal.jsx';
+import { api, timeZone } from './utils/api.js';
+import { showError } from './utils/feedback.js';
+import { UNASSIGNED, costPerProject, spentThisMonth, toMeeting } from './utils/meetings.js';
 const SentView = lazy(() => import('./pages/SentView.jsx'));
 const ScheduleView = lazy(() => import('./pages/ScheduleView.jsx'));
 const ScheduledFormsView = lazy(() => import('./pages/ScheduledFormsView.jsx'));
@@ -87,17 +90,21 @@ const UnsubscribeView = lazy(() => import('./pages/UnsubscribeView.jsx'));
 const DraftsView = lazy(() => import('./pages/DraftsView.jsx'));
 
 
+const SETTINGS_SECTIONS = {
+  SettingsProfile: 'profile',
+  SettingsDepartments: 'departments',
+  SettingsEmail: 'email',
+  SettingsAI: 'ai',
+  SettingsIntegrations: 'integrations',
+  SettingsAppearance: 'appearance',
+  SettingsSecurity: 'security',
+};
+
 export default function App() {
   const location = useLocation();
   const navigate = useNavigate();
 
   const activeTab = PATH_TAB_MAP[location.pathname] || 'Home';
-
-  const [datePreset] = useState('This Month');
-
-  // Interactive Modal State
-  const [selectedMeeting, setSelectedMeeting] = useState(null);
-  const [modalProject, setModalProject] = useState('');
 
   // Authentication & API state
   const [user, setUser] = useState(null);
@@ -176,6 +183,7 @@ export default function App() {
   
   // Custom interactive data stats
   const [meetings, setMeetings] = useState([]);
+  const [projects, setProjects] = useState([]);
   const [alerts, setAlerts] = useState([]);
 
   // Single cleanup path for sign-out (listener + manual logout share it so
@@ -187,9 +195,8 @@ export default function App() {
     setUser(null);
     setTokens(null);
     setMeetings([]);
+    setProjects([]);
     setAlerts([]);
-    setSelectedMeeting(null);
-    setModalProject('');
     setApiError(null);
     setAuthErrorModal(null);
     localStorage.removeItem('authUser');
@@ -205,8 +212,7 @@ export default function App() {
           accessToken: session.accessToken
         });
         await Promise.allSettled([
-          fetchMeetings(session.accessToken),
-          fetchAlerts(session.accessToken),
+          loadWorkspace(session.accessToken),
           mergeProfileAvatar(session.accessToken, session.user.id),
         ]);
         setLoading(false);
@@ -255,15 +261,13 @@ export default function App() {
         if (isFresh) {
           startLoading(true);
           await Promise.allSettled([
-            fetchMeetings(session.access_token),
-            fetchAlerts(session.access_token),
+            loadWorkspace(session.access_token),
             mergeProfileAvatar(session.access_token, session.user.id),
           ]);
           stopLoading();
         } else {
           await Promise.allSettled([
-            fetchMeetings(session.access_token),
-            fetchAlerts(session.access_token),
+            loadWorkspace(session.access_token),
             mergeProfileAvatar(session.access_token, session.user.id),
           ]);
           setLoading(false);
@@ -405,163 +409,55 @@ export default function App() {
     navigate('/');
   };
 
-  const isDemoToken = (t) => t === 'demo-access-token';
-
-  const fetchMeetings = async (accessToken) => {
-    if (isDemoToken(accessToken)) return;
+  // Meetings, projects and alerts, shared by every page that shows a cost.
+  const loadWorkspace = useCallback(async (token) => {
     try {
-      const response = await fetch(`${API_BASE_URL}/api/meetings`, {
-        headers: { 'Authorization': `Bearer ${accessToken}` },
-      });
-      // Dead session (expired/revoked token): don't linger logged-in on
-      // empty data — sign out so the login screen explains itself.
-      if (response.status === 401) {
-        handleLogout();
-        return;
-      }
-      if (response.ok) {
-        const data = await response.json();
-        if (data.meetings && data.meetings.length > 0) {
-          const mapped = data.meetings.map((m, idx) => ({
-            id: m.id || idx,
-            start_time: m.start_time || null,
-            title: m.title,
-            duration: m.duration_minutes ? `${Math.floor(m.duration_minutes / 60)}h ${m.duration_minutes % 60}m` : '1h 0m',
-            attendeeCount: Array.isArray(m.attendees) ? m.attendees.length : 0,
-            cost: m.cost || 0,
-            project: m.ai_project || 'Internal Operations',
-            confidence: m.ai_confidence || 0,
-            status: m.requires_human_review ? 'needs_review' : 'approved',
-            time: m.start_time ? new Date(m.start_time).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : 'All-day'
-          }));
-          setMeetings(mapped);
-        }
-      }
-    } catch {
-      console.warn('Failed to fetch meetings from Supabase, using mock data.');
+      const [saved, owned, notices] = await Promise.all([api('/meetings', { token }), api('/projects', { token }), api('/alerts', { token })]);
+      setMeetings(saved.meetings.map(toMeeting));
+      setProjects(owned.projects);
+      setAlerts(notices.alerts.map((alert) => ({
+        id: alert.id, type: alert.type, title: alert.title, desc: alert.description, resolved: alert.resolved,
+        key: alert.dedupe_key, createdAt: alert.created_at, resolvedAt: alert.resolved_at,
+      })));
+    } catch (error) {
+      // Dead session (expired/revoked token): sign out so the login screen
+      // explains itself instead of showing empty pages.
+      if (error.status === 401) handleLogout();
+      else setApiError(`Your meetings could not be loaded. ${error.message}`);
     }
-  };
+    // Only uses state setters and sign-out, which do not change.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  const reloadWorkspace = useCallback(() => loadWorkspace(), [loadWorkspace]);
 
-  const fetchAlerts = async (accessToken) => {
-    if (isDemoToken(accessToken)) return;
-    try {
-      const response = await fetch(`${API_BASE_URL}/api/alerts`, {
-        headers: { 'Authorization': `Bearer ${accessToken}` },
-      });
-      if (response.status === 401) {
-        handleLogout();
-        return;
-      }
-      if (response.ok) {
-        const data = await response.json();
-        if (data.alerts && data.alerts.length > 0) {
-          const mapped = data.alerts.map((a) => ({
-            id: a.id,
-            type: a.type,
-            title: a.title,
-            desc: a.description,
-            resolved: a.resolved
-          }));
-          setAlerts(mapped);
-        }
-      }
-    } catch {
-      console.warn('Failed to fetch alerts from Supabase, using mock data.');
-    }
-  };
+  // The server needs to know where a month starts for this person.
+  const signedInId = user?.id;
+  useEffect(() => {
+    if (!signedInId || !authReady) return;
+    api('/meeting-settings')
+      .then((settings) => settings.timeZone || api('/meeting-settings', { method: 'PUT', body: { timeZone: timeZone() } }))
+      .catch(() => { /* the server uses UTC until this works */ });
+  }, [signedInId, authReady]);
 
-  // --- DYNAMIC DATA PRESETS BASED ON DATE ---
+  // This month's figures. Costs come from the server and are only added up here.
   const dynamicData = useMemo(() => {
-    // Calculate stats directly from our state meetings.
-    // accuracy is null (rendered as "—") when there are no meetings — never
-    // a fake placeholder. costOverTime buckets real meeting costs by date.
-    const totalCost = Math.round(meetings.reduce((acc, m) => acc + m.cost, 0));
-    const accuracy = meetings.length > 0
-      ? Math.round(meetings.reduce((acc, m) => acc + m.confidence, 0) / meetings.length)
-      : null;
-    const anomalies = meetings.filter(m => m.status === 'needs_review' || m.confidence < 60).length;
-
-    // Parse unattributed hours (unassigned or operations with low confidence)
-    const unattributedMinutes = meetings
-      .filter(m => m.project === 'Unassigned' || m.project === 'Internal Operations')
-      .reduce((acc, m) => {
-        // parse duration like "2h 30m" or "45m"
-        const dur = m.duration || '';
-        const hoursMatch = dur.match(/(\d+)h/);
-        const minsMatch = dur.match(/(\d+)m/);
-        const hours = hoursMatch ? parseInt(hoursMatch[1]) : 0;
-        const mins = minsMatch ? parseInt(minsMatch[1]) : 0;
-        return acc + (hours * 60 + mins);
-      }, 0);
-    const unattributedHours = Math.round((unattributedMinutes / 60) * 10) / 10;
-
-    // Group costs by project
-    const projectCostMap = {};
-    meetings.forEach(m => {
-      const proj = m.project || 'Unassigned';
-      projectCostMap[proj] = (projectCostMap[proj] || 0) + m.cost;
-    });
-    const expenditureByProject = Object.keys(projectCostMap).map(name => ({
-      name,
-      cost: Math.round(projectCostMap[name])
-    }));
-
-    // Real trend: bucket meeting costs by start_time. Meetings without a
-    // parseable date are skipped; no data at all yields an empty array so
-    // charts render their empty state instead of a fabricated curve.
-    const dated = meetings
-      .map(m => ({ cost: Number(m.cost) || 0, t: m.start_time ? new Date(m.start_time).getTime() : NaN }))
-      .filter(d => !Number.isNaN(d.t));
-    const dayLabel = (t) => new Date(t).toLocaleDateString('en-US', { weekday: 'short' });
-    let costOverTime = [];
-    if (dated.length > 0) {
-      if (datePreset === 'Last 7 Days') {
-        const days = Array.from({ length: 7 }, (_, i) => {
-          const d = new Date();
-          d.setHours(0, 0, 0, 0);
-          d.setDate(d.getDate() - (6 - i));
-          return d.getTime();
-        });
-        costOverTime = days.map(dayStart => ({
-          date: dayLabel(dayStart),
-          cost: Math.round(dated.filter(d => d.t >= dayStart && d.t < dayStart + 86400000).reduce((a, d) => a + d.cost, 0)),
-        }));
-      } else if (datePreset === 'Last 30 Days') {
-        const now = Date.now();
-        costOverTime = [0, 1, 2, 3].map(w => {
-          const from = now - (4 - w) * 7 * 86400000;
-          const to = from + 7 * 86400000;
-          return {
-            date: `Wk ${w + 1}`,
-            cost: Math.round(dated.filter(d => d.t >= from && d.t < to).reduce((a, d) => a + d.cost, 0)),
-          };
-        });
-      } else {
-        const nowD = new Date();
-        const monthStart = new Date(nowD.getFullYear(), nowD.getMonth(), 1).getTime();
-        const monthEnd = new Date(nowD.getFullYear(), nowD.getMonth() + 1, 0, 23, 59, 59).getTime();
-        const inMonth = dated.filter(d => d.t >= monthStart && d.t <= monthEnd);
-        costOverTime = [0, 1, 2, 3, 4].map(w => {
-          const from = monthStart + w * 7 * 86400000;
-          const to = Math.min(from + 7 * 86400000 - 1, monthEnd);
-          if (from > monthEnd) return null;
-          return {
-            date: `Wk ${w + 1}`,
-            cost: Math.round(inMonth.filter(d => d.t >= from && d.t <= to).reduce((a, d) => a + d.cost, 0)),
-          };
-        }).filter(Boolean);
-      }
-    }
-
+    const spent = spentThisMonth(meetings);
+    const total = (list) => Math.round(list.reduce((sum, meeting) => sum + meeting.cost, 0) * 100) / 100;
+    const unassigned = spent.filter((meeting) => meeting.project === UNASSIGNED && meeting.projectCosts.length < 2);
+    const weeks = Math.ceil(new Date().getDate() / 7);
     return {
-      totalCost,
-      accuracy,
-      anomalies,
-      unattributedHours,
-      costOverTime,
-      expenditureByProject
+      totalCost: total(spent),
+      // null is shown as "—": no meetings means no figure, never a made-up one.
+      accuracy: spent.length ? Math.round(spent.reduce((sum, meeting) => sum + meeting.confidence, 0) / spent.length) : null,
+      anomalies: meetings.filter((meeting) => meeting.status === 'needs_review').length,
+      unattributedHours: Math.round(unassigned.reduce((sum, meeting) => sum + meeting.minutes, 0) / 6) / 10,
+      costOverTime: spent.length ? Array.from({ length: weeks }, (_, week) => ({
+        date: `Wk ${week + 1}`,
+        cost: total(spent.filter((meeting) => Math.ceil(Number(meeting.day.slice(8)) / 7) === week + 1)),
+      })) : [],
+      expenditureByProject: costPerProject(spent),
     };
-  }, [meetings, datePreset]);
+  }, [meetings]);
 
   // Total project spend percentages for top project spends side list
   const projectSpendsSum = useMemo(() => {
@@ -570,75 +466,21 @@ export default function App() {
       ...item,
       percentage: Math.round((item.cost / (total || 1)) * 100),
       colorClass: idx % 2 === 0 ? 'cyan' : 'purple'
-    })).sort((a, b) => b.cost - a.cost);
+    }));
   }, [dynamicData]);
 
-  // --- ACTIONS (persisted to the backend, then mirrored locally) ---
-  const persistAttribution = async (meetingId, project, reason) => {
-    try {
-      const token = await getAuthToken();
-      if (!token || isDemoToken(token)) return false;
-      const res = await fetch(`${API_BASE_URL}/api/meetings/${meetingId}/attribution`, {
-        method: 'PUT',
-        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
-        body: JSON.stringify({ aiProject: project, overrideReason: reason || null }),
-      });
-      return res.ok;
-    } catch {
-      return false;
-    }
-  };
-
-  const markMeetingApproved = (id, project) => {
-    setMeetings(prev =>
-      prev.map(m =>
-        m.id === id
-          ? { ...m, ...(project ? { project } : {}), status: 'approved', confidence: 100 }
-          : m
-      )
-    );
-  };
-
   const handleResolveAlert = async (id) => {
-    setAlerts(prev => prev.map(a => (a.id === id ? { ...a, resolved: true } : a)));
     try {
-      const token = await getAuthToken();
-      if (!token || isDemoToken(token)) return;
-      await fetch(`${API_BASE_URL}/api/alerts/${id}/resolve`, {
-        method: 'PUT',
-        headers: { Authorization: `Bearer ${token}` },
-      });
-    } catch { /* optimistic update already applied */ }
-  };
-
-  const saveEditModal = () => {
-    if (selectedMeeting) {
-      const id = selectedMeeting.id;
-      markMeetingApproved(id, modalProject);
-      persistAttribution(id, modalProject, 'manual reattribution');
-      setSelectedMeeting(null);
+      await api(`/alerts/${id}/resolve`, { method: 'PUT' });
+    } catch (error) {
+      showError(error.message);
     }
-  };
-
-  const [defaultRate, setDefaultRate] = useState(75);
-  const [confidenceThreshold, setConfidenceThreshold] = useState(60);
-
-  const handleUpdateMeetingProject = (meetingId, project) => {
-    markMeetingApproved(meetingId, project);
-    persistAttribution(meetingId, project, 'updated from projects view');
-  };
-
-  const handleAddMeeting = (newMeeting) => {
-    setMeetings(prev => [newMeeting, ...prev]);
-  };
-
-  const handleUpdateSettings = (settings) => {
-    if (settings.defaultRate !== undefined) setDefaultRate(settings.defaultRate);
-    if (settings.confidenceThreshold !== undefined) setConfidenceThreshold(settings.confidenceThreshold);
+    reloadWorkspace();
   };
 
   const handleResetData = () => {
     setMeetings([]);
+    setProjects([]);
     setAlerts([]);
   };
 
@@ -708,6 +550,7 @@ export default function App() {
               dynamicData={dynamicData}
               projectSpendsSum={projectSpendsSum}
               meetings={meetings}
+              onChanged={reloadWorkspace}
               onNavigate={handleNavClick}
             />
           ) : activeTab === 'Knowledge Base' ? (
@@ -729,11 +572,11 @@ export default function App() {
           ) : activeTab === 'Preview Studio' ? (
             <PreviewStudio />
           ) : activeTab === 'Projects' ? (
-            <ProjectsView meetings={meetings} onUpdateMeetingProject={handleUpdateMeetingProject} />
+            <ProjectsView meetings={meetings} projects={projects} onChanged={reloadWorkspace} />
           ) : activeTab === 'Teams' ? (
-            <TeamsView />
+            <TeamsView meetings={meetings} onChanged={reloadWorkspace} />
           ) : activeTab === 'Calendar' ? (
-            <CalendarView meetings={meetings} onAddMeeting={handleAddMeeting} />
+            <CalendarView meetings={meetings} projects={projects} onChanged={reloadWorkspace} />
           ) : activeTab === 'Reports' ? (
             <ReportsView meetings={meetings} />
           ) : activeTab === 'Sourcing' ? (
@@ -759,27 +602,24 @@ export default function App() {
           ) : activeTab === 'Analysis' ? (
             <AnalysisView />
           ) : activeTab === 'Alerts' ? (
-            <AlertsView alerts={alerts} onResolveAlert={handleResolveAlert} />
+            <AlertsView alerts={alerts} onResolveAlert={handleResolveAlert} onNavigate={handleNavClick} />
           ) : activeTab === 'Attribution' ? (
-            <AttributionQueue />
+            <AttributionQueue meetings={meetings} projects={projects} onChanged={reloadWorkspace} onNavigate={handleNavClick} />
           ) : activeTab === 'Live Ticker' ? (
-            <LiveTicker />
+            <LiveTicker onChanged={reloadWorkspace} />
           ) : activeTab === 'Budgets' ? (
-            <Budgets />
-          ) : activeTab === 'SettingsProfile' ? (
-            <SettingsView section="profile" user={user} defaultRate={defaultRate} confidenceThreshold={confidenceThreshold} onUpdateSettings={handleUpdateSettings} onResetData={handleResetData} onToggleDemo={handleToggleDemo} demoActive={!!(user && user.displayName && user.displayName.includes("Demo Mode"))} onLogout={handleLogout} onAvatarChange={handleAvatarChange} />
-          ) : activeTab === 'SettingsDepartments' ? (
-            <SettingsView section="departments" user={user} defaultRate={defaultRate} confidenceThreshold={confidenceThreshold} onUpdateSettings={handleUpdateSettings} onResetData={handleResetData} onToggleDemo={handleToggleDemo} demoActive={!!(user && user.displayName && user.displayName.includes("Demo Mode"))} onLogout={handleLogout} />
-          ) : activeTab === 'SettingsEmail' ? (
-            <SettingsView section="email" user={user} defaultRate={defaultRate} confidenceThreshold={confidenceThreshold} onUpdateSettings={handleUpdateSettings} onResetData={handleResetData} onToggleDemo={handleToggleDemo} demoActive={!!(user && user.displayName && user.displayName.includes("Demo Mode"))} onLogout={handleLogout} />
-          ) : activeTab === 'SettingsAI' ? (
-            <SettingsView section="ai" user={user} defaultRate={defaultRate} confidenceThreshold={confidenceThreshold} onUpdateSettings={handleUpdateSettings} onResetData={handleResetData} onToggleDemo={handleToggleDemo} demoActive={!!(user && user.displayName && user.displayName.includes("Demo Mode"))} onLogout={handleLogout} />
-          ) : activeTab === 'SettingsIntegrations' ? (
-            <SettingsView section="integrations" user={user} defaultRate={defaultRate} confidenceThreshold={confidenceThreshold} onUpdateSettings={handleUpdateSettings} onResetData={handleResetData} onToggleDemo={handleToggleDemo} demoActive={!!(user && user.displayName && user.displayName.includes("Demo Mode"))} onLogout={handleLogout} />
-          ) : activeTab === 'SettingsAppearance' ? (
-            <SettingsView section="appearance" user={user} defaultRate={defaultRate} confidenceThreshold={confidenceThreshold} onUpdateSettings={handleUpdateSettings} onResetData={handleResetData} onToggleDemo={handleToggleDemo} demoActive={!!(user && user.displayName && user.displayName.includes("Demo Mode"))} onLogout={handleLogout} />
-          ) : activeTab === 'SettingsSecurity' ? (
-            <SettingsView section="security" user={user} defaultRate={defaultRate} confidenceThreshold={confidenceThreshold} onUpdateSettings={handleUpdateSettings} onResetData={handleResetData} onToggleDemo={handleToggleDemo} demoActive={!!(user && user.displayName && user.displayName.includes("Demo Mode"))} onLogout={handleLogout} />
+            <Budgets meetings={meetings} projects={projects} onChanged={reloadWorkspace} onNavigate={handleNavClick} />
+          ) : SETTINGS_SECTIONS[activeTab] ? (
+            <SettingsView
+              section={SETTINGS_SECTIONS[activeTab]}
+              user={user}
+              onChanged={reloadWorkspace}
+              onResetData={handleResetData}
+              onToggleDemo={handleToggleDemo}
+              demoActive={Boolean(user?.displayName?.includes('Demo Mode'))}
+              onLogout={handleLogout}
+              onAvatarChange={handleAvatarChange}
+            />
           ) : (
             // Simple mockup tabs for navigation
             <div style={{ textAlign: 'center', padding: '80px 20px' }} className="glass-panel">
@@ -798,58 +638,6 @@ export default function App() {
             </div>
           )}
       </DashboardShell>
-
-      {/* --- EDIT ATTRIBUTION MODAL --- */}
-      {selectedMeeting && (
-        <Modal label="Change project" onClose={() => setSelectedMeeting(null)}>
-          <div className="glass-panel modal-content">
-            <div className="modal-header">
-              <h3 className="modal-title">Manual Tag Reattribution</h3>
-              <CloseButton className="modal-close-btn" onClick={() => setSelectedMeeting(null)} />
-            </div>
-
-            <div style={{ fontSize: '13px', color: 'var(--text-secondary)' }}>
-              Reassign meeting <span style={{ color: 'var(--text-primary)', fontWeight: '600' }}>"{selectedMeeting.title}"</span> to another cost code.
-            </div>
-
-            <div className="form-group">
-              <label className="form-label">Select Project Code</label>
-              <select
-                className="form-select"
-                value={modalProject}
-                onChange={(e) => setModalProject(e.target.value)}
-              >
-                <option value="Project Phoenix">Project Phoenix (Code: PHX-408)</option>
-                <option value="Client ABC Onboarding">Client ABC Onboarding (Code: ABC-ONB)</option>
-                <option value="Q4 Marketing Strategy">Q4 Marketing Strategy (Code: MKT-Q4)</option>
-                <option value="Corporate Operations">Corporate Operations (Code: CORP-OPS)</option>
-              </select>
-            </div>
-
-            <div style={{ display: 'flex', gap: '8px', alignItems: 'center', backgroundColor: 'rgba(20,20,20,0.04)', padding: '12px', borderRadius: '8px', border: '1px solid var(--border-color)', fontSize: '12px', color: 'var(--text-muted)' }}>
-              <Brain size={14} style={{ color: 'var(--text-success)', flexShrink: 0 }} />
-              <span>Attributing this meeting will feed the reinforcement model to improve future predictions.</span>
-            </div>
-
-            <div className="modal-footer">
-              <button
-                className="alert-btn secondary"
-                onClick={() => setSelectedMeeting(null)}
-                style={{ padding: '8px 16px', fontSize: '13px' }}
-              >
-                Cancel
-              </button>
-              <button
-                className="alert-btn primary"
-                onClick={saveEditModal}
-                style={{ padding: '8px 16px', fontSize: '13px' }}
-              >
-                Save Attribution
-              </button>
-            </div>
-          </div>
-        </Modal>
-      )}
 
       {/* --- AUTH ERROR / CONFIGURATION MODAL --- */}
       {authErrorModal && (

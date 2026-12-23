@@ -1,6 +1,6 @@
 # Making every feature live: audit and plan
 
-22 December 2026. Phase 0 is done in code; see its status below. Phases 1 to 4 are for review. Screen layout has its own plan: [ui-plan-2026-12-22.md](ui-plan-2026-12-22.md).
+22 December 2026. Phases 0 and 1 are done in code; see their status below. Phases 2 to 4 are for review. The summary and feature table describe the product before Phase 0. Screen layout has its own plan: [ui-plan-2026-12-22.md](ui-plan-2026-12-22.md).
 
 ## Summary
 
@@ -108,6 +108,13 @@ Sizes: S = small, M = medium, L = large. Each phase ships separately and is usab
 - **Alerts:** create them for budgets near or over the cap, unusually expensive meetings, and failed syncs.
 
 **Done when:** a connected calendar shows the right meetings on the right days, and one meeting's cost matches a hand calculation on every screen that shows it.
+
+**Status, 23 December 2026:** done in code. A browser test connects a stand-in Google Calendar, checks the days in India's time zone, and finds the hand-calculated $214.13 on Calendar, Projects, Budgets, Reports, Home and Command Center. Not yet tried with the real Google Calendar or Gemini. Still to do outside the code:
+
+- Run `server/meeting_cost_migration.sql` in Supabase before deploying the server.
+- Set up Google Cloud: [Google Calendar Connect](../connections/03-google-calendar-connect.md).
+- Optional: add `GEMINI_API_KEY` to the server for AI tagging.
+- Check the privacy policy: it does not yet say that meeting guests' names and emails are stored, or that titles can be sent to Gemini.
 
 ### Phase 2: recruiting connected to cost (L)
 

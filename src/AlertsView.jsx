@@ -1,141 +1,65 @@
-import { useState } from 'react';
-import { Bell, AlertTriangle, AlertCircle, Sparkles, Check, CheckCircle2 } from 'lucide-react';
+import { AlertCircle, AlertTriangle, Bell, Check, CheckCircle2, Sparkles } from 'lucide-react';
+import './pages/HomePages.css';
 
-export default function AlertsView({ alerts, onResolveAlert }) {
-  const [resolvedHistory, setResolvedHistory] = useState([
-    {
-      id: 99,
-      type: 'info',
-      title: 'Database Sync Cleared',
-      desc: 'Manual sync successfully completed for past 7 days calendar history.',
-      resolvedAt: '1 hour ago'
-    },
-    {
-      id: 98,
-      type: 'warning',
-      title: 'Phoenix Database Budget Resolved',
-      desc: 'VP Marcus Vance approved budget allocation adjustment (+ $2,500) for PHX-408 code.',
-      resolvedAt: 'Yesterday'
-    }
-  ]);
+const ICON = { danger: AlertTriangle, warning: AlertCircle };
+const COLOR = { danger: 'var(--text-danger)', warning: 'var(--text-warning)' };
+const when = (time) => (time ? new Date(time).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' }) : '');
 
-  const activeAlerts = alerts.filter(a => !a.resolved);
+// Where to do something about an alert the product created.
+const PLACES = [
+  ['budget:', 'Budgets', 'Open budgets'],
+  ['expensive:', 'Calendar', 'Open calendar'],
+  ['calendar-sync:', 'SettingsIntegrations', 'Open integrations'],
+];
 
-  const handleResolveClick = (id, alertItem) => {
-    // Add to resolved history
-    const historyItem = {
-      ...alertItem,
-      resolvedAt: 'Just now'
-    };
-    setResolvedHistory([historyItem, ...resolvedHistory]);
-    // Call parent resolve handler
-    onResolveAlert(id);
-  };
+export default function AlertsView({ alerts, onResolveAlert, onNavigate }) {
+  const active = alerts.filter((alert) => !alert.resolved);
+  const resolved = alerts.filter((alert) => alert.resolved)
+    .sort((a, b) => new Date(b.resolvedAt || b.createdAt) - new Date(a.resolvedAt || a.createdAt)).slice(0, 20);
 
   return (
-    <div className="alerts-view-container split-grid">
-      
-      {/* Left Column: Active Alerts Feed */}
-      <div className="glass-panel" style={{ padding: '24px' }}>
-        <div className="section-header" style={{ marginBottom: '20px', borderBottom: 'none', paddingBottom: 0 }}>
-          <div>
-            <h2 className="section-title">
-              <Bell size={18} style={{ color: 'var(--text-danger)', marginRight: '6px' }} />
-              Active Anomalies & Alerts Feed
-            </h2>
-            <p className="section-subtitle">Real-time alerts triggered by AI models and budget cost threshold rules</p>
-          </div>
-          
-          <span className="confidence-badge low" style={{ padding: '4px 10px', fontSize: '11px', fontWeight: 'bold' }}>
-            {activeAlerts.length} Active Warnings
-          </span>
-        </div>
-
-        <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
-          {activeAlerts.length === 0 ? (
-            <div style={{ textAlign: 'center', padding: '60px 10px' }}>
-              <CheckCircle2 size={48} style={{ color: 'var(--text-success)', marginBottom: '16px' }} />
-              <h3 style={{ fontSize: '16px', fontWeight: '600', color: 'var(--text-primary)' }}>All Systems Healthy</h3>
-              <p style={{ color: 'var(--text-secondary)', fontSize: '13px', marginTop: '4px' }}>
-                No budget anomalies or low confidence attributions detected.
-              </p>
-            </div>
-          ) : (
-            activeAlerts.map((alert) => (
-              <div className={`glass-panel alert-item ${alert.type}`} key={alert.id} style={{ display: 'flex', gap: '16px', padding: '20px', position: 'relative' }}>
-                <div className={`alert-icon-wrapper ${alert.type}`} style={{
-                  width: '40px', height: '40px', borderRadius: '50%', display: 'flex', alignItems: 'center', justifyContent: 'center',
-                  backgroundColor: alert.type === 'danger' ? 'rgba(244, 63, 94, 0.1)' : 
-                                   alert.type === 'warning' ? 'rgba(245, 158, 11, 0.1)' : 'rgba(0, 240, 255, 0.1)',
-                  color: alert.type === 'danger' ? 'var(--text-danger)' : 
-                         alert.type === 'warning' ? 'var(--color-warning)' : 'var(--color-cyan)',
-                  flexShrink: 0
-                }}>
-                  {alert.type === 'danger' && <AlertTriangle size={20} />}
-                  {alert.type === 'warning' && <AlertCircle size={20} />}
-                  {alert.type === 'info' && <Sparkles size={20} />}
-                </div>
-
-                <div style={{ flex: 1 }}>
-                  <h4 style={{ fontSize: '15px', fontWeight: '700', color: 'var(--text-primary)', marginBottom: '6px' }}>{alert.title}</h4>
-                  <p style={{ fontSize: '13px', color: 'var(--text-secondary)', lineHeight: '1.5', marginBottom: '14px' }}>{alert.desc}</p>
-                  
-                  <div style={{ display: 'flex', gap: '8px' }}>
-                    <button
-                      className="table-action-btn"
-                      style={{
-                        padding: '6px 14px', fontSize: '12px', display: 'flex', alignItems: 'center', gap: '4px',
-                        backgroundColor: 'rgba(16, 185, 129, 0.1)', borderColor: 'rgba(16, 185, 129, 0.2)', color: 'var(--text-success)'
-                      }}
-                      onClick={() => handleResolveClick(alert.id, alert)}
-                    >
-                      <Check size={14} />
-                      <span>{alert.type === 'warning' ? 'Resolve Tagging' : 'Review & Resolve'}</span>
-                    </button>
-                    <button 
-                      className="table-action-btn"
-                      style={{ padding: '6px 14px', fontSize: '12px', backgroundColor: 'transparent', borderColor: 'var(--border-color)', color: 'var(--text-muted)' }}
-                    >
-                      Snooze
-                    </button>
-                  </div>
-                </div>
-              </div>
-            ))
-          )}
-        </div>
+    <div className="home-page">
+      <div className="home-head">
+        <h2>Alerts</h2>
+        <p>Projects close to their monthly cap, expensive meetings, and calendar problems.</p>
       </div>
-
-      {/* Right Column: Resolved History */}
-      <div className="glass-panel" style={{ padding: '24px' }}>
-        <h3 style={{ fontSize: '16px', fontWeight: '700', color: 'var(--text-primary)', marginBottom: '16px', display: 'flex', alignItems: 'center', gap: '6px' }}>
-          <CheckCircle2 size={16} style={{ color: 'var(--text-success)' }} />
-          Resolution Ledger
-        </h3>
-        
-        <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
-          {resolvedHistory.map((item) => (
-            <div key={item.id} style={{ padding: '14px', borderRadius: '8px', border: '1px solid var(--border-color)', backgroundColor: 'rgba(255,255,255,0.01)', position: 'relative' }}>
-              <span style={{ position: 'absolute', top: '14px', right: '14px', fontSize: '10px', color: 'var(--text-muted)' }}>
-                {item.resolvedAt}
-              </span>
-              
-              <div style={{ display: 'flex', alignItems: 'center', gap: '6px', marginBottom: '4px' }}>
-                <span style={{
-                  width: '6px', height: '6px', borderRadius: '50%',
-                  backgroundColor: 'var(--color-success)'
-                }} />
-                <strong style={{ fontSize: '13px', color: 'var(--text-primary)' }}>{item.title}</strong>
+      <div className="split-grid">
+        <section className="home-card" aria-label="Active alerts">
+          <h3><Bell size={16} aria-hidden="true" style={{ verticalAlign: '-2px' }} /> {active.length} active</h3>
+          {active.length === 0 ? (
+            <div className="home-empty"><CheckCircle2 size={28} style={{ color: 'var(--text-success)' }} /><p>Nothing needs your attention.</p></div>
+          ) : active.map((alert) => {
+            const Icon = ICON[alert.type] || Sparkles;
+            const place = PLACES.find(([prefix]) => alert.key?.startsWith(prefix));
+            return (
+              <article key={alert.id} className="home-row" aria-label={alert.title}>
+                <Icon size={18} aria-hidden="true" style={{ color: COLOR[alert.type] || 'var(--text-secondary)', flexShrink: 0 }} />
+                <div style={{ flex: '1 1 220px', minWidth: 0 }}>
+                  <div className="home-title" style={{ overflowWrap: 'anywhere' }}>{alert.title}</div>
+                  <div className="home-meta">{alert.desc}</div>
+                  <div className="home-meta">{when(alert.createdAt)}</div>
+                </div>
+                <div className="home-actions">
+                  {place && <button type="button" className="home-btn" onClick={() => onNavigate(place[1])}>{place[2]}</button>}
+                  <button type="button" className="home-btn teal" aria-label={`Resolve: ${alert.title}`} onClick={() => onResolveAlert(alert.id)}><Check size={14} /> Resolve</button>
+                </div>
+              </article>
+            );
+          })}
+        </section>
+        <section className="home-card" aria-label="Resolved alerts">
+          <h3>Resolved</h3>
+          {resolved.length === 0 ? <p className="home-empty">Nothing resolved yet.</p> : resolved.map((alert) => (
+            <div key={alert.id} className="home-row">
+              <div style={{ minWidth: 0 }}>
+                <div className="home-title" style={{ overflowWrap: 'anywhere' }}>{alert.title}</div>
+                <div className="home-meta">{alert.desc}</div>
+                <div className="home-meta">{when(alert.resolvedAt)}</div>
               </div>
-              
-              <p style={{ fontSize: '12px', color: 'var(--text-secondary)', lineHeight: '1.4' }}>
-                {item.desc}
-              </p>
             </div>
           ))}
-        </div>
+        </section>
       </div>
-
     </div>
   );
 }

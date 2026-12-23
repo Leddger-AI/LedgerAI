@@ -298,7 +298,7 @@
   color: inherit;
 }
 
-.hd-avatar { width: 36px; height: 36px; border-radius: 50%; flex-shrink: 0; }
+.hd-avatar { width: 36px; height: 36px; border-radius: 50%; flex-shrink: 0; display: grid; place-items: center; background: #FDE9E2; color: #8F2D1B; font-weight: 700; }
 .hd-meet-txt { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
 .hd-meet-txt b { font-size: 13px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .hd-meet-txt small { font-size: 12px; color: var(--text-secondary); }

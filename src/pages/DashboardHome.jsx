@@ -9,6 +9,7 @@ import {
 } from 'lucide-react';
 import './DashboardHome.css';
 import { getFirstName } from '../utils/greeting';
+import { money } from '../utils/meetings.js';
 
 const ACCENT = '#E4573D';
 const TARGET_COLORS = [ACCENT, '#F5B301', '#DC2626'];
@@ -68,14 +69,16 @@ export default function DashboardHome({
   const isEmptySpend = Number(total) <= 0 && trend.every((p) => !Number(p?.cost));
   const tickInterval = Math.max(0, Math.ceil(trend.length / 4) - 1);
   const targets = (projectSpendsSum || []).slice(0, 3);
-  const upcoming = (meetings || []).slice(0, 3);
+  // The next three meetings, soonest first; the latest ones when none are planned.
+  const planned = meetings.filter((m) => m.isPlanned).slice(-3).reverse();
+  const upcoming = planned.length ? planned : meetings.slice(0, 3);
   const started = approvalRate > 0;
 
   const kpis = [
     {
       icon: Wallet, tint: ACCENT, soft: 'rgba(228,87,61,0.12)',
-      value: `$${Number(total).toLocaleString(undefined, { maximumFractionDigits: 0 })}`,
-      label: 'Attributed',
+      value: money(total),
+      label: 'Spent this month',
       delta: Number(total) > 0 ? 'up' : 'clear', onClick: () => go('Command Center'),
     },
     {
@@ -87,7 +90,7 @@ export default function DashboardHome({
     {
       icon: ShieldCheck, tint: '#B45309', soft: 'rgba(245,179,1,0.18)',
       value: accuracyLabel,
-      label: 'Accuracy',
+      label: 'Tagging confidence',
       delta: accuracy === null ? 'clear' : accuracy >= 70 ? 'up' : 'down', onClick: () => go('Command Center'),
     },
   ];
@@ -146,7 +149,7 @@ export default function DashboardHome({
           ))}
 
           <div className="hd-card hd-chart">
-            <span className="hd-label">Meeting spend</span>
+            <span className="hd-label">Meeting spend this month</span>
             {isEmptySpend ? (
               <div className="hd-chart-empty">
                 <span className="hd-chart-empty-ico"><Wallet size={22} /></span>
@@ -159,7 +162,7 @@ export default function DashboardHome({
               </div>
             ) : (
               <>
-                <div className="hd-bignum">${Number(total).toLocaleString(undefined, { maximumFractionDigits: 0 })}</div>
+                <div className="hd-bignum">{money(total)}</div>
                 <div className="hd-chart-area">
                   <ResponsiveContainer width="100%" height="100%">
                     <AreaChart data={trend} margin={{ top: 5, right: 4, left: 4, bottom: 0 }}>
@@ -169,9 +172,9 @@ export default function DashboardHome({
                           <stop offset="95%" stopColor={ACCENT} stopOpacity={0} />
                         </linearGradient>
                       </defs>
-                      <XAxis dataKey="date" tick={{ fontSize: 10, fill: '#94A3B8' }} axisLine={false} tickLine={false} interval={tickInterval} />
+                      <XAxis dataKey="date" padding={{ left: 14, right: 14 }} tick={{ fontSize: 10, fill: '#94A3B8' }} axisLine={false} tickLine={false} interval={tickInterval} />
                       <YAxis hide domain={[0, 'auto']} />
-                      <Tooltip formatter={(v) => [`$${Number(v).toLocaleString()}`, 'Cost']} />
+                      <Tooltip formatter={(v) => [money(v), 'Cost']} />
                       <Area type="monotone" dataKey="cost" stroke={ACCENT} strokeWidth={2.5} fill="url(#hdSpark)" />
                     </AreaChart>
                   </ResponsiveContainer>
@@ -201,18 +204,15 @@ export default function DashboardHome({
           </div>
 
           <div className="hd-meet-section">
-            <h3 className="hd-section-title">Meetings</h3>
+            <h3 className="hd-section-title">{planned.length ? 'Next meetings' : 'Meetings'}</h3>
             {upcoming.length === 0 ? (
               <div className="hd-card">
-                <p className="hd-empty">Nothing scheduled. <button type="button" className="hd-link" onClick={() => go('Calendar')}>Open calendar</button></p>
+                <p className="hd-empty">No meetings yet. <button type="button" className="hd-link" onClick={() => go('Calendar')}>Open calendar</button></p>
               </div>
             ) : upcoming.map((m) => (
-              <button type="button" key={m.id} className="hd-card hd-meet" onClick={() => go('Meet')}>
-                <img
-                  src={`https://api.dicebear.com/7.x/initials/svg?seed=${encodeURIComponent(m.title || 'M')}`}
-                  alt="" className="hd-avatar"
-                />
-                <span className="hd-meet-txt"><b>{m.title || 'Untitled'}</b><small>{m.time || m.duration || ''}</small></span>
+              <button type="button" key={m.id} className="hd-card hd-meet" onClick={() => go('Calendar')}>
+                <span className="hd-avatar" aria-hidden="true">{(m.title || 'M').trim().charAt(0).toUpperCase()}</span>
+                <span className="hd-meet-txt"><b>{m.title || 'Untitled'}</b><small>{m.start_time && `${new Date(m.start_time).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}, ${m.time}`} · {money(m.cost)}</small></span>
                 <ChevronRight size={15} className="hd-chev" />
               </button>
             ))}

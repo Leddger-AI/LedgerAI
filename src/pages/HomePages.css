@@ -107,3 +107,68 @@
   .home-grid-2 { grid-template-columns: 1fr; }
   .home-actions { margin-left: 0; }
 }
+
+/* Calendar, Projects, Teams and AI settings */
+.cost-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; flex-wrap: wrap; }
+.home-card h3 { margin: 0 0 4px; font-size: 16px; font-weight: 700; color: var(--text-primary, #141414); }
+.cost-note { display: flex; align-items: center; gap: 8px; margin: 0; font-size: 13px; color: var(--text-secondary); overflow-wrap: anywhere; }
+.cost-note svg { flex-shrink: 0; }
+.calendar-connection { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.calendar-connection .cost-note { flex: 1 1 260px; }
+
+.cost-form { display: flex; flex-direction: column; gap: 14px; width: 100%; max-width: 520px; }
+.cost-form label:not(.cost-check) { display: flex; flex-direction: column; gap: 6px; font-size: 13px; font-weight: 600; color: var(--text-secondary); }
+.cost-form :is(.home-input, .home-select) { width: 100%; min-width: 0; font-weight: 400; }
+.cost-form fieldset { border: 1px solid var(--border-color, #E2E8F0); border-radius: 8px; padding: 6px 12px; max-height: 180px; overflow-y: auto; }
+.cost-form legend { font-size: 13px; font-weight: 600; color: var(--text-secondary); padding: 0 4px; }
+.cost-form .modal-footer { display: flex; justify-content: flex-end; gap: 8px; }
+.cost-form-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 12px; }
+.cost-check { display: flex; align-items: center; gap: 8px; font-size: 14px; min-height: 32px; cursor: pointer; }
+.cost-hint { font-size: 12px; font-weight: 400; color: var(--text-muted, #64748B); }
+
+.month-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+.month-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px; margin-top: 8px; }
+.month-weekday { text-align: center; font-size: 12px; font-weight: 600; color: var(--text-secondary); }
+.month-day {
+  position: relative; display: flex; flex-direction: column; align-items: stretch; gap: 3px; min-height: 84px; padding: 6px;
+  border: 1px solid var(--border-color, #E2E8F0); border-radius: 8px; text-align: left; cursor: pointer;
+}
+.month-day:hover { border-color: #0F766E; }
+.month-day.today .month-number { color: #0F766E; text-decoration: underline; }
+.month-day[aria-pressed='true'] { border-color: #0F766E; background: #F0FDF9; box-shadow: inset 0 0 0 1px #0F766E; }
+.month-number { font-size: 12px; font-weight: 700; color: var(--text-secondary); }
+.month-meeting {
+  font-size: 11px; line-height: 1.5; padding: 1px 5px; border-radius: 4px; background: #E6F4F1; color: #134E4A;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.month-meeting.review { background: #FEF3C7; color: #78350F; }
+.month-more { font-size: 11px; color: var(--text-secondary); }
+.month-count { display: none; }
+
+.meeting-list { list-style: none; margin: 8px 0 0; padding: 0; }
+.meeting-card { padding: 14px 0; border-top: 1px solid #F1F5F9; }
+.meeting-card-head { display: flex; justify-content: space-between; gap: 12px; }
+.meeting-card-head h4 { margin: 0 0 2px; font-size: 14px; overflow-wrap: anywhere; }
+.meeting-cost { font-size: 16px; white-space: nowrap; }
+.meeting-card-actions { display: flex; align-items: center; gap: 8px; margin-top: 10px; flex-wrap: wrap; }
+.meeting-card-actions .home-select { flex: 1 1 140px; min-width: 0; }
+.cost-breakdown { margin-top: 10px; font-size: 13px; color: var(--text-secondary); }
+.cost-breakdown summary { cursor: pointer; min-height: 28px; display: list-item; }
+.cost-breakdown ul { margin: 4px 0; padding-left: 18px; }
+.cost-breakdown li { overflow-wrap: anywhere; }
+
+.project-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr)); gap: 16px; }
+.project-card { display: flex; flex-direction: column; gap: 10px; }
+.project-card .home-actions { margin: auto 0 0; }
+.project-card .home-bar { margin-top: 10px; }
+.project-card h3 { overflow-wrap: anywhere; }
+.project-words { display: flex; flex-wrap: wrap; gap: 6px; }
+
+@media (max-width: 700px) {
+  .month-grid { gap: 1px; }
+  .month-day { min-height: 50px; align-items: center; padding: 6px 2px; }
+  .month-meeting, .month-more { display: none; }
+  .cost-breakdown summary { min-height: 44px; padding-top: 12px; }
+  .cost-check { min-height: 44px; }
+  .month-count { display: block; min-width: 20px; padding: 0 5px; border-radius: 999px; background: #0F766E; color: #fff; font-size: 11px; font-weight: 700; line-height: 18px; text-align: center; }
+}

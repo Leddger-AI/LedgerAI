@@ -56,7 +56,7 @@ const SECTIONS = [
     { id: 'SettingsProfile', label: 'Profile & Account', icon: User },
     { id: 'SettingsDepartments', label: 'Departments', icon: Building2 },
     { id: 'SettingsEmail', label: 'Email Configuration', icon: Mail },
-    { id: 'SettingsAI', label: 'AI & GenAI Keys', icon: Shield },
+    { id: 'SettingsAI', label: 'AI & Cost', icon: Shield },
     { id: 'SettingsIntegrations', label: 'Integrations', icon: Plug },
   ], [
     { id: 'SettingsAppearance', label: 'Appearance', icon: Palette },

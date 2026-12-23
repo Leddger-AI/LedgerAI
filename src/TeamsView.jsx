@@ -1,398 +1,191 @@
-import { useState, useMemo } from 'react';
-import { Users, UserPlus, DollarSign, Clock, Shield, Search, Trash2, Edit2, Check, X } from 'lucide-react';
-import { confirmAction } from './utils/feedback.js';
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import { Loader2, Pencil, Plus, RefreshCw, Trash2, UserPlus } from 'lucide-react';
+import Modal, { CloseButton } from './components/Modal.jsx';
+import { api } from './utils/api.js';
+import { confirmAction, showError, showSuccess } from './utils/feedback.js';
+import { duration, money, spentThisMonth } from './utils/meetings.js';
+import './pages/HomePages.css';
 
-const INITIAL_MEMBERS = [
-  { id: 1, name: 'Marcus Vance', role: 'Principal Architect', dept: 'Engineering', rate: 120, hours: 28, avatar: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&w=100&h=100&q=80' },
-  { id: 2, name: 'Evelyn Choi', role: 'Lead Product Designer', dept: 'Product & Design', rate: 95, hours: 24, avatar: 'https://images.unsplash.com/photo-1494790108377-be9c29b29330?auto=format&fit=crop&w=100&h=100&q=80' },
-  { id: 3, name: 'David Miller', role: 'Growth Marketing Lead', dept: 'Growth & Marketing', rate: 85, hours: 18, avatar: 'https://images.unsplash.com/photo-1500648767791-00dcc994a43e?auto=format&fit=crop&w=100&h=100&q=80' },
-  { id: 4, name: 'Elena Rostova', role: 'Senior Backend Engineer', dept: 'Engineering', rate: 105, hours: 22, avatar: 'https://images.unsplash.com/photo-1573496359142-b8d87734a5a2?auto=format&fit=crop&w=100&h=100&q=80' },
-  { id: 5, name: 'Tyler Durden', role: 'DevOps Specialist', dept: 'Engineering', rate: 110, hours: 16, avatar: 'https://images.unsplash.com/photo-1522075469751-3a6694fb2f61?auto=format&fit=crop&w=100&h=100&q=80' },
-  { id: 6, name: 'Sarah Jenkins', role: 'VP Operations', dept: 'Operations & HR', rate: 130, hours: 15, avatar: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=100&h=100&q=80' }
-];
+const MOST_SUGGESTED = 8;
 
-export default function TeamsView() {
-  const [members, setMembers] = useState(INITIAL_MEMBERS);
-  const [selectedDept, setSelectedDept] = useState('All');
-  const [searchMember, setSearchMember] = useState('');
-  
-  // Member edit state
-  const [editingId, setEditingId] = useState(null);
-  const [editRate, setEditRate] = useState('');
-
-  // Add Member State
-  const [showAddForm, setShowAddForm] = useState(false);
-  const [newName, setNewName] = useState('');
-  const [newRole, setNewRole] = useState('');
-  const [newDept, setNewDept] = useState('Engineering');
-  const [newRate, setNewRate] = useState('');
-  const [newHours, setNewHours] = useState('');
-
-  const departments = ['All', 'Engineering', 'Product & Design', 'Growth & Marketing', 'Operations & HR'];
-
-  // Calculate stats dynamically
-  const stats = useMemo(() => {
-    const filtered = members.filter(m => selectedDept === 'All' || m.dept === selectedDept);
-    const totalCost = filtered.reduce((acc, m) => acc + (m.rate * m.hours), 0);
-    const totalHours = filtered.reduce((acc, m) => acc + m.hours, 0);
-    const avgRate = filtered.length > 0 ? Math.round(filtered.reduce((acc, m) => acc + m.rate, 0) / filtered.length) : 0;
-    
-    return {
-      headcount: filtered.length,
-      totalCost,
-      totalHours,
-      avgRate
-    };
-  }, [members, selectedDept]);
-
-  const handleEditRate = (m) => {
-    setEditingId(m.id);
-    setEditRate(m.rate.toString());
-  };
-
-  const handleSaveRate = (id) => {
-    const val = parseInt(editRate);
-    if (!isNaN(val) && val > 0) {
-      setMembers(members.map(m => m.id === id ? { ...m, rate: val } : m));
-    }
-    setEditingId(null);
-  };
-
-  const handleDeleteMember = async (id, name) => {
-    if (await confirmAction({ title: 'Remove this team member?', message: `${name} will be removed from the list.`, confirmLabel: 'Remove' })) {
-      setMembers(members.filter(m => m.id !== id));
+function MemberForm({ member, departments, onClose, onSaved }) {
+  const [form, setForm] = useState({
+    name: member.name || '', email: member.email || '', role: member.role || '', dept: member.dept || '', hourlyRate: member.hourly_rate ?? '',
+  });
+  const [saving, setSaving] = useState(false);
+  const field = (name) => ({ value: form[name], onChange: (event) => setForm({ ...form, [name]: event.target.value }) });
+  const save = async (event) => {
+    event.preventDefault();
+    setSaving(true);
+    try {
+      await api(member.id ? `/team/${member.id}` : '/team', { method: member.id ? 'PUT' : 'POST', body: form });
+      showSuccess(`${form.name} saved.`);
+      onSaved();
+    } catch (error) {
+      showError(error.message);
+      setSaving(false);
     }
   };
+  return (
+    <Modal label={member.id ? `Edit ${member.name}` : 'Add team member'} onClose={onClose}>
+      <form className="glass-panel modal-content cost-form" onSubmit={save}>
+        <div className="modal-header">
+          <h3 className="modal-title">{member.id ? 'Edit team member' : 'Add team member'}</h3>
+          <CloseButton className="modal-close-btn" onClick={onClose} />
+        </div>
+        <label>Name<input className="home-input" required maxLength={200} data-autofocus {...field('name')} /></label>
+        <label>Email
+          <input className="home-input" type="email" {...field('email')} />
+          <span className="cost-hint">The address in calendar invitations. It matches this person to their meetings.</span>
+        </label>
+        <div className="cost-form-row">
+          <label>Role<input className="home-input" maxLength={200} {...field('role')} /></label>
+          <label>Department<input className="home-input" maxLength={200} list="team-departments" {...field('dept')} /></label>
+          <label>Rate per hour ($)<input className="home-input" type="number" min="0" step="0.01" placeholder="Department rate" {...field('hourlyRate')} /></label>
+        </div>
+        <datalist id="team-departments">{departments.map((name) => <option key={name} value={name} />)}</datalist>
+        <div className="modal-footer">
+          <button type="button" className="home-btn" onClick={onClose}>Cancel</button>
+          <button type="submit" className="home-btn primary" disabled={saving}>{saving && <Loader2 size={14} className="spin" />} Save</button>
+        </div>
+      </form>
+    </Modal>
+  );
+}
 
-  const handleAddMember = (e) => {
-    e.preventDefault();
-    if (!newName || !newRole) return;
+export default function TeamsView({ meetings, onChanged }) {
+  const [data, setData] = useState(null);
+  const [editing, setEditing] = useState(null);
+  const [dept, setDept] = useState('');
+  const [rate, setRate] = useState('');
+  const [recalculating, setRecalculating] = useState(false);
 
-    const newM = {
-      id: Date.now(),
-      name: newName,
-      role: newRole,
-      dept: newDept,
-      rate: parseInt(newRate) || 75,
-      hours: parseInt(newHours) || 10,
-      avatar: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=100&h=100&q=80'
-    };
+  const load = useCallback(async () => {
+    try {
+      const [{ members }, { rates, defaultHourlyRate }, saved] = await Promise.all([api('/team'), api('/rates'), api('/user/departments')]);
+      setData({ members, rates, defaultHourlyRate, departments: [...new Set([...saved.departments, ...rates.map((item) => item.dept), ...members.map((item) => item.dept)].filter(Boolean))].sort() });
+    } catch (error) {
+      setData({ failed: error.message });
+    }
+  }, []);
+  useEffect(() => { load(); }, [load]);
+  const changed = () => { load(); onChanged(); };
 
-    setMembers([...members, newM]);
-    setShowAddForm(false);
+  // Time in meetings this month, and guests who are not in the team yet.
+  const { minutes, guests } = useMemo(() => {
+    const time = new Map();
+    for (const meeting of spentThisMonth(meetings)) for (const { email } of meeting.attendees) if (email) time.set(email, (time.get(email) || 0) + meeting.minutes);
+    const seen = new Map();
+    for (const meeting of meetings) for (const { email, name } of meeting.attendees) if (email) seen.set(email, { email, name: seen.get(email)?.name || name, count: (seen.get(email)?.count || 0) + 1 });
+    return { minutes: time, guests: [...seen.values()].sort((a, b) => b.count - a.count) };
+  }, [meetings]);
 
-    // Reset Form
-    setNewName('');
-    setNewRole('');
-    setNewRate('');
-    setNewHours('');
+  const run = async (action, done) => {
+    try { await action(); showSuccess(done); changed(); return true; }
+    catch (error) { showError(error.message); return false; }
+  };
+  const remove = async (member) => {
+    if (await confirmAction({ title: `Remove ${member.name}?`, message: 'Past meetings keep their cost. Coming ones will use the default rate for this person.', confirmLabel: 'Remove' })) {
+      run(() => api(`/team/${member.id}`, { method: 'DELETE' }), `${member.name} removed.`);
+    }
+  };
+  const addRate = async (event) => {
+    event.preventDefault();
+    if (await run(() => api('/rates', { method: 'POST', body: { dept, hourlyRate: rate } }), 'Department rate saved.')) { setDept(''); setRate(''); }
+  };
+  const recalculate = async () => {
+    if (!await confirmAction({ title: 'Update past meetings?', message: 'The cost of every past meeting is worked out again with today\'s rates. The old costs cannot be restored.', confirmLabel: 'Update costs' })) return;
+    setRecalculating(true);
+    try {
+      const { changed: count } = await api('/meetings/recalculate', { method: 'POST' });
+      showSuccess(count ? `${count} ${count === 1 ? 'meeting has' : 'meetings have'} a new cost.` : 'Every meeting already uses today\'s rates.');
+      onChanged();
+    } catch (error) { showError(error.message); }
+    finally { setRecalculating(false); }
   };
 
-  // Filter members list
-  const filteredMembers = useMemo(() => {
-    return members.filter(m => {
-      const matchDept = selectedDept === 'All' || m.dept === selectedDept;
-      const matchSearch = m.name.toLowerCase().includes(searchMember.toLowerCase()) || 
-                          m.role.toLowerCase().includes(searchMember.toLowerCase());
-      return matchDept && matchSearch;
-    });
-  }, [members, selectedDept, searchMember]);
+  if (!data) return <div className="home-empty" role="status"><Loader2 size={20} className="spin" /> Loading your team…</div>;
+  if (data.failed) return <div className="home-page"><div className="home-head"><h2>Team and rates</h2></div><div className="home-card home-empty"><p>{data.failed}</p><button type="button" className="home-btn" onClick={load}>Try again</button></div></div>;
+
+  const { members, rates, defaultHourlyRate, departments } = data;
+  const rateOf = (member) => {
+    if (member.hourly_rate !== null && member.hourly_rate !== undefined) return `${money(member.hourly_rate)}/h`;
+    const own = rates.find((item) => member.dept && item.dept.toLowerCase() === member.dept.toLowerCase() && item.level === 'default' && item.region === 'default');
+    return own ? `${money(own.hourlyRate)}/h (department)` : `${money(defaultHourlyRate)}/h (default)`;
+  };
+  const known = new Set(members.map((member) => member.email).filter(Boolean));
+  const missing = guests.filter((guest) => !known.has(guest.email)).slice(0, MOST_SUGGESTED);
 
   return (
-    <div className="teams-container">
-      {/* Header title */}
-      <div className="section-header">
+    <div className="home-page">
+      <div className="home-head cost-head">
         <div>
-          <h2 className="section-title">
-            <Users size={20} style={{ color: 'var(--color-cyan)' }} />
-            Teams & Individual Headcount Burden
-          </h2>
-          <p className="section-subtitle">Track hourly cost rates, cumulative meeting time, and individual HR burden metrics</p>
+          <h2>Team and rates</h2>
+          <p>A meeting costs its length times everyone&apos;s hourly rate. Only you can see these rates.</p>
         </div>
-        <button 
-          className="table-action-btn"
-          style={{ display: 'flex', alignItems: 'center', gap: '6px', padding: '8px 16px' }}
-          onClick={() => setShowAddForm(!showAddForm)}
-        >
-          <UserPlus size={16} />
-          <span>Add Team Member</span>
-        </button>
+        <button type="button" className="home-btn primary" onClick={() => setEditing({})}><UserPlus size={14} /> Add team member</button>
       </div>
 
-      {/* KPI Stats Grid */}
-      <div className="kpi-grid" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 200px), 1fr))', gap: '20px', marginBottom: '24px' }}>
-        <div className="glass-panel kpi-card">
-          <div className="kpi-header">
-            <span className="kpi-title">Team Size ({selectedDept})</span>
-            <div className="kpi-icon-wrapper cyan">
-              <Users size={16} />
+      <section className="home-card" aria-label="Team members">
+        <h3>Team members</h3>
+        {members.length === 0 ? <p className="home-empty">Nobody added yet. Until then everyone costs {money(defaultHourlyRate)} an hour.</p> : members.map((member) => (
+          <div key={member.id} className="home-row">
+            <div>
+              <div className="home-title">{member.name}</div>
+              <div className="home-meta">{[member.role, member.dept, member.email].filter(Boolean).join(' · ')}</div>
+              {minutes.has(member.email) && <div className="home-meta">{duration(minutes.get(member.email))} in meetings this month</div>}
+            </div>
+            <div className="home-actions">
+              <span className="home-chip teal">{rateOf(member)}</span>
+              <button type="button" className="home-btn" aria-label={`Edit ${member.name}`} onClick={() => setEditing(member)}><Pencil size={14} /></button>
+              <button type="button" className="home-btn" aria-label={`Remove ${member.name}`} onClick={() => remove(member)}><Trash2 size={14} /></button>
             </div>
           </div>
-          <div className="kpi-body">
-            <span className="kpi-value">{stats.headcount} Members</span>
-            <span className="kpi-trend positive">Active</span>
-          </div>
-        </div>
+        ))}
+      </section>
 
-        <div className="glass-panel kpi-card">
-          <div className="kpi-header">
-            <span className="kpi-title">Est. Monthly Meeting Spend</span>
-            <div className="kpi-icon-wrapper purple">
-              <DollarSign size={16} />
+      {missing.length > 0 && (
+        <section className="home-card" aria-label="People without a rate">
+          <h3>In your meetings, but not in your team</h3>
+          <p className="home-meta">They cost {money(defaultHourlyRate)} an hour until you add them.</p>
+          {missing.map((guest) => (
+            <div key={guest.email} className="home-row">
+              <div>
+                <div className="home-title" style={{ overflowWrap: 'anywhere' }}>{guest.name || guest.email}</div>
+                <div className="home-meta">{guest.name && `${guest.email} · `}{guest.count} {guest.count === 1 ? 'meeting' : 'meetings'}</div>
+              </div>
+              <div className="home-actions"><button type="button" className="home-btn" aria-label={`Add ${guest.name || guest.email}`} onClick={() => setEditing({ name: guest.name || '', email: guest.email })}><Plus size={14} /> Add</button></div>
             </div>
-          </div>
-          <div className="kpi-body">
-            <span className="kpi-value">${stats.totalCost.toLocaleString()}</span>
-            <span className="kpi-trend negative">Cost cap limit</span>
-          </div>
-        </div>
-
-        <div className="glass-panel kpi-card">
-          <div className="kpi-header">
-            <span className="kpi-title">Total Calendar Burden</span>
-            <div className="kpi-icon-wrapper cyan">
-              <Clock size={16} />
-            </div>
-          </div>
-          <div className="kpi-body">
-            <span className="kpi-value">{stats.totalHours} Hours</span>
-            <span className="kpi-trend">Per Month</span>
-          </div>
-        </div>
-
-        <div className="glass-panel kpi-card">
-          <div className="kpi-header">
-            <span className="kpi-title">Average Hourly Rate</span>
-            <div className="kpi-icon-wrapper purple">
-              <Shield size={16} />
-            </div>
-          </div>
-          <div className="kpi-body">
-            <span className="kpi-value">${stats.avgRate}/hr</span>
-            <span className="kpi-trend positive">Corporate standard</span>
-          </div>
-        </div>
-      </div>
-
-      {/* Add Member Form Drawer */}
-      {showAddForm && (
-        <div className="glass-panel" style={{ padding: '24px', marginBottom: '24px', position: 'relative' }}>
-          <button
-            aria-label="Close"
-            style={{ position: 'absolute', top: '16px', right: '16px', background: 'none', border: 'none', color: 'var(--text-muted)', cursor: 'pointer' }}
-            onClick={() => setShowAddForm(false)}
-          >
-            <X size={18} />
-          </button>
-          <h3 style={{ fontSize: '16px', fontWeight: '600', marginBottom: '16px', color: 'var(--text-primary)' }}>Add New Team Member</h3>
-          
-          <form onSubmit={handleAddMember} className="fit-grid" style={{ gap: '16px' }}>
-            <div>
-              <label htmlFor="teams-full-name" style={{ display: 'block', fontSize: '12px', color: 'var(--text-secondary)', marginBottom: '6px' }}>Full Name</label>
-              <input id="teams-full-name" 
-                type="text" 
-                required
-                placeholder="e.g. John Doe"
-                value={newName}
-                onChange={e => setNewName(e.target.value)}
-                style={{ width: '100%', padding: '10px', backgroundColor: 'rgba(255,255,255,0.03)', border: '1px solid var(--border-color)', borderRadius: '6px', color: 'var(--text-primary)', fontSize: '13px' }} 
-              />
-            </div>
-            <div>
-              <label htmlFor="teams-role-designation" style={{ display: 'block', fontSize: '12px', color: 'var(--text-secondary)', marginBottom: '6px' }}>Role / Designation</label>
-              <input id="teams-role-designation" 
-                type="text" 
-                required
-                placeholder="e.g. Senior Frontend Dev"
-                value={newRole}
-                onChange={e => setNewRole(e.target.value)}
-                style={{ width: '100%', padding: '10px', backgroundColor: 'rgba(255,255,255,0.03)', border: '1px solid var(--border-color)', borderRadius: '6px', color: 'var(--text-primary)', fontSize: '13px' }} 
-              />
-            </div>
-            <div>
-              <label htmlFor="teams-department" style={{ display: 'block', fontSize: '12px', color: 'var(--text-secondary)', marginBottom: '6px' }}>Department</label>
-              <select id="teams-department" 
-                value={newDept}
-                onChange={e => setNewDept(e.target.value)}
-                style={{ width: '100%', padding: '10px', backgroundColor: 'rgba(255,255,255,0.03)', border: '1px solid var(--border-color)', borderRadius: '6px', color: 'var(--text-primary)', fontSize: '13px' }}
-              >
-                {departments.slice(1).map(d => (
-                  <option key={d} value={d}>{d}</option>
-                ))}
-              </select>
-            </div>
-            <div>
-              <label htmlFor="teams-hourly-cost-rate" style={{ display: 'block', fontSize: '12px', color: 'var(--text-secondary)', marginBottom: '6px' }}>Hourly Cost Rate ($/hr)</label>
-              <input id="teams-hourly-cost-rate" 
-                type="number" 
-                required
-                placeholder="e.g. 75"
-                value={newRate}
-                onChange={e => setNewRate(e.target.value)}
-                style={{ width: '100%', padding: '10px', backgroundColor: 'rgba(255,255,255,0.03)', border: '1px solid var(--border-color)', borderRadius: '6px', color: 'var(--text-primary)', fontSize: '13px' }} 
-              />
-            </div>
-            <div>
-              <label htmlFor="teams-monthly-meeting-hours" style={{ display: 'block', fontSize: '12px', color: 'var(--text-secondary)', marginBottom: '6px' }}>Monthly Meeting Hours</label>
-              <input id="teams-monthly-meeting-hours" 
-                type="number" 
-                required
-                placeholder="e.g. 20"
-                value={newHours}
-                onChange={e => setNewHours(e.target.value)}
-                style={{ width: '100%', padding: '10px', backgroundColor: 'rgba(255,255,255,0.03)', border: '1px solid var(--border-color)', borderRadius: '6px', color: 'var(--text-primary)', fontSize: '13px' }} 
-              />
-            </div>
-            <div style={{ display: 'flex', alignItems: 'flex-end', justifyContent: 'flex-end', gap: '12px' }}>
-              <button 
-                type="button" 
-                className="table-action-btn"
-                style={{ backgroundColor: 'transparent', borderColor: 'var(--border-color)', color: 'var(--text-secondary)' }}
-                onClick={() => setShowAddForm(false)}
-              >
-                Cancel
-              </button>
-              <button 
-                type="submit" 
-                className="table-action-btn"
-                style={{ backgroundColor: 'rgba(0, 240, 255, 0.12)', borderColor: 'rgba(0, 240, 255, 0.2)', color: 'var(--color-cyan)' }}
-              >
-                Add Member
-              </button>
-            </div>
-          </form>
-        </div>
+          ))}
+        </section>
       )}
 
-      {/* Filter and Search Bar */}
-      <div className="glass-panel" style={{ padding: '16px 20px', display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'center', marginBottom: '20px', gap: '16px' }}>
-        <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px' }}>
-          {departments.map(dept => (
-            <button
-              key={dept}
-              onClick={() => setSelectedDept(dept)}
-              style={{
-                padding: '6px 14px',
-                borderRadius: '20px',
-                border: '1px solid',
-                borderColor: selectedDept === dept ? 'rgba(0, 240, 255, 0.2)' : 'var(--border-color)',
-                backgroundColor: selectedDept === dept ? 'rgba(0, 240, 255, 0.08)' : 'transparent',
-                color: selectedDept === dept ? 'var(--color-cyan)' : 'var(--text-secondary)',
-                fontSize: '12px',
-                fontWeight: '600',
-                cursor: 'pointer',
-                whiteSpace: 'nowrap'
-              }}
-            >
-              {dept}
-            </button>
-          ))}
-        </div>
+      <section className="home-card" aria-label="Department rates">
+        <h3>Department rates</h3>
+        <p className="home-meta">Used for people without their own rate. Everyone else costs {money(defaultHourlyRate)} an hour; change that in AI &amp; cost settings.</p>
+        {rates.map((item) => (
+          <div key={item._id} className="home-row">
+            <div className="home-title">{[item.dept, item.level, item.region].filter((part) => part !== 'default').join(' / ')}</div>
+            <div className="home-actions">
+              <span className="home-chip">{money(item.hourlyRate)}/h</span>
+              <button type="button" className="home-btn" aria-label={`Delete the rate for ${item.dept}`} onClick={() => run(() => api(`/rates/${item._id}`, { method: 'DELETE' }), 'Department rate deleted.')}><Trash2 size={14} /></button>
+            </div>
+          </div>
+        ))}
+        <form className="home-row" onSubmit={addRate}>
+          <input aria-label="Department" className="home-input" placeholder="Department" list="rate-departments" required maxLength={200} value={dept} onChange={(event) => setDept(event.target.value)} style={{ flex: '2 1 140px', minWidth: 0 }} />
+          <input aria-label="Department rate per hour" className="home-input" type="number" min="0" step="0.01" placeholder="$ per hour" required value={rate} onChange={(event) => setRate(event.target.value)} style={{ flex: '1 1 100px', minWidth: 0 }} />
+          <datalist id="rate-departments">{departments.map((name) => <option key={name} value={name} />)}</datalist>
+          <button type="submit" className="home-btn"><Plus size={14} /> Save rate</button>
+        </form>
+      </section>
 
-        <div style={{ position: 'relative', flex: '0 1 240px', minWidth: '200px' }}>
-          <Search size={14} style={{ position: 'absolute', left: '10px', top: '50%', transform: 'translateY(-50%)', pointerEvents: 'none', color: 'var(--text-muted)' }} />
-          <input
-            type="text"
-            placeholder="Search member..."
-            value={searchMember}
-            onChange={e => setSearchMember(e.target.value)}
-            style={{
-              width: '100%',
-              height: '32px',
-              paddingLeft: '32px',
-              backgroundColor: 'rgba(255,255,255,0.02)',
-              border: '1px solid var(--border-color)',
-              borderRadius: '6px',
-              color: 'var(--text-primary)',
-              fontSize: '12px'
-            }}
-          />
-        </div>
-      </div>
+      <section className="home-card calendar-connection" aria-label="Past meetings">
+        <p className="cost-note">New rates apply to coming meetings. Past meetings keep the cost they had, unless you update them.</p>
+        <button type="button" className="home-btn" onClick={recalculate} disabled={recalculating}>{recalculating ? <Loader2 size={14} className="spin" /> : <RefreshCw size={14} />} Update past meetings</button>
+      </section>
 
-      {/* Members List Table */}
-      <div className="glass-panel" style={{ padding: '24px' }}>
-        <div style={{ overflowX: 'auto' }}>
-          <table className="meetings-table" style={{ width: '100%', borderCollapse: 'collapse' }}>
-            <thead>
-              <tr style={{ borderBottom: '1px solid var(--border-color)', textAlign: 'left' }}>
-                <th style={{ padding: '12px 16px', color: 'var(--text-muted)', fontSize: '11px', textTransform: 'uppercase' }}>Member Name</th>
-                <th style={{ padding: '12px 16px', color: 'var(--text-muted)', fontSize: '11px', textTransform: 'uppercase' }}>Department</th>
-                <th style={{ padding: '12px 16px', color: 'var(--text-muted)', fontSize: '11px', textTransform: 'uppercase' }}>Hourly Rate</th>
-                <th style={{ padding: '12px 16px', color: 'var(--text-muted)', fontSize: '11px', textTransform: 'uppercase' }}>Monthly Meeting Hours</th>
-                <th style={{ padding: '12px 16px', color: 'var(--text-muted)', fontSize: '11px', textTransform: 'uppercase' }}>Monthly Burden</th>
-                <th style={{ padding: '12px 16px', color: 'var(--text-muted)', fontSize: '11px', textTransform: 'uppercase', textAlign: 'right' }}>Actions</th>
-              </tr>
-            </thead>
-            <tbody>
-              {filteredMembers.length === 0 ? (
-                <tr>
-                  <td colSpan={6} style={{ padding: '40px', textAlign: 'center', color: 'var(--text-muted)' }}>
-                    No team members match the criteria.
-                  </td>
-                </tr>
-              ) : (
-                filteredMembers.map((m) => (
-                  <tr key={m.id} style={{ borderBottom: '1px solid var(--border-color)', fontSize: '13px' }}>
-                    <td style={{ padding: '16px', display: 'flex', alignItems: 'center', gap: '12px' }}>
-                      <img src={m.avatar} alt={m.name} style={{ width: '36px', height: '36px', borderRadius: '50%', objectFit: 'cover' }} />
-                      <div>
-                        <div style={{ fontWeight: '700', color: 'var(--text-primary)' }}>{m.name}</div>
-                        <div style={{ fontSize: '11px', color: 'var(--text-muted)', marginTop: '2px' }}>{m.role}</div>
-                      </div>
-                    </td>
-                    <td style={{ padding: '16px' }}>
-                      <span style={{
-                        fontSize: '11px', padding: '3px 8px', borderRadius: '12px',
-                        backgroundColor: 'rgba(255,255,255,0.03)', color: 'var(--text-secondary)'
-                      }}>
-                        {m.dept}
-                      </span>
-                    </td>
-                    <td style={{ padding: '16px' }}>
-                      {editingId === m.id ? (
-                        <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-                          <input aria-label="New hourly rate in dollars" 
-                            type="number"
-                            value={editRate}
-                            onChange={e => setEditRate(e.target.value)}
-                            style={{ width: '60px', padding: '4px', backgroundColor: 'var(--bg-card)', border: '1px solid var(--border-color)', borderRadius: '4px', color: 'var(--text-primary)', fontSize: '12px' }}
-                          />
-                          <button aria-label="Save rate" style={{ background: 'none', border: 'none', color: 'var(--text-success)', cursor: 'pointer' }} onClick={() => handleSaveRate(m.id)}>
-                            <Check size={14} />
-                          </button>
-                          <button aria-label="Cancel" style={{ background: 'none', border: 'none', color: 'var(--text-danger)', cursor: 'pointer' }} onClick={() => setEditingId(null)}>
-                            <X size={14} />
-                          </button>
-                        </div>
-                      ) : (
-                        <div style={{ display: 'flex', alignItems: 'center', gap: '6px', color: 'var(--text-primary)' }}>
-                          <span>${m.rate}/hr</span>
-                          <button aria-label={`Change the rate for ${m.name}`} style={{ background: 'none', border: 'none', color: 'var(--text-muted)', cursor: 'pointer' }} onClick={() => handleEditRate(m)}>
-                            <Edit2 size={12} />
-                          </button>
-                        </div>
-                      )}
-                    </td>
-                    <td style={{ padding: '16px', color: 'var(--text-secondary)' }}>{m.hours} hrs</td>
-                    <td style={{ padding: '16px', fontWeight: 'bold', color: 'var(--color-cyan)' }}>
-                      ${(m.rate * m.hours).toLocaleString()}
-                    </td>
-                    <td style={{ padding: '16px', textAlign: 'right' }}>
-                      <button aria-label={`Remove ${m.name}`} 
-                        style={{ background: 'none', border: 'none', color: 'var(--text-muted)', cursor: 'pointer', transition: 'color 0.2s' }}
-                        onClick={() => handleDeleteMember(m.id, m.name)}
-                      >
-                        <Trash2 size={16} />
-                      </button>
-                    </td>
-                  </tr>
-                ))
-              )}
-            </tbody>
-          </table>
-        </div>
-      </div>
+      {editing && <MemberForm member={editing} departments={departments} onClose={() => setEditing(null)} onSaved={() => { setEditing(null); changed(); }} />}
     </div>
   );
 }

@@ -1,0 +1,210 @@
+// Copies meetings from Google Calendar. Each event has one row, found by its
+// event ID, so running a sync twice changes nothing the second time.
+const supabase = require('../supabaseClient');
+const CalendarConnection = require('../models/CalendarConnection');
+const MeetingSplit = require('../models/MeetingSplit');
+const { ReconnectNeeded, SyncTokenExpired, listEvents } = require('./googleCalendar');
+const { loadRates, loadSettings, priceMeeting } = require('./meetingCost');
+const { inParallel, readAll } = require('./meetingStore');
+const { chooseProjects, tagColumns } = require('./meetingTagging');
+const { checkCostsQuietly, clearSyncAlerts, raiseSyncAlert } = require('./costAlerts');
+
+const DAY = 86_400_000;
+const PAST_DAYS = 90;
+const FUTURE_DAYS = 60;
+// The window is fixed when a full sync runs, so it is run again to move it along.
+const FULL_SYNC_EVERY = 7 * DAY;
+const LOCK_FOR = 10 * 60_000;
+
+/** The columns for a Google event, or null if it is not a meeting with others. */
+function meetingFromEvent(event) {
+  if (event.status === 'cancelled' || !event.start?.dateTime || !event.end?.dateTime) return null; // removed, or all day
+  const guests = (event.attendees || []).filter(guest => !guest.resource); // rooms are not people
+  if (guests.find(guest => guest.self)?.responseStatus === 'declined') return null;
+  const attendees = guests.filter(guest => guest.responseStatus !== 'declined').flatMap(guest => [
+    { ...(guest.displayName && { name: guest.displayName }), email: String(guest.email || '').toLowerCase() },
+    ...Array.from({ length: Number(guest.additionalGuests) || 0 }, () => ({ name: `Guest of ${guest.displayName || guest.email}` })),
+  ]);
+  // When the guest list is hidden, only the person themself is in it.
+  const { organizer } = event;
+  if (guests.length === 1 && guests[0].self && organizer?.email && !organizer.self && !organizer.email.endsWith('calendar.google.com')) {
+    attendees.push({ ...(organizer.displayName && { name: organizer.displayName }), email: organizer.email.toLowerCase() });
+  }
+  const start = new Date(event.start.dateTime);
+  const end = new Date(event.end.dateTime);
+  const minutes = Math.round((end - start) / 60_000);
+  if (attendees.length < 2 || !(minutes > 0) || minutes >= 1440) return null;
+  return {
+    title: (event.summary || 'Untitled meeting').slice(0, 500),
+    start_time: start.toISOString(),
+    end_time: end.toISOString(),
+    duration_minutes: minutes,
+    attendees,
+    calendar_event_id: event.id,
+  };
+}
+
+const people = attendees => (attendees || []).map(person => person.email || person.name).sort().join('\n');
+
+async function rowsForEvents(ownerUid, ids) {
+  const rows = [];
+  for (let i = 0; i < ids.length; i += 50) {
+    const { data, error } = await supabase.from('meetings').select('*').eq('user_id', ownerUid).in('calendar_event_id', ids.slice(i, i + 50));
+    if (error) throw error;
+    rows.push(...data);
+  }
+  return rows;
+}
+
+// A deleted series can arrive as its own ID only; its meetings have that ID plus
+// an underscore and their start time.
+async function rowsOfRemovedSeries(ownerUid, ids) {
+  const rows = [];
+  await inParallel(ids.filter(id => !/_\d{8}/.test(id)), async id => {
+    const { data, error } = await supabase.from('meetings').select('*').eq('user_id', ownerUid)
+      .like('calendar_event_id', `${id.replace(/[\\%_]/g, '\\$&')}\\_%`);
+    if (error) throw error;
+    rows.push(...data);
+  });
+  return rows;
+}
+
+async function removeMeetings(ownerUid, ids) {
+  for (let i = 0; i < ids.length; i += 50) {
+    const batch = ids.slice(i, i + 50);
+    const { error } = await supabase.from('meetings').delete().eq('user_id', ownerUid).in('id', batch);
+    if (error) throw error;
+    await MeetingSplit.deleteMany({ ownerUid, meetingId: { $in: batch } });
+  }
+}
+
+async function saveEvents(ownerUid, events, window) {
+  const wanted = new Map(); // the last entry for an event is the current one
+  for (const event of events) wanted.set(event.id, meetingFromEvent(event));
+  const existing = window
+    ? await readAll(() => supabase.from('meetings').select('*').eq('user_id', ownerUid).not('calendar_event_id', 'is', null))
+    : await rowsForEvents(ownerUid, [...wanted.keys()]);
+  const byEvent = new Map(existing.map(row => [row.calendar_event_id, row]));
+
+  const settings = await loadSettings(ownerUid);
+  const rates = await loadRates(ownerUid);
+  const added = [];
+  const updates = [];
+  for (const meeting of wanted.values()) {
+    if (!meeting) continue;
+    const row = byEvent.get(meeting.calendar_event_id);
+    if (!row) { added.push(meeting); continue; }
+    if (row.excluded) continue;
+    const changes = {};
+    if (row.title !== meeting.title) changes.title = meeting.title;
+    if (new Date(row.start_time).getTime() !== new Date(meeting.start_time).getTime()) changes.start_time = meeting.start_time;
+    if (new Date(row.end_time).getTime() !== new Date(meeting.end_time).getTime()) changes.end_time = meeting.end_time;
+    if (row.source !== 'google') changes.source = 'google'; // connected again
+    // Only a longer, shorter, bigger or smaller meeting is priced again, so a
+    // rate change does not reach back through a sync.
+    if (row.duration_minutes !== meeting.duration_minutes || people(row.attendees) !== people(meeting.attendees)) {
+      Object.assign(changes, { duration_minutes: meeting.duration_minutes, attendees: meeting.attendees },
+        priceMeeting({ durationMinutes: meeting.duration_minutes, attendees: meeting.attendees }, rates));
+    }
+    if (Object.keys(changes).length) updates.push({ row, changes });
+  }
+
+  const renamed = updates.filter(({ row, changes }) => changes.title && row.tagged_by !== 'user');
+  const tags = await chooseProjects(ownerUid, [...added, ...renamed.map(({ changes }) => changes)].map(item => item.title), { settings });
+  for (const { changes } of renamed) Object.assign(changes, tagColumns(tags.get(changes.title), settings));
+
+  // Everything slow is done; stop here if the person disconnected meanwhile.
+  if (!await CalendarConnection.exists({ ownerUid })) return { added: 0, updated: 0, removed: 0 };
+
+  for (let i = 0; i < added.length; i += 200) {
+    const { error } = await supabase.from('meetings').upsert(added.slice(i, i + 200).map(meeting => ({
+      ...meeting,
+      ...priceMeeting({ durationMinutes: meeting.duration_minutes, attendees: meeting.attendees }, rates),
+      ...tagColumns(tags.get(meeting.title), settings),
+      user_id: ownerUid,
+      source: 'google',
+    })), { onConflict: 'user_id,calendar_event_id' });
+    if (error) throw error;
+  }
+  await inParallel(updates, async ({ row, changes }) => {
+    const { error } = await supabase.from('meetings').update(changes).eq('id', row.id).eq('user_id', ownerUid);
+    if (error) throw error;
+  });
+
+  const gone = existing.filter(row => {
+    if (wanted.has(row.calendar_event_id)) return !wanted.get(row.calendar_event_id);
+    // A full list that no longer has the event: it was deleted, or its series was.
+    return window && row.source === 'google' && new Date(row.start_time) >= window.timeMin && new Date(row.start_time) < window.timeMax;
+  });
+  if (!window) {
+    const cancelled = events.filter(event => event.status === 'cancelled' && !byEvent.has(event.id)).map(event => event.id);
+    gone.push(...(await rowsOfRemovedSeries(ownerUid, cancelled)).filter(row => !wanted.has(row.calendar_event_id)));
+  }
+  await removeMeetings(ownerUid, gone.map(row => row.id));
+  return { added: added.length, updated: updates.length, removed: gone.length };
+}
+
+async function runSync(connection, now) {
+  const window = { timeMin: new Date(now - PAST_DAYS * DAY), timeMax: new Date(now + FUTURE_DAYS * DAY) };
+  const isDue = !connection.syncToken || !connection.lastFullSyncAt || now - connection.lastFullSyncAt > FULL_SYNC_EVERY;
+  let list;
+  let full = isDue;
+  if (!isDue) {
+    try { list = await listEvents(connection, { syncToken: connection.syncToken }); }
+    catch (error) {
+      if (!(error instanceof SyncTokenExpired)) throw error;
+      full = true;
+    }
+  }
+  if (full) list = await listEvents(connection, window);
+  const result = await saveEvents(connection.ownerUid, list.events, full ? window : null);
+  // Saved last: if anything above fails, the next sync gets the same changes again.
+  // Not saved over a connection that was made again meanwhile.
+  await CalendarConnection.updateOne({ _id: connection._id, connectedAt: connection.connectedAt }, {
+    syncToken: list.syncToken, lastSyncAt: new Date(now), ...(full && { lastFullSyncAt: new Date(now) }),
+    lastError: null, failures: 0, needsReconnect: false,
+  });
+  return result;
+}
+
+/** Syncs one person's calendar. Never throws: the outcome is in the result. */
+async function syncCalendar(ownerUid, now = Date.now()) {
+  const connection = await CalendarConnection.findOneAndUpdate(
+    { ownerUid, $or: [{ syncStartedAt: null }, { syncStartedAt: { $lt: new Date(Date.now() - LOCK_FOR) } }] },
+    { syncStartedAt: new Date() },
+    { new: true },
+  );
+  if (!connection) return { ok: false, reason: await CalendarConnection.exists({ ownerUid }) ? 'busy' : 'not_connected' };
+  try {
+    const result = await runSync(connection, now);
+    await clearSyncAlerts(ownerUid).catch(error => console.error('Sync alert not cleared:', error.message));
+    await checkCostsQuietly(ownerUid);
+    return { ok: true, ...result };
+  } catch (error) {
+    const needsReconnect = error instanceof ReconnectNeeded;
+    console.error('Calendar sync failed:', error.message);
+    const message = needsReconnect ? 'Google needs your permission again. Reconnect the calendar.' : 'Google Calendar could not be read. It will be tried again automatically.';
+    const saved = await CalendarConnection.findOneAndUpdate({ _id: connection._id }, { $set: { lastError: message, needsReconnect }, $inc: { failures: 1 } }, { new: true });
+    // One failed try is usually a short network problem.
+    if (saved && (needsReconnect || saved.failures >= 3)) {
+      await raiseSyncAlert(ownerUid, message).catch(alertError => console.error('Sync alert not saved:', alertError.message));
+    }
+    return { ok: false, reason: needsReconnect ? 'reconnect' : 'failed', message };
+  } finally {
+    await CalendarConnection.updateOne({ _id: connection._id }, { syncStartedAt: null });
+  }
+}
+
+/** Keeps meetings already copied when a calendar is disconnected or replaced. */
+async function keepCopiedMeetings(ownerUid) {
+  const { error } = await supabase.from('meetings').update({ source: 'imported' }).eq('user_id', ownerUid).eq('source', 'google');
+  if (error) throw error;
+}
+
+/** Run by the scheduler. */
+async function syncAllCalendars() {
+  const connections = await CalendarConnection.find({ needsReconnect: { $ne: true } }).select('ownerUid').lean();
+  await inParallel(connections, ({ ownerUid }) => syncCalendar(ownerUid), 3);
+}
+
+module.exports = { meetingFromEvent, keepCopiedMeetings, syncCalendar, syncAllCalendars };
