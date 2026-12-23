@@ -117,6 +117,10 @@ beforeAll(async () => {
   app = require('../index.js');
   // Wait for mongoose connection promise in index.js
   await new Promise(resolve => setTimeout(resolve, 500));
+  // The clean-up runs in the background: wait for its result, not for a fixed time.
+  for (let i = 0; i < 100 && await Collaborator.exists({ username: 'octocat' }); i += 1) {
+    await new Promise(resolve => setTimeout(resolve, 100));
+  }
   contributorsAfterStart = (await Collaborator.find({}).lean()).map((c) => c.username);
 });
 
