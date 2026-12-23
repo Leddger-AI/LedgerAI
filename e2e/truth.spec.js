@@ -74,3 +74,18 @@ test('the recruiter page offers only fields a candidate really gets', async ({ p
   await expect(page.getByText(/resume/i)).toHaveCount(0);
   await expect(page.getByText('/candidate-flow', { exact: false }).last()).toBeVisible();
 });
+
+test('no landing page text is cut off on a phone', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.addInitScript(() => sessionStorage.setItem('led_intro_seen', '1'));
+  await page.goto('/');
+  await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+  // The headline font is wide; the layout only settles once it has loaded.
+  await page.waitForLoadState('networkidle');
+  await page.evaluate(() => document.fonts.ready);
+  const cutOff = await page.locator('h1, h2:not([aria-hidden]), h3, p').evaluateAll((all) => all
+    .map((el) => [el.innerText.slice(0, 40), el.getBoundingClientRect()])
+    .filter(([text, box]) => text && box.width && (box.left < 0 || box.right > window.innerWidth))
+    .map(([text]) => text));
+  expect(cutOff).toEqual([]);
+});
