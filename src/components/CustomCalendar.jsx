@@ -1,8 +1,15 @@
-import React, { useState } from 'react';
+import { useState } from 'react';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 
+// 'YYYY-MM-DD' strings parse as UTC midnight, which is the previous day west
+// of UTC; read them as a local date so the highlighted day is the chosen one.
+const toLocalDate = (value) => {
+  const m = typeof value === 'string' && /^(\d{4})-(\d{2})-(\d{2})$/.exec(value);
+  return m ? new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3])) : new Date(value);
+};
+
 export default function CustomCalendar({ value, onChange }) {
-  const [currentDate, setCurrentDate] = useState(value ? new Date(value) : new Date());
+  const [currentDate, setCurrentDate] = useState(value ? toLocalDate(value) : new Date());
 
   const daysInMonth = (month, year) => new Date(year, month + 1, 0).getDate();
   const firstDayOfMonth = (month, year) => {
@@ -50,9 +57,9 @@ export default function CustomCalendar({ value, onChange }) {
     // Add current month days
     for (let i = 1; i <= totalDays; i++) {
       const isSelected = value && 
-        new Date(value).getDate() === i && 
-        new Date(value).getMonth() === month && 
-        new Date(value).getFullYear() === year;
+        toLocalDate(value).getDate() === i &&
+        toLocalDate(value).getMonth() === month &&
+        toLocalDate(value).getFullYear() === year;
         
       days.push(
         <div 

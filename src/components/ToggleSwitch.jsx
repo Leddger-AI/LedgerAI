@@ -1,7 +1,10 @@
-export default function ToggleSwitch({ checked, onChange, disabled }) {
+export default function ToggleSwitch({ checked, onChange, disabled, label }) {
   return (
     <button
       type="button"
+      role="switch"
+      aria-checked={!!checked}
+      aria-label={label}
       onClick={onChange}
       disabled={disabled}
       style={{

@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import { useState, useEffect } from 'react';
 import { useLocation, Link } from 'react-router-dom';
 import { motion } from 'framer-motion';
 
@@ -11,7 +11,7 @@ const NAV_LINKS = [
 
 const hiddenRoutes = ['/how-it-works', '/analytics', '/privacy', '/terms'];
 
-export default function Navbar({ onStartDashboard, loading }) {
+export default function Navbar() {
   const location = useLocation();
   const [isFloating, setIsFloating] = useState(false);
   const [positionStyle, setPositionStyle] = useState({
