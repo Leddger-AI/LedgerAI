@@ -2,7 +2,7 @@
 
 **Goal:** One source for colour, type, spacing, corners and motion.
 
-**Status:** built and tested on 23 December 2026; not live until its branch is merged
+**Status:** built and tested on 23 December 2026; live since the same day ([pull request 80](https://github.com/Leddger-AI/LedgerAI/pull/80))
 
 ## Research behind it
 
