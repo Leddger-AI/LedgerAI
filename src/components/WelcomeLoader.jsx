@@ -19,9 +19,9 @@ export default function WelcomeLoader({ subtitle = "Preparing your dashboard..."
       justifyContent: 'center',
       alignItems: 'center',
       minHeight: '100vh',
-      background: '#F2E8D5',
-      color: '#141414',
-      fontFamily: 'Inter, system-ui, sans-serif',
+      background: 'var(--paper)',
+      color: 'var(--ink)',
+      fontFamily: 'var(--font-body)',
       gap: '8px',
       padding: '24px'
     }}>
@@ -34,7 +34,7 @@ export default function WelcomeLoader({ subtitle = "Preparing your dashboard..."
             <div style={{
               width: '64px', height: '64px',
               border: '6px solid rgba(20,20,20,0.1)',
-              borderTopColor: '#141414',
+              borderTopColor: 'var(--ink)',
               borderRadius: '50%',
               animation: 'welcome-spin 1s linear infinite',
             }} />
@@ -51,7 +51,7 @@ export default function WelcomeLoader({ subtitle = "Preparing your dashboard..."
       <h2 style={{
         fontSize: '22px',
         fontWeight: 700,
-        fontFamily: 'var(--font-display, Inter)',
+        fontFamily: 'var(--font-display)',
         margin: 0,
         letterSpacing: '-0.02em'
       }}>
@@ -59,7 +59,7 @@ export default function WelcomeLoader({ subtitle = "Preparing your dashboard..."
       </h2>
       <p style={{
         fontSize: '14px',
-        color: '#888',
+        color: 'var(--ink-3)',
         margin: 0,
         fontWeight: 400
       }}>

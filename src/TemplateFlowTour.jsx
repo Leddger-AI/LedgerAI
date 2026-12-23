@@ -232,7 +232,7 @@ export default function TemplateFlowTour() {
 
         {inView && ready && !reduced && (
           <div className={`simulated-cursor ${clicking ? 'clicked' : ''}`} style={{ top: jitter(step.cursor.top, 1), left: jitter(step.cursor.left, 2), right: 'auto' }}>
-            <svg width="32" height="32" viewBox="0 0 24 24" fill="#1A1D1D" stroke="#ffffff" strokeWidth="1.5" strokeLinejoin="round" xmlns="http://www.w3.org/2000/svg">
+            <svg width="32" height="32" viewBox="0 0 24 24" fill="var(--night)" stroke="var(--white)" strokeWidth="1.5" strokeLinejoin="round" xmlns="http://www.w3.org/2000/svg">
               <path d="M5.5 3.21V20.8c0 .45.54.67.85.35l4.86-4.86a.5.5 0 0 1 .35-.15h6.42c.45 0 .67-.54.35-.85L5.85 2.86a.5.5 0 0 0-.85.35Z"/>
             </svg>
             {clicking && <div className="click-ripple" />}

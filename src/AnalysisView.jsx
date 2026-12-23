@@ -60,7 +60,7 @@ export default function AnalysisView() {
       {!error && total === 0 ? (
         <div className="home-card">
           <div className="home-empty">
-            <BarChart3 size={28} style={{ color: '#94A3B8' }} aria-hidden="true" />
+            <BarChart3 size={28} style={{ color: 'var(--ink-3)' }} aria-hidden="true" />
             <p>No candidates yet. Publish a student template and share its link — each application becomes a candidate here.</p>
           </div>
         </div>
@@ -79,11 +79,11 @@ export default function AnalysisView() {
             <div style={{ height: 300 }}>
               <ResponsiveContainer width="100%" height="100%">
                 <BarChart data={funnel} layout="vertical" margin={{ left: 8, right: 16 }}>
-                  <CartesianGrid strokeDasharray="3 3" stroke="#F1F5F9" horizontal={false} />
-                  <XAxis type="number" allowDecimals={false} fontSize={11} stroke="#94A3B8" />
-                  <YAxis type="category" dataKey="stage" width={96} fontSize={11} stroke="#94A3B8" />
+                  <CartesianGrid strokeDasharray="3 3" stroke="var(--line)" horizontal={false} />
+                  <XAxis type="number" allowDecimals={false} fontSize={11} stroke="var(--ink-4)" />
+                  <YAxis type="category" dataKey="stage" width={96} fontSize={11} stroke="var(--ink-4)" />
                   <Tooltip />
-                  <Bar dataKey="count" name="Candidates" fill="#0E9384" radius={[0, 6, 6, 0]} />
+                  <Bar dataKey="count" name="Candidates" fill="var(--teal)" radius={[0, 6, 6, 0]} />
                 </BarChart>
               </ResponsiveContainer>
             </div>

@@ -104,7 +104,7 @@ export default function PublicFormView() {
     {theme.customCSS && <style>{sanitizeCss(theme.customCSS)}</style>}
     <h1 className="form-paper-title">{form.title}</h1>
     <p className="form-paper-subtitle">Please complete the fields below.</p>
-    {error && <p role="alert" style={{ color: 'var(--form-error, #b42318)' }}>{error}</p>}
+    {error && <p role="alert" style={{ color: 'var(--form-error, var(--bad))' }}>{error}</p>}
     {unsupported && <p role="alert">This form contains an upload field that is not available yet. Please contact the form owner.</p>}
     <form onSubmit={handleSubmit} className="form-grid-2">
       {fields.map(renderField)}

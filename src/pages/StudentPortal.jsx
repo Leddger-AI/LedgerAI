@@ -18,8 +18,8 @@ const DEFAULT_FORM_CONFIG = {
 // Input with a locked domain prefix chip, e.g. "linkedin.com/in/" + editable handle
 function PrefixedLinkInput({ prefix, value, onChange, placeholder, id }) {
   return (
-    <div style={{ display: 'flex', width: '100%', border: '1px solid rgba(255,255,255,0.08)', borderRadius: '8px', overflow: 'hidden', backgroundColor: '#1A1D1D' }}>
-      <span style={{ padding: '12px 6px 12px 12px', fontSize: '13px', color: 'rgba(255,255,255,0.4)', whiteSpace: 'nowrap', backgroundColor: 'rgba(255,255,255,0.04)', display: 'flex', alignItems: 'center' }}>
+    <div style={{ display: 'flex', width: '100%', border: '1px solid rgba(255,255,255,0.08)', borderRadius: '8px', overflow: 'hidden', backgroundColor: 'var(--night)' }}>
+      <span style={{ padding: '12px 6px 12px 12px', fontSize: '13px', color: 'rgba(255, 255, 255, 0.65)', whiteSpace: 'nowrap', backgroundColor: 'rgba(255,255,255,0.04)', display: 'flex', alignItems: 'center' }}>
         {prefix}
       </span>
       <input
@@ -28,7 +28,7 @@ function PrefixedLinkInput({ prefix, value, onChange, placeholder, id }) {
         value={value}
         onChange={onChange}
         placeholder={placeholder}
-        style={{ flex: 1, minWidth: 0, padding: '12px 12px 12px 4px', border: 'none', backgroundColor: 'transparent', fontSize: '14px', outline: 'none', color: '#ffffff' }}
+        style={{ flex: 1, minWidth: 0, padding: '12px 12px 12px 4px', border: 'none', backgroundColor: 'transparent', fontSize: '14px', outline: 'none', color: 'var(--white)' }}
       />
     </div>
   );
@@ -126,10 +126,10 @@ export default function StudentPortal() {
   };
 
   return (
-    <div className="lp-wrapper" style={{ minHeight: '100vh', background: '#1A1D1D', color: '#ffffff' }}>
+    <div className="lp-wrapper" style={{ minHeight: '100vh', background: 'var(--night)', color: 'var(--white)' }}>
       <div style={{ maxWidth: '800px', margin: '0 auto', padding: '120px clamp(16px, 4vw, 40px) 40px' }}>
         <div style={{ textAlign: 'center', marginBottom: '50px' }}>
-          <h1 style={{ fontSize: '42px', fontWeight: '700', letterSpacing: '-0.02em', marginBottom: '16px', color: '#ffffff' }}>
+          <h1 style={{ fontSize: '42px', fontWeight: '700', letterSpacing: '-0.02em', marginBottom: '16px', color: 'var(--white)' }}>
             Student Candidate Portal
           </h1>
           <p style={{ color: 'rgba(255, 255, 255, 0.7)', fontSize: '18px' }}>
@@ -138,9 +138,9 @@ export default function StudentPortal() {
         </div>
 
         {!isCodeValid ? (
-          <div style={{ backgroundColor: '#2B2E2E', padding: 'clamp(20px, 5vw, 40px)', borderRadius: '16px', boxShadow: '0 10px 40px rgba(0,0,0,0.3)', border: '1px solid rgba(255,255,255,0.08)', textAlign: 'center', color: '#ffffff' }}>
-            <Lock size={48} color="#D7FEFA" style={{ margin: '0 auto 20px' }} />
-            <h2 style={{ fontSize: '24px', marginBottom: '20px', color: '#ffffff' }}>Enter Recruiter Code</h2>
+          <div style={{ backgroundColor: 'var(--night-2)', padding: 'clamp(20px, 5vw, 40px)', borderRadius: '16px', boxShadow: '0 10px 40px rgba(0,0,0,0.3)', border: '1px solid rgba(255,255,255,0.08)', textAlign: 'center', color: 'var(--white)' }}>
+            <Lock size={48} color="var(--mint)" style={{ margin: '0 auto 20px' }} />
+            <h2 style={{ fontSize: '24px', marginBottom: '20px', color: 'var(--white)' }}>Enter Recruiter Code</h2>
             <input 
               type="text" 
               aria-label="Recruiter code" placeholder="e.g. REC-7K2M9QXA4B" 
@@ -148,18 +148,18 @@ export default function StudentPortal() {
               onChange={(e) => { setCode(e.target.value); setCodeError(''); }}
               onKeyDown={(e) => { if (e.key === 'Enter') handleVerifyCode(); }}
               aria-invalid={Boolean(codeError)} aria-describedby={codeError ? 'sp-code-error' : undefined}
-              style={{ width: '100%', maxWidth: '300px', padding: '12px 16px', fontSize: '16px', backgroundColor: '#1A1D1D', color: '#ffffff', border: '1px solid rgba(255,255,255,0.08)', borderRadius: '8px', marginBottom: '20px', textAlign: 'center', outline: 'none' }}
+              style={{ width: '100%', maxWidth: '300px', padding: '12px 16px', fontSize: '16px', backgroundColor: 'var(--night)', color: 'var(--white)', border: '1px solid rgba(255,255,255,0.08)', borderRadius: '8px', marginBottom: '20px', textAlign: 'center', outline: 'none' }}
             />
             {codeError && (
-              <div id="sp-code-error" role="alert" style={{ color: '#ff8a65', fontSize: '14px', marginBottom: '16px' }}>{codeError}</div>
+              <div id="sp-code-error" role="alert" style={{ color: 'var(--accent-bright)', fontSize: '14px', marginBottom: '16px' }}>{codeError}</div>
             )}
-            <button className="cz-btn-hero-primary" onClick={handleVerifyCode} disabled={busy} style={{ background: '#D7FEFA', color: '#1A1D1D', border: 'none', padding: '12px 28px', borderRadius: '9999px', fontWeight: '700', cursor: 'pointer' }}>
+            <button className="cz-btn-hero-primary" onClick={handleVerifyCode} disabled={busy} style={{ background: 'var(--mint)', color: 'var(--night)', border: 'none', padding: '12px 28px', borderRadius: '9999px', fontWeight: '700', cursor: 'pointer' }}>
               {busy ? 'Checking…' : 'Verify & Proceed'}
             </button>
           </div>
         ) : !submitted ? (
-          <div style={{ backgroundColor: '#2B2E2E', padding: 'clamp(20px, 5vw, 40px)', borderRadius: '16px', boxShadow: '0 10px 40px rgba(0,0,0,0.3)', border: '1px solid rgba(255,255,255,0.08)', color: '#ffffff' }}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '10px', marginBottom: '30px', color: '#ffffff', fontWeight: '600' }}>
+          <div style={{ backgroundColor: 'var(--night-2)', padding: 'clamp(20px, 5vw, 40px)', borderRadius: '16px', boxShadow: '0 10px 40px rgba(0,0,0,0.3)', border: '1px solid rgba(255,255,255,0.08)', color: 'var(--white)' }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '10px', marginBottom: '30px', color: 'var(--white)', fontWeight: '600' }}>
               <FileSignature size={24} /> Secure Application Form
             </div>
             
@@ -169,7 +169,7 @@ export default function StudentPortal() {
                 <textarea id="sp-idea" 
                   required
                   rows={4}
-                  style={{ width: '100%', padding: '12px', backgroundColor: '#1A1D1D', color: '#ffffff', border: '1px solid rgba(255,255,255,0.08)', borderRadius: '8px', resize: 'vertical', outline: 'none' }}
+                  style={{ width: '100%', padding: '12px', backgroundColor: 'var(--night)', color: 'var(--white)', border: '1px solid rgba(255,255,255,0.08)', borderRadius: '8px', resize: 'vertical', outline: 'none' }}
                   value={formData.idea}
                   onChange={(e) => setFormData({...formData, idea: e.target.value})}
                   placeholder="Describe your core concept..."
@@ -181,7 +181,7 @@ export default function StudentPortal() {
                 <textarea id="sp-procedure" 
                   required
                   rows={4}
-                  style={{ width: '100%', padding: '12px', backgroundColor: '#1A1D1D', color: '#ffffff', border: '1px solid rgba(255,255,255,0.08)', borderRadius: '8px', resize: 'vertical', outline: 'none' }}
+                  style={{ width: '100%', padding: '12px', backgroundColor: 'var(--night)', color: 'var(--white)', border: '1px solid rgba(255,255,255,0.08)', borderRadius: '8px', resize: 'vertical', outline: 'none' }}
                   value={formData.procedure}
                   onChange={(e) => setFormData({...formData, procedure: e.target.value})}
                   placeholder="How will you implement this?"
@@ -193,7 +193,7 @@ export default function StudentPortal() {
                 <input id="sp-experience" 
                   type="number"
                   required
-                  style={{ width: '100%', padding: '12px', backgroundColor: '#1A1D1D', color: '#ffffff', border: '1px solid rgba(255,255,255,0.08)', borderRadius: '8px', outline: 'none' }}
+                  style={{ width: '100%', padding: '12px', backgroundColor: 'var(--night)', color: 'var(--white)', border: '1px solid rgba(255,255,255,0.08)', borderRadius: '8px', outline: 'none' }}
                   value={formData.experience}
                   onChange={(e) => setFormData({...formData, experience: e.target.value})}
                   placeholder="e.g. 2"
@@ -212,7 +212,7 @@ export default function StudentPortal() {
                     placeholder="torvalds"
                   />
                   {formConfig.requestGithubPrivate && (
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '6px', marginTop: '8px', fontSize: '12px', color: 'rgba(255,255,255,0.5)' }}>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '6px', marginTop: '8px', fontSize: '12px', color: 'rgba(255, 255, 255, 0.65)' }}>
                       <Lock size={12} />
                       This recruiter would also like to see private repositories. Nothing is shared here: if you agree, invite them on GitHub yourself.
                     </div>
@@ -241,7 +241,7 @@ export default function StudentPortal() {
                   </label>
                   <input id="sp-portfolio"
                     type="text"
-                    style={{ width: '100%', padding: '12px', backgroundColor: '#1A1D1D', color: '#ffffff', border: '1px solid rgba(255,255,255,0.08)', borderRadius: '8px', outline: 'none' }}
+                    style={{ width: '100%', padding: '12px', backgroundColor: 'var(--night)', color: 'var(--white)', border: '1px solid rgba(255,255,255,0.08)', borderRadius: '8px', outline: 'none' }}
                     value={formData.portfolioUrl}
                     onChange={(e) => setFormData({...formData, portfolioUrl: e.target.value})}
                     placeholder="https://myportfolio.dev"
@@ -255,49 +255,49 @@ export default function StudentPortal() {
                   type="file"
                   accept="image/*"
                   onChange={handleFileChange}
-                  style={{ width: '100%', padding: '12px', backgroundColor: '#1A1D1D', color: '#ffffff', border: '1px solid rgba(255,255,255,0.08)', borderRadius: '8px', outline: 'none' }}
+                  style={{ width: '100%', padding: '12px', backgroundColor: 'var(--night)', color: 'var(--white)', border: '1px solid rgba(255,255,255,0.08)', borderRadius: '8px', outline: 'none' }}
                 />
                 {formData.manualAvatar && (
                   <div style={{ marginTop: '10px', display: 'flex', alignItems: 'center', gap: '10px' }}>
                     <img 
                       src={formData.manualAvatar} 
                       alt="Preview" 
-                      style={{ width: '50px', height: '50px', borderRadius: '50%', objectFit: 'cover', border: '2px solid #D7FEFA' }} 
+                      style={{ width: '50px', height: '50px', borderRadius: '50%', objectFit: 'cover', border: '2px solid var(--mint)' }} 
                     />
                     <span style={{ fontSize: '12px', color: 'rgba(255,255,255,0.6)' }}>Manual image selected</span>
                   </div>
                 )}
               </div>
 
-              <div style={{ backgroundColor: 'rgba(215, 254, 250, 0.1)', padding: '15px', borderRadius: '8px', border: '1px solid rgba(215, 254, 250, 0.2)', fontSize: '13px', color: '#ffffff' }}>
+              <div style={{ backgroundColor: 'rgba(215, 254, 250, 0.1)', padding: '15px', borderRadius: '8px', border: '1px solid rgba(215, 254, 250, 0.2)', fontSize: '13px', color: 'var(--white)' }}>
                 <Lock size={14} style={{ display: 'inline', marginRight: '6px', verticalAlign: 'middle' }} />
                 Your answers are encrypted in your browser with this recruiter's public key (RSA-OAEP + AES-256-GCM). LedgerAI stores and delivers them but cannot read them.
               </div>
 
               {submitError && (
-                <div role="alert" style={{ color: '#ff8a65', fontSize: '14px' }}>{submitError}</div>
+                <div role="alert" style={{ color: 'var(--accent-bright)', fontSize: '14px' }}>{submitError}</div>
               )}
 
-              <button type="submit" disabled={busy || !recruiterKey} className="cz-btn-hero-primary" style={{ marginTop: '10px', background: '#D7FEFA', color: '#1A1D1D', border: 'none', padding: '12px 28px', borderRadius: '9999px', fontWeight: '700', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '8px' }}>
+              <button type="submit" disabled={busy || !recruiterKey} className="cz-btn-hero-primary" style={{ marginTop: '10px', background: 'var(--mint)', color: 'var(--night)', border: 'none', padding: '12px 28px', borderRadius: '9999px', fontWeight: '700', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '8px' }}>
                 <UploadCloud size={16} />
                 {busy ? 'Encrypting and sending…' : 'Encrypt & Send Application'}
               </button>
             </form>
           </div>
         ) : (
-          <div style={{ backgroundColor: '#2B2E2E', padding: 'clamp(20px, 5vw, 50px)', borderRadius: '16px', boxShadow: '0 10px 40px rgba(0,0,0,0.3)', border: '1px solid rgba(255,255,255,0.08)', textAlign: 'center', color: '#ffffff' }}>
+          <div style={{ backgroundColor: 'var(--night-2)', padding: 'clamp(20px, 5vw, 50px)', borderRadius: '16px', boxShadow: '0 10px 40px rgba(0,0,0,0.3)', border: '1px solid rgba(255,255,255,0.08)', textAlign: 'center', color: 'var(--white)' }}>
             <div style={{ width: '60px', height: '60px', backgroundColor: 'rgba(215, 254, 250, 0.15)', borderRadius: '50%', display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto 20px' }}>
-              <Lock size={30} color="#D7FEFA" />
+              <Lock size={30} color="var(--mint)" />
             </div>
-            <h2 style={{ fontSize: '24px', marginBottom: '16px', color: '#ffffff' }}>Application sent</h2>
+            <h2 style={{ fontSize: '24px', marginBottom: '16px', color: 'var(--white)' }}>Application sent</h2>
             <p style={{ color: 'rgba(255, 255, 255, 0.7)', marginBottom: '20px' }}>
-              Your application was encrypted in your browser and delivered to the recruiter for code <strong style={{ color: '#D7FEFA', fontFamily: 'monospace' }}>{code}</strong>
+              Your application was encrypted in your browser and delivered to the recruiter for code <strong style={{ color: 'var(--mint)', fontFamily: 'var(--font-mono)' }}>{code}</strong>
               {submittedAt ? ` on ${submittedAt.toLocaleString()}` : ''}. Only they can decrypt it.
             </p>
-            <button type="button" onClick={() => setSubmitted(false)} style={{ background: 'transparent', color: '#D7FEFA', border: '1px solid rgba(215,254,250,0.4)', padding: '10px 20px', borderRadius: '9999px', fontWeight: '600', cursor: 'pointer' }}>
+            <button type="button" onClick={() => setSubmitted(false)} style={{ background: 'transparent', color: 'var(--mint)', border: '1px solid rgba(215,254,250,0.4)', padding: '10px 20px', borderRadius: '9999px', fontWeight: '600', cursor: 'pointer' }}>
               Edit and resend
             </button>
-            <p style={{ color: 'rgba(255, 255, 255, 0.5)', fontSize: '13px', marginTop: '12px' }}>Resending replaces your earlier application.</p>
+            <p style={{ color: 'rgba(255, 255, 255, 0.65)', fontSize: '13px', marginTop: '12px' }}>Resending replaces your earlier application.</p>
           </div>
         )}
       </div>

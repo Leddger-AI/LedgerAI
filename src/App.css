@@ -3,7 +3,7 @@
   display: flex;
   width: 100vw;
   height: 100vh;
-  background-color: #F2E8D5;
+  background-color: var(--paper);
   padding: 16px;
   gap: 16px;
   box-sizing: border-box;
@@ -29,8 +29,8 @@
 /* Mini Sidebar (Level 1) */
 .mini-sidebar {
   width: 64px;
-  background-color: #FFFFFF;
-  border: 1px solid #E2E8F0;
+  background-color: var(--surface);
+  border: 1px solid var(--line);
   border-radius: 16px;
   display: flex;
   flex-direction: column;
@@ -82,8 +82,8 @@
 }
 
 .mini-nav-item.active {
-  background-color: #F5F5F5;
-  color: #141414;
+  background-color: var(--wash-2);
+  color: var(--ink);
   border-radius: 12px;
   box-shadow: none;
 }
@@ -102,8 +102,8 @@
 /* Secondary Sidebar (Level 2) */
 .secondary-sidebar {
   width: 280px;
-  background-color: #FFFFFF;
-  border: 1px solid #E2E8F0;
+  background-color: var(--surface);
+  border: 1px solid var(--line);
   border-radius: 16px;
   display: flex;
   flex-direction: column;
@@ -131,7 +131,7 @@
   font-family: var(--font-display);
   font-size: 20px;
   font-weight: 700;
-  color: #141414;
+  color: var(--ink);
   white-space: nowrap;
 }
 
@@ -174,11 +174,11 @@
 }
 
 .secondary-nav-item:hover {
-  background-color: #F8F8F8;
+  background-color: var(--wash);
 }
 
 .secondary-nav-item.active {
-  background-color: #F0F0F0;
+  background-color: var(--wash-2);
   font-weight: 500;
 }
 
@@ -200,8 +200,8 @@
   flex-direction: column;
   height: 100%;
   overflow: hidden;
-  background-color: #FFFFFF;
-  border: 1px solid #E2E8F0;
+  background-color: var(--surface);
+  border: 1px solid var(--line);
   border-radius: 16px;
   box-shadow: 0 4px 20px rgba(0, 0, 0, 0.03);
 }
@@ -209,7 +209,7 @@
 /* Top Header Bar */
 .top-header {
   height: 76px;
-  background-color: #FFFFFF;
+  background-color: var(--surface);
   border-bottom: 1px solid var(--border-color);
   display: flex;
   align-items: center;
@@ -484,7 +484,7 @@
 }
 
 .kpi-trend.positive {
-  color: #166534;
+  color: var(--good);
   background-color: var(--color-success-glow);
 }
 
@@ -599,12 +599,12 @@
 }
 
 .spend-bar-fill.cyan {
-  background: linear-gradient(90deg, #0D7A38 0%, var(--chart-green) 100%);
+  background: linear-gradient(90deg, var(--good) 0%, var(--chart-green) 100%);
   box-shadow: 0 0 6px var(--chart-green-glow);
 }
 
 .spend-bar-fill.purple {
-  background: linear-gradient(90deg, #C2560E 0%, var(--chart-orange) 100%);
+  background: linear-gradient(90deg, var(--accent) 0%, var(--chart-orange) 100%);
   box-shadow: 0 0 6px var(--chart-orange-glow);
 }
 
@@ -717,19 +717,19 @@
 
 .confidence-badge.high {
   background-color: var(--color-success-glow);
-  color: #166534;
+  color: var(--good);
   border-color: rgba(20, 20, 20, 0.15);
 }
 
 .confidence-badge.medium {
   background-color: var(--color-warning-glow);
-  color: #9A3412;
+  color: var(--accent);
   border-color: rgba(20, 20, 20, 0.15);
 }
 
 .confidence-badge.low {
   background-color: var(--color-danger-glow);
-  color: #B91C1C;
+  color: var(--bad);
   border-color: rgba(20, 20, 20, 0.15);
 }
 
@@ -750,7 +750,7 @@
   background-color: var(--color-cyan);
   border-color: var(--color-cyan);
   box-shadow: 0 0 8px var(--color-cyan-glow);
-  color: #FFFFFF;
+  color: var(--white);
 }
 
 .table-action-btn.approved {
@@ -874,7 +874,7 @@
 
 .alert-btn.primary:hover {
   background-color: var(--color-cyan);
-  color: #FFFFFF;
+  color: var(--white);
   box-shadow: var(--shadow-glow-cyan);
 }
 
@@ -1069,7 +1069,7 @@
 .secondary-nav-item:focus-visible,
 .compact-menu-btn:focus-visible,
 .drawer-close-btn:focus-visible {
-  outline: 2px solid #141414;
+  outline: 2px solid var(--ink);
   outline-offset: 2px;
 }
 
@@ -1083,7 +1083,7 @@
   align-items: center;
   gap: 12px;
   padding: 10px 16px;
-  border-bottom: 1px solid #F0F0F0;
+  border-bottom: 1px solid var(--line);
   flex-shrink: 0;
 }
 
@@ -1092,9 +1092,9 @@
   width: 40px;
   height: 40px;
   border-radius: 10px;
-  border: 1px solid #E2E8F0;
-  background: #FFFFFF;
-  color: #141414;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  color: var(--ink);
   align-items: center;
   justify-content: center;
   cursor: pointer;
@@ -1118,7 +1118,7 @@
 .compact-topbar-page {
   font-size: 16px;
   font-weight: 600;
-  color: #141414;
+  color: var(--ink);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -1249,6 +1249,6 @@
   justify-content: center;
   gap: 8px;
   min-height: 200px;
-  color: var(--text-muted, #64748B);
+  color: var(--text-muted);
   font-size: 14px;
 }

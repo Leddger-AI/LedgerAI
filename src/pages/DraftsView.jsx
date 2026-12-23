@@ -283,7 +283,7 @@ export default function DraftsView() {
       case 'expired':
         return <span className="status-badge expired">Expired</span>;
       case 'scheduled':
-        return <span className="status-badge" style={{ background: 'rgba(6, 182, 212, 0.1)', color: '#06B6D4' }}>Scheduled</span>;
+        return <span className="status-badge" style={{ background: 'rgba(6, 182, 212, 0.1)', color: 'var(--teal-dark)' }}>Scheduled</span>;
       default:
         return <span className="status-badge draft">Draft</span>;
     }
@@ -314,7 +314,7 @@ export default function DraftsView() {
         </div>
 
         {loading ? (
-          <p style={{ color: '#64748B', fontSize: '13px' }}>Loading drafts...</p>
+          <p style={{ color: 'var(--ink-3)', fontSize: '13px' }}>Loading drafts...</p>
         ) : drafts.length === 0 ? (
           <div className="empty-state">
             <File size={48} />
@@ -386,14 +386,14 @@ export default function DraftsView() {
 
         {/* Mode Toggle: Activate Now vs Schedule */}
         {selectedDraft && selectedDraft.status === 'draft' && (
-          <div style={{ display: 'flex', gap: '0', marginBottom: '20px', borderRadius: '8px', overflow: 'hidden', border: '1px solid #E2E8F0' }}>
+          <div style={{ display: 'flex', gap: '0', marginBottom: '20px', borderRadius: '8px', overflow: 'hidden', border: '1px solid var(--line)' }}>
             <button
               onClick={() => setScheduleMode(false)}
               style={{
                 flex: 1, padding: '10px', fontSize: '12px', fontWeight: 600, cursor: 'pointer',
                 border: 'none', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '6px',
-                background: !scheduleMode ? '#0F172A' : '#F8FAFC',
-                color: !scheduleMode ? '#fff' : '#64748B'
+                background: !scheduleMode ? 'var(--ink)' : 'var(--wash)',
+                color: !scheduleMode ? 'var(--white)' : 'var(--ink-3)'
               }}
             >
               <LinkIcon size={14} />
@@ -404,8 +404,8 @@ export default function DraftsView() {
               style={{
                 flex: 1, padding: '10px', fontSize: '12px', fontWeight: 600, cursor: 'pointer',
                 border: 'none', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '6px',
-                background: scheduleMode ? '#0F172A' : '#F8FAFC',
-                color: scheduleMode ? '#fff' : '#64748B'
+                background: scheduleMode ? 'var(--ink)' : 'var(--wash)',
+                color: scheduleMode ? 'var(--white)' : 'var(--ink-3)'
               }}
             >
               <Clock size={14} />
@@ -418,8 +418,8 @@ export default function DraftsView() {
         {selectedDraft && selectedDraft.status === 'draft' && scheduleMode ? (
           <>
             <div style={{ marginBottom: '16px' }}>
-              <label style={{ fontSize: '12px', fontWeight: 600, color: '#0F172A', marginBottom: '8px', display: 'flex', alignItems: 'center', gap: '6px' }}>
-                <Send size={13} style={{ color: '#06B6D4' }} />
+              <label style={{ fontSize: '12px', fontWeight: 600, color: 'var(--ink)', marginBottom: '8px', display: 'flex', alignItems: 'center', gap: '6px' }}>
+                <Send size={13} style={{ color: 'var(--teal-dark)' }} />
                 Goes Live At
               </label>
               <CustomCalendar
@@ -435,8 +435,8 @@ export default function DraftsView() {
             </div>
 
             <div style={{ marginBottom: '16px' }}>
-              <label style={{ fontSize: '12px', fontWeight: 600, color: '#0F172A', marginBottom: '8px', display: 'flex', alignItems: 'center', gap: '6px' }}>
-                <Clock size={13} style={{ color: '#EF4444' }} />
+              <label style={{ fontSize: '12px', fontWeight: 600, color: 'var(--ink)', marginBottom: '8px', display: 'flex', alignItems: 'center', gap: '6px' }}>
+                <Clock size={13} style={{ color: 'var(--bad)' }} />
                 Expires At
               </label>
               <CustomCalendar
@@ -455,7 +455,7 @@ export default function DraftsView() {
               className="activate-btn"
               onClick={handleScheduleDraft}
               disabled={isScheduling || !goesLiveDate || !goesLiveTime || !expiryDate || !expiryTime}
-              style={{ background: '#06B6D4' }}
+              style={{ background: 'var(--teal)' }}
             >
               <Clock size={16} />
               {isScheduling ? 'Scheduling...' : 'Schedule Activation'}
@@ -487,15 +487,15 @@ export default function DraftsView() {
           </>
         ) : selectedDraft && selectedDraft.status === 'scheduled' ? (
           <div className="live-link-panel">
-            <div className="live-link-title" style={{ color: '#06B6D4' }}>
+            <div className="live-link-title" style={{ color: 'var(--teal-dark)' }}>
               <Clock size={16} />
               Scheduled
             </div>
-            <div style={{ fontSize: '12px', color: '#475569', marginBottom: '8px' }}>
+            <div style={{ fontSize: '12px', color: 'var(--ink-2)', marginBottom: '8px' }}>
               <strong>Goes live at:</strong><br />
               {selectedDraft.goesLiveAt ? new Date(selectedDraft.goesLiveAt).toLocaleString() : '—'}
             </div>
-            <div style={{ fontSize: '12px', color: '#475569', marginBottom: '12px' }}>
+            <div style={{ fontSize: '12px', color: 'var(--ink-2)', marginBottom: '12px' }}>
               <strong>Expires at:</strong><br />
               {selectedDraft.expiresAt ? new Date(selectedDraft.expiresAt).toLocaleString() : '—'}
             </div>
@@ -516,13 +516,13 @@ export default function DraftsView() {
                 <Copy size={16} />
               </button>
             </div>
-            <p style={{ fontSize: '11px', color: '#64748B', marginTop: '8px', marginBottom: '12px' }}>
+            <p style={{ fontSize: '11px', color: 'var(--ink-3)', marginTop: '8px', marginBottom: '12px' }}>
               Link will be accessible to applicants at the scheduled go-live time.
             </p>
             <button
               onClick={handleCancelSchedule}
               disabled={isCancellingSchedule}
-              style={{ width: '100%', padding: '10px', background: 'none', color: '#EF4444', border: '1px solid rgba(239, 68, 68, 0.3)', borderRadius: '8px', fontSize: '13px', fontWeight: 600, cursor: isCancellingSchedule ? 'not-allowed' : 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '8px', opacity: isCancellingSchedule ? 0.6 : 1 }}
+              style={{ width: '100%', padding: '10px', background: 'none', color: 'var(--bad)', border: '1px solid rgba(239, 68, 68, 0.3)', borderRadius: '8px', fontSize: '13px', fontWeight: 600, cursor: isCancellingSchedule ? 'not-allowed' : 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '8px', opacity: isCancellingSchedule ? 0.6 : 1 }}
             >
               <XCircle size={16} />
               {isCancellingSchedule ? 'Cancelling...' : 'Cancel Schedule'}
@@ -534,7 +534,7 @@ export default function DraftsView() {
               {effectiveStatus(selectedDraft) === 'active' ? <CheckCircle2 size={16} /> : <AlertCircle size={16} />}
               {effectiveStatus(selectedDraft) === 'active' ? 'Link is Live' : 'Link Expired'}
             </div>
-            <p style={{ fontSize: '12px', color: '#064E3B', marginBottom: '12px' }}>
+            <p style={{ fontSize: '12px', color: 'var(--teal-dark)', marginBottom: '12px' }}>
               Expires at: {new Date(selectedDraft.expiresAt).toLocaleString()}
             </p>
             <div className="live-link-box">
@@ -557,7 +557,7 @@ export default function DraftsView() {
             <button
               className="view-submissions-btn"
               onClick={handleViewSubmissions}
-              style={{ marginTop: '12px', width: '100%', padding: '10px', background: '#0F172A', color: '#fff', border: 'none', borderRadius: '8px', fontSize: '13px', fontWeight: 600, cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '8px' }}
+              style={{ marginTop: '12px', width: '100%', padding: '10px', background: 'var(--ink)', color: 'var(--white)', border: 'none', borderRadius: '8px', fontSize: '13px', fontWeight: 600, cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '8px' }}
             >
               <Inbox size={16} />
               View Submissions
@@ -624,22 +624,22 @@ export default function DraftsView() {
                 <Inbox size={18} />
                 Submissions — {selectedDraft.title}
               </h3>
-              <button onClick={() => setShowSubmissions(false)} style={{ background: 'none', border: 'none', cursor: 'pointer', fontSize: '18px', color: '#94A3B8' }}>&times;</button>
+              <button onClick={() => setShowSubmissions(false)} style={{ background: 'none', border: 'none', cursor: 'pointer', fontSize: '18px', color: 'var(--ink-3)' }}>&times;</button>
             </div>
 
             {submissionsLoading ? (
-              <p style={{ color: '#64748B', fontSize: '13px', textAlign: 'center', padding: '20px' }}>Loading submissions...</p>
+              <p style={{ color: 'var(--ink-3)', fontSize: '13px', textAlign: 'center', padding: '20px' }}>Loading submissions...</p>
             ) : submissions.length === 0 ? (
-              <p style={{ color: '#64748B', fontSize: '13px', textAlign: 'center', padding: '40px 0' }}>No submissions yet for this form.</p>
+              <p style={{ color: 'var(--ink-3)', fontSize: '13px', textAlign: 'center', padding: '40px 0' }}>No submissions yet for this form.</p>
             ) : (
               <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
                 {submissions.map((sub, idx) => (
-                  <div key={sub.submissionId} style={{ border: '1px solid #E2E8F0', borderRadius: '8px', padding: '14px' }}>
+                  <div key={sub.submissionId} style={{ border: '1px solid var(--line)', borderRadius: '8px', padding: '14px' }}>
                     <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '8px' }}>
-                      <span style={{ fontSize: '13px', fontWeight: 600, color: '#0F172A' }}>Submission #{idx + 1}</span>
-                      <span style={{ fontSize: '11px', color: '#64748B' }}>{new Date(sub.submittedAt).toLocaleString()}</span>
+                      <span style={{ fontSize: '13px', fontWeight: 600, color: 'var(--ink)' }}>Submission #{idx + 1}</span>
+                      <span style={{ fontSize: '11px', color: 'var(--ink-3)' }}>{new Date(sub.submittedAt).toLocaleString()}</span>
                     </div>
-                    <div style={{ fontSize: '12px', color: '#475569', lineHeight: '1.5' }}>
+                    <div style={{ fontSize: '12px', color: 'var(--ink-2)', lineHeight: '1.5' }}>
                       {Object.entries(sub.submittedData || {}).map(([key, value]) => (
                         <div key={key} style={{ display: 'flex', gap: '8px', padding: '2px 0' }}>
                           <span style={{ fontWeight: 600, minWidth: '120px', textTransform: 'capitalize' }}>{key.replace(/_/g, ' ')}:</span>

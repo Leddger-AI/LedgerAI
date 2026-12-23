@@ -127,15 +127,15 @@ export default function AttributionQueue({ onMeetingsChanged }) {
       )}
       <div className="home-card">
         {meetings.length === 0 ? (
-          <div className="home-empty"><Scale size={28} style={{ color: '#94A3B8' }} /><p>No meetings yet. Meetings you add or time will appear here when they need a project.</p></div>
+          <div className="home-empty"><Scale size={28} style={{ color: 'var(--ink-3)' }} /><p>No meetings yet. Meetings you add or time will appear here when they need a project.</p></div>
         ) : queue.length === 0 ? (
-          <div className="home-empty"><CheckCircle2 size={28} style={{ color: '#059669' }} /><p>Queue clear — every meeting has a confident project.</p></div>
+          <div className="home-empty"><CheckCircle2 size={28} style={{ color: 'var(--good)' }} /><p>Queue clear — every meeting has a confident project.</p></div>
         ) : queue.map((m) => {
           const hasProject = m.ai_project && m.ai_project !== 'Unattributed';
           return (
           <div key={m.id}>
             <div className="home-row home-row-wrap">
-              <Scale size={16} style={{ color: '#0E9384', flexShrink: 0 }} aria-hidden="true" />
+              <Scale size={16} style={{ color: 'var(--teal-dark)', flexShrink: 0 }} aria-hidden="true" />
               <div style={{ minWidth: 0, flex: 1 }}>
                 <div className="home-title">{m.title}</div>
                 <div className="home-meta">

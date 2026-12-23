@@ -1112,7 +1112,7 @@ export default function EmailAutomationView() {
             <div className="ea-config-modal-body">
               {sendStatus ? (
                 <div className="ea-send-result">
-                  <CheckCircle2 size={40} style={{ color: '#16A34A' }} />
+                  <CheckCircle2 size={40} style={{ color: 'var(--good)' }} />
                   <h4>Campaign {sendStatus.status === 'needs_review' ? 'Needs Review' : sendStatus.status}</h4>
                   {['queued', 'sending', 'scheduled'].includes(sendStatus.status) && <p>Delivery is in progress. You can close this window and check Recent Campaigns or Sent Emails.</p>}
                   {sendStatus.status === 'needs_review' && <p>One or more delivery results are uncertain. Review them in Sent Emails before retrying.</p>}

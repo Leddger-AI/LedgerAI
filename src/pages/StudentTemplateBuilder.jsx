@@ -269,7 +269,7 @@ export default function StudentTemplateBuilder() {
     <div className="template-builder-container">
       {showSuccess && (
         <div className="success-overlay">
-          <CheckCircle2 size={72} color="#0E9384" aria-hidden="true" />
+          <CheckCircle2 size={72} color="var(--teal)" aria-hidden="true" />
           <p className="success-text">{saveMsg}</p>
         </div>
       )}
@@ -286,14 +286,14 @@ export default function StudentTemplateBuilder() {
               id="tb-form-title"
               type="text"
               className="form-input"
-              style={{ width: '100%', backgroundColor: '#FFFFFF', border: '1px solid #E5E5E5' }}
+              style={{ width: '100%', backgroundColor: 'var(--surface)', border: '1px solid var(--line)' }}
               value={formTitle}
               onChange={(e) => setFormTitle(e.target.value)}
             />
           </div>
 
-          <div style={{ marginTop: '24px', padding: '16px', backgroundColor: '#F8FAFC', borderRadius: '8px', border: '1px solid #E2E8F0' }}>
-            <h4 style={{ fontSize: '13px', fontWeight: 600, color: '#1E293B', marginBottom: '12px' }}>Save Form</h4>
+          <div style={{ marginTop: '24px', padding: '16px', backgroundColor: 'var(--wash)', borderRadius: '8px', border: '1px solid var(--line)' }}>
+            <h4 style={{ fontSize: '13px', fontWeight: 600, color: 'var(--ink)', marginBottom: '12px' }}>Save Form</h4>
             <div style={{ display: 'flex', gap: '8px' }}>
               <button
                 className="form-btn primary"

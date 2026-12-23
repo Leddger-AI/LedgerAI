@@ -1,11 +1,9 @@
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;900&family=Syne:wght@700;800&display=swap');
-
 .cn-light-section {
-  background-color: #F8FAFC; /* Light slate background */
+  background-color: var(--wash); /* Light slate background */
   min-height: 90vh;
   position: relative;
   overflow: hidden;
-  font-family: 'Inter', sans-serif;
+  font-family: var(--font-body);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -26,7 +24,7 @@
 
 .cn-huge-line1,
 .cn-huge-line2 {
-  font-family: 'Syne', sans-serif;
+  font-family: var(--font-display);
   font-weight: 800;
   font-size: clamp(4rem, 12vw, 12rem);
   line-height: 0.9;
@@ -35,11 +33,11 @@
 }
 
 .cn-huge-line1 {
-  color: #E2E8F0; /* Lightest slate */
+  color: var(--line); /* Lightest slate */
 }
 
 .cn-huge-line2 {
-  color: #CBD5E1; /* Slightly darker slate */
+  color: var(--line-2); /* Slightly darker slate */
 }
 
 /* Floating Badge */
@@ -48,8 +46,8 @@
   left: 40px;
   top: 50%;
   transform: translateY(-50%);
-  background-color: #FFFFFF;
-  border: 1px solid #E2E8F0;
+  background-color: var(--surface);
+  border: 1px solid var(--line);
   border-radius: 999px;
   padding: 8px 16px;
   display: flex;
@@ -58,7 +56,7 @@
   font-size: 0.85rem;
   font-weight: 700;
   letter-spacing: 0.05em;
-  color: #334155;
+  color: var(--ink-2);
   box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.05);
   z-index: 5;
 }
@@ -66,7 +64,7 @@
 .cn-dot {
   width: 8px;
   height: 8px;
-  background-color: #10B981; /* Emerald green */
+  background-color: var(--good-bright); /* Emerald green */
   border-radius: 50%;
   box-shadow: 0 0 8px rgba(16, 185, 129, 0.6);
 }
@@ -106,21 +104,21 @@
   display: flex;
   align-items: center;
   gap: 8px;
-  color: #475569;
+  color: var(--ink-2);
   font-weight: 600;
   font-size: 0.85rem;
   letter-spacing: 0.05em;
 }
 
 .cn-pill-badge {
-  background-color: #F1F5F9;
-  color: #334155;
+  background-color: var(--wash-2);
+  color: var(--ink-2);
   padding: 6px 12px;
   border-radius: 999px;
   font-size: 0.75rem;
   font-weight: 700;
   letter-spacing: 0.05em;
-  border: 1px solid #E2E8F0;
+  border: 1px solid var(--line);
 }
 
 /* Dividers */
@@ -141,7 +139,7 @@
 .cn-input-label {
   font-size: 0.75rem;
   font-weight: 700;
-  color: #64748B;
+  color: var(--ink-3);
   letter-spacing: 0.1em;
 }
 
@@ -156,22 +154,22 @@
   border: none;
   font-size: 2.5rem;
   font-weight: 600;
-  color: #0F172A;
+  color: var(--ink);
   width: 100%;
   outline: none;
-  font-family: 'Inter', sans-serif;
+  font-family: var(--font-body);
   letter-spacing: -0.02em;
 }
 
 .cn-clean-input::placeholder {
-  color: #CBD5E1;
+  color: var(--line-2);
   font-weight: 400;
 }
 
 .cn-join-btn {
   background: transparent;
   border: none;
-  color: #CBD5E1;
+  color: var(--line-2);
   cursor: pointer;
   padding: 10px;
   display: flex;
@@ -182,12 +180,12 @@
 }
 
 .cn-join-btn.active {
-  color: #0F172A;
-  background-color: #F1F5F9;
+  color: var(--ink);
+  background-color: var(--wash-2);
 }
 
 .cn-join-btn.active:hover {
-  background-color: #E2E8F0;
+  background-color: var(--line);
   transform: translateX(4px);
 }
 
@@ -198,8 +196,8 @@
 .cn-spinner {
   width: 24px;
   height: 24px;
-  border: 3px solid #E2E8F0;
-  border-top-color: #0F172A;
+  border: 3px solid var(--line);
+  border-top-color: var(--ink);
   border-radius: 50%;
   animation: spin 0.8s linear infinite;
 }
@@ -225,9 +223,9 @@
   width: 32px;
   height: 32px;
   border-radius: 50%;
-  border: 2px solid #FFFFFF;
+  border: 2px solid var(--surface);
   margin-left: -10px;
-  background-color: #F1F5F9;
+  background-color: var(--wash-2);
   box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
   transition: all 0.3s ease;
 }
@@ -252,7 +250,7 @@
 .cn-endorsed-label {
   font-size: 0.75rem;
   font-weight: 700;
-  color: #64748B;
+  color: var(--ink-3);
   letter-spacing: 0.1em;
 }
 
@@ -277,8 +275,8 @@
   display: flex;
   align-items: center;
   gap: 12px;
-  background-color: #F8FAFC;
-  border: 1px solid #E2E8F0;
+  background-color: var(--wash);
+  border: 1px solid var(--line);
   border-radius: 12px;
   padding: 12px 16px;
   margin-top: 16px;
@@ -300,24 +298,24 @@
   width: 36px;
   height: 36px;
   border-radius: 50%;
-  border: 2px solid #FFFFFF;
+  border: 2px solid var(--surface);
   box-shadow: 0 2px 4px rgba(0,0,0,0.05);
 }
 
 .cn-success-message {
   font-size: 0.85rem;
-  color: #334155;
+  color: var(--ink-2);
   line-height: 1.4;
 }
 
 .cn-success-message strong {
-  color: #0F172A;
+  color: var(--ink);
   font-weight: 700;
 }
 
 .cn-error-msg {
   margin: 8px 0 0;
   font-size: 13px;
-  color: #B42318;
+  color: var(--bad);
   text-align: center;
 }

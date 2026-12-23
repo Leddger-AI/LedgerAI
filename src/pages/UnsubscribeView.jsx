@@ -22,8 +22,8 @@ export default function UnsubscribeView() {
     } catch (err) { setError(err.message); setStatus('idle'); }
   };
 
-  return <main style={{ minHeight: '100vh', display: 'grid', placeItems: 'center', padding: 24, background: '#f3ebd8' }}>
-    <section style={{ maxWidth: 460, width: '100%', padding: 32, borderRadius: 16, background: '#fff' }}>
+  return <main style={{ minHeight: '100vh', display: 'grid', placeItems: 'center', padding: 24, background: 'var(--paper)' }}>
+    <section style={{ maxWidth: 460, width: '100%', padding: 32, borderRadius: 16, background: 'var(--surface)' }}>
       <h1 style={{ marginBottom: 12 }}>Email preferences</h1>
       {status === 'done' ? <p>You have been unsubscribed from this sender.</p> : <>
         <p>Stop receiving campaign emails from this sender.</p>

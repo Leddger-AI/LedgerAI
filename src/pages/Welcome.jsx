@@ -62,16 +62,14 @@ export default function Welcome({ onStartDashboard }) {
 
       <style>
         {`
-          @import url('https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap');
-          
           .welcome-container {
-            background-color: #1A1D1D;
+            background-color: var(--night);
             min-height: 100vh;
             display: flex;
             align-items: center;
             justify-content: center;
-            font-family: 'Poppins', sans-serif;
-            color: #FFFFFF;
+            font-family: var(--font-body);
+            color: var(--white);
             overflow: hidden;
             position: relative;
           }
@@ -132,7 +130,7 @@ export default function Welcome({ onStartDashboard }) {
           }
 
           .highlight-text {
-            color: #D7FEFA;
+            color: var(--mint);
             text-shadow: 0 0 25px rgba(215,254,250,0.3);
           }
 
@@ -144,9 +142,9 @@ export default function Welcome({ onStartDashboard }) {
           }
 
           .welcome-cta {
-            background-color: #D7FEFA;
-            color: #1A1D1D;
-            font-family: 'Poppins', sans-serif;
+            background-color: var(--mint);
+            color: var(--night);
+            font-family: var(--font-body);
             font-size: 18px;
             font-weight: 600;
             padding: 1.2rem 2.5rem;
@@ -163,7 +161,7 @@ export default function Welcome({ onStartDashboard }) {
           .welcome-cta:hover {
             transform: translateY(-4px);
             box-shadow: 0 15px 35px rgba(215, 254, 250, 0.4);
-            background-color: #ffffff;
+            background-color: var(--surface);
           }
 
           .cta-icon {
@@ -234,7 +232,7 @@ export default function Welcome({ onStartDashboard }) {
             font-size: 20px;
             font-weight: 600;
             margin-bottom: 0.5rem;
-            color: #ffffff;
+            color: var(--white);
             letter-spacing: -0.5px;
           }
 
@@ -255,17 +253,17 @@ export default function Welcome({ onStartDashboard }) {
           }
 
           .feature-icon {
-            color: #D7FEFA;
+            color: var(--mint);
             display: block;
           }
 
           .feature-card:hover .feature-icon-wrapper {
-            background: #D7FEFA;
+            background: var(--mint);
             box-shadow: 0 0 20px rgba(215, 254, 250, 0.4);
           }
 
           .feature-card:hover .feature-icon {
-            color: #1A1D1D;
+            color: var(--night);
           }
 
           /* Animations */

@@ -10,7 +10,7 @@
   font-size: 11px;
   font-weight: 600;
   text-transform: uppercase;
-  color: var(--text-muted, #64748B);
+  color: var(--text-muted);
   text-align: center;
 }
 
@@ -18,9 +18,9 @@
   min-height: 84px;
   min-width: 0;
   padding: 6px;
-  border: 1px solid var(--border-color, #E2E8F0);
+  border: 1px solid var(--border-color);
   border-radius: 8px;
-  background: #fff;
+  background: var(--surface);
   font: inherit;
   text-align: left;
   display: flex;
@@ -30,27 +30,27 @@
   overflow: hidden;
 }
 .cal-cell.empty { border-color: transparent; background: transparent; cursor: default; }
-.cal-cell:hover:not(.empty) { border-color: #CBD5E1; }
-.cal-cell.today { border-color: #0E9384; background: #F0FAF8; }
-.cal-cell.selected { outline: 2px solid #141414; outline-offset: -1px; }
-.cal-cell:focus-visible { outline: 2px solid #0E9384; outline-offset: 2px; }
+.cal-cell:hover:not(.empty) { border-color: var(--line-2); }
+.cal-cell.today { border-color: var(--teal); background: var(--wash); }
+.cal-cell.selected { outline: 2px solid var(--ink); outline-offset: -1px; }
+.cal-cell:focus-visible { outline: 2px solid var(--teal); outline-offset: 2px; }
 
-.cal-daynum { font-size: 12px; font-weight: 700; color: var(--text-secondary, #475569); }
-.cal-cell.today .cal-daynum { color: #0B7368; }
+.cal-daynum { font-size: 12px; font-weight: 700; color: var(--text-secondary); }
+.cal-cell.today .cal-daynum { color: var(--teal-dark); }
 
 .cal-chips { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
 .cal-chip {
   font-size: 10px;
   padding: 2px 4px;
-  border-left: 3px solid #0E9384;
+  border-left: 3px solid var(--teal);
   border-radius: 3px;
-  background: #F8FAFC;
-  color: var(--text-primary, #141414);
+  background: var(--wash);
+  color: var(--text-primary);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
 }
-.cal-more { font-size: 10px; color: var(--text-muted, #64748B); }
+.cal-more { font-size: 10px; color: var(--text-muted); }
 
 /* Dots replace chips on small screens where titles can't fit */
 .cal-dots { display: none; gap: 3px; flex-wrap: wrap; }

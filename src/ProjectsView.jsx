@@ -158,7 +158,7 @@ export default function ProjectsView({ meetings = [], onUpdateMeetingProject }) 
       {projects.length === 0 ? (
         <div className="home-card">
           <div className="home-empty">
-            <Briefcase size={28} style={{ color: '#94A3B8' }} aria-hidden="true" />
+            <Briefcase size={28} style={{ color: 'var(--ink-3)' }} aria-hidden="true" />
             <p>You haven&apos;t created any projects yet. Create one to group meetings and track their time.</p>
             {!showForm && (
               <button type="button" className="home-btn primary" onClick={() => setShowForm(true)}><Plus size={14} /> New project</button>

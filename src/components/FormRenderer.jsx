@@ -1,6 +1,6 @@
 import { Camera, FileUp } from 'lucide-react';
 import { groupBySection, SECTION_TITLES } from '../utils/formFields';
-import { sanitizeCss, themeVars } from '../utils/formTheme';
+import { sanitizeCss, themeVars, fontStack } from '../utils/formTheme';
 import '../pages/TemplateBuilder.css';
 
 // Shared live renderer: builder preview, Studio stage, and public form all
@@ -35,7 +35,7 @@ function kerningToCss(ls) {
 
 function typeStyle(f) {
   const s = {};
-  if (f.fontFamily) s.fontFamily = f.fontFamily;
+  if (f.fontFamily) s.fontFamily = fontStack(f.fontFamily);
   if (f.fontWeight && WEIGHT_MAP[f.fontWeight]) s.fontWeight = WEIGHT_MAP[f.fontWeight];
   if (f.fontSize) s.fontSize = f.fontSize;
   if (f.color) s.color = f.color;
@@ -115,7 +115,7 @@ export default function FormRenderer({
                 type="text"
                 className="compound-input-field"
                 placeholder={fieldName}
-                style={{ flex: 1, minWidth: '60px', borderLeft: '1px solid #E5E5E5', borderRight: '1px solid #E5E5E5' }}
+                style={{ flex: 1, minWidth: '60px', borderLeft: '1px solid var(--line)', borderRight: '1px solid var(--line)' }}
                 {...dis}
               />
             );
@@ -252,7 +252,7 @@ export default function FormRenderer({
               type={f.type === 'email' ? 'email' : f.type === 'url' ? 'url' : f.type === 'phone' ? 'tel' : 'text'}
               className="form-input"
               placeholder={placeholderFor(f)}
-              style={{ ...(f.fontFamily ? { fontFamily: f.fontFamily } : {}), ...(f.textAlign ? { textAlign: f.textAlign } : {}) }}
+              style={{ ...(f.fontFamily ? { fontFamily: fontStack(f.fontFamily) } : {}), ...(f.textAlign ? { textAlign: f.textAlign } : {}) }}
               {...dis}
             />
             {helpNode(f)}

@@ -10,7 +10,7 @@ import CommandCenterTreePanel from '../components/CommandCenterTreePanel';
 import './OverviewDashboard.css';
 
 const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000';
-const ACCENT = '#E4573D';
+const ACCENT = 'var(--accent)';
 
 function startOfDay(d) {
   const x = new Date(d);
@@ -226,7 +226,7 @@ export default function OverviewDashboard({ dynamicData, projectHoursShare = [],
             </select>
           </div>
           <div className="ov-big">{accuracyLabel}</div>
-          <div className="ov-sub">Anomalies <b style={{ color: '#E4573D' }}>{dynamicData.anomalies}</b> · Unattributed <b>{dynamicData.unattributedHours}h</b></div>
+          <div className="ov-sub">Anomalies <b style={{ color: 'var(--accent)' }}>{dynamicData.anomalies}</b> · Unattributed <b>{dynamicData.unattributedHours}h</b></div>
           <button type="button" className="ov-link" onClick={() => go('Template Analytics')}>View on chart mode</button>
         </div>
 
@@ -312,7 +312,7 @@ export default function OverviewDashboard({ dynamicData, projectHoursShare = [],
                 {activity.length === 0
                   ? <span className="ov-sub">No bars yet</span>
                   : activity.map((m, i) => (
-                    <span key={m.id || i} className="ov-bar clickable" role="button" tabIndex={0} title={m.title} onClick={() => setQuery(m.title || '')} onKeyDown={(e) => { if (e.key === 'Enter') setQuery(m.title || ''); }} style={{ height: `${12 + ((maxAct ? (Number(m.hours) || 0) / maxAct : 0) * 44)}px`, background: i % 2 ? ACCENT : '#141414', cursor: 'pointer' }} />
+                    <span key={m.id || i} className="ov-bar clickable" role="button" tabIndex={0} title={m.title} onClick={() => setQuery(m.title || '')} onKeyDown={(e) => { if (e.key === 'Enter') setQuery(m.title || ''); }} style={{ height: `${12 + ((maxAct ? (Number(m.hours) || 0) / maxAct : 0) * 44)}px`, background: i % 2 ? ACCENT : 'var(--ink)', cursor: 'pointer' }} />
                   ))}
               </div>
             </div>

@@ -125,7 +125,7 @@ export default function ExportView() {
           <p className="home-meta">Nothing exported yet.</p>
         ) : history.map((item) => (
           <div key={item.id} className="home-row">
-            <Check size={15} style={{ color: '#0E9384' }} aria-hidden="true" />
+            <Check size={15} style={{ color: 'var(--teal-dark)' }} aria-hidden="true" />
             <div style={{ minWidth: 0, flex: 1 }}>
               <div className="home-title" style={{ overflowWrap: 'anywhere' }}>{item.name}</div>
               <div className="home-meta">{item.size} · {item.at.toLocaleTimeString()}</div>

@@ -163,7 +163,7 @@ export default function TeamsView() {
       {members.length === 0 ? (
         <div className="home-card">
           <div className="home-empty">
-            <Users size={28} style={{ color: '#94A3B8' }} aria-hidden="true" />
+            <Users size={28} style={{ color: 'var(--ink-3)' }} aria-hidden="true" />
             <p>You haven&apos;t added any team members yet.</p>
             {!showForm && <button type="button" className="home-btn primary" onClick={() => setShowForm(true)}><Plus size={14} /> Add member</button>}
           </div>

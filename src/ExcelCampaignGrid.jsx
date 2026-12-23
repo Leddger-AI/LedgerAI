@@ -24,7 +24,7 @@ const excelTheme = themeQuartz.withParams({
   rowHoverColor: '#F0F8FF',
   selectedRowBackgroundColor: '#E8F0FE',
   cellHorizontalPaddingScale: 1,
-  fontFamily: { googleFont: 'Poppins' },
+  fontFamily: 'inherit',
   fontSize: 13,
   accentColor: '#1A73E8'
 });
@@ -243,7 +243,7 @@ export default function ExcelCampaignGrid() {
           style={{
             display: 'flex', alignItems: 'center', gap: '6px', padding: '9px 16px',
             fontSize: '13px', fontWeight: 500, borderRadius: '6px', cursor: 'pointer',
-            border: '1px solid #D9D9D9', backgroundColor: '#FFFFFF', color: '#1A1A1A'
+            border: '1px solid var(--line-2)', backgroundColor: 'var(--surface)', color: 'var(--ink)'
           }}
         >
           <Upload size={15} />
@@ -263,7 +263,7 @@ export default function ExcelCampaignGrid() {
           style={{
             display: 'flex', alignItems: 'center', gap: '6px', padding: '9px 16px',
             fontSize: '13px', fontWeight: 500, borderRadius: '6px', cursor: 'pointer',
-            border: '1px solid #D9D9D9', backgroundColor: '#FFFFFF', color: '#1A1A1A'
+            border: '1px solid var(--line-2)', backgroundColor: 'var(--surface)', color: 'var(--ink)'
           }}
         >
           <Plus size={15} />
@@ -276,7 +276,7 @@ export default function ExcelCampaignGrid() {
             value={selectedDraftId}
             onChange={(e) => setSelectedDraftId(e.target.value)}
             disabled={launching}
-            style={{ padding: '9px 12px', fontSize: '13px', borderRadius: '6px', border: '1px solid #D9D9D9', backgroundColor: '#FFFFFF', color: '#1A1A1A', maxWidth: '100%', minWidth: 0 }}
+            style={{ padding: '9px 12px', fontSize: '13px', borderRadius: '6px', border: '1px solid var(--line-2)', backgroundColor: 'var(--surface)', color: 'var(--ink)', maxWidth: '100%', minWidth: 0 }}
           >
             {drafts.map((d) => (
               <option key={d._id} value={d._id}>{d.subject || 'Untitled Draft'}</option>
@@ -284,7 +284,7 @@ export default function ExcelCampaignGrid() {
           </select>
         )}
 
-        <span style={{ fontSize: '12px', color: '#6B6B6B', marginLeft: '4px' }}>
+        <span style={{ fontSize: '12px', color: 'var(--ink-3)', marginLeft: '4px' }}>
           {rowData.length} row{rowData.length !== 1 ? 's' : ''}
         </span>
       </div>
@@ -292,9 +292,9 @@ export default function ExcelCampaignGrid() {
       {importStatus && (
         <div style={{
           padding: '10px 14px', borderRadius: '6px', fontSize: '12.5px',
-          backgroundColor: importStatus.type === 'success' ? '#EAF7ED' : '#FDEBEC',
-          color: importStatus.type === 'success' ? '#1E7A34' : '#B3261E',
-          border: `1px solid ${importStatus.type === 'success' ? '#BFE6C6' : '#F3C0C0'}`
+          backgroundColor: importStatus.type === 'success' ? 'var(--good-wash)' : 'var(--bad-wash)',
+          color: importStatus.type === 'success' ? 'var(--good)' : 'var(--bad)',
+          border: `1px solid ${importStatus.type === 'success' ? 'var(--good-line)' : 'var(--bad-line)'}`
         }}>
           {importStatus.message}
         </div>
@@ -323,7 +323,7 @@ export default function ExcelCampaignGrid() {
           style={{
             display: 'flex', alignItems: 'center', gap: '8px', padding: '11px 22px',
             fontSize: '13.5px', fontWeight: 600, borderRadius: '6px', cursor: 'pointer',
-            border: 'none', backgroundColor: '#D7FEFA', color: '#0F3D3A'
+            border: 'none', backgroundColor: 'var(--mint)', color: 'var(--ink)'
           }}
         >
           <Rocket size={16} />
@@ -334,9 +334,9 @@ export default function ExcelCampaignGrid() {
           <div style={{
             display: 'flex', alignItems: 'center', gap: '8px', padding: '10px 16px',
             borderRadius: '6px', fontSize: '12.5px',
-            backgroundColor: launchToast.type === 'success' ? '#EAF7ED' : '#FDEBEC',
-            color: launchToast.type === 'success' ? '#1E7A34' : '#B3261E',
-            border: `1px solid ${launchToast.type === 'success' ? '#BFE6C6' : '#F3C0C0'}`
+            backgroundColor: launchToast.type === 'success' ? 'var(--good-wash)' : 'var(--bad-wash)',
+            color: launchToast.type === 'success' ? 'var(--good)' : 'var(--bad)',
+            border: `1px solid ${launchToast.type === 'success' ? 'var(--good-line)' : 'var(--bad-line)'}`
           }}>
             {launchToast.type === 'success' ? <CheckCircle2 size={14} /> : <AlertCircle size={14} />}
             {launchToast.message}

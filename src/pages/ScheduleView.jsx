@@ -186,7 +186,7 @@ export default function ScheduleView() {
                       alignItems: 'center',
                       gap: '6px',
                       fontSize: '12px',
-                      color: '#ef4444',
+                      color: 'var(--bad)',
                       opacity: cancelling === campaign._id ? 0.6 : 1
                     }}
                   >

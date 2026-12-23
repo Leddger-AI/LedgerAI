@@ -22,19 +22,19 @@
 }
 
 .tft-month {
-  border: 1px solid #E2E8F0;
+  border: 1px solid var(--line);
   border-radius: 12px;
   padding: 16px 18px;
-  background: #fff;
+  background: var(--surface);
 }
 
-.tft-month > b { font-size: 15px; color: #141414; display: block; }
-.tft-month > span { font-size: 12px; color: #94A3B8; }
+.tft-month > b { font-size: 15px; color: var(--ink); display: block; }
+.tft-month > span { font-size: 12px; color: var(--ink-3); }
 
 .tft-monthnav {
   display: flex;
   justify-content: space-between;
-  color: #CBD5E1;
+  color: var(--line-2);
   font-size: 13px;
   letter-spacing: 0.08em;
   margin: 10px 0 6px 0;
@@ -46,31 +46,31 @@
   text-align: center;
 }
 
-.tft-week span { font-size: 11px; color: #94A3B8; padding: 4px 0; }
+.tft-week span { font-size: 11px; color: var(--ink-3); padding: 4px 0; }
 
 .tft-day {
   font-size: 13px;
   padding: 5px 0;
   border-radius: 8px;
-  color: #141414;
+  color: var(--ink);
   position: relative;
   transition: all 0.3s ease;
 }
 
-.tft-day.sel-red { border: 1.5px solid #E2725B; }
+.tft-day.sel-red { border: 1.5px solid var(--accent-bright); }
 .tft-day.sel-red::after {
   content: ''; position: absolute; top: 4px; right: 6px;
-  width: 6px; height: 6px; border-radius: 50%; background: #E2725B;
+  width: 6px; height: 6px; border-radius: 50%; background: var(--accent);
 }
-.tft-day.sel-yellow { border: 1.5px solid #EAB308; }
-.tft-day.sel-blue { border: 1.5px solid #3B82F6; }
+.tft-day.sel-yellow { border: 1.5px solid var(--warn-bright); }
+.tft-day.sel-blue { border: 1.5px solid var(--blue); }
 .tft-day.sel-blue::after {
   content: ''; position: absolute; top: 4px; right: 6px;
-  width: 6px; height: 6px; border-radius: 50%; background: #3B82F6;
+  width: 6px; height: 6px; border-radius: 50%; background: var(--blue);
 }
-.tft-day.sel-hl { background: #FEF9C3; color: #A16207; font-weight: 800; }
+.tft-day.sel-hl { background: var(--warn-wash); color: var(--warn); font-weight: 800; }
 
-.tft-monthfoot { font-size: 13px; font-weight: 700; color: #141414; text-align: center; margin-top: 10px; }
+.tft-monthfoot { font-size: 13px; font-weight: 700; color: var(--ink); text-align: center; margin-top: 10px; }
 
 /* Drum time picker — hour : minute columns, selected pops big.
    The strip SLIDES (translateY) under the cursor like a real drag. */
@@ -80,9 +80,9 @@
   justify-content: center;
   gap: 10px;
   padding: 8px 0;
-  border: 1px solid #E2E8F0;
+  border: 1px solid var(--line);
   border-radius: 12px;
-  background: #F8FAFC;
+  background: var(--wash);
 }
 
 .tft-drum {
@@ -115,19 +115,19 @@
 .tft-strip span.sel {
   font-size: 40px;
   font-weight: 800;
-  color: #3F3D91;
+  color: var(--indigo);
 }
 
 .tft-drum label {
   font-size: 12px;
-  color: rgba(20, 20, 20, 0.5);
+  color: var(--ink-3);
   margin-top: 6px;
 }
 
 .tft-colon {
   font-size: 32px;
   font-weight: 800;
-  color: #3F3D91;
+  color: var(--indigo);
   padding-bottom: 20px;
 }
 
@@ -139,7 +139,7 @@
   position: relative;
   display: grid;
   grid-template-columns: 200px minmax(0, 1fr);
-  background: #fff;
+  background: var(--surface);
   border: 1px solid rgba(20, 20, 20, 0.1);
   border-radius: 20px;
   box-shadow: 0 24px 60px rgba(20, 20, 20, 0.12);
@@ -163,11 +163,11 @@
   justify-content: space-between;
 }
 
-.tft-topbar b { font-size: 16px; color: #141414; }
+.tft-topbar b { font-size: 16px; color: var(--ink); }
 
 .tft-viewtoggle {
   display: flex;
-  border: 1px solid #E2E8F0;
+  border: 1px solid var(--line);
   border-radius: 999px;
   padding: 3px;
   gap: 2px;
@@ -179,13 +179,13 @@
   gap: 6px;
   font-size: 12px;
   font-weight: 700;
-  color: #94A3B8;
+  color: var(--ink-3);
   padding: 6px 12px;
   border-radius: 999px;
   transition: all 0.3s ease;
 }
 
-.tft-viewtoggle span.on { background: #141414; color: #fff; }
+.tft-viewtoggle span.on { background: var(--ink); color: var(--white); }
 
 .tft-split {
   display: grid;
@@ -199,28 +199,28 @@
 .tft-save {
   margin-top: auto;
   text-align: center;
-  border: 1px solid #E2E8F0;
-  background: #F8FAFC;
+  border: 1px solid var(--line);
+  background: var(--wash);
   border-radius: 8px;
   padding: 10px;
   font-size: 13px;
   font-weight: 700;
-  color: #64748B;
+  color: var(--ink-3);
   transition: all 0.3s ease;
 }
 
-.tft-save.done { background: #059669; border-color: #059669; color: #fff; }
+.tft-save.done { background: var(--good-bright); border-color: var(--good-bright); color: var(--white); }
 
 .tft-phone {
-  border: 3px solid #141414;
+  border: 3px solid var(--ink);
   border-radius: 16px;
   padding: 18px;
   display: flex;
   flex-direction: column;
   gap: 8px;
   font-size: 13px;
-  color: #64748B;
-  background: #fff;
+  color: var(--ink-3);
+  background: var(--surface);
   transition: all 0.45s ease;
   margin: 0 auto;
   width: 100%;
@@ -245,28 +245,28 @@
   width: 72px;
   height: 8px;
   border-radius: 4px;
-  background: #141414;
+  background: var(--ink);
 }
 
-.tft-phone b { color: #141414; font-size: 14px; text-align: center; }
+.tft-phone b { color: var(--ink); font-size: 14px; text-align: center; }
 
 .tft-cal { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
 
 .tft-date {
-  border: 1px solid #E2E8F0;
+  border: 1px solid var(--line);
   border-radius: 12px;
   padding: 20px;
   display: flex;
   flex-direction: column;
   gap: 6px;
   font-size: 13px;
-  color: #64748B;
+  color: var(--ink-3);
   transition: all 0.3s ease;
 }
 
-.tft-date b { font-size: 20px; color: #CBD5E1; }
-.tft-date.lit { border-color: #0E9384; }
-.tft-date.lit b { color: #141414; }
+.tft-date b { font-size: 20px; color: var(--line-2); }
+.tft-date.lit { border-color: var(--teal); }
+.tft-date.lit b { color: var(--ink); }
 
 .tft-activate {
   text-align: center;
@@ -274,8 +274,8 @@
   padding: 14px;
   font-weight: 800;
   font-size: 14px;
-  background: #F1F5F9;
-  color: #64748B;
+  background: var(--wash-2);
+  color: var(--ink-3);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -283,7 +283,7 @@
   transition: all 0.3s ease;
 }
 
-.tft-activate.done { background: #059669; color: #fff; }
+.tft-activate.done { background: var(--good-bright); color: var(--white); }
 
 @media (max-width: 640px) {
   .tft-app { grid-template-columns: 1fr; }

@@ -9,6 +9,7 @@ export const USERS = {
   'other@e2e.test': { id: '22222222-2222-4222-8222-222222222222', password: 'other-pass' },
   // Never written to by the journeys, so page checks see a stable empty account
   'pages@e2e.test': { id: '33333333-3333-4333-8333-333333333333', password: 'pages-pass' },
+  'filled@e2e.test': { id: '44444444-4444-4444-8444-444444444444', password: 'filled-pass' },
 };
 
 // Column defaults and NOT NULL columns from server/supabase_schema.sql

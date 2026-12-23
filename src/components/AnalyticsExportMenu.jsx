@@ -5,9 +5,9 @@ import { getAuthToken } from '../supabaseAuth';
 const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000';
 
 const FORMATS = [
-  { id: 'csv', label: 'CSV', desc: 'Spreadsheet-compatible tabular data', icon: FileSpreadsheet, color: '#22C55E' },
-  { id: 'json', label: 'JSON', desc: 'Raw structured data for developers', icon: FileJson, color: '#F59E0B' },
-  { id: 'pdf', label: 'PDF', desc: 'Print-ready summary report', icon: FileText, color: '#EF4444' },
+  { id: 'csv', label: 'CSV', desc: 'Spreadsheet-compatible tabular data', icon: FileSpreadsheet, color: 'var(--good)' },
+  { id: 'json', label: 'JSON', desc: 'Raw structured data for developers', icon: FileJson, color: 'var(--warn)' },
+  { id: 'pdf', label: 'PDF', desc: 'Print-ready summary report', icon: FileText, color: 'var(--bad)' },
 ];
 
 /**

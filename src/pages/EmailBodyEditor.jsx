@@ -24,11 +24,11 @@ const DEFAULT_VARIABLES = [
 
 const SignalBars = ({ level }) => {
   // level: 'high' (green, 3 bars), 'med' (yellow, 2 bars), 'low' (red, 1 bar), 'none' (grey, 0 active)
-  let color1 = '#E2E8F0', color2 = '#E2E8F0', color3 = '#E2E8F0';
+  let color1 = 'var(--line)', color2 = 'var(--line)', color3 = 'var(--line)';
   
-  if (level === 'high') { color1 = '#10B981'; color2 = '#10B981'; color3 = '#10B981'; }
-  else if (level === 'med') { color1 = '#F59E0B'; color2 = '#F59E0B'; }
-  else if (level === 'low') { color1 = '#EF4444'; }
+  if (level === 'high') { color1 = 'var(--good-bright)'; color2 = 'var(--good-bright)'; color3 = 'var(--good-bright)'; }
+  else if (level === 'med') { color1 = 'var(--warn-bright)'; color2 = 'var(--warn-bright)'; }
+  else if (level === 'low') { color1 = 'var(--bad-bright)'; }
 
   return (
     <div className="signal-bars">
@@ -538,11 +538,11 @@ export default function EmailBodyEditor() {
                 
                 {showVariables && (
                   <div className="variables-dropdown">
-                    <div style={{ padding: '4px 8px', borderBottom: '1px solid #E2E8F0', marginBottom: '4px', display: 'flex', gap: '8px', alignItems: 'center' }}>
-                      <span style={{ fontSize: '11px', color: '#64748B' }}>
+                    <div style={{ padding: '4px 8px', borderBottom: '1px solid var(--line)', marginBottom: '4px', display: 'flex', gap: '8px', alignItems: 'center' }}>
+                      <span style={{ fontSize: '11px', color: 'var(--ink-3)' }}>
                         {varFilter ? `matching “${varFilter}” — click to insert` : 'click to insert at caret'}
                       </span>
-                      <label style={{ marginLeft: 'auto', fontSize: '11px', color: '#64748B', display: 'flex', gap: '4px', alignItems: 'center', cursor: 'pointer' }}>
+                      <label style={{ marginLeft: 'auto', fontSize: '11px', color: 'var(--ink-3)', display: 'flex', gap: '4px', alignItems: 'center', cursor: 'pointer' }}>
                         <input type="checkbox" checked={autoSuggestBody} onChange={e => { setAutoSuggestBody(e.target.checked); if (!e.target.checked) setVarFilter(''); }} />
                         auto
                       </label>
@@ -573,7 +573,7 @@ export default function EmailBodyEditor() {
           </div>
 
           {/* Sheet status strip: columns / rows / email counts / unmapped */}
-          <div className="insight-card" style={{ borderRadius: '0 0 8px 8px', borderTop: '1px dashed #CBD5E1' }}>
+          <div className="insight-card" style={{ borderRadius: '0 0 8px 8px', borderTop: '1px dashed var(--line-2)' }}>
             {!attachedSheet ? (
               <p className="insight-hint" style={{ margin: 0 }}>Attach an Excel/CSV or Roster sheet to bind columns — type <b>d1..</b> or <b>{`{{`}</b> to auto-insert them as pills.</p>
             ) : (

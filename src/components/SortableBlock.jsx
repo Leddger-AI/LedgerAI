@@ -7,7 +7,7 @@ function MiniPreview({ block, emailFormat }) {
   const label = (
     <span className="form-label">
       {payload.label}
-      {payload.isRequired && <span style={{ color: '#DC2626' }}> *</span>}
+      {payload.isRequired && <span style={{ color: 'var(--bad)' }}> *</span>}
     </span>
   );
   switch (block.type) {

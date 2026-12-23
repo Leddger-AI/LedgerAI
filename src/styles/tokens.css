@@ -1,0 +1,104 @@
+/* The one place where colours, type, spacing, corners and motion are defined.
+   Everything else uses these names. `npm run lint` rejects new colours
+   written anywhere else. Reasons: docs/redesign-2027/04-design-direction.md */
+:root {
+  /* Paper and ink */
+  --paper: #F2E8D5;        /* page background, the brand cream */
+  --surface: #FFFDF9;      /* cards, tables, inputs */
+  --wash: #FAF6EE;         /* quiet areas and hover on a card */
+  --wash-2: #F3ECDF;       /* selected rows, chips, tracks */
+  --line: #E4D9C4;         /* borders */
+  --line-2: #CFC3AC;       /* stronger borders */
+  --ink: #141414;          /* text and main buttons */
+  --ink-hover: #333333;    /* main button under the pointer */
+  --ink-2: #55504A;        /* secondary text */
+  --ink-3: #6B655D;        /* quiet text; still 4.5:1 on paper */
+  --ink-4: #8F877B;        /* icons and placeholders, never sentences */
+  --white: #FFFFFF;        /* text on ink, accent or status colours */
+
+  /* One accent */
+  --accent: #C2410C;       /* text, buttons, active items */
+  --accent-bright: #E4573D; /* charts and large shapes */
+  --accent-wash: #FBE9E0;
+
+  /* Status: always together with a word or an icon */
+  --good: #15803D;
+  --good-bright: #16A34A;
+  --good-wash: #EAF6EC;
+  --good-line: #A9D9B6;
+  --warn: #B45309;
+  --warn-bright: #F59E0B;
+  --warn-wash: #FDF3D7;
+  --bad: #B91C1C;
+  --bad-bright: #DC2626;
+  --bad-wash: #FDEDEA;
+  --bad-line: #F5C6C0;
+
+  /* Dark public pages, until phases 11 and 12 restyle them */
+  --night: #1A1D1D;
+  --night-2: #2B2E2E;
+  --mint: #D7FEFA;
+
+  /* Hues older pages still use. Each page phase replaces them. */
+  --teal: #0E9384;         /* bars and icons */
+  --teal-dark: #0B7468;    /* text */
+  --teal-wash: #E6F5F3;
+  --blue: #1D4ED8;
+  --blue-wash: #EFF6FF;
+  --indigo: #4F46E5;
+  --indigo-wash: #EEF2FF;
+  --violet: #7C3AED;
+  --pink: #DB2777;
+  --orange: #F97316;
+
+  /* Charts, in the order series are added */
+  --chart-1: var(--teal);
+  --chart-2: var(--accent-bright);
+  --chart-3: var(--warn-bright);
+  --chart-4: var(--indigo);
+  --chart-5: var(--ink-3);
+  --chart-6: var(--pink);
+
+  /* Type */
+  --font-body: 'Inter Variable', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-display: 'Outfit Variable', var(--font-body);
+  --font-mono: ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
+  --text-12: 12px;
+  --text-13: 13px;
+  --text-14: 14px;
+  --text-16: 16px;
+  --text-20: 20px;
+  --text-28: 28px;
+  --text-40: 40px;
+  --text-64: 64px;
+
+  /* Space */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 24px;
+  --space-6: 32px;
+  --space-7: 48px;
+  --space-8: 64px;
+  --space-9: 96px;
+
+  /* Corners and depth */
+  --radius-control: 6px;
+  --radius-card: 10px;
+  --radius-full: 999px;
+  --shadow-raised: 0 1px 2px rgba(20, 20, 20, 0.06), 0 4px 12px rgba(20, 20, 20, 0.06);
+  --shadow-overlay: 0 12px 40px rgba(20, 20, 20, 0.18);
+
+  /* Motion */
+  --motion-fast: 120ms;
+  --motion-panel: 200ms;
+  --ease: cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --motion-fast: 0ms;
+    --motion-panel: 0ms;
+  }
+}

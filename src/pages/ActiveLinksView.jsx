@@ -31,8 +31,8 @@ const FormPreviewCard = ({ draft }) => {
       <div className="form-preview-header">
         <h3 className="form-preview-title">{title}</h3>
         <div className="form-preview-meta" style={{ 
-          backgroundColor: isExpired ? '#FEF2F2' : '#ECFDF5',
-          color: isExpired ? '#991B1B' : '#065F46'
+          backgroundColor: isExpired ? 'var(--bad-wash)' : 'var(--good-wash)',
+          color: isExpired ? 'var(--bad)' : 'var(--good)'
         }}>
           {isExpired ? <AlertCircle size={14} /> : <Clock size={14} />}
           {isExpired ? 'Expired' : hasExpiry ? `Expires: ${expiresDate.toLocaleString()}` : 'No expiry'}
@@ -46,19 +46,19 @@ const FormPreviewCard = ({ draft }) => {
             {field.type === 'textarea' ? (
               <div className="mini-field-textarea"></div>
             ) : field.type === 'select' || field.type === 'radio' ? (
-              <div className="mini-field-input" style={{ backgroundColor: '#F1F5F9' }}></div>
+              <div className="mini-field-input" style={{ backgroundColor: 'var(--wash-2)' }}></div>
             ) : (
               <div className="mini-field-input"></div>
             )}
           </div>
         ))}
         {fields.length > 3 && (
-          <div style={{ fontSize: '11px', color: '#64748B', textAlign: 'center', marginTop: '4px' }}>
+          <div style={{ fontSize: '11px', color: 'var(--ink-3)', textAlign: 'center', marginTop: '4px' }}>
             + {fields.length - 3} more fields
           </div>
         )}
         {fields.length === 0 && (
-          <div style={{ fontSize: '11px', color: '#64748B', textAlign: 'center' }}>No fields defined</div>
+          <div style={{ fontSize: '11px', color: 'var(--ink-3)', textAlign: 'center' }}>No fields defined</div>
         )}
       </div>
       
@@ -84,7 +84,7 @@ const FormPreviewCard = ({ draft }) => {
             target="_blank"
             rel="noopener noreferrer"
             className="form-preview-copy-btn"
-            style={{ backgroundColor: '#F8FAFC', color: '#0F172A', border: '1px solid #CBD5E1' }}
+            style={{ backgroundColor: 'var(--wash)', color: 'var(--ink)', border: '1px solid var(--line-2)' }}
             title="Open in new tab"
           >
             <ExternalLink size={14} />
@@ -149,7 +149,7 @@ export default function ActiveLinksView() {
           </div>
         ) : (
           <div className="empty-state">
-            <Link2 size={48} style={{ color: '#CBD5E1' }} />
+            <Link2 size={48} style={{ color: 'var(--line-2)' }} />
             <h3>No Active Links Yet</h3>
             <p>Go to your Drafts, select a template, set a schedule, and activate it to generate a live link.</p>
           </div>

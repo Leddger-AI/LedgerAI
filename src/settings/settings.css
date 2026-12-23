@@ -134,20 +134,20 @@
 
 .settings-btn-primary {
   background: var(--color-cyan);
-  color: #FFFFFF;
+  color: var(--white);
   border-color: var(--color-cyan);
 }
 
 .settings-btn-primary:hover {
   background: var(--color-cyan-dim);
   border-color: var(--color-cyan-dim);
-  color: #FFFFFF;
+  color: var(--white);
 }
 
 .settings-btn-danger {
   background: var(--color-danger-glow);
   border-color: rgba(220, 38, 38, 0.2);
-  color: #B91C1C;
+  color: var(--bad);
 }
 
 .settings-btn-danger:hover {
@@ -251,7 +251,7 @@
   left: 3px;
   width: 18px;
   height: 18px;
-  background: #FFFFFF;
+  background: var(--surface);
   border-radius: 50%;
   transition: var(--transition-smooth);
   box-shadow: 0 1px 3px rgba(0,0,0,0.2);
@@ -331,7 +331,7 @@
 }
 
 button.settings-toggle-switch { border: 0; padding: 0; }
-button.settings-toggle-switch:focus-visible { outline: 2px solid #141414; outline-offset: 2px; }
+button.settings-toggle-switch:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
 
 @media (max-width: 767px) {
   :root { --profile-row-cols: minmax(0, 1fr); }
