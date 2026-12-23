@@ -60,7 +60,7 @@ run(process.execPath, ['index.js'], {
 
 const vite = path.join(root, 'node_modules/vite/bin/vite.js');
 const outDir = 'node_modules/.e2e-dist';
-run(process.execPath, [vite, 'build', '--outDir', outDir, '--logLevel', 'error'], {
+run(process.execPath, [vite, 'build', '--mode', 'e2e', '--outDir', outDir, '--logLevel', 'error'], {
   cwd: root,
   env: { ...process.env, VITE_API_URL: apiUrl, VITE_SUPABASE_URL: supabaseUrl, VITE_SUPABASE_ANON_KEY: 'e2e-anon' },
 }).on('exit', (code) => {

@@ -6,6 +6,7 @@ export const OWNER = { email: 'owner@e2e.test', password: 'owner-pass' };
 export const OTHER = { email: 'other@e2e.test', password: 'other-pass' };
 export const PAGES = { email: 'pages@e2e.test', password: 'pages-pass' };
 export const FILLED = { email: 'filled@e2e.test', password: 'filled-pass' };
+export const FILES = { email: 'files@e2e.test', password: 'files-pass' };
 
 export async function signIn(page, user = OWNER) {
   await page.goto('/login');

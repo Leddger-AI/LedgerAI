@@ -49,6 +49,7 @@ import {
   getAuthToken,
 } from './supabaseAuth';
 import Navbar from './Navbar.jsx';
+import ToastHost from './ui/ToastHost.jsx';
 // Dashboard pages load on demand so the first screen downloads less code
 const ProjectsView = lazy(() => import('./ProjectsView.jsx'));
 const TeamsView = lazy(() => import('./TeamsView.jsx'));
@@ -117,6 +118,8 @@ const TermsOfService = lazy(() => import('./pages/TermsOfService.jsx'));
 const PublicFormView = lazy(() => import('./pages/PublicFormView.jsx'));
 const UnsubscribeView = lazy(() => import('./pages/UnsubscribeView.jsx'));
 const DraftsView = lazy(() => import('./pages/DraftsView.jsx'));
+// Development and browser tests only; a normal build leaves the page out.
+const DevUi = import.meta.env.DEV || import.meta.env.MODE === 'e2e' ? lazy(() => import('./ui/DevUi.jsx')) : null;
 
 
 export default function App() {
@@ -1223,7 +1226,7 @@ export default function App() {
           setShowIntro(false);
         }} />
       )}
-      {location.pathname !== '/welcome' && location.pathname !== '/login' && location.pathname !== '/auth/github' && location.pathname !== '/unsubscribe' && !location.pathname.startsWith('/dashboard') && !location.pathname.startsWith('/form/') && (
+      {location.pathname !== '/welcome' && location.pathname !== '/login' && location.pathname !== '/auth/github' && location.pathname !== '/unsubscribe' && !location.pathname.startsWith('/dashboard') && !location.pathname.startsWith('/form/') && !location.pathname.startsWith('/dev/') && (
         <Navbar />
       )}
       <Suspense fallback={
@@ -1295,6 +1298,7 @@ export default function App() {
           <Route path="/terms" element={<TermsOfService />} />
           <Route path="/form/:title/:draftId" element={<PublicFormView />} />
           <Route path="/unsubscribe" element={<UnsubscribeView />} />
+          {DevUi && <Route path="/dev/ui" element={<DevUi />} />}
           
           <Route path="/dashboard/*" element={
             <ProtectedRoute user={user} authReady={authReady}>
@@ -1309,6 +1313,7 @@ export default function App() {
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
       </Suspense>
+      <ToastHost />
     </>
   );
 }
