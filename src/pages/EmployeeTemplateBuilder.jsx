@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { useLocation } from 'react-router-dom';
-import { User, Briefcase, Calendar, Star, Target, MessageSquare, ClipboardList, Zap, Monitor, Smartphone, Tablet, Camera, FileUp, Mail } from 'lucide-react';
+import { User, Briefcase, Calendar, Star, Target, MessageSquare, ClipboardList, Zap, Monitor, Smartphone, Tablet, Camera, FileUp, Mail, CheckCircle2 } from 'lucide-react';
 import { getAuthToken } from '../supabaseAuth';
 import './TemplateBuilder.css';
 
@@ -152,7 +152,7 @@ export default function EmployeeTemplateBuilder() {
     <div className="template-builder-container">
       {showSuccess && (
         <div className="success-overlay">
-          <video src="/Sucess.webm" autoPlay muted className="success-video" />
+          <CheckCircle2 size={72} color="#0E9384" aria-hidden="true" />
           <p className="success-text">{saveMsg}</p>
         </div>
       )}

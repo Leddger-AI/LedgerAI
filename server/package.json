@@ -23,7 +23,7 @@
     "googleapis": "^174.0.1",
     "ics": "^3.12.1",
     "mammoth": "1.13.0",
-    "mongoose": "^9.9.1",
+    "mongoose": "9.9.5",
     "multer": "^2.2.0",
     "nodemailer": "^9.0.5",
     "pdfkit": "^0.16.0",

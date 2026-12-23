@@ -13,6 +13,9 @@ const localYmd = (d) => {
 import CustomTimePicker from '../components/CustomTimePicker';
 import './DraftsView.css';
 
+// Links stay open for a week unless the user picks another date.
+const WEEK_MS = 7 * 24 * 60 * 60 * 1000;
+
 const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000';
 
 export default function DraftsView() {
@@ -25,7 +28,7 @@ export default function DraftsView() {
   const [deleteVerify, setDeleteVerify] = useState(false);
   const [isDeleting, setIsDeleting] = useState(false);
   
-  const [expiryDate, setExpiryDate] = useState(localYmd(new Date()));
+  const [expiryDate, setExpiryDate] = useState(() => localYmd(Date.now() + WEEK_MS));
   const [expiryTime, setExpiryTime] = useState('07:00');
   const [isActivating, setIsActivating] = useState(false);
   const [submissions, setSubmissions] = useState([]);
@@ -105,6 +108,10 @@ export default function DraftsView() {
   const handleActivateDraft = async () => {
     if (!expiryDate || !expiryTime) {
       alert('Please select both a date and time.');
+      return;
+    }
+    if (new Date(`${expiryDate}T${expiryTime}:00`) <= new Date()) {
+      alert('The expiry date and time must be in the future.');
       return;
     }
 

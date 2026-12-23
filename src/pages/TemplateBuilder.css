@@ -635,11 +635,6 @@
   justify-content: center;
   animation: fadeIn 0.3s ease;
 }
-.success-video {
-  width: 300px;
-  height: 300px;
-  object-fit: contain;
-}
 .success-overlay {
   flex-direction: column;
   gap: 8px;

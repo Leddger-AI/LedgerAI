@@ -50,3 +50,28 @@ jobs:
       - run: npx jest --config jest.config.js --ci
         env:
           NODE_ENV: test
+
+  e2e:
+    name: Browser tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: |
+            package-lock.json
+            server/package-lock.json
+      - run: npm ci --ignore-scripts
+      - run: npm ci
+        working-directory: server
+      - run: npx playwright install --with-deps chromium
+      # Runs against local stand-ins only; needs no secrets
+      - run: npm run test:e2e
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: playwright-traces
+          path: test-results
+          retention-days: 7

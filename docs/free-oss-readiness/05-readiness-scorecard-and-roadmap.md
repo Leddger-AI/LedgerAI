@@ -37,10 +37,9 @@ Ratings reflect what was **verified**, not what the code is expected to do.
 | 19 | Responsive layout | ★ | ★★★★ | ★★★★ | 37 pages × 4 widths clean. Gap: landing and public form not swept |
 | 20 | Speed | ★★ | ★★★★ | ★★★★ | 191 KB first load. Gap: Supabase client could load later |
 | 21 | Security & operations | ★★ | ★★ | ★★★★ | CORS default, rate limit, crypto RNG, CI, keep-alive, lint 0 errors |
-| 22 | Automated tests | ★★★ | ★★★ | ★★★ | 319 backend tests, env-independent. Gap: no browser tests |
+| 22 | Automated tests | ★★★ | ★★★ | ★★★★ | 340 backend tests and 51 browser tests (`npm run test:e2e`), both in CI. Gap: Google, email and AI providers are not exercised |
 
-**Summary:** 18 of 22 at ★★★★. The four below (1, 13, 18, 22) are blocked on owner
-actions or on building browser tests — not on known defects.
+**Summary:** 19 of 22 at ★★★★. The three below (1, 13, 18) are blocked on owner actions.
 
 ## 3. Owner actions to reach ★★★★ everywhere
 

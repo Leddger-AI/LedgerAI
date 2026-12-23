@@ -57,4 +57,10 @@ export default defineConfig([
     files: ['*.{js,mjs,cjs}'],
     languageOptions: { globals: globals.node },
   },
+  {
+    // Browser tests (page.evaluate callbacks run in the browser)
+    files: ['e2e/**/*.{js,mjs}'],
+    extends: [js.configs.recommended],
+    languageOptions: { globals: { ...globals.node, ...globals.browser } },
+  },
 ])

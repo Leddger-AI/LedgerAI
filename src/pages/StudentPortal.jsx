@@ -1,7 +1,7 @@
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
 import { Lock, FileSignature, UploadCloud, Link2, GitBranch, Globe } from 'lucide-react';
 import '../LandingPage.css'; // Inherit styling
-import { getCurrentUser, getAuthToken } from '../supabaseAuth';
+import { getAuthToken } from '../supabaseAuth';
 import { encryptForRecruiter, shrinkImage } from '../utils/portalCrypto';
 
 const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000';
@@ -40,46 +40,6 @@ export default function StudentPortal() {
   const [isCodeValid, setIsCodeValid] = useState(false);
   const [formConfig, setFormConfig] = useState(DEFAULT_FORM_CONFIG);
   const [formData, setFormData] = useState({ idea: '', procedure: '', experience: '', githubUsername: '', linkedinUsername: '', portfolioUrl: '', manualAvatar: '' });
-  
-  useEffect(() => {
-    // Ensure user is signed in (Supabase handles session persistence)
-    getCurrentUser().then((user) => {
-      if (!user) {
-        // No anonymous auth in Supabase by default — user can still browse
-      }
-    });
-
-    const params = new URLSearchParams(window.location.search);
-    const username = params.get('githubUsername');
-    const token = params.get('githubToken');
-    const status = params.get('status');
-
-    if (status === 'connected' && username) {
-      setFormData(prev => ({
-        ...prev,
-        githubUsername: username
-      }));
-      localStorage.setItem('github_access_token', token);
-      alert(`Successfully connected GitHub account: ${username}!`);
-      window.history.replaceState({}, document.title, window.location.pathname);
-    }
-  }, []);
-
-  const handleConnectGitHub = async () => {
-    const clientId = 'Iv23liDJmyW1k1Xc3aA6';
-    const redirectUri = encodeURIComponent('http://localhost:8000/api/github/callback');
-    
-    // Extract candidate user ID (Supabase)
-    const currentUser = await getCurrentUser();
-    const userId = currentUser?.id || 'anonymous';
-    // Unguessable OAuth state (CSRF protection) from the crypto RNG
-    const nonce = Array.from(crypto.getRandomValues(new Uint8Array(16)), (b) => b.toString(16).padStart(2, '0')).join('');
-    const state = `${nonce}:${userId}`;
-    
-    localStorage.setItem('github_oauth_state', state);
-    const authUrl = `https://github.com/login/oauth/authorize?client_id=${clientId}&redirect_uri=${redirectUri}&state=${state}&scope=user:email`;
-    window.location.href = authUrl;
-  };
   const [submitted, setSubmitted] = useState(false);
   const [submittedAt, setSubmittedAt] = useState(null);
   const [recruiterKey, setRecruiterKey] = useState(null);
@@ -138,7 +98,8 @@ export default function StudentPortal() {
       score: null,
       scoreNote: 'pending-evaluation',
       githubUsername: formConfig.requestGithub ? formData.githubUsername || '' : '',
-      githubPrivateAccessGranted: formConfig.requestGithubPrivate,
+      // A request is not a grant: this form never obtains repository access.
+      githubPrivateAccessGranted: false,
       linkedinUsername: formConfig.requestLinkedin ? formData.linkedinUsername || '' : '',
       portfolioUrl: formConfig.requestPortfolio ? formData.portfolioUrl || '' : '',
       manualAvatar: formData.manualAvatar || ''
@@ -245,40 +206,16 @@ export default function StudentPortal() {
                   <label htmlFor="sp-github" style={{ display: 'flex', alignItems: 'center', gap: '6px', fontWeight: '600', marginBottom: '8px', color: 'rgba(255,255,255,0.8)' }}>
                     <GitBranch size={14} /> GitHub Username
                   </label>
-                  <div style={{ display: 'flex', flexWrap: 'wrap', gap: '10px' }}>
-                    <div style={{ flex: '1 1 200px', minWidth: 0 }}>
-                      <PrefixedLinkInput id="sp-github"
-                        prefix="github.com/"
-                        value={formData.githubUsername}
-                        onChange={(e) => setFormData({...formData, githubUsername: e.target.value})}
-                        placeholder="torvalds"
-                      />
-                    </div>
-                    <button
-                      type="button"
-                      onClick={handleConnectGitHub}
-                      style={{
-                        backgroundColor: '#2B2E2E',
-                        color: '#ffffff',
-                        border: '1px solid rgba(255, 255, 255, 0.08)',
-                        borderRadius: '8px',
-                        padding: '10px 16px',
-                        fontWeight: '600',
-                        cursor: 'pointer',
-                        display: 'flex',
-                        alignItems: 'center',
-                        gap: '6px',
-                        transition: 'background-color 0.2s',
-                        flexShrink: 0
-                      }}
-                    >
-                      Connect GitHub
-                    </button>
-                  </div>
+                  <PrefixedLinkInput id="sp-github"
+                    prefix="github.com/"
+                    value={formData.githubUsername}
+                    onChange={(e) => setFormData({...formData, githubUsername: e.target.value})}
+                    placeholder="torvalds"
+                  />
                   {formConfig.requestGithubPrivate && (
                     <div style={{ display: 'flex', alignItems: 'center', gap: '6px', marginTop: '8px', fontSize: '12px', color: 'rgba(255,255,255,0.5)' }}>
                       <Lock size={12} />
-                      This recruiter also requests access to your private repositories.
+                      This recruiter would also like to see private repositories. Nothing is shared here: if you agree, invite them on GitHub yourself.
                     </div>
                   )}
                 </div>

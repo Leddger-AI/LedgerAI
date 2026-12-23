@@ -42,4 +42,6 @@ async function main() {
   }
 }
 
-main().catch(err => { console.error(err); process.exitCode = 1; });
+// Exit explicitly, as the server does on SIGTERM: Agenda can leave an internal
+// timer pending after stop(), which made this script hang intermittently.
+main().then(() => process.exit(0), err => { console.error(err); process.exit(1); });

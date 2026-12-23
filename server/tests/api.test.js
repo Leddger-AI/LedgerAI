@@ -437,6 +437,17 @@ describe('Drafts API', () => {
       expect(res.status).toBe(400);
     });
 
+    test('D8b: refuses an expiry that has already passed or is not a date', async () => {
+      for (const expiresAt of [new Date(Date.now() - 60000).toISOString(), 'soon']) {
+        const res = await request(app)
+          .put('/api/drafts/draft-1/activate')
+          .set('x-test-uid', 'test-user-uid')
+          .send({ expiresAt });
+        expect(res.status).toBe(400);
+        expect(res.body.error).toMatch(/future/);
+      }
+    });
+
     test('D9: returns 404 when draft not found', async () => {
       mockSupabaseQuery.data = null;
       mockSupabaseQuery.error = { message: 'Not found' };

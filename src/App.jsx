@@ -167,7 +167,9 @@ export default function App() {
     Object.entries(PATH_TAB_MAP).map(([path, tab]) => [tab, path])
   );
 
-  const activeTab = PATH_TAB_MAP[location.pathname] || 'Home';
+  // Unknown dashboard URLs must reach the "Page not found" screen, not Home.
+  const activeTab = PATH_TAB_MAP[location.pathname.replace(/\/+$/, '')]
+    || (location.pathname.startsWith('/dashboard/') ? 'Page not found' : 'Home');
 
   const calculatePrimaryNav = (tab) => {
     if (['Home', 'Command Center', 'Alerts', 'Attribution', 'Live Ticker', 'Budgets'].includes(tab)) return 'Home';

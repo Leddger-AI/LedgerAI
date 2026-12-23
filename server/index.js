@@ -573,6 +573,10 @@ app.put('/api/drafts/:draftId/activate', verifyToken, async (req, res) => {
     if (!expiresAt) {
       return res.status(400).json({ error: 'expiresAt is required' });
     }
+    const expiry = new Date(expiresAt);
+    if (Number.isNaN(expiry.getTime()) || expiry <= new Date()) {
+      return res.status(400).json({ error: 'expiresAt must be a valid time in the future' });
+    }
 
     const { data: draft, error: findError } = await supabase
       .from('form_drafts')
