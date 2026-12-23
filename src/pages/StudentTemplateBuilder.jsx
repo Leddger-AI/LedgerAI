@@ -1,12 +1,12 @@
 import { useState, useEffect, useMemo } from 'react';
 import { useLocation } from 'react-router-dom';
 import {
-  DndContext, closestCenter, KeyboardSensor, PointerSensor, useSensor, useSensors,
+  DndContext, closestCenter, PointerSensor, useSensor, useSensors,
 } from '@dnd-kit/core';
 import {
   arrayMove, SortableContext, sortableKeyboardCoordinates, verticalListSortingStrategy,
 } from '@dnd-kit/sortable';
-import { User, Globe, Link, Mail, BookOpen, Star, Target, MessageSquare, ClipboardList, Clock, Layers, Monitor, Smartphone, Tablet, Camera, FileUp } from 'lucide-react';
+import { User, Globe, Link, Mail, BookOpen, Star, Target, MessageSquare, ClipboardList, Clock, Layers, Monitor, Smartphone, Tablet, Camera, FileUp, CheckCircle2 } from 'lucide-react';
 import { getAuthToken } from '../supabaseAuth';
 import { fieldDefs, SECTION_TITLES } from '../utils/formFields';
 import {
@@ -16,6 +16,7 @@ import FieldPalette from '../components/FieldPalette';
 import SortableBlock from '../components/SortableBlock';
 import FieldInspector from '../components/FieldInspector';
 import LayersPanel from '../components/LayersPanel';
+import { StickyKeyboardSensor } from '../utils/stickyKeyboardSensor';
 import './TemplateBuilder.css';
 
 const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000';
@@ -113,7 +114,7 @@ export default function StudentTemplateBuilder() {
 
   const sensors = useSensors(
     useSensor(PointerSensor, { activationConstraint: { distance: 4 } }),
-    useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates })
+    useSensor(StickyKeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates })
   );
 
   const toggleField = (key) => {
@@ -268,7 +269,7 @@ export default function StudentTemplateBuilder() {
     <div className="template-builder-container">
       {showSuccess && (
         <div className="success-overlay">
-          <video src="/Sucess.webm" autoPlay muted className="success-video" />
+          <CheckCircle2 size={72} color="#0E9384" aria-hidden="true" />
           <p className="success-text">{saveMsg}</p>
         </div>
       )}
@@ -280,8 +281,9 @@ export default function StudentTemplateBuilder() {
           <p className="tb-sidebar-desc">Toggle fields, add new ones, then drag them into order on the canvas.</p>
 
           <div style={{ marginTop: '24px' }}>
-            <label style={{ display: 'block', fontSize: '12px', fontWeight: 700, color: 'var(--text-muted)', marginBottom: '8px', textTransform: 'uppercase', letterSpacing: '0.5px' }}>Form Title</label>
+            <label htmlFor="tb-form-title" style={{ display: 'block', fontSize: '12px', fontWeight: 700, color: 'var(--text-muted)', marginBottom: '8px', textTransform: 'uppercase', letterSpacing: '0.5px' }}>Form Title</label>
             <input
+              id="tb-form-title"
               type="text"
               className="form-input"
               style={{ width: '100%', backgroundColor: '#FFFFFF', border: '1px solid #E5E5E5' }}
@@ -320,7 +322,7 @@ export default function StudentTemplateBuilder() {
               type="text"
               className="form-input"
               style={{ width: '100%', fontSize: '12px', padding: '6px 10px' }}
-              placeholder="e.g. @[branch].college.edu"
+              placeholder="e.g. @[branch].college.edu" aria-label="Email format"
               value={emailFormat}
               onChange={(e) => setEmailFormat(e.target.value)}
             />
@@ -361,24 +363,27 @@ export default function StudentTemplateBuilder() {
 
         {/* Floating Device Toggle */}
         <div className="device-toggle-container">
-          <div
+          <button type="button"
             className={`device-toggle-btn ${previewMode === 'desktop' ? 'active' : ''}`}
             onClick={() => setPreviewMode('desktop')}
+            aria-label="Desktop preview" aria-pressed={previewMode === 'desktop'}
           >
             <Monitor size={16} />
-          </div>
-          <div
+          </button>
+          <button type="button"
             className={`device-toggle-btn ${previewMode === 'mobile' ? 'active' : ''}`}
             onClick={() => setPreviewMode('mobile')}
+            aria-label="Mobile preview" aria-pressed={previewMode === 'mobile'}
           >
             <Smartphone size={16} />
-          </div>
-          <div
+          </button>
+          <button type="button"
             className={`device-toggle-btn ${previewMode === 'tablet' ? 'active' : ''}`}
             onClick={() => setPreviewMode('tablet')}
+            aria-label="Tablet preview" aria-pressed={previewMode === 'tablet'}
           >
             <Tablet size={16} />
-          </div>
+          </button>
         </div>
 
         <div className={`device-frame ${previewMode}`}>
@@ -452,7 +457,9 @@ export default function StudentTemplateBuilder() {
 function ToggleRow({ label, icon, active, onClick, children }) {
   return (
     <div className={`tb-toggle-row ${active ? 'active' : ''}`} style={children && active ? { flexDirection: 'column', alignItems: 'stretch', height: 'auto', padding: '12px', gap: 0 } : {}}>
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', width: '100%', cursor: 'pointer' }} onClick={onClick}>
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', width: '100%', cursor: 'pointer' }} onClick={onClick}
+        role="switch" tabIndex={0} aria-checked={!!active} aria-label={typeof label === 'string' ? label : undefined}
+        onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onClick(); } }}>
         <div className="tb-toggle-label">
           {icon}
           {label}

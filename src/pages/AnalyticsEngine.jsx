@@ -30,7 +30,7 @@ export default function AnalyticsEngine() {
   const topCandidate = processedData.length > 0 ? processedData[0] : null;
 
   return (
-    <div className="lp-wrapper" style={{ minHeight: '100vh', backgroundColor: '#1A1D1D', color: '#ffffff' }}>
+    <div className="lp-wrapper" style={{ minHeight: '100vh', background: '#1A1D1D', color: '#ffffff' }}>
       <nav className="cz-navbar" style={{ backgroundColor: '#2B2E2E', borderBottom: '1px solid rgba(255,255,255,0.08)', padding: '20px 40px' }}>
         <div className="cz-logo" style={{ color: '#ffffff', cursor: 'pointer', display: 'flex', alignItems: 'center' }} onClick={() => navigate('/recruiter-flow')}>
           <ArrowLeft size={18} style={{ marginRight: '8px' }} /> Back to Recruiter Dashboard

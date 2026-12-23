@@ -323,9 +323,17 @@
 }
 
 /* Responsive */
-@media (maxWidth: 768px) {
+@media (max-width: 768px) {
   .settings-grid-2,
   .settings-grid-3 {
     grid-template-columns: 1fr;
   }
+}
+
+button.settings-toggle-switch { border: 0; padding: 0; }
+button.settings-toggle-switch:focus-visible { outline: 2px solid #141414; outline-offset: 2px; }
+
+@media (max-width: 767px) {
+  :root { --profile-row-cols: minmax(0, 1fr); }
+  .settings-card { padding: 16px; }
 }
