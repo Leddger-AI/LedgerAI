@@ -1316,6 +1316,20 @@ describe('Spreadsheets API', () => {
     expect(res.body.spreadsheets[0].maxCols).toBe(3);
     expect(res.body.spreadsheets[0].sheetCount).toBe(1);
   });
+
+  test('S15: GET /metadata counts filled cells, also for blank and very large sheets', async () => {
+    const cell = (v) => ({ v, m: String(v) });
+    await createSpreadsheet('test-user-uid', 'Blank', [{ row: 84, column: 60, celldata: [] }]);
+    await createSpreadsheet('test-user-uid', 'Padded', [{
+      row: 84, column: 60, data: [[cell('Name'), cell('Email'), null], [cell('Ada'), { bg: '#fff' }, null], [null, null, null]],
+    }]);
+    await createSpreadsheet('test-user-uid', 'Large', [{ celldata: Array.from({ length: 200000 }, (_, i) => ({ r: i, c: 0, v: 1 })) }]);
+
+    const res = await request(app).get('/api/spreadsheets/metadata').set('x-test-uid', 'test-user-uid');
+    expect(res.status).toBe(200);
+    const size = Object.fromEntries(res.body.spreadsheets.map((f) => [f.name, [f.maxRows, f.maxCols]]));
+    expect(size).toEqual({ Blank: [0, 0], Padded: [2, 2], Large: [200000, 1] });
+  });
 });
 
 // ==========================================

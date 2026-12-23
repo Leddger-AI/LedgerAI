@@ -1,14 +1,20 @@
-import { useState, useEffect, useCallback } from 'react';
-import { useNavigate } from 'react-router-dom';
-import {
-  FolderOpen, FileSpreadsheet, Search, Trash2, Download, ExternalLink,
-  Plus, Calendar, Table2, Columns3, HardDrive, X, AlertTriangle, Loader2,
-} from 'lucide-react';
+import { useState, useEffect, useCallback, useRef } from 'react';
+import { flushSync } from 'react-dom';
+import { Link } from 'react-router-dom';
+import { FileSpreadsheet, Search, Trash2, Download, Plus, AlertTriangle } from 'lucide-react';
 import { getAuthToken } from './supabaseAuth';
 import { downloadSheets } from './utils/sheetExport';
-import './FilesView.css';
+import { Badge, Button, Dialog, EmptyState, Field, PageHeader, Select, Skeleton, Table, toast } from './ui';
 
 const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000';
+const NEW_FILE = '/dashboard/roster-studio';
+const SORTS = [
+  { value: 'updatedAt', label: 'Last changed' },
+  { value: 'createdAt', label: 'Newest first' },
+  { value: 'name', label: 'Name, A to Z' },
+];
+
+const count = (n, word) => `${n.toLocaleString('en-US')} ${word}${n === 1 ? '' : 's'}`;
 
 function formatBytes(bytes) {
   if (bytes < 1024) return `${bytes} B`;
@@ -16,330 +22,161 @@ function formatBytes(bytes) {
   return `${(bytes / (1024 * 1024)).toFixed(2)} MB`;
 }
 
-function formatDate(dateStr) {
-  const d = new Date(dateStr);
-  const now = new Date();
-  const diffMs = now - d;
-  const diffMins = Math.floor(diffMs / 60000);
-  const diffHours = Math.floor(diffMs / 3600000);
-  const diffDays = Math.floor(diffMs / 86400000);
-
-  if (diffMins < 1) return 'Just now';
-  if (diffMins < 60) return `${diffMins}m ago`;
-  if (diffHours < 24) return `${diffHours}h ago`;
-  if (diffDays < 7) return `${diffDays}d ago`;
-
-  return d.toLocaleDateString('en-US', {
-    month: 'short',
-    day: 'numeric',
-    year: d.getFullYear() === now.getFullYear() ? undefined : 'numeric',
-    hour: '2-digit',
-    minute: '2-digit',
-  });
+const formatFull = (date) => new Date(date).toLocaleString('en-US', { dateStyle: 'medium', timeStyle: 'short' });
+const formatDay = (date) => new Date(date).toLocaleDateString('en-US', { dateStyle: 'medium' });
+function formatAgo(date) {
+  const minutes = Math.floor((Date.now() - new Date(date)) / 60_000);
+  if (minutes < 1) return 'Just now';
+  if (minutes < 60) return `${minutes} min ago`;
+  if (minutes < 24 * 60) return `${Math.floor(minutes / 60)} h ago`;
+  if (minutes < 7 * 24 * 60) return `${count(Math.floor(minutes / 1440), 'day')} ago`;
+  return formatDay(date);
 }
 
-function formatFullDate(dateStr) {
-  return new Date(dateStr).toLocaleString('en-US', {
-    month: 'short',
-    day: 'numeric',
-    year: 'numeric',
-    hour: '2-digit',
-    minute: '2-digit',
-  });
+async function api(path, options = {}) {
+  const token = await getAuthToken();
+  if (!token) throw Object.assign(new Error('Signed out'), { status: 401 });
+  const res = await fetch(`${API_BASE_URL}/api/spreadsheets/${path}`, { ...options, headers: { Authorization: `Bearer ${token}` } });
+  if (!res.ok) throw Object.assign(new Error(`Request failed: ${res.status}`), { status: res.status });
+  return res.json();
 }
 
 export default function FilesView() {
-  const navigate = useNavigate();
-  const [files, setFiles] = useState([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState(null);
-  const [searchQuery, setSearchQuery] = useState('');
+  const [state, setState] = useState({ status: 'loading', files: [], limit: null });
+  const [query, setQuery] = useState('');
   const [sortBy, setSortBy] = useState('updatedAt');
-  const [deleteTarget, setDeleteTarget] = useState(null);
+  const [downloading, setDownloading] = useState(null);
+  const [target, setTarget] = useState(null);
   const [deleting, setDeleting] = useState(false);
-  const [exporting, setExporting] = useState(null);
-  const [count, setCount] = useState(0);
-  const [limit] = useState(20);
+  const [deleteError, setDeleteError] = useState(null);
+  const title = useRef(null);
 
-  const fetchFiles = useCallback(async () => {
-    setLoading(true);
-    setError(null);
+  const load = useCallback(async () => {
     try {
-      const token = await getAuthToken();
-      if (!token) {
-        setError('Not authenticated. Please sign in to view your files.');
-        setLoading(false);
-        return;
-      }
-      const res = await fetch(`${API_BASE_URL}/api/spreadsheets/metadata`, {
-        headers: { Authorization: `Bearer ${token}` },
-      });
-      if (!res.ok) throw new Error('Failed to fetch files');
-      const data = await res.json();
-      setFiles(data.spreadsheets || []);
-      setCount(data.count || 0);
+      const data = await api('metadata');
+      setState({ status: 'ready', files: data.spreadsheets, limit: data.limit });
     } catch (err) {
-      console.error('Error fetching files:', err);
-      setError('Failed to load files. Please try again.');
-    } finally {
-      setLoading(false);
+      setState({ status: err.status === 401 ? 'signed-out' : 'failed', files: [], limit: null });
     }
   }, []);
+  useEffect(() => { load(); }, [load]);
 
-  useEffect(() => {
-    fetchFiles();
-  }, [fetchFiles]);
-
-  const handleOpen = (fileId) => {
-    navigate(`/dashboard/roster-studio?fileId=${fileId}`);
-  };
-
-  const handleExport = async (file) => {
-    setExporting(file._id);
+  const download = async (file) => {
+    setDownloading(file._id);
     try {
-      const token = await getAuthToken();
-      const res = await fetch(`${API_BASE_URL}/api/spreadsheets/${file._id}`, {
-        headers: { Authorization: `Bearer ${token}` },
-      });
-      if (!res.ok) throw new Error('Failed to load file');
-      const data = await res.json();
-      downloadSheets(data.spreadsheet.sheets, file.name);
-    } catch (err) {
-      console.error('Export failed:', err);
-      alert('Failed to export file. Please try again.');
+      const { spreadsheet } = await api(file._id);
+      downloadSheets(spreadsheet.sheets, file.name);
+    } catch {
+      toast(`Could not download "${file.name}". Try again.`, { tone: 'bad' });
     } finally {
-      setExporting(null);
+      setDownloading(null);
     }
   };
 
-  const handleDelete = async () => {
-    if (!deleteTarget) return;
+  const remove = async () => {
     setDeleting(true);
+    setDeleteError(null);
     try {
-      const token = await getAuthToken();
-      const res = await fetch(`${API_BASE_URL}/api/spreadsheets/${deleteTarget._id}`, {
-        method: 'DELETE',
-        headers: { Authorization: `Bearer ${token}` },
+      // Already gone, for example deleted in another tab, is what was asked for.
+      await api(target._id, { method: 'DELETE' }).catch((err) => { if (err.status !== 404) throw err; });
+      // At once, because nothing behind an open dialog can take focus.
+      flushSync(() => {
+        setState((s) => ({ ...s, files: s.files.filter((f) => f._id !== target._id) }));
+        setTarget(null);
       });
-      if (!res.ok) throw new Error('Failed to delete');
-      setFiles((prev) => prev.filter((f) => f._id !== deleteTarget._id));
-      setCount((prev) => prev - 1);
-      setDeleteTarget(null);
-    } catch (err) {
-      console.error('Delete failed:', err);
-      alert('Failed to delete file. Please try again.');
+      toast(`Deleted "${target.name}".`);
+      title.current?.focus(); // the button that opened the dialog is gone with its row
+    } catch {
+      setDeleteError('The file was not deleted. Try again.');
     } finally {
       setDeleting(false);
     }
   };
 
-  const filtered = files
-    .filter((f) => f.name.toLowerCase().includes(searchQuery.toLowerCase()))
-    .sort((a, b) => {
-      if (sortBy === 'name') return a.name.localeCompare(b.name);
-      if (sortBy === 'createdAt') return new Date(b.createdAt) - new Date(a.createdAt);
-      return new Date(b.updatedAt) - new Date(a.updatedAt);
-    });
+  const { status, files, limit } = state;
+  const shown = files
+    .filter((f) => f.name.toLowerCase().includes(query.trim().toLowerCase()))
+    .sort((a, b) => (sortBy === 'name' ? a.name.localeCompare(b.name) : new Date(b[sortBy]) - new Date(a[sortBy])));
+  const room = limit - files.length;
 
-  const usagePct = Math.min((count / limit) * 100, 100);
+  const columns = [
+    { key: 'name', label: 'Name', render: (f) => <Link className="ui-link" to={`${NEW_FILE}?fileId=${f._id}`}>{f.name}</Link> },
+    { key: 'content', label: 'Content', tight: true, phone: false, render: (f) => (f.maxRows === 0 ? 'Blank' : `${f.sheetCount > 1 ? `${count(f.sheetCount, 'sheet')}, ` : ''}${count(f.maxRows, 'row')} × ${count(f.maxCols, 'column')}`) },
+    { key: 'size', label: 'Size', number: true, phone: false, render: (f) => formatBytes(f.sizeBytes) },
+    { key: 'created', label: 'Created', tight: true, phone: false, render: (f) => <span title={formatFull(f.createdAt)}>{formatDay(f.createdAt)}</span> },
+    { key: 'changed', label: 'Last changed', tight: true, render: (f) => <span title={formatFull(f.updatedAt)}>{formatAgo(f.updatedAt)}</span> },
+    {
+      key: 'actions', label: 'Actions', tight: true, hideLabel: true,
+      render: (f) => (
+        <div className="ui-row">
+          <Button kind="quiet" icon={Download} iconOnly label={`Download ${f.name}`} busy={downloading === f._id} onClick={() => download(f)} />
+          <Button kind="quiet" icon={Trash2} iconOnly label={`Delete ${f.name}`} onClick={() => { setDeleteError(null); setTarget(f); }} />
+        </div>
+      ),
+    },
+  ];
+
+  const newFile = <Button kind="primary" icon={Plus} to={NEW_FILE}>New file</Button>;
+  let content;
+  if (status === 'loading') {
+    content = <Skeleton label="Loading files" />;
+  } else if (status === 'signed-out') {
+    content = <EmptyState icon={FileSpreadsheet} title="Sign in to see your files">Files are saved to your account.</EmptyState>;
+  } else if (status === 'failed') {
+    content = (
+      <EmptyState
+        icon={AlertTriangle} tone="bad" title="Your files could not be loaded"
+        action={<Button onClick={() => { setState((s) => ({ ...s, status: 'loading' })); load(); }}>Try again</Button>}
+      >
+        They are still saved. Check your connection.
+      </EmptyState>
+    );
+  } else if (files.length === 0) {
+    content = (
+      <EmptyState icon={FileSpreadsheet} title="No files yet" action={newFile}>
+        Make a spreadsheet in Roster Studio, or import one from Excel, and save it. It will be listed here.
+      </EmptyState>
+    );
+  } else {
+    content = (
+      <>
+        <div className="ui-toolbar">
+          <Field label="Search files" hideLabel type="search" placeholder="Search" icon={Search} value={query} onChange={(e) => setQuery(e.target.value)} />
+          <Select label="Sort files" hideLabel options={SORTS} value={sortBy} onChange={(e) => setSortBy(e.target.value)} />
+        </div>
+        {shown.length
+          ? <Table caption="Saved files" columns={columns} rows={shown} getKey={(f) => f._id} />
+          : <EmptyState icon={Search} title={`No file is called "${query.trim()}"`} action={<Button onClick={() => setQuery('')}>Clear search</Button>} />}
+      </>
+    );
+  }
 
   return (
-    <div className="files-view-container">
-      {/* Header */}
-      <div className="files-view-header">
-        <div className="files-view-title-row">
-          <h2 className="files-view-title">
-            <FolderOpen size={22} />
-            Files
-          </h2>
-          <button className="files-new-btn" onClick={() => navigate('/dashboard/roster-studio')}>
-            <Plus size={16} />
-            New File
-          </button>
-        </div>
-        <p className="files-view-subtitle">
-          Your saved spreadsheet workspace — all cloud files in one place
-        </p>
-      </div>
-
-      {/* Storage usage bar */}
-      <div className="files-usage-bar-wrapper">
-        <div className="files-usage-bar-header">
-          <span className="files-usage-label">
-            <HardDrive size={14} />
-            Storage Usage
-          </span>
-          <span className="files-usage-count">
-            {count} / {limit} files
-          </span>
-        </div>
-        <div className="files-usage-bar-track">
-          <div
-            className={`files-usage-bar-fill ${usagePct >= 90 ? 'danger' : usagePct >= 70 ? 'warning' : ''}`}
-            style={{ width: `${usagePct}%` }}
-          />
-        </div>
-      </div>
-
-      {/* Search + Sort */}
-      <div className="files-controls">
-        <div className="files-search-wrapper">
-          <Search size={16} className="files-search-icon" />
-          <input
-            type="text"
-            placeholder="Search files by name..."
-            aria-label="Search files by name"
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-            className="files-search-input"
-          />
-          {searchQuery && (
-            <button type="button" className="files-search-clear" aria-label="Clear search" onClick={() => setSearchQuery('')}>
-              <X size={14} />
-            </button>
+    <div className="ui-stack">
+      <PageHeader
+        title="Files"
+        titleRef={title}
+        description={(
+          <>
+            <span>{status === 'ready' && files.length ? `${files.length} of ${limit} spreadsheets saved` : 'Spreadsheets saved to your account'}</span>
+            {status === 'ready' && room <= 3 && <Badge tone={room > 0 ? 'warn' : 'bad'}>{room > 0 ? `Room for ${room} more` : 'Full: delete a file to save a new one'}</Badge>}
+          </>
+        )}
+        actions={files.length > 0 && newFile}
+      />
+      {content}
+      {target && (
+        <Dialog
+          title="Delete this file?" busy={deleting} error={deleteError} onClose={() => setTarget(null)}
+          actions={(
+            <>
+              <Button data-autofocus disabled={deleting} onClick={() => setTarget(null)}>Keep file</Button>
+              <Button kind="danger" icon={Trash2} busy={deleting} onClick={remove}>Delete file</Button>
+            </>
           )}
-        </div>
-        <select
-          value={sortBy}
-          onChange={(e) => setSortBy(e.target.value)}
-          className="files-sort-select"
-          aria-label="Sort files"
         >
-          <option value="updatedAt">Last Modified</option>
-          <option value="createdAt">Date Created</option>
-          <option value="name">Name (A-Z)</option>
-        </select>
-      </div>
-
-      {/* Content */}
-      {loading ? (
-        <div className="files-loading">
-          <Loader2 size={32} className="files-spinner" />
-          <p>Loading your files...</p>
-        </div>
-      ) : error ? (
-        <div className="files-error">
-          <AlertTriangle size={32} />
-          <p>{error}</p>
-          <button className="files-retry-btn" onClick={fetchFiles}>Retry</button>
-        </div>
-      ) : filtered.length === 0 ? (
-        <div className="files-empty">
-          <FileSpreadsheet size={48} />
-          <h3>{searchQuery ? 'No files match your search' : 'No files yet'}</h3>
-          <p>{searchQuery ? 'Try a different search term.' : 'Create your first spreadsheet to get started.'}</p>
-          {!searchQuery && (
-            <button className="files-empty-cta" onClick={() => navigate('/dashboard/roster-studio')}>
-              <Plus size={16} />
-              Create New File
-            </button>
-          )}
-        </div>
-      ) : (
-        <div className="files-grid">
-          {filtered.map((file) => (
-            <div key={file._id} className="file-card">
-              <div className="file-card-top">
-                <div className="file-card-icon">
-                  <FileSpreadsheet size={24} />
-                </div>
-                <div className="file-card-name" title={file.name}>
-                  {file.name}
-                </div>
-              </div>
-
-              <div className="file-card-stats">
-                <div className="file-stat">
-                  <Table2 size={13} />
-                  <span>{file.sheetCount} {file.sheetCount === 1 ? 'sheet' : 'sheets'}</span>
-                </div>
-                <div className="file-stat">
-                  <Columns3 size={13} />
-                  <span>{file.maxRows} rows × {file.maxCols} cols</span>
-                </div>
-                <div className="file-stat">
-                  <HardDrive size={13} />
-                  <span>{formatBytes(file.sizeBytes)}</span>
-                </div>
-              </div>
-
-              <div className="file-card-dates">
-                <div className="file-date-row">
-                  <Calendar size={12} />
-                  <span>Created: {formatFullDate(file.createdAt)}</span>
-                </div>
-                <div className="file-date-row">
-                  <span className="file-date-relative">Modified {formatDate(file.updatedAt)}</span>
-                </div>
-              </div>
-
-              <div className="file-card-actions">
-                <button
-                  className="file-action-btn primary"
-                  onClick={() => handleOpen(file._id)}
-                  title="Open in Roster Studio"
-                >
-                  <ExternalLink size={14} />
-                  Open
-                </button>
-                <button
-                  className="file-action-btn"
-                  onClick={() => handleExport(file)}
-                  disabled={exporting === file._id}
-                  title="Export as .xlsx"
-                >
-                  {exporting === file._id ? (
-                    <Loader2 size={14} className="files-spinner" />
-                  ) : (
-                    <Download size={14} />
-                  )}
-                  Export
-                </button>
-                <button
-                  className="file-action-btn danger"
-                  onClick={() => setDeleteTarget(file)}
-                  title="Delete file"
-                >
-                  <Trash2 size={14} />
-                </button>
-              </div>
-            </div>
-          ))}
-        </div>
-      )}
-
-      {/* Delete confirmation modal */}
-      {deleteTarget && (
-        <div className="files-modal-overlay" onClick={() => !deleting && setDeleteTarget(null)}>
-          <div className="files-modal" onClick={(e) => e.stopPropagation()}>
-            <div className="files-modal-header">
-              <h3>Delete File</h3>
-              <X size={18} className="files-modal-close" onClick={() => !deleting && setDeleteTarget(null)} />
-            </div>
-            <div className="files-modal-body">
-              <AlertTriangle size={36} className="files-modal-warning" />
-              <p>
-                Are you sure you want to delete <strong>"{deleteTarget.name}"</strong>?
-              </p>
-              <p className="files-modal-subtext">
-                This action cannot be undone. The file will be permanently removed from cloud storage.
-                Export it first if you need a copy.
-              </p>
-            </div>
-            <div className="files-modal-actions">
-              <button className="files-modal-btn cancel" onClick={() => setDeleteTarget(null)} disabled={deleting}>
-                Cancel
-              </button>
-              <button className="files-modal-btn delete" onClick={handleDelete} disabled={deleting}>
-                {deleting ? (
-                  <><Loader2 size={14} className="files-spinner" /> Deleting...</>
-                ) : (
-                  <><Trash2 size={14} /> Delete Permanently</>
-                )}
-              </button>
-            </div>
-          </div>
-        </div>
+          <p><strong>{target.name}</strong> will be deleted for good. Download it first if you need a copy.</p>
+        </Dialog>
       )}
     </div>
   );

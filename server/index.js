@@ -1154,29 +1154,28 @@ app.get('/api/spreadsheets/metadata', verifyToken, async (req, res) => {
 
     const metadata = docs.map((doc) => {
       const sheets = doc.sheets || [];
+      // The part that holds something: the grid itself is always padded with
+      // empty rows and columns. Looped, because Math.max(...cells) fails on a
+      // large sheet and gives -Infinity for a blank one.
       let maxRows = 0;
       let maxCols = 0;
+      const filled = (cell) => cell != null && cell !== '' && (typeof cell !== 'object'
+        || (cell.v != null && cell.v !== '') || Boolean(cell.f) || Boolean(cell.ct?.s?.length));
+      const count = (r, c, cell) => {
+        if (!filled(cell)) return;
+        if (r >= maxRows) maxRows = r + 1;
+        if (c >= maxCols) maxCols = c + 1;
+      };
 
       for (const sheet of sheets) {
-        let rows = 0;
-        let cols = 0;
-
-        if (sheet.data && Array.isArray(sheet.data)) {
-          rows = sheet.data.length;
-          cols = sheet.data[0] ? sheet.data[0].length : 0;
-        } else if (sheet.celldata && Array.isArray(sheet.celldata)) {
-          rows = Math.max(...sheet.celldata.map((cd) => cd.r)) + 1;
-          cols = Math.max(...sheet.celldata.map((cd) => cd.c)) + 1;
+        if (Array.isArray(sheet?.data)) {
+          sheet.data.forEach((row, r) => Array.isArray(row) && row.forEach((cell, c) => count(r, c, cell)));
+        } else if (Array.isArray(sheet?.celldata)) {
+          sheet.celldata.forEach((cd) => cd && count(cd.r, cd.c, cd.v));
         }
-
-        if (sheet.row && sheet.row > rows) rows = sheet.row;
-        if (sheet.column && sheet.column > cols) cols = sheet.column;
-
-        if (rows > maxRows) maxRows = rows;
-        if (cols > maxCols) maxCols = cols;
       }
 
-      const sizeBytes = JSON.stringify(sheets).length;
+      const sizeBytes = Buffer.byteLength(JSON.stringify(sheets));
 
       return {
         _id: doc._id,
