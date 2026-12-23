@@ -2,7 +2,6 @@
  * Auth Middleware Tests
  * Tests Supabase JWT verification and dev bypass mode
  */
-const path = require('path');
 
 // Mock supabase before requiring auth middleware
 jest.mock('@supabase/supabase-js', () => {

@@ -42,3 +42,7 @@ backend_rs/target/
 
 # Private keys
 github.private-key.pem
+
+# Browser test output
+test-results/
+playwright-report/

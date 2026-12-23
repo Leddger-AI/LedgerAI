@@ -42,7 +42,18 @@ export default function IntegrationsSection() {
   const checkCloudinaryStatus = async () => {
     setCloudinaryChecking(true);
     try {
-      const res = await fetch(`${API_BASE_URL}/api/cloudinary/status`);
+      const token = await getAuthToken();
+      if (!token) {
+        setCloudinaryStatus({ configured: false, message: 'Sign in required' });
+        return;
+      }
+      const res = await fetch(`${API_BASE_URL}/api/cloudinary/status`, {
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      if (!res.ok) {
+        setCloudinaryStatus({ configured: false, message: 'Unable to check status' });
+        return;
+      }
       const data = await res.json();
       setCloudinaryStatus(data);
     } catch (err) {
@@ -285,6 +296,9 @@ export default function IntegrationsSection() {
             <HardDrive size={18} style={{ color: 'var(--color-cyan)' }} />
             Google Drive
           </div>
+          {driveChecking && !driveStatus && (
+            <span className="settings-status-badge">Checking…</span>
+          )}
           {driveStatus && (
             <span className={`settings-status-badge ${driveStatus.connected ? 'connected' : 'disconnected'}`}>
               {driveStatus.connected ? (

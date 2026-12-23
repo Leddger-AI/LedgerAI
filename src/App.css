@@ -1032,3 +1032,223 @@
 }
 
 
+
+/* ==========================================================================
+   Responsive app shell
+   - Laptop (>=1200px): icon rail + section sidebar + content (unchanged look)
+   - Tablet (768-1199px): section sidebar becomes a slide-in drawer opened
+     from a compact top bar, so content gets the full width
+   - Phone (<768px): icon rail moves to a bottom tab bar
+   ========================================================================== */
+.layout-wrapper {
+  width: 100%;
+  height: 100vh;
+  height: 100dvh;
+  overflow: hidden;
+}
+
+/* Flex children must be allowed to shrink or wide content pushes the page */
+.app-container,
+.main-content,
+.dashboard-viewport {
+  min-width: 0;
+}
+
+/* Nav items are real buttons now (keyboard + screen-reader friendly) */
+.mini-nav-item,
+.secondary-nav-item {
+  border: 0;
+  background: transparent;
+  font: inherit;
+}
+.secondary-nav-item {
+  width: 100%;
+  text-align: left;
+}
+.mini-nav-item:focus-visible,
+.secondary-nav-item:focus-visible,
+.compact-menu-btn:focus-visible,
+.drawer-close-btn:focus-visible {
+  outline: 2px solid #141414;
+  outline-offset: 2px;
+}
+
+.compact-topbar,
+.drawer-close-btn,
+.nav-drawer-backdrop {
+  display: none;
+}
+
+.compact-topbar {
+  align-items: center;
+  gap: 12px;
+  padding: 10px 16px;
+  border-bottom: 1px solid #F0F0F0;
+  flex-shrink: 0;
+}
+
+.compact-menu-btn,
+.drawer-close-btn {
+  width: 40px;
+  height: 40px;
+  border-radius: 10px;
+  border: 1px solid #E2E8F0;
+  background: #FFFFFF;
+  color: #141414;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+.compact-menu-btn { display: inline-flex; }
+
+.compact-topbar-title {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  line-height: 1.2;
+}
+.compact-topbar-section {
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--text-muted);
+}
+.compact-topbar-page {
+  font-size: 16px;
+  font-weight: 600;
+  color: #141414;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+@media (max-width: 1199px) {
+  .compact-topbar { display: flex; }
+
+  .secondary-sidebar {
+    position: fixed;
+    top: 0;
+    left: 0;
+    height: 100vh;
+    height: 100dvh;
+    width: min(300px, 85vw);
+    border-radius: 0 16px 16px 0;
+    z-index: 1001;
+    transform: translateX(-105%);
+    transition: transform 0.22s ease;
+    box-shadow: 0 12px 40px rgba(0, 0, 0, 0.18);
+  }
+  .secondary-sidebar.drawer-open { transform: translateX(0); }
+
+  .drawer-close-btn { display: inline-flex; }
+
+  .nav-drawer-backdrop {
+    display: block;
+    position: fixed;
+    inset: 0;
+    background: rgba(20, 20, 20, 0.35);
+    z-index: 1000;
+  }
+
+  .secondary-nav-item {
+    min-height: 44px; /* comfortable touch target */
+  }
+
+  .dashboard-viewport { padding: 24px; }
+}
+
+@media (max-width: 767px) {
+  .layout-wrapper {
+    flex-direction: column;
+    padding: 8px;
+    gap: 8px;
+  }
+
+  .app-container {
+    order: 1;
+    flex: 1;
+    min-height: 0;
+  }
+
+  .mini-sidebar {
+    order: 2;
+    width: 100%;
+    height: 60px;
+    flex-direction: row;
+    padding: 0 6px;
+    border-radius: 14px;
+    flex-shrink: 0;
+  }
+  .mini-sidebar-header { display: none; }
+  .mini-sidebar-nav {
+    flex-direction: row;
+    justify-content: space-around;
+    height: 100%;
+  }
+  .mini-nav-item {
+    width: 44px;
+    height: 44px;
+  }
+
+  .main-content { border-radius: 14px; }
+  .compact-topbar { padding: 8px 12px; }
+  .dashboard-viewport { padding: 16px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .secondary-sidebar { transition: none; }
+}
+
+/* Two columns on wide screens, one column on tablet/phone */
+.responsive-two-col {
+  display: grid;
+  grid-template-columns: minmax(0, 1.2fr) minmax(0, 0.8fr);
+  gap: 24px;
+}
+@media (max-width: 1023px) {
+  .responsive-two-col { grid-template-columns: minmax(0, 1fr); }
+}
+
+/* ==========================================================================
+   Page-level responsive fixes (phone + tablet)
+   ========================================================================== */
+@media (max-width: 767px) {
+  /* Toolbars and header action rows wrap instead of overflowing */
+  .editor-toolbar,
+  .toolbar-left,
+  .toolbar-right,
+  .analytics-header-actions,
+  .section-header { flex-wrap: wrap; }
+  .email-editor-container { padding: 0; }
+
+  /* Builder layers panel: long field names truncate */
+  .layers-row,
+  .layers-name { min-width: 0; }
+  .layers-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+  /* Settings forms */
+  .settings-card { padding: 16px; }
+}
+
+/* Long words/emails never push a card wider than the screen */
+.dashboard-viewport h1,
+.dashboard-viewport h2,
+.dashboard-viewport h3 { overflow-wrap: anywhere; }
+
+/* Visually-hidden labels inside scrolling tables must not widen the page */
+.table-scroll { position: relative; }
+@media (max-width: 992px) {
+  .tb-category { grid-template-columns: minmax(0, 1fr); }
+}
+
+.page-loading {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 200px;
+  color: var(--text-muted, #64748B);
+  font-size: 14px;
+}

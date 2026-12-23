@@ -278,50 +278,50 @@ export default function EmailSection() {
 
             <div className="settings-grid-2">
               <div className="settings-field">
-                <label className="settings-label">Email Address</label>
-                <input type="email" className="settings-input" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="your@gmail.com" required disabled={!!editingId} />
+                <label className="settings-label" htmlFor="email-address">Email Address</label>
+                <input id="email-address" type="email" className="settings-input" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="your@gmail.com" required disabled={!!editingId} />
               </div>
               <div className="settings-field">
-                <label className="settings-label">Label (optional)</label>
-                <input type="text" className="settings-input" value={label} onChange={(e) => setLabel(e.target.value)} placeholder="Work, Personal, etc." />
+                <label className="settings-label" htmlFor="email-label">Label (optional)</label>
+                <input id="email-label" type="text" className="settings-input" value={label} onChange={(e) => setLabel(e.target.value)} placeholder="Work, Personal, etc." />
               </div>
             </div>
 
             <div className="settings-grid-2">
               <div className="settings-field">
-                <label className="settings-label">Authentication Method</label>
-                <select className="settings-select" value={authMethod} onChange={(e) => setAuthMethod(e.target.value)}>
+                <label className="settings-label" htmlFor="email-auth-method">Authentication Method</label>
+                <select id="email-auth-method" className="settings-select" value={authMethod} onChange={(e) => setAuthMethod(e.target.value)}>
                   <option value="app_password">App Password</option>
                   <option value="oauth2">OAuth2</option>
                 </select>
               </div>
               <div className="settings-field">
-                <label className="settings-label">SMTP Host</label>
-                <input type="text" className="settings-input" value={smtpHost} onChange={(e) => setSmtpHost(e.target.value)} placeholder="smtp.gmail.com" />
+                <label className="settings-label" htmlFor="email-smtp-host">SMTP Host</label>
+                <input id="email-smtp-host" type="text" className="settings-input" value={smtpHost} onChange={(e) => setSmtpHost(e.target.value)} placeholder="smtp.gmail.com" />
               </div>
             </div>
 
             {authMethod === 'app_password' ? (
               <div className="settings-field">
-                <label className="settings-label">App Password</label>
-                <input type="password" className="settings-input" value={appPassword} onChange={(e) => setAppPassword(e.target.value)} placeholder={editingId ? 'Leave empty to keep existing' : '16-character app password'} required={!editingId} />
+                <label className="settings-label" htmlFor="email-app-password">App Password</label>
+                <input id="email-app-password" type="password" className="settings-input" value={appPassword} onChange={(e) => setAppPassword(e.target.value)} placeholder={editingId ? 'Leave empty to keep existing' : '16-character app password'} required={!editingId} />
                 <div className="settings-hint">Generate in Google Account → Security → App Passwords. Encrypted with AES-256-GCM.</div>
               </div>
             ) : (
               <>
                 <div className="settings-grid-2">
                   <div className="settings-field">
-                    <label className="settings-label">Client ID</label>
-                    <input type="text" className="settings-input" value={clientId} onChange={(e) => setClientId(e.target.value)} placeholder="OAuth2 client ID" />
+                    <label className="settings-label" htmlFor="email-client-id">Client ID</label>
+                    <input id="email-client-id" type="text" className="settings-input" value={clientId} onChange={(e) => setClientId(e.target.value)} placeholder="OAuth2 client ID" />
                   </div>
                   <div className="settings-field">
-                    <label className="settings-label">Client Secret</label>
-                    <input type="password" className="settings-input" value={clientSecret} onChange={(e) => setClientSecret(e.target.value)} placeholder={editingId ? 'Leave empty to keep existing' : 'OAuth2 client secret'} />
+                    <label className="settings-label" htmlFor="email-client-secret">Client Secret</label>
+                    <input id="email-client-secret" type="password" className="settings-input" value={clientSecret} onChange={(e) => setClientSecret(e.target.value)} placeholder={editingId ? 'Leave empty to keep existing' : 'OAuth2 client secret'} />
                   </div>
                 </div>
                 <div className="settings-field">
-                  <label className="settings-label">Refresh Token</label>
-                  <input type="password" className="settings-input" value={refreshToken} onChange={(e) => setRefreshToken(e.target.value)} placeholder={editingId ? 'Leave empty to keep existing' : 'OAuth2 refresh token'} />
+                  <label className="settings-label" htmlFor="email-refresh-token">Refresh Token</label>
+                  <input id="email-refresh-token" type="password" className="settings-input" value={refreshToken} onChange={(e) => setRefreshToken(e.target.value)} placeholder={editingId ? 'Leave empty to keep existing' : 'OAuth2 refresh token'} />
                 </div>
               </>
             )}

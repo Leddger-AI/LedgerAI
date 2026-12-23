@@ -1,133 +1,138 @@
-import React, { useState } from 'react';
-import { Download, FileSpreadsheet, FileText, FileJson, File, Clock, Check } from 'lucide-react';
+import { useState } from 'react';
+import { Download, FileSpreadsheet, FileText, File, Clock, Check, Loader2, AlertTriangle } from 'lucide-react';
+import { getAuthToken } from './supabaseAuth';
+import './pages/HomePages.css';
 
-const exportHistory = [
-  { id: 1, name: 'HR_Cost_Attribution_Report_This_Month.csv', format: 'CSV', size: '48 KB', date: 'Today, 9:12 AM' },
-  { id: 2, name: 'Talent_Pool_Export_Q3.xlsx', format: 'XLSX', size: '112 KB', date: 'Yesterday' },
-  { id: 3, name: 'Candidate_OnePager_Ava_Thompson.pdf', format: 'PDF', size: '220 KB', date: '3 days ago' }
+const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000';
+
+const FORMATS = [
+  { id: 'csv', label: 'CSV', desc: 'Plain table, opens in Excel or Sheets', icon: FileSpreadsheet },
+  { id: 'xlsx', label: 'Excel', desc: 'Excel workbook (.xlsx)', icon: FileSpreadsheet },
+  { id: 'pdf', label: 'PDF', desc: 'Print-ready summary', icon: FileText },
+  { id: 'json', label: 'JSON', desc: 'For scripts and integrations', icon: File },
 ];
 
-const formats = [
-  { id: 'csv', label: 'CSV', desc: 'Raw tabular data, compatible with Excel & Sheets', icon: FileSpreadsheet, color: 'var(--color-success)' },
-  { id: 'xlsx', label: 'XLSX', desc: 'Formatted Excel workbook with multiple sheets', icon: FileSpreadsheet, color: 'var(--color-cyan)' },
-  { id: 'pdf', label: 'PDF', desc: 'Print-ready summary report or candidate one-pager', icon: FileText, color: 'var(--color-danger)' },
-  { id: 'docx', label: 'DOCX', desc: 'Editable Word document for offer letters & summaries', icon: File, color: 'var(--color-purple)' }
+const SCOPES = [
+  { key: 'meetings', label: 'Meetings' },
+  { key: 'projects', label: 'Projects & time budgets' },
+  { key: 'candidates', label: 'Candidates' },
+  { key: 'team', label: 'Team' },
 ];
 
-const scopes = ['Meetings & Cost Ledger', 'Projects & Budgets', 'Talent Pool / Sourcing', 'Team Roster'];
-
+/**
+ * Exports the user's own records. History lists only exports made in this
+ * session — there are no sample entries.
+ */
 export default function ExportView() {
-  const [selectedFormat, setSelectedFormat] = useState('csv');
-  const [selectedScope, setSelectedScope] = useState(scopes[0]);
-  const [exported, setExported] = useState(false);
+  const [format, setFormat] = useState('csv');
+  const [scope, setScope] = useState(SCOPES[0].key);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState(null);
+  const [history, setHistory] = useState([]);
 
-  const handleExport = () => {
-    setExported(true);
-    setTimeout(() => setExported(false), 1800);
+  const scopeLabel = SCOPES.find((s) => s.key === scope)?.label || scope;
+
+  const handleExport = async () => {
+    setBusy(true);
+    setError(null);
+    const filename = `ledgerai-${scope}-${new Date().toISOString().slice(0, 10)}.${format}`;
+    try {
+      const token = await getAuthToken();
+      if (!token || token === 'demo-access-token') {
+        setError('Sign in to export your data. Demo mode has no data to export.');
+        return;
+      }
+      let size = '';
+      if (format === 'xlsx') {
+        const res = await fetch(`${API_BASE_URL}/api/export?scope=${scope}&format=json`, { headers: { Authorization: `Bearer ${token}` } });
+        if (!res.ok) throw new Error('export');
+        const data = await res.json();
+        // Loaded on demand: the spreadsheet library is large
+        const XLSX = await import('xlsx');
+        const ws = XLSX.utils.json_to_sheet(data.rows?.length ? data.rows : [{ Info: 'No records yet' }]);
+        const wb = XLSX.utils.book_new();
+        XLSX.utils.book_append_sheet(wb, ws, scope);
+        XLSX.writeFile(wb, filename);
+        size = `${data.rows?.length || 0} rows`;
+      } else {
+        const res = await fetch(`${API_BASE_URL}/api/export?scope=${scope}&format=${format}`, { headers: { Authorization: `Bearer ${token}` } });
+        if (!res.ok) throw new Error('export');
+        const blob = await res.blob();
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = filename;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+        size = `${Math.max(1, Math.round(blob.size / 1024))} KB`;
+      }
+      setHistory((prev) => [{ id: Date.now(), name: filename, format: format.toUpperCase(), size, at: new Date() }, ...prev]);
+    } catch {
+      setError('The export failed. Please try again.');
+    } finally {
+      setBusy(false);
+    }
   };
 
   return (
-    <div className="export-container">
-      <div className="section-header">
-        <div>
-          <h2 className="section-title">
-            <Download size={20} style={{ color: 'var(--color-cyan)' }} />
-            Export Center
-          </h2>
-          <p className="section-subtitle">Export ledgers, talent pool data, and candidate reports in your preferred format</p>
-        </div>
+    <div className="home-page">
+      <div className="home-head">
+        <h2>Export</h2>
+        <p>Download your meetings, projects, candidates or team as a file.</p>
       </div>
 
-      {/* Export Builder */}
-      <div className="glass-panel" style={{ padding: '24px', marginBottom: '24px' }}>
-        <h3 style={{ fontSize: '14px', fontWeight: '700', color: 'var(--text-primary)', marginBottom: '16px' }}>Build an Export</h3>
+      {error && <div className="ea-test-status error"><AlertTriangle size={14} />{error}</div>}
 
-        <div style={{ marginBottom: '20px' }}>
-          <label style={{ display: 'block', fontSize: '12px', color: 'var(--text-secondary)', marginBottom: '10px' }}>Data Scope</label>
-          <div style={{ display: 'flex', flexWrap: 'wrap', gap: '10px' }}>
-            {scopes.map(s => (
-              <button
-                key={s}
-                onClick={() => setSelectedScope(s)}
-                style={{
-                  padding: '8px 14px', fontSize: '12.5px', borderRadius: '8px', cursor: 'pointer',
-                  border: `1px solid ${selectedScope === s ? 'var(--color-cyan)' : 'var(--border-color)'}`,
-                  backgroundColor: selectedScope === s ? 'var(--color-cyan-glow)' : 'transparent',
-                  color: selectedScope === s ? 'var(--text-primary)' : 'var(--text-secondary)',
-                  fontWeight: selectedScope === s ? '600' : '400'
-                }}
-              >
-                {s}
+      <div className="home-card home-form">
+        <fieldset className="plain-fieldset">
+          <legend className="home-title">What to export</legend>
+          <div className="chip-filter" style={{ marginTop: '8px' }}>
+            {SCOPES.map((s) => (
+              <button key={s.key} type="button" className={`chip-filter-btn ${scope === s.key ? 'on' : ''}`} aria-pressed={scope === s.key} onClick={() => setScope(s.key)}>
+                {s.label}
               </button>
             ))}
           </div>
-        </div>
+        </fieldset>
 
-        <div style={{ marginBottom: '24px' }}>
-          <label style={{ display: 'block', fontSize: '12px', color: 'var(--text-secondary)', marginBottom: '10px' }}>Export Format</label>
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '12px' }}>
-            {formats.map(f => {
-              const Icon = f.icon;
-              const active = selectedFormat === f.id;
-              return (
-                <div
-                  key={f.id}
-                  onClick={() => setSelectedFormat(f.id)}
-                  style={{
-                    padding: '14px', borderRadius: '10px', cursor: 'pointer',
-                    border: `1px solid ${active ? f.color : 'var(--border-color)'}`,
-                    backgroundColor: active ? 'rgba(20,20,20,0.03)' : 'transparent',
-                    display: 'flex', gap: '10px', alignItems: 'flex-start'
-                  }}
-                >
-                  <Icon size={18} style={{ color: f.color, marginTop: '2px', flexShrink: 0 }} />
-                  <div>
-                    <div style={{ fontSize: '13px', fontWeight: '700', color: 'var(--text-primary)' }}>{f.label}</div>
-                    <div style={{ fontSize: '11px', color: 'var(--text-muted)', marginTop: '2px', lineHeight: '1.4' }}>{f.desc}</div>
-                  </div>
-                </div>
-              );
-            })}
+        <fieldset className="plain-fieldset">
+          <legend className="home-title">Format</legend>
+          <div className="option-grid" style={{ marginTop: '8px' }}>
+            {FORMATS.map((f) => (
+              <button key={f.id} type="button" className={`option-card ${format === f.id ? 'on' : ''}`} aria-pressed={format === f.id} onClick={() => setFormat(f.id)}>
+                <f.icon size={18} aria-hidden="true" />
+                <span><b>{f.label}</b><small>{f.desc}</small></span>
+              </button>
+            ))}
           </div>
-        </div>
+        </fieldset>
 
-        <button
-          className="table-action-btn"
-          onClick={handleExport}
-          style={{
-            display: 'flex', alignItems: 'center', gap: '8px', padding: '10px 20px', fontSize: '13px',
-            backgroundColor: exported ? 'var(--color-success-glow)' : 'var(--color-cyan-glow)',
-            borderColor: 'transparent',
-            color: exported ? 'var(--color-success)' : 'var(--text-primary)'
-          }}
-        >
-          {exported ? <Check size={15} /> : <Download size={15} />}
-          {exported ? 'Export Ready' : `Export ${selectedScope} as ${selectedFormat.toUpperCase()}`}
-        </button>
+        <div>
+          <button type="button" className="home-btn primary" onClick={handleExport} disabled={busy}>
+            {busy ? <Loader2 size={14} className="spin" /> : <Download size={14} />}
+            {busy ? 'Preparing…' : `Export ${scopeLabel} as ${FORMATS.find((f) => f.id === format)?.label}`}
+          </button>
+        </div>
       </div>
 
-      {/* Export History */}
-      <div className="glass-panel" style={{ padding: '24px' }}>
-        <h3 style={{ fontSize: '15px', fontWeight: '700', color: 'var(--text-primary)', marginBottom: '16px', display: 'flex', alignItems: 'center', gap: '6px' }}>
-          <Clock size={16} style={{ color: 'var(--color-cyan)' }} />
-          Recent Exports
+      <div className="home-card">
+        <h3 className="home-title" style={{ display: 'flex', alignItems: 'center', gap: '6px', marginBottom: '8px' }}>
+          <Clock size={15} aria-hidden="true" /> Exports this session
         </h3>
-        <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
-          {exportHistory.map(item => (
-            <div key={item.id} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '12px 14px', border: '1px solid var(--border-color)', borderRadius: '8px' }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-                <FileSpreadsheet size={16} style={{ color: 'var(--text-muted)' }} />
-                <div>
-                  <div style={{ fontSize: '13px', fontWeight: '600', color: 'var(--text-primary)' }}>{item.name}</div>
-                  <div style={{ fontSize: '11px', color: 'var(--text-muted)' }}>{item.size} &middot; {item.date}</div>
-                </div>
-              </div>
-              <span style={{ fontSize: '11px', padding: '3px 8px', borderRadius: '4px', fontWeight: '600', backgroundColor: 'rgba(20,20,20,0.05)', color: 'var(--text-secondary)' }}>
-                {item.format}
-              </span>
+        {history.length === 0 ? (
+          <p className="home-meta">Nothing exported yet.</p>
+        ) : history.map((item) => (
+          <div key={item.id} className="home-row">
+            <Check size={15} style={{ color: '#0E9384' }} aria-hidden="true" />
+            <div style={{ minWidth: 0, flex: 1 }}>
+              <div className="home-title" style={{ overflowWrap: 'anywhere' }}>{item.name}</div>
+              <div className="home-meta">{item.size} · {item.at.toLocaleTimeString()}</div>
             </div>
-          ))}
-        </div>
+            <span className="home-chip">{item.format}</span>
+          </div>
+        ))}
       </div>
     </div>
   );

@@ -3,7 +3,7 @@ import {
   ResponsiveContainer, AreaChart, Area, XAxis, YAxis, Tooltip,
 } from 'recharts';
 import {
-  Bell, Wallet, AlertTriangle, ShieldCheck, ChevronRight, Plus,
+  Bell, Clock, AlertTriangle, ShieldCheck, ChevronRight, Plus,
   ArrowUpRight, ArrowDownRight, Minus, Star, LayoutDashboard,
   CalendarDays, Timer,
 } from 'lucide-react';
@@ -11,6 +11,12 @@ import './DashboardHome.css';
 import { getFirstName } from '../utils/greeting';
 
 const ACCENT = '#E4573D';
+
+/** 12.5 → "12.5 h"; 0 → "0 h" */
+function formatHours(h) {
+  const n = Number(h) || 0;
+  return `${n.toLocaleString(undefined, { maximumFractionDigits: 1 })} h`;
+}
 const TARGET_COLORS = [ACCENT, '#F5B301', '#DC2626'];
 const TRACK_TINTS = ['#FDE9E2', '#FDF3D7', '#FBE0D9'];
 
@@ -47,7 +53,7 @@ function HdIllustration() {
 }
 
 export default function DashboardHome({
-  user, meetings = [], dynamicData, projectSpendsSum = [], alertsCount = 0, onNavigate,
+  user, meetings = [], dynamicData, projectHoursShare = [], alertsCount = 0, onNavigate,
 }) {
   const first = getFirstName(user);
   const go = (tab) => onNavigate && onNavigate(tab);
@@ -61,21 +67,22 @@ export default function DashboardHome({
     if (!list.length) return 0;
     return Math.round((list.filter((m) => m.status === 'approved').length / list.length) * 100);
   }, [meetings]);
-  const total = dynamicData?.totalCost ?? 0;
+  // Meeting time in person-hours — LedgerAI never shows money
+  const total = dynamicData?.totalHours ?? 0;
   const accuracy = dynamicData?.accuracy ?? null;
   const accuracyLabel = accuracy === null ? '—' : `${accuracy}%`;
-  const trend = dynamicData?.costOverTime || [];
-  const isEmptySpend = Number(total) <= 0 && trend.every((p) => !Number(p?.cost));
+  const trend = dynamicData?.hoursOverTime || [];
+  const isEmptyTime = Number(total) <= 0 && trend.every((p) => !Number(p?.hours));
   const tickInterval = Math.max(0, Math.ceil(trend.length / 4) - 1);
-  const targets = (projectSpendsSum || []).slice(0, 3);
+  const targets = (projectHoursShare || []).slice(0, 3);
   const upcoming = (meetings || []).slice(0, 3);
   const started = approvalRate > 0;
 
   const kpis = [
     {
-      icon: Wallet, tint: ACCENT, soft: 'rgba(228,87,61,0.12)',
-      value: `$${Number(total).toLocaleString(undefined, { maximumFractionDigits: 0 })}`,
-      label: 'Attributed',
+      icon: Clock, tint: ACCENT, soft: 'rgba(228,87,61,0.12)',
+      value: formatHours(total),
+      label: 'Meeting time',
       delta: Number(total) > 0 ? 'up' : 'clear', onClick: () => go('Command Center'),
     },
     {
@@ -146,12 +153,12 @@ export default function DashboardHome({
           ))}
 
           <div className="hd-card hd-chart">
-            <span className="hd-label">Meeting spend</span>
-            {isEmptySpend ? (
+            <span className="hd-label">Meeting time</span>
+            {isEmptyTime ? (
               <div className="hd-chart-empty">
-                <span className="hd-chart-empty-ico"><Wallet size={22} /></span>
-                <b>No spend tracked yet</b>
-                <p>Sync your calendar or tick a live meeting and your cost curve will appear here.</p>
+                <span className="hd-chart-empty-ico"><Clock size={22} /></span>
+                <b>No meeting time yet</b>
+                <p>Add a meeting in the calendar or time one with the live timer, and your hours will appear here.</p>
                 <div className="hd-chart-empty-cta">
                   <button type="button" className="hd-accent-btn" onClick={() => go('Calendar')}><CalendarDays size={14} /> Open calendar</button>
                   <button type="button" className="hd-grey-btn sm" onClick={() => go('Live Ticker')}><Timer size={14} /> Live ticker</button>
@@ -159,7 +166,7 @@ export default function DashboardHome({
               </div>
             ) : (
               <>
-                <div className="hd-bignum">${Number(total).toLocaleString(undefined, { maximumFractionDigits: 0 })}</div>
+                <div className="hd-bignum">{formatHours(total)}</div>
                 <div className="hd-chart-area">
                   <ResponsiveContainer width="100%" height="100%">
                     <AreaChart data={trend} margin={{ top: 5, right: 4, left: 4, bottom: 0 }}>
@@ -171,8 +178,8 @@ export default function DashboardHome({
                       </defs>
                       <XAxis dataKey="date" tick={{ fontSize: 10, fill: '#94A3B8' }} axisLine={false} tickLine={false} interval={tickInterval} />
                       <YAxis hide domain={[0, 'auto']} />
-                      <Tooltip formatter={(v) => [`$${Number(v).toLocaleString()}`, 'Cost']} />
-                      <Area type="monotone" dataKey="cost" stroke={ACCENT} strokeWidth={2.5} fill="url(#hdSpark)" />
+                      <Tooltip formatter={(v) => [formatHours(v), 'Person-hours']} />
+                      <Area type="monotone" dataKey="hours" stroke={ACCENT} strokeWidth={2.5} fill="url(#hdSpark)" />
                     </AreaChart>
                   </ResponsiveContainer>
                 </div>
@@ -187,9 +194,9 @@ export default function DashboardHome({
         {/* RIGHT — targets + meetings (titles outside cards, like reference) */}
         <div className="hd-col">
           <div className="hd-card">
-            <h3 className="hd-title">Targets</h3>
+            <h3 className="hd-title">Time by project</h3>
             {targets.length === 0 ? (
-              <p className="hd-empty">No spend yet. <button type="button" className="hd-link" onClick={() => go('Budgets')}>Set a budget</button></p>
+              <p className="hd-empty">No meeting time yet. <button type="button" className="hd-link" onClick={() => go('Budgets')}>Set a time budget</button></p>
             ) : targets.map((t, i) => (
               <button type="button" key={t.name} className="hd-target" onClick={() => go('Budgets')}>
                 <span className="hd-target-row"><small>{t.name}</small><small>{t.percentage}%</small></span>
@@ -208,10 +215,9 @@ export default function DashboardHome({
               </div>
             ) : upcoming.map((m) => (
               <button type="button" key={m.id} className="hd-card hd-meet" onClick={() => go('Meet')}>
-                <img
-                  src={`https://api.dicebear.com/7.x/initials/svg?seed=${encodeURIComponent(m.title || 'M')}`}
-                  alt="" className="hd-avatar"
-                />
+                <span className="hd-avatar hd-avatar-initial" aria-hidden="true">
+                  {(m.title || 'M').trim().charAt(0).toUpperCase()}
+                </span>
                 <span className="hd-meet-txt"><b>{m.title || 'Untitled'}</b><small>{m.time || m.duration || ''}</small></span>
                 <ChevronRight size={15} className="hd-chev" />
               </button>

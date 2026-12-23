@@ -21,16 +21,6 @@ const TIMEZONES = [
   { value: 'Australia/Sydney', label: '(GMT+11) Sydney' },
 ];
 
-const PREFS_KEY = 'led_email_prefs';
-
-function loadPrefs() {
-  try {
-    const raw = localStorage.getItem(PREFS_KEY);
-    if (raw) return JSON.parse(raw);
-  } catch { /* ignore */ }
-  return { weekly: true, deals: true, news: false };
-}
-
 function splitName(full) {
   const parts = (full || '').trim().split(/\s+/).filter(Boolean);
   if (parts.length === 0) return { first: '', last: '' };
@@ -54,7 +44,6 @@ export default function ProfileSection({ user, onAvatarChange }) {
   const [newPassword, setNewPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
   const [pwSaving, setPwSaving] = useState(false);
-  const [prefs, setPrefs] = useState(loadPrefs);
   const fileInputRef = useRef(null);
   const profileRequestGenerationRef = useRef(0);
   const previewObjectUrlRef = useRef(null);
@@ -131,10 +120,6 @@ export default function ProfileSection({ user, onAvatarChange }) {
     fetchProfile();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
-
-  useEffect(() => {
-    try { localStorage.setItem(PREFS_KEY, JSON.stringify(prefs)); } catch { /* ignore */ }
-  }, [prefs]);
 
   const validateFile = (file) => {
     if (!ACCEPTED_TYPES.includes(file.type)) {
@@ -284,7 +269,8 @@ export default function ProfileSection({ user, onAvatarChange }) {
       });
 
       if (res.ok) {
-        showSuccess('Profile saved successfully!');
+        const data = await res.json().catch(() => ({}));
+        showSuccess(data.warning ? `Profile saved. ${data.warning}` : 'Profile saved successfully!');
       } else {
         const data = await res.json().catch(() => ({}));
         showError(data.error || 'Failed to save profile.');
@@ -331,7 +317,8 @@ export default function ProfileSection({ user, onAvatarChange }) {
 
   const rowStyle = {
     display: 'grid',
-    gridTemplateColumns: '220px minmax(0, 1fr)',
+    // Label column beside the field on wide screens; stacked on phones (see settings.css)
+    gridTemplateColumns: 'var(--profile-row-cols, 220px minmax(0, 1fr))',
     gap: '24px',
     padding: '24px 0',
     borderBottom: '1px solid var(--border-color)',
@@ -404,26 +391,26 @@ export default function ProfileSection({ user, onAvatarChange }) {
             {loading && <div className="settings-hint">Loading saved profile details...</div>}
             <div className="settings-grid-2">
               <div className="settings-field">
-                <label className="settings-label">First name</label>
-                <input type="text" className="settings-input" value={firstName} onChange={(e) => setFirstName(e.target.value)} placeholder="Anita" />
+                <label className="settings-label" htmlFor="profile-first-name">First name</label>
+                <input id="profile-first-name" type="text" className="settings-input" value={firstName} onChange={(e) => setFirstName(e.target.value)} placeholder="Anita" />
               </div>
               <div className="settings-field">
-                <label className="settings-label">Last name</label>
-                <input type="text" className="settings-input" value={lastName} onChange={(e) => setLastName(e.target.value)} placeholder="Cruz" />
+                <label className="settings-label" htmlFor="profile-last-name">Last name</label>
+                <input id="profile-last-name" type="text" className="settings-input" value={lastName} onChange={(e) => setLastName(e.target.value)} placeholder="Cruz" />
               </div>
             </div>
             <div className="settings-field">
-              <label className="settings-label">Email</label>
-              <input type="email" className="settings-input" value={email} readOnly />
+              <label className="settings-label" htmlFor="profile-email">Email</label>
+              <input id="profile-email" type="email" className="settings-input" value={email} readOnly />
             </div>
             <div className="settings-field">
-              <label className="settings-label">Role</label>
-              <input type="text" className="settings-input" value={role || 'Member'} readOnly />
+              <label className="settings-label" htmlFor="profile-role">Role</label>
+              <input id="profile-role" type="text" className="settings-input" value={role || 'Member'} readOnly />
               <div className="settings-hint">Managed by your workspace admin.</div>
             </div>
             <div className="settings-field">
-              <label className="settings-label">Timezone</label>
-              <select className="settings-select" value={timezone} onChange={(e) => setTimezone(e.target.value)}>
+              <label className="settings-label" htmlFor="profile-timezone">Timezone</label>
+              <select id="profile-timezone" className="settings-select" value={timezone} onChange={(e) => setTimezone(e.target.value)}>
                 <option value="" disabled>Select your timezone</option>
                 {TIMEZONES.map((t) => (
                   <option key={t.value} value={t.value}>{t.label}</option>
@@ -440,7 +427,7 @@ export default function ProfileSection({ user, onAvatarChange }) {
       </form>
 
       {/* Password */}
-      <div style={rowStyle}>
+      <div style={{ ...rowStyle, borderBottom: 'none' }}>
         <div>
           <div style={labelStyle}>Password</div>
           <div style={hintStyle}>Set a new password for your account.</div>
@@ -448,12 +435,12 @@ export default function ProfileSection({ user, onAvatarChange }) {
         <div style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
           <div className="settings-grid-2">
             <div className="settings-field">
-              <label className="settings-label">New password</label>
-              <input type="password" className="settings-input" value={newPassword} onChange={(e) => setNewPassword(e.target.value)} placeholder="••••••••••••" />
+              <label className="settings-label" htmlFor="profile-new-password">New password</label>
+              <input id="profile-new-password" type="password" className="settings-input" value={newPassword} onChange={(e) => setNewPassword(e.target.value)} placeholder="••••••••••••" />
             </div>
             <div className="settings-field">
-              <label className="settings-label">Confirm password</label>
-              <input type="password" className="settings-input" value={confirmPassword} onChange={(e) => setConfirmPassword(e.target.value)} placeholder="••••••••••••" />
+              <label className="settings-label" htmlFor="profile-confirm-password">Confirm password</label>
+              <input id="profile-confirm-password" type="password" className="settings-input" value={confirmPassword} onChange={(e) => setConfirmPassword(e.target.value)} placeholder="••••••••••••" />
               <div className="settings-hint">Minimum 12 characters.</div>
             </div>
           </div>
@@ -465,35 +452,6 @@ export default function ProfileSection({ user, onAvatarChange }) {
         </div>
       </div>
 
-      {/* Email preferences */}
-      <div style={{ ...rowStyle, borderBottom: 'none' }}>
-        <div>
-          <div style={labelStyle}>Email preferences</div>
-          <div style={hintStyle}>What we send to your inbox. Stored on this device.</div>
-        </div>
-        <div>
-          {[
-            { key: 'weekly', title: 'Weekly summary', hint: 'A digest of pipeline and team activity every Monday.' },
-            { key: 'deals', title: 'Deal updates', hint: 'Stage changes and notes on deals you own.' },
-            { key: 'news', title: 'Product news', hint: 'Feature announcements and tips.' },
-          ].map((item) => (
-            <div key={item.key} className="settings-toggle">
-              <div>
-                <div className="settings-toggle-label">{item.title}</div>
-                <div className="settings-toggle-hint">{item.hint}</div>
-              </div>
-              <div
-                className={`settings-toggle-switch ${prefs[item.key] ? 'active' : ''}`}
-                onClick={() => setPrefs((p) => ({ ...p, [item.key]: !p[item.key] }))}
-                role="switch"
-                aria-checked={!!prefs[item.key]}
-                tabIndex={0}
-                onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') setPrefs((p) => ({ ...p, [item.key]: !p[item.key] })); }}
-              />
-            </div>
-          ))}
-        </div>
-      </div>
     </div>
   );
 }

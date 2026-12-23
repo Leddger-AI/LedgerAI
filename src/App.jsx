@@ -10,7 +10,6 @@ import {
   Settings,
   AlertTriangle,
   Clock,
-  Brain,
   Sparkles,
   AlertCircle,
   TrendingUp,
@@ -34,19 +33,31 @@ import {
   Lock,
   Scale,
   Timer,
-  Wallet
+  Menu,
+  Loader2
 } from 'lucide-react';
 import './App.css';
-import { loginWithGoogleAndCalendar, loginWithGitHub, onAuthChange, signOut as supabaseSignOut, getCurrentSession, getAuthToken } from './supabaseAuth';
+import {
+  loginWithGoogleAndCalendar,
+  loginWithGitHub,
+  loginWithEmail,
+  signUpWithEmail,
+  refreshAuthToken,
+  onAuthChange,
+  signOut as supabaseSignOut,
+  getCurrentSession,
+  getAuthToken,
+} from './supabaseAuth';
 import Navbar from './Navbar.jsx';
-import ProjectsView from './ProjectsView.jsx';
-import TeamsView from './TeamsView.jsx';
-import CalendarView from './CalendarView.jsx';
-import AlertsView from './AlertsView.jsx';
-import SettingsView from './SettingsView.jsx';
-import FilesView from './FilesView.jsx';
-import MeetView from './MeetView.jsx';
-import ExportView from './ExportView.jsx';
+// Dashboard pages load on demand so the first screen downloads less code
+const ProjectsView = lazy(() => import('./ProjectsView.jsx'));
+const TeamsView = lazy(() => import('./TeamsView.jsx'));
+const CalendarView = lazy(() => import('./CalendarView.jsx'));
+const AlertsView = lazy(() => import('./AlertsView.jsx'));
+const SettingsView = lazy(() => import('./SettingsView.jsx'));
+const FilesView = lazy(() => import('./FilesView.jsx'));
+const MeetView = lazy(() => import('./MeetView.jsx'));
+const ExportView = lazy(() => import('./ExportView.jsx'));
 // Heavy route views load lazily so the initial chunk stays small
 const LandingPage = lazy(() => import('./LandingPage.jsx'));
 const KnowledgeBase = lazy(() => import('./KnowledgeBase.jsx'));
@@ -56,23 +67,23 @@ const BulkCampaignView = lazy(() => import('./BulkCampaignView.jsx'));
 const RosterStudioView = lazy(() => import('./RosterStudioView.jsx'));
 const EmailAutomationView = lazy(() => import('./EmailAutomationView.jsx'));
 const AnalysisView = lazy(() => import('./AnalysisView.jsx'));
-import AnalyticsPage from './pages/AnalyticsPage.jsx';
-import AttributionQueue from './pages/AttributionQueue.jsx';
-import LiveTicker from './pages/LiveTicker.jsx';
-import Budgets from './pages/Budgets.jsx';
-import OverviewDashboard from './pages/OverviewDashboard.jsx';
-import DashboardHome from './pages/DashboardHome.jsx';
-import PreviewStudio from './pages/PreviewStudio.jsx';
-import StudentTemplateBuilder from './pages/StudentTemplateBuilder.jsx';
-import EmployeeTemplateBuilder from './pages/EmployeeTemplateBuilder.jsx';
-import TeamTemplateBuilder from './pages/TeamTemplateBuilder.jsx';
+const AnalyticsPage = lazy(() => import('./pages/AnalyticsPage.jsx'));
+const AttributionQueue = lazy(() => import('./pages/AttributionQueue.jsx'));
+const LiveTicker = lazy(() => import('./pages/LiveTicker.jsx'));
+const Budgets = lazy(() => import('./pages/Budgets.jsx'));
+const OverviewDashboard = lazy(() => import('./pages/OverviewDashboard.jsx'));
+const DashboardHome = lazy(() => import('./pages/DashboardHome.jsx'));
+const PreviewStudio = lazy(() => import('./pages/PreviewStudio.jsx'));
+const StudentTemplateBuilder = lazy(() => import('./pages/StudentTemplateBuilder.jsx'));
+const EmployeeTemplateBuilder = lazy(() => import('./pages/EmployeeTemplateBuilder.jsx'));
+const TeamTemplateBuilder = lazy(() => import('./pages/TeamTemplateBuilder.jsx'));
 import ProtectedRoute from './components/ProtectedRoute.jsx';
 import WelcomeLoader from './components/WelcomeLoader.jsx';
 import SiteIntro from './components/SiteIntro.jsx';
 import LoginDashboard from './pages/LoginDashboard.jsx';
 import GitHubAuthRedirect from './pages/GitHubAuthRedirect.jsx';
-import ActiveLinksView from './pages/ActiveLinksView.jsx';
-import EmailBodyEditor from './pages/EmailBodyEditor.jsx';
+const ActiveLinksView = lazy(() => import('./pages/ActiveLinksView.jsx'));
+const EmailBodyEditor = lazy(() => import('./pages/EmailBodyEditor.jsx'));
 const SentView = lazy(() => import('./pages/SentView.jsx'));
 const ScheduleView = lazy(() => import('./pages/ScheduleView.jsx'));
 const ScheduledFormsView = lazy(() => import('./pages/ScheduledFormsView.jsx'));
@@ -156,7 +167,9 @@ export default function App() {
     Object.entries(PATH_TAB_MAP).map(([path, tab]) => [tab, path])
   );
 
-  const activeTab = PATH_TAB_MAP[location.pathname] || 'Home';
+  // Unknown dashboard URLs must reach the "Page not found" screen, not Home.
+  const activeTab = PATH_TAB_MAP[location.pathname.replace(/\/+$/, '')]
+    || (location.pathname.startsWith('/dashboard/') ? 'Page not found' : 'Home');
 
   const calculatePrimaryNav = (tab) => {
     if (['Home', 'Command Center', 'Alerts', 'Attribution', 'Live Ticker', 'Budgets'].includes(tab)) return 'Home';
@@ -186,12 +199,12 @@ export default function App() {
       { id: 'Home', label: 'Home', icon: LayoutDashboard },
       { id: 'Command Center', label: 'Command Center', icon: BarChart3 },
       { id: 'Attribution', label: 'Attribution Queue', icon: Scale },
-      { id: 'Live Ticker', label: 'Live Ticker', icon: Timer },
-      { id: 'Budgets', label: 'Budgets', icon: Wallet },
+      { id: 'Live Ticker', label: 'Live timer', icon: Timer },
+      { id: 'Budgets', label: 'Time budgets', icon: Clock },
       { id: 'Alerts', label: 'Alerts', icon: AlertTriangle }
     ],
     Inbox: [
-      { id: 'Email Automation', label: 'Email', icon: Mail, count: 46 },
+      { id: 'Email Automation', label: 'Email', icon: Mail },
       { id: 'Email Body', label: 'Body', icon: FileText },
       { id: 'Roster Studio', label: 'Roster Studio', icon: Table2 },
       { id: 'divider2', isDivider: true },
@@ -241,8 +254,6 @@ export default function App() {
   const [datePreset] = useState('This Month');
 
   // Interactive Modal State
-  const [selectedMeeting, setSelectedMeeting] = useState(null);
-  const [modalProject, setModalProject] = useState('');
 
   // Authentication & API state
   const [user, setUser] = useState(null);
@@ -251,12 +262,23 @@ export default function App() {
   // Starts false: the fullscreen WelcomeLoader may ONLY appear via an
   // explicit login (startLoading(true)). Reloads/restores stay silent.
   const [loading, setLoading] = useState(false);
-  const [showIntro, setShowIntro] = useState(true);
+  // Brand intro: only on the landing page, once per browser session, so
+  // reloads and deep links (dashboard, login, forms) open instantly.
+  const [showIntro, setShowIntro] = useState(() => {
+    try {
+      return window.location.pathname === '/' && sessionStorage.getItem('led_intro_seen') !== '1';
+    } catch {
+      return false;
+    }
+  });
   const [apiError, setApiError] = useState(null);
+  // Sub-navigation drawer for phone/tablet widths (always visible on laptop)
+  const [navDrawerOpen, setNavDrawerOpen] = useState(false);
   const [authErrorModal, setAuthErrorModal] = useState(null);
   
-  // Minimum loading display time (5 seconds) for welcome animation — login only
-  const MIN_LOADING_MS = 5000;
+  // Short minimum for the sign-in loader: long enough to avoid a flash,
+  // short enough that the dashboard opens without a noticeable wait.
+  const MIN_LOADING_MS = 600;
   const MAX_LOADING_MS = 15000;
   const LOGIN_ANIM_KEY = 'led_login_anim_done';
   const loadingStartRef = useRef(Date.now());
@@ -333,8 +355,6 @@ export default function App() {
     setTokens(null);
     setMeetings([]);
     setAlerts([]);
-    setSelectedMeeting(null);
-    setModalProject('');
     setApiError(null);
     setAuthErrorModal(null);
     localStorage.removeItem('authUser');
@@ -384,14 +404,16 @@ export default function App() {
       if (event === 'SIGNED_IN' && session?.user) {
         const uid = session.user.id || session.user.email;
         const isOAuthRedirect = typeof window !== 'undefined' &&
-          (window.location.hash.includes('access_token') || window.location.hash.includes('code='));
+          (window.location.hash.includes('access_token') ||
+           window.location.hash.includes('code=') ||
+           window.location.search.includes('code='));
         const isFresh = expectFreshLoginRef.current || isOAuthRedirect ||
           lastSignedInUidRef.current === null || lastSignedInUidRef.current !== uid;
         expectFreshLoginRef.current = false;
         lastSignedInUidRef.current = uid;
-        // Clean OAuth hash so a later tab switch can't look like a fresh redirect
+        // Clean OAuth hash/code so a later tab switch can't look like a fresh redirect
         if (isOAuthRedirect && typeof window !== 'undefined' && window.history?.replaceState) {
-          window.history.replaceState({}, document.title, window.location.pathname + window.location.search);
+          window.history.replaceState({}, document.title, window.location.pathname);
         }
         setUser((previous) => keepCurrentAvatar(previous, session.user));
         setTokens({
@@ -446,8 +468,29 @@ export default function App() {
   }, []);
 
   // --- AUTHENTICATION & SYNC HANDLERS ---
-  // NOTE: email/password login lives in supabaseAuth.loginWithEmail but has
-  // no UI wired (LoginDashboard is Google/GitHub only), so no handler here.
+  const handleEmailLogin = async (email, password) => {
+    expectFreshLoginRef.current = true;
+    setApiError(null);
+    setAuthErrorModal(null);
+    const result = await loginWithEmail(email, password);
+    if (result?.accessToken) {
+      navigate('/dashboard');
+    }
+    return result;
+  };
+
+  const handleEmailSignUp = async (email, password) => {
+    expectFreshLoginRef.current = true;
+    setApiError(null);
+    setAuthErrorModal(null);
+    const result = await signUpWithEmail(email, password);
+    if (result?.accessToken) {
+      navigate('/dashboard');
+      return { needsConfirmation: false };
+    }
+    return { needsConfirmation: true };
+  };
+
   const handleLogin = async () => {
     expectFreshLoginRef.current = true;
     startLoading(true);
@@ -552,12 +595,26 @@ export default function App() {
 
   const isDemoToken = (t) => t === 'demo-access-token';
 
+  const fetchWithTokenRefresh = async (url, accessToken) => {
+    let response = await fetch(url, {
+      headers: { 'Authorization': `Bearer ${accessToken}` },
+    });
+    if (response.status === 401) {
+      const freshToken = await refreshAuthToken();
+      if (freshToken && freshToken !== accessToken) {
+        setTokens({ accessToken: freshToken });
+        response = await fetch(url, {
+          headers: { 'Authorization': `Bearer ${freshToken}` },
+        });
+      }
+    }
+    return response;
+  };
+
   const fetchMeetings = async (accessToken) => {
     if (isDemoToken(accessToken)) return;
     try {
-      const response = await fetch(`${API_BASE_URL}/api/meetings`, {
-        headers: { 'Authorization': `Bearer ${accessToken}` },
-      });
+      const response = await fetchWithTokenRefresh(`${API_BASE_URL}/api/meetings`, accessToken);
       // Dead session (expired/revoked token): don't linger logged-in on
       // empty data — sign out so the login screen explains itself.
       if (response.status === 401) {
@@ -573,8 +630,9 @@ export default function App() {
             title: m.title,
             duration: m.duration_minutes ? `${Math.floor(m.duration_minutes / 60)}h ${m.duration_minutes % 60}m` : '1h 0m',
             attendeeCount: Array.isArray(m.attendees) ? m.attendees.length : 0,
-            cost: m.cost || 0,
-            project: m.ai_project || 'Internal Operations',
+            // Time, not money: person-hours = meeting length × attendees
+            hours: Number(m.personHours) || 0,
+            project: m.ai_project || 'Unattributed',
             confidence: m.ai_confidence || 0,
             status: m.requires_human_review ? 'needs_review' : 'approved',
             time: m.start_time ? new Date(m.start_time).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : 'All-day'
@@ -590,9 +648,7 @@ export default function App() {
   const fetchAlerts = async (accessToken) => {
     if (isDemoToken(accessToken)) return;
     try {
-      const response = await fetch(`${API_BASE_URL}/api/alerts`, {
-        headers: { 'Authorization': `Bearer ${accessToken}` },
-      });
+      const response = await fetchWithTokenRefresh(`${API_BASE_URL}/api/alerts`, accessToken);
       if (response.status === 401) {
         handleLogout();
         return;
@@ -616,49 +672,42 @@ export default function App() {
   };
 
   // --- DYNAMIC DATA PRESETS BASED ON DATE ---
+  // LedgerAI tracks meeting TIME (person-hours), never money. Every number
+  // below comes from the user's own meetings; with no meetings, values are
+  // zero/empty so screens show their empty state instead of placeholder data.
+  const round1 = (n) => Math.round(n * 10) / 10;
   const dynamicData = useMemo(() => {
-    // Calculate stats directly from our state meetings.
-    // accuracy is null (rendered as "—") when there are no meetings — never
-    // a fake placeholder. costOverTime buckets real meeting costs by date.
-    const totalCost = Math.round(meetings.reduce((acc, m) => acc + m.cost, 0));
+    const totalHours = round1(meetings.reduce((acc, m) => acc + (Number(m.hours) || 0), 0));
     const accuracy = meetings.length > 0
       ? Math.round(meetings.reduce((acc, m) => acc + m.confidence, 0) / meetings.length)
       : null;
     const anomalies = meetings.filter(m => m.status === 'needs_review' || m.confidence < 60).length;
 
-    // Parse unattributed hours (unassigned or operations with low confidence)
-    const unattributedMinutes = meetings
-      .filter(m => m.project === 'Unassigned' || m.project === 'Internal Operations')
-      .reduce((acc, m) => {
-        // parse duration like "2h 30m" or "45m"
-        const dur = m.duration || '';
-        const hoursMatch = dur.match(/(\d+)h/);
-        const minsMatch = dur.match(/(\d+)m/);
-        const hours = hoursMatch ? parseInt(hoursMatch[1]) : 0;
-        const mins = minsMatch ? parseInt(minsMatch[1]) : 0;
-        return acc + (hours * 60 + mins);
-      }, 0);
-    const unattributedHours = Math.round((unattributedMinutes / 60) * 10) / 10;
+    const unattributedHours = round1(meetings
+      .filter(m => m.project === 'Unattributed' || m.project === 'Unassigned')
+      .reduce((acc, m) => acc + (Number(m.hours) || 0), 0));
 
-    // Group costs by project
-    const projectCostMap = {};
+    // Person-hours grouped by project
+    const projectHoursMap = {};
     meetings.forEach(m => {
-      const proj = m.project || 'Unassigned';
-      projectCostMap[proj] = (projectCostMap[proj] || 0) + m.cost;
+      const proj = m.project || 'Unattributed';
+      projectHoursMap[proj] = (projectHoursMap[proj] || 0) + (Number(m.hours) || 0);
     });
-    const expenditureByProject = Object.keys(projectCostMap).map(name => ({
+    const hoursByProject = Object.keys(projectHoursMap).map(name => ({
       name,
-      cost: Math.round(projectCostMap[name])
+      hours: round1(projectHoursMap[name]),
+      // Unrounded, so shares aren't skewed by small meetings rounding up
+      exactHours: projectHoursMap[name]
     }));
 
-    // Real trend: bucket meeting costs by start_time. Meetings without a
-    // parseable date are skipped; no data at all yields an empty array so
-    // charts render their empty state instead of a fabricated curve.
+    // Real trend: bucket person-hours by start_time. Meetings without a
+    // parseable date are skipped; no data yields an empty array.
     const dated = meetings
-      .map(m => ({ cost: Number(m.cost) || 0, t: m.start_time ? new Date(m.start_time).getTime() : NaN }))
+      .map(m => ({ hours: Number(m.hours) || 0, t: m.start_time ? new Date(m.start_time).getTime() : NaN }))
       .filter(d => !Number.isNaN(d.t));
+    const sumHours = (list) => round1(list.reduce((a, d) => a + d.hours, 0));
     const dayLabel = (t) => new Date(t).toLocaleDateString('en-US', { weekday: 'short' });
-    let costOverTime = [];
+    let hoursOverTime = [];
     if (dated.length > 0) {
       if (datePreset === 'Last 7 Days') {
         const days = Array.from({ length: 7 }, (_, i) => {
@@ -667,55 +716,49 @@ export default function App() {
           d.setDate(d.getDate() - (6 - i));
           return d.getTime();
         });
-        costOverTime = days.map(dayStart => ({
+        hoursOverTime = days.map(dayStart => ({
           date: dayLabel(dayStart),
-          cost: Math.round(dated.filter(d => d.t >= dayStart && d.t < dayStart + 86400000).reduce((a, d) => a + d.cost, 0)),
+          hours: sumHours(dated.filter(d => d.t >= dayStart && d.t < dayStart + 86400000)),
         }));
       } else if (datePreset === 'Last 30 Days') {
         const now = Date.now();
-        costOverTime = [0, 1, 2, 3].map(w => {
+        hoursOverTime = [0, 1, 2, 3].map(w => {
           const from = now - (4 - w) * 7 * 86400000;
           const to = from + 7 * 86400000;
-          return {
-            date: `Wk ${w + 1}`,
-            cost: Math.round(dated.filter(d => d.t >= from && d.t < to).reduce((a, d) => a + d.cost, 0)),
-          };
+          return { date: `Wk ${w + 1}`, hours: sumHours(dated.filter(d => d.t >= from && d.t < to)) };
         });
       } else {
         const nowD = new Date();
         const monthStart = new Date(nowD.getFullYear(), nowD.getMonth(), 1).getTime();
         const monthEnd = new Date(nowD.getFullYear(), nowD.getMonth() + 1, 0, 23, 59, 59).getTime();
         const inMonth = dated.filter(d => d.t >= monthStart && d.t <= monthEnd);
-        costOverTime = [0, 1, 2, 3, 4].map(w => {
+        hoursOverTime = [0, 1, 2, 3, 4].map(w => {
           const from = monthStart + w * 7 * 86400000;
           const to = Math.min(from + 7 * 86400000 - 1, monthEnd);
           if (from > monthEnd) return null;
-          return {
-            date: `Wk ${w + 1}`,
-            cost: Math.round(inMonth.filter(d => d.t >= from && d.t <= to).reduce((a, d) => a + d.cost, 0)),
-          };
+          return { date: `Wk ${w + 1}`, hours: sumHours(inMonth.filter(d => d.t >= from && d.t <= to)) };
         }).filter(Boolean);
       }
     }
 
     return {
-      totalCost,
+      totalHours,
       accuracy,
       anomalies,
       unattributedHours,
-      costOverTime,
-      expenditureByProject
+      hoursOverTime,
+      hoursByProject
     };
   }, [meetings, datePreset]);
 
-  // Total project spend percentages for top project spends side list
-  const projectSpendsSum = useMemo(() => {
-    const total = dynamicData.expenditureByProject.reduce((acc, curr) => acc + curr.cost, 0);
-    return dynamicData.expenditureByProject.map((item, idx) => ({
+  // Each project's share of total meeting time
+  const projectHoursShare = useMemo(() => {
+    const total = dynamicData.hoursByProject.reduce((acc, curr) => acc + curr.exactHours, 0);
+    return dynamicData.hoursByProject.map((item, idx) => ({
       ...item,
-      percentage: Math.round((item.cost / (total || 1)) * 100),
+      percentage: Math.round((item.exactHours / (total || 1)) * 100),
       colorClass: idx % 2 === 0 ? 'cyan' : 'purple'
-    })).sort((a, b) => b.cost - a.cost);
+    })).sort((a, b) => b.hours - a.hours);
   }, [dynamicData]);
 
   // --- ACTIONS (persisted to the backend, then mirrored locally) ---
@@ -756,16 +799,6 @@ export default function App() {
     } catch { /* optimistic update already applied */ }
   };
 
-  const saveEditModal = () => {
-    if (selectedMeeting) {
-      const id = selectedMeeting.id;
-      markMeetingApproved(id, modalProject);
-      persistAttribution(id, modalProject, 'manual reattribution');
-      setSelectedMeeting(null);
-    }
-  };
-
-  const [defaultRate, setDefaultRate] = useState(75);
   const [confidenceThreshold, setConfidenceThreshold] = useState(60);
 
   const handleUpdateMeetingProject = (meetingId, project) => {
@@ -773,12 +806,36 @@ export default function App() {
     persistAttribution(meetingId, project, 'updated from projects view');
   };
 
-  const handleAddMeeting = (newMeeting) => {
-    setMeetings(prev => [newMeeting, ...prev]);
+  // Saves a meeting to the user's account, then reloads the list so every
+  // screen shows the stored record (with server-computed person-hours).
+  const handleAddMeeting = async ({ title, startTime, endTime, durationMinutes, attendeesCount, project }) => {
+    const token = await getAuthToken();
+    if (!token || isDemoToken(token)) throw new Error('Sign in to save meetings');
+    const res = await fetch(`${API_BASE_URL}/api/meetings`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+      body: JSON.stringify({
+        title,
+        startTime,
+        endTime,
+        durationMinutes,
+        attendees: Array.from({ length: attendeesCount }, (_, i) => ({ name: `Attendee ${i + 1}` })),
+        // A chosen project is final; otherwise the AI suggests one for review
+        ...(project ? { aiProject: project, aiConfidence: 100, requiresHumanReview: false } : {}),
+      }),
+    });
+    if (!res.ok) throw new Error('Failed to save meeting');
+    await refreshAfterMeetingSaved(token);
+  };
+
+  // A new meeting can push a project over its time budget, so reload alerts too
+  const refreshAfterMeetingSaved = async (knownToken) => {
+    const token = knownToken || await getAuthToken();
+    if (!token || isDemoToken(token)) return;
+    await Promise.all([fetchMeetings(token), fetchAlerts(token)]);
   };
 
   const handleUpdateSettings = (settings) => {
-    if (settings.defaultRate !== undefined) setDefaultRate(settings.defaultRate);
     if (settings.confidenceThreshold !== undefined) setConfidenceThreshold(settings.confidenceThreshold);
   };
 
@@ -801,11 +858,22 @@ export default function App() {
     return alerts.filter(a => !a.resolved).length;
   }, [alerts]);
 
-  // Navigation click handler
+  // Navigation click handler (also closes the drawer on phone/tablet)
   const handleNavClick = (tab) => {
     const path = TAB_PATH_MAP[tab];
     if (path) navigate(path);
+    setNavDrawerOpen(false);
   };
+
+  useEffect(() => {
+    if (!navDrawerOpen) return undefined;
+    const onKey = (e) => { if (e.key === 'Escape') setNavDrawerOpen(false); };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [navDrawerOpen]);
+
+  const activeTabLabel =
+    (SECONDARY_NAVS[activePrimaryNav] || []).find((s) => s.id === activeTab)?.label || activeTab;
 
   const handleStartDashboard = async () => { navigate('/login'); };
 
@@ -829,7 +897,8 @@ export default function App() {
             const Icon = nav.icon;
             const isActive = activePrimaryNav === nav.id;
             return (
-              <div
+              <button
+                type="button"
                 key={nav.id}
                 className={`mini-nav-item ${isActive ? 'active' : ''}`}
                 onClick={() => {
@@ -837,24 +906,39 @@ export default function App() {
                   if (firstSubItemWithPath) {
                     navigate(TAB_PATH_MAP[firstSubItemWithPath.id]);
                   }
+                  setNavDrawerOpen(false);
                 }}
                 title={nav.id}
+                aria-label={nav.id}
+                aria-current={isActive ? 'page' : undefined}
               >
                 <Icon size={18} strokeWidth={isActive ? 2.5 : 2} />
                 {activeAlertsCount > 0 && nav.id === 'Home' && (
                   <span className="mini-nav-dot" />
                 )}
-              </div>
+              </button>
             );
           })}
         </nav>
       </aside>
 
       <div className="app-container">
-        {/* SECONDARY SIDEBAR (LEVEL 2) */}
-        <aside className="secondary-sidebar expanded">
+        {/* Backdrop for the sub-navigation drawer on phone/tablet */}
+        {navDrawerOpen && (
+          <div className="nav-drawer-backdrop" onClick={() => setNavDrawerOpen(false)} aria-hidden="true" />
+        )}
+        {/* SECONDARY SIDEBAR (LEVEL 2) — a slide-in drawer below laptop width */}
+        <aside className={`secondary-sidebar expanded ${navDrawerOpen ? 'drawer-open' : ''}`} aria-label={`${activePrimaryNav} navigation`}>
           <div className="secondary-sidebar-header">
             <h2 className="secondary-title">{activePrimaryNav}</h2>
+            <button
+              type="button"
+              className="drawer-close-btn"
+              onClick={() => setNavDrawerOpen(false)}
+              aria-label="Close menu"
+            >
+              <X size={18} />
+            </button>
           </div>
           
           <div className="secondary-sidebar-content">
@@ -883,10 +967,12 @@ export default function App() {
                 }
 
                 return (
-                  <div
+                  <button
+                    type="button"
                     key={subItem.id}
                     className={`secondary-nav-item ${isActive ? 'active' : ''}`}
                     onClick={() => handleNavClick(subItem.id)}
+                    aria-current={isActive ? 'page' : undefined}
                   >
                     <SubIcon size={16} strokeWidth={1.5} style={{ color: isActive ? '#141414' : 'inherit' }} />
                     <span style={{ color: isActive ? '#141414' : 'inherit' }}>{subItem.label}</span>
@@ -896,7 +982,7 @@ export default function App() {
                         {displayCount}
                       </span>
                     )}
-                  </div>
+                  </button>
                 );
               })}
             </nav>
@@ -905,6 +991,22 @@ export default function App() {
 
       {/* --- MAIN WORKSPACE --- */}
       <div className="main-content">
+        {/* Compact header shown only below laptop width: opens the section menu */}
+        <header className="compact-topbar">
+          <button
+            type="button"
+            className="compact-menu-btn"
+            onClick={() => setNavDrawerOpen(true)}
+            aria-label={`Open ${activePrimaryNav} menu`}
+            aria-expanded={navDrawerOpen}
+          >
+            <Menu size={18} />
+          </button>
+          <div className="compact-topbar-title">
+            <span className="compact-topbar-section">{activePrimaryNav}</span>
+            <span className="compact-topbar-page">{activeTabLabel}</span>
+          </div>
+        </header>
 
         {/* --- VIEWPORT --- */}
         <main className="dashboard-viewport">
@@ -927,20 +1029,21 @@ export default function App() {
             </div>
           )}
           
-          {/* Main Dashboard Panel */}
+          {/* Main Dashboard Panel — pages load on demand; only this area shows a loader */}
+          <Suspense fallback={<div className="page-loading" role="status"><Loader2 size={20} className="spin" /> Loading…</div>}>
           {activeTab === 'Home' ? (
             <DashboardHome
               user={user}
               meetings={meetings}
               dynamicData={dynamicData}
-              projectSpendsSum={projectSpendsSum}
+              projectHoursShare={projectHoursShare}
               alertsCount={activeAlertsCount}
               onNavigate={handleNavClick}
             />
           ) : activeTab === 'Command Center' ? (
             <OverviewDashboard
               dynamicData={dynamicData}
-              projectSpendsSum={projectSpendsSum}
+              projectHoursShare={projectHoursShare}
               meetings={meetings}
               onNavigate={handleNavClick}
             />
@@ -995,32 +1098,32 @@ export default function App() {
           ) : activeTab === 'Alerts' ? (
             <AlertsView alerts={alerts} onResolveAlert={handleResolveAlert} />
           ) : activeTab === 'Attribution' ? (
-            <AttributionQueue />
+            <AttributionQueue onMeetingsChanged={() => refreshAfterMeetingSaved()} />
           ) : activeTab === 'Live Ticker' ? (
-            <LiveTicker />
+            <LiveTicker onMeetingSaved={() => refreshAfterMeetingSaved()} />
           ) : activeTab === 'Budgets' ? (
             <Budgets />
           ) : activeTab === 'SettingsProfile' ? (
-            <SettingsView section="profile" user={user} defaultRate={defaultRate} confidenceThreshold={confidenceThreshold} onUpdateSettings={handleUpdateSettings} onResetData={handleResetData} onToggleDemo={handleToggleDemo} demoActive={!!(user && user.displayName && user.displayName.includes("Demo Mode"))} onLogout={handleLogout} onAvatarChange={handleAvatarChange} />
+            <SettingsView section="profile" user={user} confidenceThreshold={confidenceThreshold} onUpdateSettings={handleUpdateSettings} onResetData={handleResetData} onToggleDemo={handleToggleDemo} demoActive={!!(user && user.displayName && user.displayName.includes("Demo Mode"))} onLogout={handleLogout} onAvatarChange={handleAvatarChange} />
           ) : activeTab === 'SettingsDepartments' ? (
-            <SettingsView section="departments" user={user} defaultRate={defaultRate} confidenceThreshold={confidenceThreshold} onUpdateSettings={handleUpdateSettings} onResetData={handleResetData} onToggleDemo={handleToggleDemo} demoActive={!!(user && user.displayName && user.displayName.includes("Demo Mode"))} onLogout={handleLogout} />
+            <SettingsView section="departments" user={user} confidenceThreshold={confidenceThreshold} onUpdateSettings={handleUpdateSettings} onResetData={handleResetData} onToggleDemo={handleToggleDemo} demoActive={!!(user && user.displayName && user.displayName.includes("Demo Mode"))} onLogout={handleLogout} />
           ) : activeTab === 'SettingsEmail' ? (
-            <SettingsView section="email" user={user} defaultRate={defaultRate} confidenceThreshold={confidenceThreshold} onUpdateSettings={handleUpdateSettings} onResetData={handleResetData} onToggleDemo={handleToggleDemo} demoActive={!!(user && user.displayName && user.displayName.includes("Demo Mode"))} onLogout={handleLogout} />
+            <SettingsView section="email" user={user} confidenceThreshold={confidenceThreshold} onUpdateSettings={handleUpdateSettings} onResetData={handleResetData} onToggleDemo={handleToggleDemo} demoActive={!!(user && user.displayName && user.displayName.includes("Demo Mode"))} onLogout={handleLogout} />
           ) : activeTab === 'SettingsAI' ? (
-            <SettingsView section="ai" user={user} defaultRate={defaultRate} confidenceThreshold={confidenceThreshold} onUpdateSettings={handleUpdateSettings} onResetData={handleResetData} onToggleDemo={handleToggleDemo} demoActive={!!(user && user.displayName && user.displayName.includes("Demo Mode"))} onLogout={handleLogout} />
+            <SettingsView section="ai" user={user} confidenceThreshold={confidenceThreshold} onUpdateSettings={handleUpdateSettings} onResetData={handleResetData} onToggleDemo={handleToggleDemo} demoActive={!!(user && user.displayName && user.displayName.includes("Demo Mode"))} onLogout={handleLogout} />
           ) : activeTab === 'SettingsIntegrations' ? (
-            <SettingsView section="integrations" user={user} defaultRate={defaultRate} confidenceThreshold={confidenceThreshold} onUpdateSettings={handleUpdateSettings} onResetData={handleResetData} onToggleDemo={handleToggleDemo} demoActive={!!(user && user.displayName && user.displayName.includes("Demo Mode"))} onLogout={handleLogout} />
+            <SettingsView section="integrations" user={user} confidenceThreshold={confidenceThreshold} onUpdateSettings={handleUpdateSettings} onResetData={handleResetData} onToggleDemo={handleToggleDemo} demoActive={!!(user && user.displayName && user.displayName.includes("Demo Mode"))} onLogout={handleLogout} />
           ) : activeTab === 'SettingsAppearance' ? (
-            <SettingsView section="appearance" user={user} defaultRate={defaultRate} confidenceThreshold={confidenceThreshold} onUpdateSettings={handleUpdateSettings} onResetData={handleResetData} onToggleDemo={handleToggleDemo} demoActive={!!(user && user.displayName && user.displayName.includes("Demo Mode"))} onLogout={handleLogout} />
+            <SettingsView section="appearance" user={user} confidenceThreshold={confidenceThreshold} onUpdateSettings={handleUpdateSettings} onResetData={handleResetData} onToggleDemo={handleToggleDemo} demoActive={!!(user && user.displayName && user.displayName.includes("Demo Mode"))} onLogout={handleLogout} />
           ) : activeTab === 'SettingsSecurity' ? (
-            <SettingsView section="security" user={user} defaultRate={defaultRate} confidenceThreshold={confidenceThreshold} onUpdateSettings={handleUpdateSettings} onResetData={handleResetData} onToggleDemo={handleToggleDemo} demoActive={!!(user && user.displayName && user.displayName.includes("Demo Mode"))} onLogout={handleLogout} />
+            <SettingsView section="security" user={user} confidenceThreshold={confidenceThreshold} onUpdateSettings={handleUpdateSettings} onResetData={handleResetData} onToggleDemo={handleToggleDemo} demoActive={!!(user && user.displayName && user.displayName.includes("Demo Mode"))} onLogout={handleLogout} />
           ) : (
-            // Simple mockup tabs for navigation
+            // Unknown route inside the dashboard
             <div style={{ textAlign: 'center', padding: '80px 20px' }} className="glass-panel">
-              <Sparkles size={48} style={{ color: 'var(--color-cyan)', marginBottom: '16px', filter: 'drop-shadow(0 0 8px var(--color-cyan-glow))' }} />
-              <h2 style={{ fontFamily: 'var(--font-display)', marginBottom: '8px' }}>{activeTab} Workspace</h2>
+              <Sparkles size={48} style={{ color: 'var(--color-cyan)', marginBottom: '16px' }} />
+              <h2 style={{ fontFamily: 'var(--font-display)', marginBottom: '8px' }}>Page not found</h2>
               <p style={{ color: 'var(--text-secondary)', maxWidth: '400px', margin: '0 auto 24px auto', fontSize: '14px' }}>
-                This dashboard section is mock-configured. Click back to "Home" in the sidebar to view live analytics.
+                This page doesn&apos;t exist. Use the menu to pick a section.
               </p>
               <button
                 className="table-action-btn"
@@ -1031,60 +1134,10 @@ export default function App() {
               </button>
             </div>
           )}
+          </Suspense>
         </main>
       </div>
 
-      {/* --- EDIT ATTRIBUTION MODAL --- */}
-      {selectedMeeting && (
-        <div className="modal-overlay">
-          <div className="glass-panel modal-content">
-            <div className="modal-header">
-              <h3 className="modal-title">Manual Tag Reattribution</h3>
-              <X className="modal-close-btn" size={18} onClick={() => setSelectedMeeting(null)} />
-            </div>
-
-            <div style={{ fontSize: '13px', color: 'var(--text-secondary)' }}>
-              Reassign meeting <span style={{ color: 'var(--text-primary)', fontWeight: '600' }}>"{selectedMeeting.title}"</span> to another cost code.
-            </div>
-
-            <div className="form-group">
-              <label className="form-label">Select Project Code</label>
-              <select
-                className="form-select"
-                value={modalProject}
-                onChange={(e) => setModalProject(e.target.value)}
-              >
-                <option value="Project Phoenix">Project Phoenix (Code: PHX-408)</option>
-                <option value="Client ABC Onboarding">Client ABC Onboarding (Code: ABC-ONB)</option>
-                <option value="Q4 Marketing Strategy">Q4 Marketing Strategy (Code: MKT-Q4)</option>
-                <option value="Corporate Operations">Corporate Operations (Code: CORP-OPS)</option>
-              </select>
-            </div>
-
-            <div style={{ display: 'flex', gap: '8px', alignItems: 'center', backgroundColor: 'rgba(20,20,20,0.04)', padding: '12px', borderRadius: '8px', border: '1px solid var(--border-color)', fontSize: '12px', color: 'var(--text-muted)' }}>
-              <Brain size={14} style={{ color: '#16A34A', flexShrink: 0 }} />
-              <span>Attributing this meeting will feed the reinforcement model to improve future predictions.</span>
-            </div>
-
-            <div className="modal-footer">
-              <button
-                className="alert-btn secondary"
-                onClick={() => setSelectedMeeting(null)}
-                style={{ padding: '8px 16px', fontSize: '13px' }}
-              >
-                Cancel
-              </button>
-              <button
-                className="alert-btn primary"
-                onClick={saveEditModal}
-                style={{ padding: '8px 16px', fontSize: '13px' }}
-              >
-                Save Attribution
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
 
       {/* --- AUTH ERROR / CONFIGURATION MODAL --- */}
       {authErrorModal && (
@@ -1153,9 +1206,14 @@ export default function App() {
 
   return (
     <>
-      {showIntro && !location.pathname.startsWith('/form/') && <SiteIntro onDone={() => setShowIntro(false)} />}
+      {showIntro && !location.pathname.startsWith('/form/') && (
+        <SiteIntro onDone={() => {
+          try { sessionStorage.setItem('led_intro_seen', '1'); } catch { /* private mode */ }
+          setShowIntro(false);
+        }} />
+      )}
       {location.pathname !== '/welcome' && location.pathname !== '/login' && location.pathname !== '/auth/github' && !location.pathname.startsWith('/dashboard') && !location.pathname.startsWith('/form/') && (
-        <Navbar onStartDashboard={handleStartDashboard} loading={loading} />
+        <Navbar />
       )}
       <Suspense fallback={
         <div style={{
@@ -1200,21 +1258,19 @@ export default function App() {
               user && authReady ? <Navigate to="/dashboard" replace /> :
               <LoginDashboard 
                 onGoogleLogin={async () => {
-                  const success = await handleLogin();
-                  if (success) {
-                    navigate('/dashboard');
-                  }
-                }} 
+                  await handleLogin();
+                }}
+                onEmailLogin={handleEmailLogin}
+                onEmailSignUp={handleEmailSignUp}
+                onDemoMode={enterDemoMode}
+                error={apiError || authErrorModal?.message}
                 loading={loading} 
               />
             } />
             <Route path="/auth/github" element={
               <GitHubAuthRedirect 
                 onCompleteLogin={async () => {
-                  const success = await handleGitHubLogin();
-                  if (success) {
-                    navigate('/dashboard');
-                  }
+                  await handleGitHubLogin();
                 }} 
                 loading={loading} 
               />

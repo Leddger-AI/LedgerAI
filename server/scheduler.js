@@ -67,14 +67,14 @@ async function initAgenda() {
     const run = { runAt: new Date(), status: 'success', error: null, recipients: report.recipientEmails.length };
     try {
       // Build the report file content.
-      let content, mimeType, ext, baseName;
+      let content, ext, baseName;
       if (report.scope === 'template') {
         const result = await buildTemplateContent(report.ownerUid, report.draftId, report.format);
         if (!result) throw new Error('Template not found for scheduled report');
-        ({ content, mimeType, ext, baseName } = result);
+        ({ content, ext, baseName } = result);
       } else {
         const result = await buildOverviewContent(report.ownerUid, report.format);
-        ({ content, mimeType, ext } = result);
+        ({ content, ext } = result);
         baseName = 'analytics-overview';
       }
 
@@ -122,7 +122,22 @@ async function initAgenda() {
     await report.save();
   }, { priority: 'normal', concurrency: 1 });
 
+  // Define the Supabase keep-alive hook so free-tier projects never pause
+  // due to 7-day inactivity.
+  agenda.define('supabase keep-alive', async () => {
+    const { pingSupabase } = require('./utils/supabaseKeepAlive');
+    const result = await pingSupabase();
+    if (result.ok) {
+      console.log(`[KeepAlive] Supabase active (${result.latencyMs}ms)`);
+    } else if (result.status !== 'unconfigured') {
+      console.warn(`[KeepAlive] Supabase ping warning: ${result.error}`);
+    }
+  }, { priority: 'low', concurrency: 1 });
+
   await agenda.start();
+  if (typeof agenda.every === 'function') {
+    await agenda.every(process.env.SUPABASE_KEEPALIVE_INTERVAL || '12 hours', 'supabase keep-alive');
+  }
   initialized = true;
   console.log('✅ Agenda scheduler started');
 
@@ -193,7 +208,7 @@ async function stopAgenda() {
 
 function isAgendaReady() {
   return !!(initialized && agenda &&
-    ['send email campaign', 'activate form draft', 'send analytics report']
+    ['send email campaign', 'activate form draft', 'send analytics report', 'supabase keep-alive']
       .every(name => typeof agenda.definitions?.[name]?.fn === 'function'));
 }
 

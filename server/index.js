@@ -43,7 +43,6 @@ const {
   verifyDriveState,
   exchangeCodeForTokens,
   storeTokens,
-  getValidAccessToken,
   revokeTokens,
   getDriveStatus,
 } = require('./utils/googleDriveOAuth');
@@ -64,7 +63,7 @@ function safeFrontendUrl() {
 const { uploadCSVToDrive, uploadJSONToDrive } = require('./utils/googleDriveUpload');
 const { encrypt } = require('./utils/crypto');
 const { buildTransporterFromAccount, resolveEmailAccount } = require('./utils/emailAccount');
-const { substituteTemplateVars, canonicalizeTemplate, isValidEmail } = require('./utils/emailTemplate');
+const { canonicalizeTemplate, isValidEmail } = require('./utils/emailTemplate');
 const EmailSuppression = require('./models/EmailSuppression');
 const MeetingRate = require('./models/MeetingRate');
 const MeetingSplit = require('./models/MeetingSplit');
@@ -77,9 +76,14 @@ const { v4: uuidv4, validate: isUuid } = require('uuid');
 const { runStartupChecks } = require('./startupCheck');
 
 const app = express();
+// CORS: explicit CORS_ORIGINS wins. In production without it, fall back to
+// FRONTEND_URL so the API is never open to every website by accident.
+// Locally (no NODE_ENV=production) all origins stay allowed for dev.
 const allowedOrigins = process.env.CORS_ORIGINS
-  ? process.env.CORS_ORIGINS.split(',').map(s => s.trim())
-  : null;
+  ? process.env.CORS_ORIGINS.split(',').map(s => s.trim()).filter(Boolean)
+  : (process.env.NODE_ENV === 'production' && process.env.FRONTEND_URL
+    ? [process.env.FRONTEND_URL.replace(/\/+$/, '')]
+    : null);
 app.use(cors({
   origin: (origin, callback) => {
     if (!allowedOrigins || !origin || allowedOrigins.includes(origin)) {
@@ -88,10 +92,34 @@ app.use(cors({
       callback(new Error('Not allowed by CORS'));
     }
   },
-  methods: ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS'],
-  allowedHeaders: ['Content-Type', 'Authorization'],
+  methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
+  allowedHeaders: ['Content-Type', 'Authorization', 'X-Gemini-Api-Key'],
+  exposedHeaders: ['X-Command-Center', 'X-Task-Id'],
 }));
 app.use(express.json({ limit: '100kb' }));
+
+// ==========================================
+// MAIN COMMAND CENTER -> SUB-COMMAND CENTERS
+// ==========================================
+const MainCommandCenter = require('./core/MainCommandCenter');
+const AuthGovernanceCommand = require('./commands/AuthGovernanceCommand');
+const CostIntelligenceCommand = require('./commands/CostIntelligenceCommand');
+const FormsSourcingCommand = require('./commands/FormsSourcingCommand');
+const EmailCampaignsCommand = require('./commands/EmailCampaignsCommand');
+const AnalyticsExportCommand = require('./commands/AnalyticsExportCommand');
+const KnowledgeResearchCommand = require('./commands/KnowledgeResearchCommand');
+
+const mainCommandCenter = new MainCommandCenter()
+  .register(new AuthGovernanceCommand())
+  .register(new CostIntelligenceCommand())
+  .register(new FormsSourcingCommand())
+  .register(new EmailCampaignsCommand())
+  .register(new AnalyticsExportCommand())
+  .register(new KnowledgeResearchCommand());
+
+app.commandCenter = mainCommandCenter;
+app.use(mainCommandCenter.dispatchMiddleware());
+mainCommandCenter.mountAll(app, verifyToken);
 
 // Minimal in-memory rate limiter (no extra dependency) for unauthenticated
 // public endpoints. Not distributed-safe, but stops single-source floods.
@@ -122,10 +150,29 @@ let emailWorkerReconciled = false;
 // API ENDPOINTS
 // ==========================================
 
+const { pingSupabase } = require('./utils/supabaseKeepAlive');
+
 app.get('/api/email/worker-health', (req, res) => {
   const ready = mongoose.connection.readyState === 1 && isAgendaReady() && emailWorkerReconciled;
   res.status(ready ? 200 : 503).json({ ready });
 });
+
+// Keep-alive hook endpoint: pings Supabase with a minimal query so free-tier
+// projects never pause due to inactivity, and lets external uptime monitors
+// verify both API and Supabase liveness.
+app.get('/api/keep-alive', async (req, res) => {
+  const result = await pingSupabase();
+  res.status(result.ok ? 200 : 503).json(result);
+});
+
+// In-process keep-alive timer (every 12h by default) as a belt-and-suspenders
+// alongside the Agenda 'supabase keep-alive' job. Unref'd so tests/shutdown exit cleanly.
+if (process.env.NODE_ENV !== 'test') {
+  const keepAliveMs = Number(process.env.SUPABASE_KEEPALIVE_MS) || 12 * 60 * 60 * 1000;
+  setInterval(() => {
+    pingSupabase().catch(() => {});
+  }, keepAliveMs).unref?.();
+}
 
 // Helper: Ensure user profile exists in Supabase
 const getOrCreateUser = async (userId, email) => {
@@ -354,6 +401,7 @@ app.get('/api/drafts', verifyToken, async (req, res) => {
       config: d.config,
       templateType: d.template_type,
       status: d.status,
+      goesLiveAt: d.goes_live_at || null,
       expiresAt: d.expires_at,
       createdAt: d.created_at
     }));
@@ -524,6 +572,10 @@ app.put('/api/drafts/:draftId/activate', verifyToken, async (req, res) => {
     
     if (!expiresAt) {
       return res.status(400).json({ error: 'expiresAt is required' });
+    }
+    const expiry = new Date(expiresAt);
+    if (Number.isNaN(expiry.getTime()) || expiry <= new Date()) {
+      return res.status(400).json({ error: 'expiresAt must be a valid time in the future' });
     }
 
     const { data: draft, error: findError } = await supabase
@@ -1309,16 +1361,57 @@ app.get('/api/meetings', verifyToken, async (req, res) => {
       .eq('user_id', req.user.uid)
       .order('created_at', { ascending: false });
     if (error) throw error;
-    res.json({ meetings: data || [] });
+    // Attach computed time so the dashboard shows the same numbers the
+    // time-budget overview and alerts use. LedgerAI tracks time, not money.
+    const meetings = (data || []).map((m) => ({
+      ...m,
+      hours: meetingHours(m),
+      personHours: computePersonHours(m),
+    }));
+    res.json({ meetings });
   } catch (error) {
     console.error('Error fetching meetings:', error);
     res.status(500).json({ error: 'Failed to fetch meetings' });
   }
 });
 
+const { classifyMeeting } = require('./utils/aiClassifier');
+const { checkBudgetAlerts } = require('./utils/budgetAlerts');
+const { meetingHours, computePersonHours, currentBudgetMonth } = require('./utils/meetingCost');
+
+// The AI only ever picks from the user's own projects (never sample ones).
+const getUserProjectsForAI = (ownerUid) => Project.find({ ownerUid })
+  .select('name code description')
+  .lean()
+  .catch(() => []);
+
 app.post('/api/meetings', verifyToken, async (req, res) => {
   try {
-    const { title, startTime, endTime, durationMinutes, attendees, aiProject, aiConfidence, requiresHumanReview } = req.body;
+    const { title, description, startTime, endTime, durationMinutes, attendees, aiProject, aiConfidence, requiresHumanReview, confidenceThreshold } = req.body;
+    let resolvedProject = aiProject;
+    let resolvedConfidence = aiConfidence;
+    let resolvedReview = requiresHumanReview;
+    const threshold = Number(confidenceThreshold) || 70;
+    if (!title || !String(title).trim()) {
+      return res.status(400).json({ error: 'title is required' });
+    }
+
+    if (!resolvedProject || resolvedProject === 'Unattributed') {
+      const classified = await classifyMeeting({
+        title,
+        description,
+        durationMinutes: Number(durationMinutes) || 60,
+        attendeesCount: Array.isArray(attendees) ? attendees.length : 1,
+        apiKey: req.headers['x-gemini-api-key'],
+        projects: await getUserProjectsForAI(req.user.uid),
+      });
+      resolvedProject = classified.project_name;
+      resolvedConfidence = classified.confidence_score;
+      if (resolvedReview === undefined) {
+        resolvedReview = classified.confidence_score < threshold;
+      }
+    }
+
     const { data, error } = await supabase
       .from('meetings')
       .insert({
@@ -1328,17 +1421,56 @@ app.post('/api/meetings', verifyToken, async (req, res) => {
         end_time: endTime,
         duration_minutes: durationMinutes,
         attendees: attendees || [],
-        ai_project: aiProject,
-        ai_confidence: aiConfidence,
-        requires_human_review: requiresHumanReview || false,
+        ai_project: resolvedProject,
+        ai_confidence: resolvedConfidence,
+        requires_human_review: resolvedReview || false,
       })
       .select('*')
       .single();
     if (error) throw error;
+    if (resolvedProject && resolvedProject !== 'Unattributed') {
+      checkBudgetAlerts(req.user.uid, resolvedProject, req.user.email).catch(() => {});
+    }
     res.json({ meeting: data });
   } catch (error) {
     console.error('Error saving meeting:', error);
     res.status(500).json({ error: 'Failed to save meeting' });
+  }
+});
+
+app.post('/api/meetings/classify', verifyToken, async (req, res) => {
+  try {
+    const { meetingId, title, description, durationMinutes, attendeesCount, confidenceThreshold } = req.body;
+    if (!title && !meetingId) {
+      return res.status(400).json({ error: 'title or meetingId is required' });
+    }
+    const threshold = Number(confidenceThreshold) || 70;
+    const result = await classifyMeeting({
+      title: title || '',
+      description: description || '',
+      durationMinutes: Number(durationMinutes) || 60,
+      attendeesCount: Number(attendeesCount) || 1,
+      apiKey: req.headers['x-gemini-api-key'],
+      projects: await getUserProjectsForAI(req.user.uid),
+    });
+    const requiresHumanReview = result.confidence_score < threshold;
+
+    if (meetingId) {
+      await supabase
+        .from('meetings')
+        .update({
+          ai_project: result.project_name,
+          ai_confidence: result.confidence_score,
+          requires_human_review: requiresHumanReview,
+        })
+        .eq('id', meetingId)
+        .eq('user_id', req.user.uid);
+    }
+
+    res.json({ ...result, requires_human_review: requiresHumanReview });
+  } catch (error) {
+    console.error('Error classifying meeting:', error);
+    res.status(500).json({ error: 'Failed to classify meeting' });
   }
 });
 
@@ -1361,80 +1493,11 @@ app.delete('/api/meetings/:id', verifyToken, async (req, res) => {
   }
 });
 
-// --- Meeting Rates (finance-grade cost) ---
-const DEFAULT_HOURLY_RATE = 75;
-
-app.get('/api/rates', verifyToken, async (req, res) => {
-  try {
-    const rates = await MeetingRate.find({ ownerUid: req.user.uid }).sort({ dept: 1, level: 1 });
-    res.json({ rates, defaultHourlyRate: DEFAULT_HOURLY_RATE });
-  } catch (error) {
-    console.error('Error fetching rates:', error);
-    res.status(500).json({ error: 'Failed to fetch rates' });
-  }
-});
-
-app.post('/api/rates', verifyToken, async (req, res) => {
-  try {
-    const { dept, level, region, hourlyRate } = req.body || {};
-    if (hourlyRate === undefined || Number(hourlyRate) < 0) {
-      return res.status(400).json({ error: 'hourlyRate (>=0) is required' });
-    }
-    const doc = await MeetingRate.findOneAndUpdate(
-      {
-        ownerUid: req.user.uid,
-        dept: dept || 'default',
-        level: level || 'default',
-        region: region || 'default',
-      },
-      { hourlyRate: Number(hourlyRate), updatedAt: new Date() },
-      { upsert: true, new: true, setDefaultsOnInsert: true }
-    );
-    logAudit(req.user.uid, 'rate.upserted', 'meeting_rate', doc._id, { hourlyRate: doc.hourlyRate });
-    res.status(201).json({ rate: doc });
-  } catch (error) {
-    if (error.code === 11000) return res.status(409).json({ error: 'Rate already exists for this dept/level/region' });
-    console.error('Error saving rate:', error);
-    res.status(500).json({ error: 'Failed to save rate' });
-  }
-});
-
-app.delete('/api/rates/:id', verifyToken, async (req, res) => {
-  try {
-    if (!isValidObjectId(req.params.id)) return res.status(400).json({ error: 'Invalid rate id format' });
-    const r = await MeetingRate.findOneAndDelete({ _id: req.params.id, ownerUid: req.user.uid });
-    if (!r) return res.status(404).json({ error: 'Rate not found' });
-    logAudit(req.user.uid, 'rate.deleted', 'meeting_rate', req.params.id, null);
-    res.json({ message: 'Rate deleted' });
-  } catch (error) {
-    console.error('Error deleting rate:', error);
-    res.status(500).json({ error: 'Failed to delete rate' });
-  }
-});
-
-// Cost preview: uses matching rate or default. Never writes.
-app.post('/api/meetings/cost', verifyToken, async (req, res) => {
-  try {
-    const { durationMinutes, attendeeCount, dept, level, region } = req.body || {};
-    if (!durationMinutes || Number(durationMinutes) <= 0) {
-      return res.status(400).json({ error: 'durationMinutes (>0) is required' });
-    }
-    const rate = await MeetingRate.findOne({
-      ownerUid: req.user.uid,
-      dept: dept || 'default',
-      level: level || 'default',
-      region: region || 'default',
-    }).lean();
-    const hourly = rate ? rate.hourlyRate : DEFAULT_HOURLY_RATE;
-    const hours = Number(durationMinutes) / 60;
-    const attendees = attendeeCount === undefined ? 1 : Number(attendeeCount);
-    const cost = Math.round(hours * hourly * attendees * 100) / 100;
-    res.json({ cost, hourlyRate: hourly, matched: !!rate, defaultHourlyRate: DEFAULT_HOURLY_RATE });
-  } catch (error) {
-    console.error('Error calculating cost:', error);
-    res.status(500).json({ error: 'Failed to calculate cost' });
-  }
-});
+// LedgerAI is free and open source and does not track money: the hourly-rate
+// endpoints (/api/rates) and the cost preview (/api/meetings/cost) were removed.
+// Meeting time is measured in person-hours instead (see utils/meetingCost.js).
+// The MeetingRate model stays only so older rows are still covered by data
+// export and account deletion.
 
 // AI attribution override ledger: human corrects AI tag. Old+new kept in audit.
 app.put('/api/meetings/:id/attribution', verifyToken, async (req, res) => {
@@ -1523,12 +1586,15 @@ app.post('/api/meetings/:id/split', verifyToken, async (req, res) => {
   }
 });
 
-// --- Project Budgets (monthly caps + live spend) ---
+// --- Project time budgets (monthly hour budgets + hours used) ---
+// A budget is a monthly limit on meeting time, in person-hours. It is stored
+// in ProjectBudget.monthlyCap (hours) and exposed as `monthlyHours`.
+const toBudgetJson = (b) => ({ ...b, monthlyHours: b.monthlyCap });
 
 app.get('/api/budgets', verifyToken, async (req, res) => {
   try {
     const budgets = await ProjectBudget.find({ ownerUid: req.user.uid }).sort({ project: 1 }).lean();
-    res.json({ budgets });
+    res.json({ budgets: budgets.map(toBudgetJson) });
   } catch (error) {
     console.error('Error fetching budgets:', error);
     res.status(500).json({ error: 'Failed to fetch budgets' });
@@ -1537,16 +1603,20 @@ app.get('/api/budgets', verifyToken, async (req, res) => {
 
 app.post('/api/budgets', verifyToken, async (req, res) => {
   try {
-    const { project, monthlyCap } = req.body || {};
+    const { project } = req.body || {};
+    // `monthlyCap` is still accepted for older clients; both mean hours.
+    const hoursInput = req.body?.monthlyHours ?? req.body?.monthlyCap;
     if (!project || typeof project !== 'string') return res.status(400).json({ error: 'project is required' });
-    if (monthlyCap === undefined || Number(monthlyCap) < 0) return res.status(400).json({ error: 'monthlyCap (>=0) is required' });
+    if (hoursInput === undefined || hoursInput === '' || !Number.isFinite(Number(hoursInput)) || Number(hoursInput) < 0) {
+      return res.status(400).json({ error: 'monthlyHours (>=0) is required' });
+    }
     const doc = await ProjectBudget.findOneAndUpdate(
       { ownerUid: req.user.uid, project: project.trim() },
-      { monthlyCap: Number(monthlyCap), updatedAt: new Date() },
+      { monthlyCap: Number(hoursInput), updatedAt: new Date() },
       { upsert: true, new: true, setDefaultsOnInsert: true }
     );
-    logAudit(req.user.uid, 'budget.upserted', 'project_budget', doc._id, { project: doc.project, monthlyCap: doc.monthlyCap });
-    res.status(201).json({ budget: doc });
+    logAudit(req.user.uid, 'budget.upserted', 'project_budget', doc._id, { project: doc.project, monthlyHours: doc.monthlyCap });
+    res.status(201).json({ budget: toBudgetJson(doc.toObject()) });
   } catch (error) {
     console.error('Error saving budget:', error);
     res.status(500).json({ error: 'Failed to save budget' });
@@ -1566,41 +1636,35 @@ app.delete('/api/budgets/:id', verifyToken, async (req, res) => {
   }
 });
 
-// Live spend per project for the current month + cap usage
+// Meeting time per project for the current month + how much of each budget is used
 app.get('/api/budgets/overview', verifyToken, async (req, res) => {
   try {
-    const now = new Date();
-    const monthStart = new Date(now.getFullYear(), now.getMonth(), 1).toISOString();
+    const { monthStart, monthEnd, monthTag } = currentBudgetMonth();
     const { data: meetings, error } = await supabase
       .from('meetings')
       .select('duration_minutes,attendees,ai_project,start_time')
       .eq('user_id', req.user.uid)
       .gte('start_time', monthStart)
+      .lt('start_time', monthEnd)
       .limit(2000);
     if (error) throw error;
-    const defRate = await MeetingRate.findOne({
-      ownerUid: req.user.uid, dept: 'default', level: 'default', region: 'default',
-    }).lean();
-    const hourly = defRate ? defRate.hourlyRate : 75;
-    const spend = {};
+    const used = {};
     for (const m of meetings || []) {
-      const mins = Number(m.duration_minutes) || 0;
-      const n = Array.isArray(m.attendees) ? m.attendees.length : 0;
-      const cost = Math.round(((mins / 60) * hourly * Math.max(n, 1)) * 100) / 100;
       const p = m.ai_project || 'Unattributed';
-      spend[p] = Math.round(((spend[p] || 0) + cost) * 100) / 100;
+      used[p] = Math.round(((used[p] || 0) + computePersonHours(m)) * 100) / 100;
     }
     const budgets = await ProjectBudget.find({ ownerUid: req.user.uid }).lean();
     const rows = budgets.map(b => ({
       project: b.project,
-      monthlyCap: b.monthlyCap,
-      spent: spend[b.project] || 0,
-      pct: b.monthlyCap > 0 ? Math.round(((spend[b.project] || 0) / b.monthlyCap) * 100) : 0,
+      monthlyHours: b.monthlyCap,
+      usedHours: used[b.project] || 0,
+      // Floor, so 100% ("Over budget") means the budget is really used up
+      pct: b.monthlyCap > 0 ? Math.floor(((used[b.project] || 0) / b.monthlyCap) * 100) : 0,
     }));
-    const unattributed = Object.entries(spend)
+    const withoutBudget = Object.entries(used)
       .filter(([p]) => !budgets.some(b => b.project === p))
-      .map(([project, spent]) => ({ project, monthlyCap: 0, spent, pct: 0 }));
-    res.json({ month: monthStart.slice(0, 7), hourlyRate: hourly, rows: [...rows, ...unattributed] });
+      .map(([project, usedHours]) => ({ project, monthlyHours: 0, usedHours, pct: 0 }));
+    res.json({ month: monthTag, unit: 'person-hours', rows: [...rows, ...withoutBudget] });
   } catch (error) {
     console.error('Error building budget overview:', error);
     res.status(500).json({ error: 'Failed to build budget overview' });
@@ -1628,7 +1692,10 @@ app.get('/api/alerts', verifyToken, async (req, res) => {
 
 app.post('/api/alerts', verifyToken, async (req, res) => {
   try {
-    const { type, title, description } = req.body;
+    const { type, title, description } = req.body || {};
+    if (!title || !String(title).trim()) {
+      return res.status(400).json({ error: 'title is required' });
+    }
     const { data, error } = await supabase
       .from('alerts')
       .insert({
@@ -2586,18 +2653,30 @@ app.put('/api/user/profile', verifyToken, async (req, res) => {
     if (avatar_url !== undefined) updates.avatar_url = avatar_url;
     if (timezone !== undefined) updates.timezone = timezone;
 
-    const { data, error } = await supabase
+    const runUpdate = (fields) => supabase
       .from('profiles')
-      .update(updates)
+      .update(fields)
       .eq('id', userId)
       .select('*')
       .single();
+
+    let { data, error } = await runUpdate(updates);
+    let warning;
+
+    // Databases created before the timezone migration lack the column.
+    // Save everything else instead of failing the whole profile update.
+    if (error && 'timezone' in updates && /timezone/i.test(error.message || '')) {
+      const { timezone: _skipped, ...withoutTimezone } = updates;
+      ({ data, error } = await runUpdate(withoutTimezone));
+      warning = 'Timezone was not saved: run the profiles.timezone migration in server/supabase_schema.sql.';
+    }
 
     if (error) {
       return res.status(400).json({ error: 'Failed to update profile: ' + error.message });
     }
 
     res.json({
+      ...(warning ? { warning } : {}),
       id: data.id,
       email: data.email,
       display_name: data.display_name,
@@ -2699,6 +2778,8 @@ app.delete('/api/user/data', verifyToken, async (req, res) => {
       { name: 'TemplateData', model: TemplateData },
       { name: 'TemplateSubmission', model: TemplateSubmission },
       { name: 'GoogleDriveToken', model: require('./models/GoogleDriveToken') },
+      { name: 'RecruiterCode', model: require('./models/RecruiterCode') },
+      { name: 'RecruiterSubmission', model: require('./models/RecruiterSubmission') },
     ];
     for (const { name, model } of mongoModels) {
       try {
@@ -2710,6 +2791,13 @@ app.delete('/api/user/data', verifyToken, async (req, res) => {
     }
 
     // User model uses firebaseUid
+    // Applications this user sent to other recruiters as a candidate.
+    try {
+      const sent = await require('./models/RecruiterSubmission').deleteMany({ submitterUid: userId });
+      deleted.mongodb.push(`RecruiterSubmission sent (${sent.deletedCount})`);
+    } catch (e) {
+      deleted.mongodb.push(`RecruiterSubmission sent (ERROR: ${e.message})`);
+    }
     const User = require('./models/User');
     const userResult = await User.deleteMany({ firebaseUid: userId });
     deleted.mongodb.push(`User (${userResult.deletedCount})`);
@@ -2781,6 +2869,8 @@ app.delete('/api/user/account', verifyToken, async (req, res) => {
       { name: 'TemplateData', model: TemplateData },
       { name: 'TemplateSubmission', model: TemplateSubmission },
       { name: 'GoogleDriveToken', model: require('./models/GoogleDriveToken') },
+      { name: 'RecruiterCode', model: require('./models/RecruiterCode') },
+      { name: 'RecruiterSubmission', model: require('./models/RecruiterSubmission') },
     ];
     for (const { name, model } of mongoModels) {
       try {
@@ -2791,6 +2881,13 @@ app.delete('/api/user/account', verifyToken, async (req, res) => {
       }
     }
 
+    // Applications this user sent to other recruiters as a candidate.
+    try {
+      const sent = await require('./models/RecruiterSubmission').deleteMany({ submitterUid: userId });
+      deleted.mongodb.push(`RecruiterSubmission sent (${sent.deletedCount})`);
+    } catch (e) {
+      deleted.mongodb.push(`RecruiterSubmission sent (ERROR: ${e.message})`);
+    }
     const User = require('./models/User');
     const userResult = await User.deleteMany({ firebaseUid: userId });
     deleted.mongodb.push(`User (${userResult.deletedCount})`);
@@ -3366,15 +3463,893 @@ app.delete('/api/analytics/reports/:id', verifyToken, async (req, res) => {
   }
 });
 
+const KnowledgeDocument = require('./models/KnowledgeDocument');
+const {
+  estimateTokens,
+  extractTags,
+  splitTextRecursively,
+  formatSlackMessages,
+} = require('./utils/knowledgeSplitter');
+
+let _kbUpload = null;
+const { extractDocumentText } = require('./utils/documentText');
+
+function getKbUpload() {
+  if (!_kbUpload) {
+    const multer = require('multer');
+    _kbUpload = multer({
+      storage: multer.memoryStorage(),
+      limits: { fileSize: 5 * 1024 * 1024 },
+    });
+  }
+  return _kbUpload;
+}
+
+// ==========================================
+// KNOWLEDGE BASE INGESTION ENDPOINTS (MongoDB)
+// ==========================================
+
+app.get('/api/kb/documents', verifyToken, async (req, res) => {
+  try {
+    const docs = await KnowledgeDocument.find({ ownerUid: req.user.uid })
+      .select('-chunks')
+      .sort({ created_at: -1 })
+      .lean();
+    res.json(docs);
+  } catch (error) {
+    console.error('Error listing KB documents:', error);
+    res.status(500).json({ detail: 'Failed to fetch document registry' });
+  }
+});
+
+app.get('/api/kb/documents/:id', verifyToken, async (req, res) => {
+  try {
+    const doc = await KnowledgeDocument.findOne({
+      ownerUid: req.user.uid,
+      document_id: req.params.id,
+    }).lean();
+    if (!doc) return res.status(404).json({ detail: 'Document not found' });
+    res.json(doc);
+  } catch (error) {
+    console.error('Error fetching KB document:', error);
+    res.status(500).json({ detail: 'Failed to retrieve document details' });
+  }
+});
+
+app.post('/api/kb/ingest/file', verifyToken, (req, res, next) => {
+  getKbUpload().single('file')(req, res, next);
+}, async (req, res) => {
+  try {
+    if (!req.file) {
+      return res.status(400).json({ detail: 'No file uploaded' });
+    }
+
+    const scope = req.body.scope || 'team';
+    const ownerId = req.body.owner_id || req.user.uid;
+    const teamId = req.body.team_id || '';
+    const chunkSizeTokens = Number(req.body.chunk_size_tokens) || 750;
+    const chunkOverlapTokens = Number(req.body.chunk_overlap_tokens) || 75;
+    const fileName = req.file.originalname || 'document.txt';
+
+    let rawText;
+    try {
+      rawText = await extractDocumentText(req.file.buffer, fileName);
+    } catch (parseError) {
+      if (parseError.status === 415) return res.status(415).json({ detail: parseError.message });
+      console.error('KB text extraction failed:', parseError);
+      return res.status(422).json({ detail: 'Could not read text from this file. It may be scanned, encrypted or damaged.' });
+    }
+    if (!rawText) {
+      return res.status(400).json({ detail: 'Uploaded file contains no readable text (scanned PDFs need OCR first).' });
+    }
+
+    const documentId = `kb_${uuidv4().slice(0, 12)}`;
+    const createdAt = new Date().toISOString();
+    const tags = extractTags(rawText);
+    const parts = splitTextRecursively(rawText, chunkSizeTokens, chunkOverlapTokens);
+    const chunks = parts.map((content, idx) => ({
+      chunk_id: `${documentId}_chunk_${idx}`,
+      content,
+      tokens_count: estimateTokens(content),
+      metadata: {
+        document_id: documentId,
+        scope,
+        owner_id: ownerId,
+        team_id: teamId,
+        tags,
+        source_type: 'file',
+        created_at: createdAt,
+      },
+    }));
+
+    const doc = await KnowledgeDocument.create({
+      ownerUid: req.user.uid,
+      document_id: documentId,
+      source_type: 'file',
+      file_name: fileName,
+      scope,
+      owner_id: ownerId,
+      team_id: teamId,
+      tags,
+      total_chunks: chunks.length,
+      chunks,
+      created_at: createdAt,
+    });
+
+    res.status(201).json(doc.toObject());
+  } catch (error) {
+    console.error('Error ingesting KB file:', error);
+    res.status(500).json({ detail: 'Failed to ingest file' });
+  }
+});
+
+app.post('/api/kb/ingest/slack', verifyToken, async (req, res) => {
+  try {
+    const { thread_ts, messages, scope = 'team', owner_id, team_id = '' } = req.body;
+    if (!Array.isArray(messages) || messages.length === 0) {
+      return res.status(400).json({ detail: 'messages must be a non-empty array' });
+    }
+
+    const compiledText = formatSlackMessages(messages);
+    const documentId = `kb_slack_${uuidv4().slice(0, 12)}`;
+    const createdAt = new Date().toISOString();
+    const ownerId = owner_id || req.user.uid;
+    const tags = extractTags(compiledText);
+    const parts = splitTextRecursively(compiledText, 750, 75);
+    const chunks = parts.map((content, idx) => ({
+      chunk_id: `${documentId}_chunk_${idx}`,
+      content,
+      tokens_count: estimateTokens(content),
+      metadata: {
+        document_id: documentId,
+        scope,
+        owner_id: ownerId,
+        team_id,
+        tags,
+        source_type: 'slack',
+        thread_ts: thread_ts || '',
+        created_at: createdAt,
+      },
+    }));
+
+    const doc = await KnowledgeDocument.create({
+      ownerUid: req.user.uid,
+      document_id: documentId,
+      source_type: 'slack',
+      file_name: `slack-thread-${thread_ts || Date.now()}.txt`,
+      scope,
+      owner_id: ownerId,
+      team_id,
+      tags,
+      total_chunks: chunks.length,
+      chunks,
+      created_at: createdAt,
+    });
+
+    res.status(201).json(doc.toObject());
+  } catch (error) {
+    console.error('Error ingesting Slack thread:', error);
+    res.status(500).json({ detail: 'Failed to ingest Slack thread' });
+  }
+});
+
+app.delete('/api/kb/documents/:id', verifyToken, async (req, res) => {
+  try {
+    const result = await KnowledgeDocument.deleteOne({
+      ownerUid: req.user.uid,
+      document_id: req.params.id,
+    });
+    if (result.deletedCount === 0) {
+      return res.status(404).json({ detail: 'Document not found' });
+    }
+    res.json({ deleted: true, document_id: req.params.id });
+  } catch (error) {
+    console.error('Error deleting KB document:', error);
+    res.status(500).json({ detail: 'Failed to delete document' });
+  }
+});
+
+const Project = require('./models/Project');
+const TeamMember = require('./models/TeamMember');
+const Interview = require('./models/Interview');
+const Collaborator = require('./models/Collaborator');
+const { askKnowledgeBase } = require('./utils/kbAsk');
+const { generateJitsiRoomUrl, buildInterviewIcs } = require('./utils/icsInvite');
+
+// KB RAG Q&A endpoint (Gemini 3.8 Flash + extractive fallback)
+app.post('/api/kb/ask', verifyToken, async (req, res) => {
+  try {
+    const { question } = req.body;
+    if (!question || !String(question).trim()) {
+      return res.status(400).json({ detail: 'question is required' });
+    }
+    const result = await askKnowledgeBase({
+      ownerUid: req.user.uid,
+      question: String(question).trim(),
+      apiKey: req.headers['x-gemini-api-key'] || process.env.GEMINI_API_KEY,
+    });
+    res.json(result);
+  } catch (error) {
+    console.error('Error in KB ask:', error);
+    res.status(500).json({ detail: 'Failed to answer question' });
+  }
+});
+
+// ==========================================
+// PROJECTS & TEAM MEMBERS CRUD (MongoDB)
+// ==========================================
+
+app.get('/api/projects', verifyToken, async (req, res) => {
+  try {
+    const [projects, budgets] = await Promise.all([
+      Project.find({ ownerUid: req.user.uid }).sort({ createdAt: -1 }).lean(),
+      ProjectBudget.find({ ownerUid: req.user.uid }).lean(),
+    ]);
+    // The time budget lives in ProjectBudget (set from the Budgets page or
+    // here). Report that value so both pages always show the same number.
+    // No time budget means no budget (e.g. after it was deleted on the
+    // Budgets page) — never the stale value stored on the project.
+    const hoursByName = new Map(budgets.map((b) => [b.project, b.monthlyCap]));
+    res.json({
+      projects: projects.map((p) => ({ ...p, budget: hoursByName.get(p.name) ?? 0 })),
+    });
+  } catch (error) {
+    console.error('Error listing projects:', error);
+    res.status(500).json({ error: 'Failed to list projects' });
+  }
+});
+
+app.post('/api/projects', verifyToken, async (req, res) => {
+  try {
+    const { code, name, lead, status, description } = req.body;
+    // Project budget = monthly meeting hours (person-hours), never money.
+    const budget = req.body.monthlyHours ?? req.body.budget;
+    if (!code || !name) {
+      return res.status(400).json({ error: 'code and name are required' });
+    }
+    const project = await Project.findOneAndUpdate(
+      { ownerUid: req.user.uid, code: String(code).trim() },
+      {
+        ownerUid: req.user.uid,
+        code: String(code).trim(),
+        name: String(name).trim(),
+        lead: String(lead || '').trim(),
+        budget: Math.max(0, Number(budget) || 0),
+        status: ['Active', 'Paused', 'Archived'].includes(status) ? status : 'Active',
+        description: String(description || ''),
+      },
+      { upsert: true, new: true, setDefaultsOnInsert: true }
+    );
+    await ProjectBudget.findOneAndUpdate(
+      { ownerUid: req.user.uid, project: project.name },
+      { ownerUid: req.user.uid, project: project.name, monthlyCap: project.budget },
+      { upsert: true }
+    );
+    res.status(201).json({ project });
+  } catch (error) {
+    console.error('Error saving project:', error);
+    res.status(500).json({ error: 'Failed to save project' });
+  }
+});
+
+app.patch('/api/projects/:id', verifyToken, async (req, res) => {
+  try {
+    if (!isValidObjectId(req.params.id)) return res.status(400).json({ error: 'Invalid project id' });
+    const updates = {};
+    const hoursInput = req.body.monthlyHours ?? req.body.budget;
+    if (hoursInput !== undefined) updates.budget = Math.max(0, Number(hoursInput) || 0);
+    if (req.body.name !== undefined) updates.name = String(req.body.name).trim();
+    if (req.body.lead !== undefined) updates.lead = String(req.body.lead).trim();
+    if (req.body.status !== undefined) updates.status = req.body.status;
+    if (req.body.description !== undefined) updates.description = String(req.body.description);
+
+    const project = await Project.findOneAndUpdate(
+      { _id: req.params.id, ownerUid: req.user.uid },
+      { $set: updates },
+      { new: true }
+    );
+    if (!project) return res.status(404).json({ error: 'Project not found' });
+    if (updates.budget !== undefined) {
+      await ProjectBudget.findOneAndUpdate(
+        { ownerUid: req.user.uid, project: project.name },
+        { ownerUid: req.user.uid, project: project.name, monthlyCap: project.budget },
+        { upsert: true }
+      );
+    }
+    res.json({ project });
+  } catch (error) {
+    console.error('Error updating project:', error);
+    res.status(500).json({ error: 'Failed to update project' });
+  }
+});
+
+app.delete('/api/projects/:id', verifyToken, async (req, res) => {
+  try {
+    if (!isValidObjectId(req.params.id)) return res.status(400).json({ error: 'Invalid project id' });
+    const deleted = await Project.findOneAndDelete({ _id: req.params.id, ownerUid: req.user.uid });
+    if (!deleted) return res.status(404).json({ error: 'Project not found' });
+    res.json({ deleted: true });
+  } catch (error) {
+    console.error('Error deleting project:', error);
+    res.status(500).json({ error: 'Failed to delete project' });
+  }
+});
+
+app.get('/api/team-members', verifyToken, async (req, res) => {
+  try {
+    const members = await TeamMember.find({ ownerUid: req.user.uid }).sort({ createdAt: -1 }).lean();
+    res.json({ members });
+  } catch (error) {
+    console.error('Error listing team members:', error);
+    res.status(500).json({ error: 'Failed to list team members' });
+  }
+});
+
+app.post('/api/team-members', verifyToken, async (req, res) => {
+  try {
+    const { name, email, role, dept, hours, avatar } = req.body;
+    if (!name || !String(name).trim()) {
+      return res.status(400).json({ error: 'name is required' });
+    }
+    const member = await TeamMember.create({
+      ownerUid: req.user.uid,
+      name: String(name).trim(),
+      email: String(email || '').trim(),
+      role: String(role || 'Member').trim(),
+      dept: String(dept || 'Engineering').trim(),
+      hours: Math.max(0, Number(hours) || 0),
+      avatar: String(avatar || ''),
+    });
+    res.status(201).json({ member });
+  } catch (error) {
+    console.error('Error creating team member:', error);
+    res.status(500).json({ error: 'Failed to create team member' });
+  }
+});
+
+app.patch('/api/team-members/:id', verifyToken, async (req, res) => {
+  try {
+    if (!isValidObjectId(req.params.id)) return res.status(400).json({ error: 'Invalid member id' });
+    const updates = {};
+    if (req.body.hours !== undefined) updates.hours = Math.max(0, Number(req.body.hours) || 0);
+    if (req.body.role !== undefined) updates.role = String(req.body.role).trim();
+    if (req.body.dept !== undefined) updates.dept = String(req.body.dept).trim();
+    const member = await TeamMember.findOneAndUpdate(
+      { _id: req.params.id, ownerUid: req.user.uid },
+      { $set: updates },
+      { new: true }
+    );
+    if (!member) return res.status(404).json({ error: 'Team member not found' });
+    res.json({ member });
+  } catch (error) {
+    console.error('Error updating team member:', error);
+    res.status(500).json({ error: 'Failed to update team member' });
+  }
+});
+
+app.delete('/api/team-members/:id', verifyToken, async (req, res) => {
+  try {
+    if (!isValidObjectId(req.params.id)) return res.status(400).json({ error: 'Invalid member id' });
+    const deleted = await TeamMember.findOneAndDelete({ _id: req.params.id, ownerUid: req.user.uid });
+    if (!deleted) return res.status(404).json({ error: 'Team member not found' });
+    res.json({ deleted: true });
+  } catch (error) {
+    console.error('Error deleting team member:', error);
+    res.status(500).json({ error: 'Failed to delete team member' });
+  }
+});
+
+// ==========================================
+// CANDIDATE MEET (Jitsi Meet + .ics Invites)
+// ==========================================
+
+app.get('/api/interviews', verifyToken, async (req, res) => {
+  try {
+    const interviews = await Interview.find({ ownerUid: req.user.uid }).sort({ scheduledAt: 1 }).lean();
+    res.json({ interviews });
+  } catch (error) {
+    console.error('Error listing interviews:', error);
+    res.status(500).json({ error: 'Failed to list interviews' });
+  }
+});
+
+app.post('/api/interviews', verifyToken, async (req, res) => {
+  try {
+    const { candidateId, candidateName, candidateEmail, role, interviewer, scheduledAt, durationMinutes, sendInvite } = req.body;
+    if (!candidateName || !scheduledAt) {
+      return res.status(400).json({ error: 'candidateName and scheduledAt are required' });
+    }
+    const parsedDate = new Date(scheduledAt);
+    if (Number.isNaN(parsedDate.getTime())) {
+      return res.status(400).json({ error: 'Invalid scheduledAt date' });
+    }
+
+    const meetingUrl = generateJitsiRoomUrl(candidateName, Date.now());
+    let inviteSent = false;
+
+    const interview = await Interview.create({
+      ownerUid: req.user.uid,
+      candidateId: candidateId || null,
+      candidateName: String(candidateName).trim(),
+      candidateEmail: String(candidateEmail || '').trim(),
+      role: String(role || 'Candidate Interview').trim(),
+      interviewer: String(interviewer || req.user.email || 'Hiring Manager').trim(),
+      scheduledAt: parsedDate,
+      durationMinutes: Number(durationMinutes) || 45,
+      meetingUrl,
+      provider: 'jitsi',
+      status: 'scheduled',
+      inviteSent: false,
+    });
+
+    if (sendInvite && candidateEmail && isValidEmail(candidateEmail)) {
+      try {
+        const icsContent = buildInterviewIcs({
+          title: `Interview: ${interview.candidateName} (${interview.role})`,
+          description: `Video Room: ${meetingUrl}\nInterviewer: ${interview.interviewer}`,
+          location: meetingUrl,
+          startDate: parsedDate,
+          durationMinutes: interview.durationMinutes,
+          organizerEmail: req.user.email,
+          attendeeEmail: candidateEmail,
+          attendeeName: interview.candidateName,
+        });
+        const account = await resolveEmailAccount(EmailAccount, req.user.uid, null);
+        if (account) {
+          const transporter = await buildTransporterFromAccount(account);
+          await transporter.sendMail({
+            from: account.email,
+            to: candidateEmail,
+            subject: `Interview Invitation: ${interview.role}`,
+            html: `<p>Hi ${interview.candidateName},</p><p>Your interview for <strong>${interview.role}</strong> is scheduled for <strong>${parsedDate.toUTCString()}</strong>.</p><p>Join video room: <a href="${meetingUrl}">${meetingUrl}</a></p>`,
+            attachments: [{ filename: 'invite.ics', content: icsContent, contentType: 'text/calendar' }],
+          });
+          inviteSent = true;
+          interview.inviteSent = true;
+          await interview.save();
+        }
+      } catch (err) {
+        console.warn('Interview invite email skipped:', err.message);
+      }
+    }
+
+    res.status(201).json({ interview, inviteSent });
+  } catch (error) {
+    console.error('Error scheduling interview:', error);
+    res.status(500).json({ error: 'Failed to schedule interview' });
+  }
+});
+
+app.patch('/api/interviews/:id', verifyToken, async (req, res) => {
+  try {
+    if (!isValidObjectId(req.params.id)) return res.status(400).json({ error: 'Invalid interview id' });
+    const updates = {};
+    if (req.body.status !== undefined) {
+      if (!['scheduled', 'completed', 'cancelled'].includes(req.body.status)) {
+        return res.status(400).json({ error: 'status must be scheduled, completed or cancelled' });
+      }
+      updates.status = req.body.status;
+    }
+    if (req.body.rating !== undefined) updates.rating = req.body.rating;
+    if (req.body.notes !== undefined) updates.notes = req.body.notes;
+    const interview = await Interview.findOneAndUpdate(
+      { _id: req.params.id, ownerUid: req.user.uid },
+      { $set: updates },
+      { new: true }
+    );
+    if (!interview) return res.status(404).json({ error: 'Interview not found' });
+    res.json({ interview });
+  } catch (error) {
+    console.error('Error updating interview:', error);
+    res.status(500).json({ error: 'Failed to update interview' });
+  }
+});
+
+app.get('/api/interviews/:id/ics', verifyToken, async (req, res) => {
+  try {
+    if (!isValidObjectId(req.params.id)) return res.status(400).json({ error: 'Invalid interview id' });
+    const interview = await Interview.findOne({ _id: req.params.id, ownerUid: req.user.uid }).lean();
+    if (!interview) return res.status(404).json({ error: 'Interview not found' });
+    const icsContent = buildInterviewIcs({
+      title: `Interview: ${interview.candidateName} (${interview.role})`,
+      description: `Video Room: ${interview.meetingUrl}`,
+      location: interview.meetingUrl,
+      startDate: interview.scheduledAt,
+      durationMinutes: interview.durationMinutes,
+      organizerEmail: req.user.email,
+      attendeeEmail: interview.candidateEmail,
+      attendeeName: interview.candidateName,
+    });
+    res.setHeader('Content-Type', 'text/calendar; charset=utf-8');
+    res.setHeader('Content-Disposition', `attachment; filename="interview-${interview._id}.ics"`);
+    res.send(icsContent);
+  } catch (error) {
+    console.error('Error generating .ics:', error);
+    res.status(500).json({ error: 'Failed to generate .ics file' });
+  }
+});
+
+// ==========================================
+// OPEN-SOURCE COLLABORATOR NETWORK (@octokit/rest)
+// ==========================================
+
+// ==========================================
+// RECRUITER ACCESS CODES — end-to-end encrypted candidate applications
+// ==========================================
+// The recruiter's browser makes an RSA-OAEP key pair and sends only the public
+// key. Candidates encrypt in their browser (AES-256-GCM, key wrapped with that
+// public key) and upload ciphertext, so the server can store and deliver an
+// application but never read it.
+const RecruiterCode = require('./models/RecruiterCode');
+const RecruiterSubmission = require('./models/RecruiterSubmission');
+const recruiterLimiter = publicRateLimit({ windowMs: 60 * 60 * 1000, max: 60 });
+const CODE_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+const CODE_RE = /^REC-[A-Z2-9]{10}$/;
+const B64_RE = /^[A-Za-z0-9+/]+={0,2}$/;
+const FORM_FLAGS = ['requestResume', 'requestGithub', 'requestGithubPrivate', 'requestLinkedin', 'requestPortfolio'];
+
+function newRecruiterCode() {
+  const bytes = require('crypto').randomBytes(10);
+  return 'REC-' + Array.from(bytes, (b) => CODE_ALPHABET[b % CODE_ALPHABET.length]).join('');
+}
+
+function isRsaPublicJwk(jwk) {
+  return jwk && typeof jwk === 'object' && jwk.kty === 'RSA'
+    && typeof jwk.n === 'string' && jwk.n.length >= 340 && jwk.n.length <= 1400
+    && typeof jwk.e === 'string' && jwk.e.length <= 8
+    && jwk.d === undefined && jwk.p === undefined && jwk.q === undefined;
+}
+
+function cleanFormConfig(raw) {
+  const cfg = {};
+  for (const k of FORM_FLAGS) cfg[k] = Boolean(raw && raw[k]);
+  cfg.requestGithubPrivate = cfg.requestGithub && cfg.requestGithubPrivate;
+  cfg.recruiterNotes = String((raw && raw.recruiterNotes) || '').slice(0, 2000);
+  return cfg;
+}
+
+function toCodeJson(doc, submissions = 0) {
+  return { code: doc.code, formConfig: doc.formConfig, createdAt: doc.createdAt, submissions };
+}
+
+// Create a code. The client sends its public key; the server picks the code.
+app.post('/api/recruiter/codes', verifyToken, recruiterLimiter, async (req, res) => {
+  try {
+    const { publicKey, formConfig } = req.body || {};
+    if (!isRsaPublicJwk(publicKey)) {
+      return res.status(400).json({ error: 'A valid RSA public key (JWK) is required.' });
+    }
+    const publicKeyJwk = { kty: 'RSA', n: publicKey.n, e: publicKey.e, alg: 'RSA-OAEP-256', ext: true };
+    let doc = null;
+    for (let i = 0; i < 3 && !doc; i++) {
+      try {
+        doc = await RecruiterCode.create({ code: newRecruiterCode(), ownerUid: req.user.uid, publicKeyJwk, formConfig: cleanFormConfig(formConfig) });
+      } catch (e) {
+        if (e.code !== 11000) throw e;
+      }
+    }
+    if (!doc) return res.status(500).json({ error: 'Could not create a code. Please try again.' });
+    res.status(201).json({ code: toCodeJson(doc) });
+  } catch (error) {
+    console.error('Error creating recruiter code:', error);
+    res.status(500).json({ error: 'Failed to create code' });
+  }
+});
+
+// The recruiter's own codes, with how many applications each has.
+app.get('/api/recruiter/codes', verifyToken, async (req, res) => {
+  try {
+    const codes = await RecruiterCode.find({ ownerUid: req.user.uid }).sort({ createdAt: -1 }).lean();
+    const counts = await RecruiterSubmission.aggregate([
+      { $match: { ownerUid: req.user.uid } },
+      { $group: { _id: '$code', n: { $sum: 1 } } },
+    ]);
+    const byCode = Object.fromEntries(counts.map((c) => [c._id, c.n]));
+    res.json({ codes: codes.map((c) => toCodeJson(c, byCode[c.code] || 0)) });
+  } catch (error) {
+    console.error('Error listing recruiter codes:', error);
+    res.status(500).json({ error: 'Failed to load codes' });
+  }
+});
+
+// What a candidate needs to apply: the form fields and the public key.
+app.get('/api/recruiter/codes/:code', verifyToken, recruiterLimiter, async (req, res) => {
+  try {
+    const code = String(req.params.code || '').trim().toUpperCase();
+    if (!CODE_RE.test(code)) return res.status(400).json({ error: 'Codes look like REC- followed by 10 letters or digits.' });
+    const doc = await RecruiterCode.findOne({ code }).lean();
+    if (!doc) return res.status(404).json({ error: 'No recruiter has issued this code.' });
+    res.json({ code: doc.code, formConfig: doc.formConfig, publicKey: doc.publicKeyJwk });
+  } catch (error) {
+    console.error('Error reading recruiter code:', error);
+    res.status(500).json({ error: 'Failed to load code' });
+  }
+});
+
+// Revoke a code: it stops accepting applications and its applications go too.
+app.delete('/api/recruiter/codes/:code', verifyToken, async (req, res) => {
+  try {
+    const code = String(req.params.code || '').trim().toUpperCase();
+    const doc = await RecruiterCode.findOneAndDelete({ code, ownerUid: req.user.uid });
+    if (!doc) return res.status(404).json({ error: 'Code not found' });
+    const removed = await RecruiterSubmission.deleteMany({ code, ownerUid: req.user.uid });
+    res.json({ deleted: true, submissionsDeleted: removed.deletedCount });
+  } catch (error) {
+    console.error('Error deleting recruiter code:', error);
+    res.status(500).json({ error: 'Failed to delete code' });
+  }
+});
+
+// A candidate delivers an encrypted application. Re-sending replaces it.
+app.post('/api/recruiter/codes/:code/submissions', verifyToken, recruiterLimiter, async (req, res) => {
+  try {
+    const code = String(req.params.code || '').trim().toUpperCase();
+    const { wrappedKey, iv, ciphertext } = req.body || {};
+    const ok = (v, min, max) => typeof v === 'string' && v.length >= min && v.length <= max && B64_RE.test(v);
+    if (!ok(wrappedKey, 300, 1400) || !ok(iv, 16, 16) || !ok(ciphertext, 24, 90000)) {
+      return res.status(400).json({ error: 'The encrypted application is malformed or too large.' });
+    }
+    const doc = await RecruiterCode.findOne({ code }).lean();
+    if (!doc) return res.status(404).json({ error: 'No recruiter has issued this code.' });
+    const sub = await RecruiterSubmission.findOneAndUpdate(
+      { code, submitterUid: req.user.uid },
+      { code, ownerUid: doc.ownerUid, submitterUid: req.user.uid, wrappedKey, iv, ciphertext },
+      { upsert: true, new: true, setDefaultsOnInsert: true },
+    );
+    res.status(201).json({ delivered: true, submittedAt: sub.updatedAt });
+  } catch (error) {
+    console.error('Error saving recruiter submission:', error);
+    res.status(500).json({ error: 'Failed to deliver application' });
+  }
+});
+
+// Applications delivered to this recruiter (still encrypted).
+app.get('/api/recruiter/submissions', verifyToken, async (req, res) => {
+  try {
+    const subs = await RecruiterSubmission.find({ ownerUid: req.user.uid }).sort({ updatedAt: -1 }).limit(500).lean();
+    res.json({
+      submissions: subs.map((s) => ({ id: String(s._id), code: s.code, wrappedKey: s.wrappedKey, iv: s.iv, ciphertext: s.ciphertext, submittedAt: s.updatedAt })),
+    });
+  } catch (error) {
+    console.error('Error listing recruiter submissions:', error);
+    res.status(500).json({ error: 'Failed to load applications' });
+  }
+});
+
+app.delete('/api/recruiter/submissions/:id', verifyToken, async (req, res) => {
+  try {
+    if (!mongoose.Types.ObjectId.isValid(req.params.id)) return res.status(404).json({ error: 'Application not found' });
+    const doc = await RecruiterSubmission.findOneAndDelete({ _id: req.params.id, ownerUid: req.user.uid });
+    if (!doc) return res.status(404).json({ error: 'Application not found' });
+    res.json({ deleted: true });
+  } catch (error) {
+    console.error('Error deleting recruiter submission:', error);
+    res.status(500).json({ error: 'Failed to delete application' });
+  }
+});
+
+app.get('/api/collaborators', async (req, res) => {
+  try {
+    const collaborators = await Collaborator.find({}).sort({ joinedAt: -1 }).limit(30).lean();
+    res.json({ collaborators });
+  } catch (error) {
+    console.error('Error fetching collaborators:', error);
+    res.status(500).json({ error: 'Failed to fetch collaborators' });
+  }
+});
+
+// Public on purpose: the landing page lets any visitor join the open-source
+// contributor wall. Only public GitHub profile data is stored, and each IP
+// may add at most 5 profiles per hour to keep the wall spam-free.
+app.post('/api/collaborators', publicRateLimit({ windowMs: 60 * 60 * 1000, max: 5 }), async (req, res) => {
+  try {
+    const raw = String(req.body.username || '').trim().replace(/^@/, '');
+    if (!raw || !/^[a-zA-Z0-9-]{1,39}$/.test(raw)) {
+      return res.status(400).json({ error: 'Valid GitHub username is required' });
+    }
+
+    const { Octokit } = await import('@octokit/rest');
+    const octokit = new Octokit(process.env.GITHUB_TOKEN ? { auth: process.env.GITHUB_TOKEN } : {});
+    const { data: ghUser } = await octokit.rest.users.getByUsername({ username: raw });
+    const { data: repos } = await octokit.rest.repos.listForUser({
+      username: raw,
+      sort: 'updated',
+      per_page: 10,
+    });
+
+    const topLanguages = [...new Set(repos.map((r) => r.language).filter(Boolean))].slice(0, 5);
+    const collaborator = await Collaborator.findOneAndUpdate(
+      { username: ghUser.login.toLowerCase() },
+      {
+        username: ghUser.login.toLowerCase(),
+        name: ghUser.name || ghUser.login,
+        avatarUrl: ghUser.avatar_url,
+        profileUrl: ghUser.html_url,
+        bio: ghUser.bio || '',
+        publicRepos: ghUser.public_repos || 0,
+        followers: ghUser.followers || 0,
+        topLanguages,
+      },
+      { upsert: true, new: true, setDefaultsOnInsert: true }
+    );
+
+    res.status(201).json({ collaborator });
+  } catch (error) {
+    if (error.status === 404) {
+      return res.status(404).json({ error: 'GitHub user not found' });
+    }
+    console.error('Error adding collaborator:', error);
+    res.status(500).json({ error: 'Failed to fetch GitHub profile' });
+  }
+});
+
+// ==========================================
+// RECRUITING ANALYSIS & UNIFIED EXPORT CENTER
+// ==========================================
+
+app.get('/api/analysis/recruiting', verifyToken, async (req, res) => {
+  try {
+    const [{ data: candidates, error: cErr }, interviews] = await Promise.all([
+      supabase.from('candidates').select('id,name,email,status,created_at,updated_at').eq('user_id', req.user.uid),
+      Interview.find({ ownerUid: req.user.uid }).lean(),
+    ]);
+    if (cErr) throw cErr;
+
+    const list = candidates || [];
+    const stages = {
+      new: 0,
+      needs_contact_review: 0,
+      screening: 0,
+      interview: 0,
+      offer: 0,
+      hired: 0,
+      rejected: 0,
+      withdrawn: 0,
+    };
+    let totalDays = 0;
+    let hiredCount = 0;
+
+    for (const c of list) {
+      const st = c.status || 'new';
+      if (Object.hasOwn(stages, st)) stages[st] += 1;
+      if (st === 'hired') {
+        hiredCount += 1;
+        const ms = Math.max(0, new Date(c.updated_at || c.created_at).getTime() - new Date(c.created_at).getTime());
+        totalDays += ms / 86400000;
+      }
+    }
+
+    const totalCandidates = list.length;
+    const conversionRate = totalCandidates > 0 ? Math.round((hiredCount / totalCandidates) * 100) : 0;
+    const avgTimeToHireDays = hiredCount > 0 ? Math.round((totalDays / hiredCount) * 10) / 10 : 0;
+
+    res.json({
+      totalCandidates,
+      hiredCount,
+      conversionRate,
+      avgTimeToHireDays,
+      scheduledInterviews: interviews.filter((i) => i.status === 'scheduled').length,
+      stages,
+    });
+  } catch (error) {
+    console.error('Error computing recruiting analysis:', error);
+    res.status(500).json({ error: 'Failed to compute recruiting analysis' });
+  }
+});
+
+app.get('/api/export', verifyToken, async (req, res) => {
+  try {
+    const scope = String(req.query.scope || 'meetings').toLowerCase();
+    const format = String(req.query.format || 'csv').toLowerCase();
+
+    let rows = [];
+    let filename = `ledgerai-${scope}-${new Date().toISOString().slice(0, 10)}`;
+
+    if (scope === 'meetings') {
+      const { data } = await supabase.from('meetings').select('title,ai_project,ai_confidence,duration_minutes,attendees,start_time').eq('user_id', req.user.uid);
+      rows = (data || []).map((m) => ({
+        Title: m.title,
+        Project: m.ai_project || 'Unattributed',
+        Confidence: m.ai_confidence ?? '',
+        DurationMinutes: m.duration_minutes ?? 0,
+        Attendees: Array.isArray(m.attendees) ? m.attendees.length : 0,
+        // The number LedgerAI tracks: meeting length x attendees (min 1)
+        PersonHours: Math.round(computePersonHours(m) * 100) / 100,
+        StartTime: m.start_time || '',
+      }));
+    } else if (scope === 'projects') {
+      const [projects, budgets] = await Promise.all([
+        Project.find({ ownerUid: req.user.uid }).lean(),
+        ProjectBudget.find({ ownerUid: req.user.uid }).lean(),
+      ]);
+      // Same source as Projects and Time budgets: the ProjectBudget, else none
+      const hoursByName = new Map(budgets.map((b) => [b.project, b.monthlyCap]));
+      rows = projects.map((p) => ({
+        Code: p.code,
+        Name: p.name,
+        Lead: p.lead,
+        MonthlyHoursBudget: hoursByName.get(p.name) ?? 0,
+        Status: p.status,
+      }));
+    } else if (scope === 'candidates') {
+      const { data } = await supabase.from('candidates').select('name,email,github,status,created_at').eq('user_id', req.user.uid);
+      rows = (data || []).map((c) => ({
+        Name: c.name || '',
+        Email: c.email || '',
+        GitHub: c.github || '',
+        Status: c.status || 'new',
+        CreatedAt: c.created_at || '',
+      }));
+    } else if (scope === 'team') {
+      const members = await TeamMember.find({ ownerUid: req.user.uid }).lean();
+      rows = members.map((m) => ({
+        Name: m.name,
+        Role: m.role,
+        Department: m.dept,
+        Hours: m.hours,
+      }));
+    } else {
+      return res.status(400).json({ error: 'Invalid export scope' });
+    }
+
+    if (format === 'json') {
+      res.setHeader('Content-Type', 'application/json');
+      res.setHeader('Content-Disposition', `attachment; filename="${filename}.json"`);
+      return res.send(JSON.stringify({ scope, count: rows.length, rows }, null, 2));
+    }
+
+    if (format === 'pdf') {
+      const PDFDocument = require('pdfkit');
+      const doc = new PDFDocument({ margin: 40 });
+      res.setHeader('Content-Type', 'application/pdf');
+      res.setHeader('Content-Disposition', `attachment; filename="${filename}.pdf"`);
+      doc.pipe(res);
+      doc.fontSize(18).text(`Leddger AI Export — ${scope.toUpperCase()}`);
+      doc.moveDown(0.5);
+      doc.fontSize(10).text(`Generated: ${new Date().toISOString()} | Records: ${rows.length}`);
+      doc.moveDown();
+      rows.slice(0, 100).forEach((r, i) => {
+        doc.fontSize(9).text(`${i + 1}. ${Object.entries(r).map(([k, v]) => `${k}: ${v}`).join(' | ')}`);
+      });
+      doc.end();
+      return;
+    }
+
+    // Default CSV
+    const headers = rows.length > 0 ? Object.keys(rows[0]) : ['Info'];
+    const csvLines = [headers.join(',')];
+    if (rows.length === 0) {
+      csvLines.push('"No records available"');
+    } else {
+      for (const r of rows) {
+        csvLines.push(headers.map((h) => `"${String(r[h] ?? '').replace(/"/g, '""')}"`).join(','));
+      }
+    }
+    res.setHeader('Content-Type', 'text/csv; charset=utf-8');
+    res.setHeader('Content-Disposition', `attachment; filename="${filename}.csv"`);
+    res.send(csvLines.join('\n'));
+  } catch (error) {
+    console.error('Error generating export:', error);
+    res.status(500).json({ error: 'Failed to generate export' });
+  }
+});
+
 // Central error handler — maps multer upload errors (fileFilter rejections,
 // size limits) to JSON 400s instead of Express's default HTML stack page.
 app.use((err, req, res, next) => {
   if (!err) return next();
+  // Send the message as both `error` and `detail`: the Knowledge Base page
+  // reads `detail`, the other upload screens read `error`.
   if (err.code === 'LIMIT_FILE_SIZE') {
-    return res.status(400).json({ error: 'File too large. Maximum size is 5MB.' });
+    const message = 'File too large. Maximum size is 5MB.';
+    return res.status(400).json({ error: message, detail: message });
   }
   if (/invalid file type/i.test(err.message || '')) {
-    return res.status(400).json({ error: err.message });
+    return res.status(400).json({ error: err.message, detail: err.message });
+  }
+  // The CORS origin check rejects other websites; that is a client error.
+  if (err.message === 'Not allowed by CORS') {
+    return res.status(403).json({ error: 'Origin not allowed' });
   }
   return next(err);
 });

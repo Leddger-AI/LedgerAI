@@ -72,6 +72,10 @@ export default function SourcingView() {
     return () => clearTimeout(timer);
   }, [fetchData]);
 
+  // Only live forms accept submissions; a link to a draft or expired form just errors.
+  const isLive = (draft) => draft.status === 'active'
+    && !(draft.expiresAt && new Date(draft.expiresAt) <= new Date());
+
   const handleCopyLink = (draft) => {
     const link = `${window.location.origin}/form/${encodeURIComponent(draft.title)}/${draft.draftId}`;
     if (!navigator.clipboard?.writeText) return;
@@ -231,14 +235,14 @@ export default function SourcingView() {
                   <strong style={{ color: 'var(--text-primary)' }}>{getSubmissionCount(draft.draftId)}</strong> submissions
                 </span>
                 <div style={{ display: 'flex', gap: '8px' }}>
-                  <button type="button"
+                  {isLive(draft) && <button type="button"
                     onClick={() => handleCopyLink(draft)}
                     title="Copy shareable link"
                     style={{ background: 'none', border: '1px solid var(--border-color)', borderRadius: '6px', padding: '6px 10px', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '5px', fontSize: '11px', color: 'var(--text-secondary)' }}
                   >
                     {copiedId === draft.draftId ? <Check size={12} style={{ color: 'var(--color-success)' }} /> : <Copy size={12} />}
                     {copiedId === draft.draftId ? 'Copied' : 'Copy Link'}
-                  </button>
+                  </button>}
                   <button type="button"
                     onClick={() => navigate('/recruiter')}
                     title="Edit template"
