@@ -144,6 +144,10 @@
 .files-search-clear {
   position: absolute;
   right: 12px;
+  display: flex;
+  padding: 0;
+  border: none;
+  background: none;
   color: #94a3b8;
   cursor: pointer;
 }
@@ -259,7 +263,7 @@
 /* Grid */
 .files-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr));
   gap: 16px;
 }
 

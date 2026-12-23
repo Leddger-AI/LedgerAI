@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
   FolderOpen, FileSpreadsheet, Search, Trash2, Download, ExternalLink,
@@ -210,18 +210,22 @@ export default function FilesView() {
           <input
             type="text"
             placeholder="Search files by name..."
+            aria-label="Search files by name"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             className="files-search-input"
           />
           {searchQuery && (
-            <X size={14} className="files-search-clear" onClick={() => setSearchQuery('')} />
+            <button type="button" className="files-search-clear" aria-label="Clear search" onClick={() => setSearchQuery('')}>
+              <X size={14} />
+            </button>
           )}
         </div>
         <select
           value={sortBy}
           onChange={(e) => setSortBy(e.target.value)}
           className="files-sort-select"
+          aria-label="Sort files"
         >
           <option value="updatedAt">Last Modified</option>
           <option value="createdAt">Date Created</option>
