@@ -1,14 +1,12 @@
 // Every page opens signed in, shows its own content, makes no failing API
 // call, fits both a phone and a laptop, and can be read and used by keyboard.
-import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { test, expect } from '@playwright/test';
+import { PAGES as pageList } from '../src/app/pageList.js';
 import { signIn, watchProblems, PAGES } from './helpers.js';
 
-// Taken from the app itself, so a new page cannot be added without being tested.
-const source = readFileSync(new URL('../src/App.jsx', import.meta.url), 'utf8');
-const mapSource = source.slice(source.indexOf('const PATH_TAB_MAP'), source.indexOf('const TAB_PATH_MAP'));
-const paths = [...mapSource.matchAll(/'(\/dashboard[^']*)':/g)].map((m) => m[1]);
+// The app's own list, so a page cannot be added without being tested.
+const paths = pageList.map((p) => p.path);
 
 // WCAG 2.1 A and AA with axe-core: contrast, names, labels, roles. The
 // spreadsheet is another project's component and draws on a canvas.
