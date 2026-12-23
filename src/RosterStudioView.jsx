@@ -1,4 +1,3 @@
-import React from 'react';
 import { Table2 } from 'lucide-react';
 import LedgerSpreadsheet from './LedgerSpreadsheet.jsx';
 import './RosterStudioView.css';

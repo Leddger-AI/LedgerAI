@@ -206,8 +206,14 @@
 }
 
 @media (max-width: 1100px) {
+  /* Stacked layout: size to content (the container scrolls) so a wrapped
+     toolbar can't spill onto the Check Template card below */
   .email-editor-layout {
     grid-template-columns: minmax(0, 1fr);
+    flex: none;
+  }
+  .editor-card {
+    height: auto;
   }
 }
 

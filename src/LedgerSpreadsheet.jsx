@@ -10,7 +10,8 @@ import './RosterStudioView.css';
 
 const TOOLBAR_ITEMS = [
   'undo', 'redo', 'format-painter', 'clear-format', '|',
-  'currency-format', 'percentage-format', 'number-decrease', 'number-increase', 'format', 'font-size', '|',
+  // No currency button: LedgerAI is free and doesn't deal in money
+  'percentage-format', 'number-decrease', 'number-increase', 'format', 'font-size', '|',
   'bold', 'italic', 'strike-through', 'underline', '|',
   'font-color', 'background', 'border', 'merge-cell', '|',
   'horizontal-align', 'vertical-align', 'text-wrap', 'text-rotation', '|',
@@ -42,7 +43,6 @@ const DEFAULT_SHEET = [
   }
 ];
 
-const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 // Reads a cell's display value from either the dense `data` matrix or the
 // sparse `celldata` array, whichever the active sheet happens to have.
@@ -486,11 +486,11 @@ export default function LedgerSpreadsheet() {
               <h3 style={{ fontSize: '16px', fontWeight: 700, color: 'var(--text-primary, #fff)', display: 'flex', alignItems: 'center', gap: '8px' }}>
                 <Cloud size={18} /> Save to Cloud
               </h3>
-              <X size={18} style={{ cursor: 'pointer', color: 'var(--text-secondary, #888)' }} onClick={() => setShowSaveModal(false)} />
+              <button type="button" aria-label="Close" onClick={() => setShowSaveModal(false)} style={{ background: 'none', border: 'none', padding: 0, cursor: 'pointer', color: 'var(--text-secondary, #888)', display: 'flex' }}><X size={18} /></button>
             </div>
             <input
               type="text"
-              placeholder="Enter file name..."
+              aria-label="File name" placeholder="Enter file name..."
               value={saveName}
               onChange={(e) => setSaveName(e.target.value)}
               autoFocus
@@ -517,7 +517,7 @@ export default function LedgerSpreadsheet() {
               <h3 style={{ fontSize: '16px', fontWeight: 700, color: 'var(--text-primary, #fff)', display: 'flex', alignItems: 'center', gap: '8px' }}>
                 <FolderOpen size={18} /> Cloud Files ({cloudFiles.length}/20)
               </h3>
-              <X size={18} style={{ cursor: 'pointer', color: 'var(--text-secondary, #888)' }} onClick={() => setShowLoadModal(false)} />
+              <button type="button" aria-label="Close" onClick={() => setShowLoadModal(false)} style={{ background: 'none', border: 'none', padding: 0, cursor: 'pointer', color: 'var(--text-secondary, #888)', display: 'flex' }}><X size={18} /></button>
             </div>
             <div style={{ flex: 1, overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: '6px' }}>
               {cloudFiles.length === 0 ? (
@@ -563,7 +563,7 @@ export default function LedgerSpreadsheet() {
               <h3 style={{ fontSize: '16px', fontWeight: 700, color: '#F59E0B', display: 'flex', alignItems: 'center', gap: '8px' }}>
                 <AlertTriangle size={18} /> Storage Limit Reached
               </h3>
-              <X size={18} style={{ cursor: 'pointer', color: 'var(--text-secondary, #888)' }} onClick={() => setShowLimitModal(false)} />
+              <button type="button" aria-label="Close" onClick={() => setShowLimitModal(false)} style={{ background: 'none', border: 'none', padding: 0, cursor: 'pointer', color: 'var(--text-secondary, #888)', display: 'flex' }}><X size={18} /></button>
             </div>
             <div style={{ fontSize: '14px', color: 'var(--text-secondary, #aaa)', lineHeight: '1.6', marginBottom: '16px' }}>
               You have reached the maximum of <strong style={{ color: '#F59E0B' }}>{limitInfo.limit} spreadsheets</strong> stored in the cloud.

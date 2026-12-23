@@ -13,7 +13,6 @@ export default function SettingsView({
   onResetData,
   onToggleDemo,
   demoActive,
-  defaultRate = 75,
   confidenceThreshold = 60,
   onUpdateSettings,
   onLogout,
@@ -29,7 +28,6 @@ export default function SettingsView({
     case 'ai':
       return (
         <AISection
-          defaultRate={defaultRate}
           confidenceThreshold={confidenceThreshold}
           onUpdateSettings={onUpdateSettings}
         />
@@ -41,8 +39,6 @@ export default function SettingsView({
         <AppearanceSection
           demoActive={demoActive}
           onToggleDemo={onToggleDemo}
-          defaultRate={defaultRate}
-          onUpdateSettings={onUpdateSettings}
         />
       );
     case 'security':

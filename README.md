@@ -131,6 +131,12 @@ GOOGLE_EMAIL=your-email@gmail.com
 
 ---
 
+### Tests
+- Backend: `npm test`
+- Browser (every page, plus the main journeys): `npm run test:e2e`. It runs the real API and frontend against in-memory stand-ins for MongoDB and Supabase, so it needs no keys and touches no real data. First time only: `npx playwright install chromium`.
+
+---
+
 ## 📚 Documentation
 
 ### Migration Guides

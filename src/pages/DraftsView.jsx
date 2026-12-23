@@ -3,8 +3,18 @@ import { useNavigate } from 'react-router-dom';
 import { File, Clock, CheckCircle2, AlertCircle, Link as LinkIcon, Copy, GraduationCap, Briefcase, Users, Trash2, Inbox, Send, XCircle, Pencil } from 'lucide-react';
 import { getAuthToken } from '../supabaseAuth';
 import CustomCalendar from '../components/CustomCalendar';
+
+// The calendar hands back local midnight; toISOString() would turn that into
+// the previous day east of UTC (e.g. IST), so format the local date instead.
+const localYmd = (d) => {
+  const x = new Date(d);
+  return `${x.getFullYear()}-${String(x.getMonth() + 1).padStart(2, '0')}-${String(x.getDate()).padStart(2, '0')}`;
+};
 import CustomTimePicker from '../components/CustomTimePicker';
 import './DraftsView.css';
+
+// Links stay open for a week unless the user picks another date.
+const WEEK_MS = 7 * 24 * 60 * 60 * 1000;
 
 const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000';
 
@@ -18,7 +28,7 @@ export default function DraftsView() {
   const [deleteVerify, setDeleteVerify] = useState(false);
   const [isDeleting, setIsDeleting] = useState(false);
   
-  const [expiryDate, setExpiryDate] = useState(new Date().toISOString().split('T')[0]);
+  const [expiryDate, setExpiryDate] = useState(() => localYmd(Date.now() + WEEK_MS));
   const [expiryTime, setExpiryTime] = useState('07:00');
   const [isActivating, setIsActivating] = useState(false);
   const [submissions, setSubmissions] = useState([]);
@@ -27,7 +37,7 @@ export default function DraftsView() {
 
   // Schedule state
   const [scheduleMode, setScheduleMode] = useState(false);
-  const [goesLiveDate, setGoesLiveDate] = useState(new Date().toISOString().split('T')[0]);
+  const [goesLiveDate, setGoesLiveDate] = useState(localYmd(new Date()));
   const [goesLiveTime, setGoesLiveTime] = useState('09:00');
   const [isScheduling, setIsScheduling] = useState(false);
   const [isCancellingSchedule, setIsCancellingSchedule] = useState(false);
@@ -56,6 +66,23 @@ export default function DraftsView() {
     return () => clearTimeout(t);
   }, []);
 
+  const handleDuplicateDraft = async (draft) => {
+    try {
+      const token = await getAuthToken();
+      if (!token) return;
+      const res = await fetch(`${API_BASE_URL}/api/drafts`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+        body: JSON.stringify({
+          title: `${draft.title} (Copy)`,
+          templateType: draft.templateType || 'student',
+          config: draft.config || {},
+        }),
+      });
+      if (res.ok) fetchDrafts();
+    } catch { /* ignore */ }
+  };
+
   const handleDeleteDraft = async () => {
     if (!draftToDelete || !deleteVerify) return;
     setIsDeleting(true);
@@ -81,6 +108,10 @@ export default function DraftsView() {
   const handleActivateDraft = async () => {
     if (!expiryDate || !expiryTime) {
       alert('Please select both a date and time.');
+      return;
+    }
+    if (new Date(`${expiryDate}T${expiryTime}:00`) <= new Date()) {
+      alert('The expiry date and time must be in the future.');
       return;
     }
 
@@ -241,6 +272,10 @@ export default function DraftsView() {
     return draft.templateType === typeFilter || (!draft.templateType && getTemplateIcon(draft).props.className === 'draft-type-icon');
   });
 
+  // The server flips an active link to 'expired' only when someone opens it,
+  // so judge expiry from expiresAt as Active Links does.
+  const effectiveStatus = (d) => (d?.status === 'active' && d.expiresAt && new Date(d.expiresAt) < new Date() ? 'expired' : d?.status);
+
   const getStatusBadge = (status) => {
     switch (status) {
       case 'active':
@@ -264,15 +299,15 @@ export default function DraftsView() {
         </div>
         
         <div className="drafts-filter-toggle">
-          <button 
+          <button type="button" aria-label="Show Student drafts" aria-pressed={typeFilter === 'student'}
             className={`drafts-filter-btn ${typeFilter === 'student' ? 'active' : ''}`}
             onClick={() => setTypeFilter('student')}
           ><GraduationCap size={16} /></button>
-          <button 
+          <button type="button" aria-label="Show Employee drafts" aria-pressed={typeFilter === 'employee'}
             className={`drafts-filter-btn ${typeFilter === 'employee' ? 'active' : ''}`}
             onClick={() => setTypeFilter('employee')}
           ><Briefcase size={16} /></button>
-          <button 
+          <button type="button" aria-label="Show Team drafts" aria-pressed={typeFilter === 'team'}
             className={`drafts-filter-btn ${typeFilter === 'team' ? 'active' : ''}`}
             onClick={() => setTypeFilter('team')}
           ><Users size={16} /></button>
@@ -293,6 +328,10 @@ export default function DraftsView() {
                 key={draft.draftId} 
                 className={`draft-card ${selectedDraft?.draftId === draft.draftId ? 'selected' : ''}`}
                 onClick={() => handleSelectDraft(draft)}
+                role="button" tabIndex={0} aria-pressed={selectedDraft?.draftId === draft.draftId}
+                onKeyDown={(e) => {
+                  if (e.target === e.currentTarget && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); handleSelectDraft(draft); }
+                }}
               >
                 <div className="draft-card-title-row">
                   {getTemplateIcon(draft)}
@@ -301,7 +340,7 @@ export default function DraftsView() {
                 <div className="draft-card-meta">
                   <span>{new Date(draft.createdAt).toLocaleDateString()}</span>
                   <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                    {getStatusBadge(draft.status)}
+                    {getStatusBadge(effectiveStatus(draft))}
                     {draft.status === 'draft' && ['student', 'employee', 'team'].includes(draft.templateType) && (
                       <button
                         className="draft-delete-icon"
@@ -314,8 +353,19 @@ export default function DraftsView() {
                         <Pencil size={16} />
                       </button>
                     )}
-                    <button 
-                      className="draft-delete-icon" 
+                    <button
+                      className="draft-delete-icon"
+                      title="Duplicate draft"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        handleDuplicateDraft(draft);
+                      }}
+                    >
+                      <Copy size={16} />
+                    </button>
+                    <button type="button"
+                      className="draft-delete-icon"
+                      title="Delete draft" aria-label={`Delete ${draft.title}`}
                       onClick={(e) => {
                         e.stopPropagation();
                         setDraftToDelete(draft);
@@ -374,7 +424,7 @@ export default function DraftsView() {
               </label>
               <CustomCalendar
                 value={goesLiveDate}
-                onChange={(val) => setGoesLiveDate(new Date(val).toISOString().split('T')[0])}
+                onChange={(val) => setGoesLiveDate(localYmd(val))}
               />
             </div>
             <div style={{ marginBottom: '20px' }}>
@@ -391,7 +441,7 @@ export default function DraftsView() {
               </label>
               <CustomCalendar
                 value={expiryDate}
-                onChange={(val) => setExpiryDate(new Date(val).toISOString().split('T')[0])}
+                onChange={(val) => setExpiryDate(localYmd(val))}
               />
             </div>
             <div style={{ marginBottom: '24px' }}>
@@ -417,7 +467,7 @@ export default function DraftsView() {
             <div style={{ marginBottom: '16px' }}>
               <CustomCalendar
                 value={expiryDate}
-                onChange={(val) => setExpiryDate(new Date(val).toISOString().split('T')[0])}
+                onChange={(val) => setExpiryDate(localYmd(val))}
               />
             </div>
             <div style={{ marginBottom: '24px' }}>
@@ -454,10 +504,12 @@ export default function DraftsView() {
                 type="text"
                 className="live-link-input"
                 value={`${window.location.origin}/form/${encodeURIComponent(selectedDraft.title)}/${selectedDraft.draftId}`}
+                aria-label="Public form link"
                 readOnly
               />
               <button
                 type="button"
+                title="Copy link" aria-label="Copy link"
                 className="copy-btn"
                 onClick={() => navigator.clipboard?.writeText(`${window.location.origin}/form/${encodeURIComponent(selectedDraft.title)}/${selectedDraft.draftId}`)?.catch(() => {})}
               >
@@ -479,8 +531,8 @@ export default function DraftsView() {
         ) : selectedDraft ? (
           <div className="live-link-panel">
             <div className="live-link-title">
-              {selectedDraft.status === 'active' ? <CheckCircle2 size={16} /> : <AlertCircle size={16} />}
-              {selectedDraft.status === 'active' ? 'Link is Live' : 'Link Expired'}
+              {effectiveStatus(selectedDraft) === 'active' ? <CheckCircle2 size={16} /> : <AlertCircle size={16} />}
+              {effectiveStatus(selectedDraft) === 'active' ? 'Link is Live' : 'Link Expired'}
             </div>
             <p style={{ fontSize: '12px', color: '#064E3B', marginBottom: '12px' }}>
               Expires at: {new Date(selectedDraft.expiresAt).toLocaleString()}
@@ -490,10 +542,12 @@ export default function DraftsView() {
                 type="text"
                 className="live-link-input"
                 value={`${window.location.origin}/form/${encodeURIComponent(selectedDraft.title)}/${selectedDraft.draftId}`}
+                aria-label="Public form link"
                 readOnly
               />
               <button
                 type="button"
+                title="Copy link" aria-label="Copy link"
                 className="copy-btn"
                 onClick={() => navigator.clipboard?.writeText(`${window.location.origin}/form/${encodeURIComponent(selectedDraft.title)}/${selectedDraft.draftId}`)?.catch(() => {})}
               >

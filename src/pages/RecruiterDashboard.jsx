@@ -1,6 +1,5 @@
-import { useState } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { Shield, Key, FileText, ArrowRight, UserCheck, Eye, Settings, FileUp, GitBranch, Globe, Mail, Upload, X, Link2, Lock } from 'lucide-react';
-import CryptoJS from 'crypto-js';
 import Papa from 'papaparse';
 import { useNavigate } from 'react-router-dom';
 import ToggleField from '../components/ToggleField';
@@ -8,6 +7,22 @@ import PrefixedLinkInput from '../components/PrefixedLinkInput';
 import CandidateAvatar from '../components/CandidateAvatar';
 import GithubAnalysis from '../components/GithubAnalysis';
 import '../LandingPage.css';
+import { getAuthToken } from '../supabaseAuth';
+import { generateRecruiterKeys, decryptApplication, readKeyring, saveKey, forgetKey, importKeyring, keyringBackup } from '../utils/portalCrypto';
+
+const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000';
+
+async function api(path, options = {}) {
+  const token = await getAuthToken();
+  if (!token) throw new Error('Please sign in to manage access codes.');
+  const res = await fetch(`${API_BASE_URL}${path}`, {
+    ...options,
+    headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}`, ...(options.headers || {}) },
+  });
+  const body = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(body.error || 'Request failed');
+  return body;
+}
 
 export default function RecruiterDashboard() {
   const navigate = useNavigate();
@@ -32,26 +47,40 @@ export default function RecruiterDashboard() {
   const [showInviteDrawer, setShowInviteDrawer] = useState(false);
   const [inviteTab, setInviteTab] = useState('single'); // 'single' | 'bulk'
   const [singleEmail, setSingleEmail] = useState('');
-  const [singleStatus, setSingleStatus] = useState(''); // '' | 'sending' | 'sent'
+  const [singleStatus, setSingleStatus] = useState(''); // '' | 'unavailable'
   const [bulkCandidates, setBulkCandidates] = useState([]);
-  const [campaignStatus, setCampaignStatus] = useState(''); // '' | 'sending' | 'sent'
+  const [campaignStatus, setCampaignStatus] = useState(''); // '' | 'unavailable'
   const [dragOver, setDragOver] = useState(false);
 
-  // Key generator states
+  // Access codes and encrypted applications
   const [uniqueCode, setUniqueCode] = useState('');
-  const [encryptionKey, setEncryptionKey] = useState('');
+  const [codes, setCodes] = useState([]);
   const [candidates, setCandidates] = useState([]);
   const [decryptedData, setDecryptedData] = useState({});
+  const [keyring, setKeyring] = useState(() => readKeyring());
+  const [codesBusy, setCodesBusy] = useState(false);
+  const [codesError, setCodesError] = useState('');
+  const [codesNote, setCodesNote] = useState('');
   const [csvData, setCsvData] = useState([]);
 
-  const generateCode = () => {
-    const code = 'REC-' + Math.random().toString(36).substring(2, 8).toUpperCase();
-    const key = 'secret-key-' + code; 
-    setUniqueCode(code);
-    setEncryptionKey(key);
+  const loadCodes = useCallback(async () => {
+    try {
+      const [c, s] = await Promise.all([api('/api/recruiter/codes'), api('/api/recruiter/submissions')]);
+      setCodes(c.codes || []);
+      setCandidates(s.submissions || []);
+      setCodesError('');
+    } catch (e) {
+      setCodesError(e.message);
+    }
+  }, []);
 
-    // Persist the recruiter's chosen field template so the candidate portal
-    // knows exactly which fields to render for this code.
+  useEffect(() => {
+    if (activeTab === 'submissions') loadCodes();
+  }, [activeTab, loadCodes]);
+
+  const generateCode = async () => {
+    // A fresh key pair per code: the public half goes to the server with the
+    // code, the private half stays in this browser to decrypt applications.
     const formConfig = {
       requestResume,
       requestGithub,
@@ -60,34 +89,82 @@ export default function RecruiterDashboard() {
       requestPortfolio,
       recruiterNotes
     };
-    localStorage.setItem('ledgerai_form_config_' + code, JSON.stringify(formConfig));
-    
-    setCandidates([{
-      id: Date.now(),
-      name: 'Incoming Submission...',
-      submittedAt: 'Pending',
-      codeUsed: code,
-      payload: CryptoJS.AES.encrypt(JSON.stringify({
-        idea: 'Quantum computing algorithm for optimizing logistics.',
-        workingProcedure: 'Applying QAOA to TSP variants.',
-        experience: 5,
-        score: 98,
-        githubUsername: 'ChitkulLakshya',
-        manualAvatar: ''
-      }), key).toString()
-    }]);
+    setCodesBusy(true);
+    setCodesError('');
+    setCodesNote('');
+    try {
+      const { publicJwk, privateJwk } = await generateRecruiterKeys();
+      const { code } = await api('/api/recruiter/codes', { method: 'POST', body: JSON.stringify({ publicKey: publicJwk, formConfig }) });
+      saveKey(code.code, privateJwk);
+      setKeyring(readKeyring());
+      setUniqueCode(code.code);
+      setCodes(prev => [code, ...prev]);
+    } catch (e) {
+      setCodesError(e.message || 'Could not create a code.');
+    } finally {
+      setCodesBusy(false);
+    }
   };
 
-  const handleDecrypt = (candidate) => {
+  const revokeCode = async (code) => {
+    if (!window.confirm(`Revoke ${code}? Candidates can no longer apply with it, and its applications are deleted.`)) return;
     try {
-      const bytes = CryptoJS.AES.decrypt(candidate.payload, encryptionKey);
-      const decryptedString = bytes.toString(CryptoJS.enc.Utf8);
-      if (!decryptedString) throw new Error("Invalid Key");
-      
-      const parsed = JSON.parse(decryptedString);
+      await api(`/api/recruiter/codes/${code}`, { method: 'DELETE' });
+      forgetKey(code);
+      setKeyring(readKeyring());
+      if (uniqueCode === code) setUniqueCode('');
+      await loadCodes();
+    } catch (e) {
+      setCodesError(e.message);
+    }
+  };
+
+  const downloadKeys = () => {
+    const blob = new Blob([keyringBackup()], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `ledgerai-recruiter-keys-${new Date().toISOString().slice(0, 10)}.json`;
+    a.click();
+    URL.revokeObjectURL(url);
+  };
+
+  const importKeys = async (event) => {
+    const file = event.target.files[0];
+    event.target.value = '';
+    if (!file) return;
+    try {
+      const added = importKeyring(await file.text());
+      setKeyring(readKeyring());
+      setCodesError('');
+      setCodesNote(added ? `Imported ${added} key${added === 1 ? '' : 's'}.` : 'No new keys in that file.');
+    } catch {
+      setCodesError('That file is not a LedgerAI key backup.');
+    }
+  };
+
+  const handleDecrypt = async (candidate) => {
+    const privateJwk = keyring[candidate.code];
+    if (!privateJwk) {
+      setCodesError(`This browser has no key for ${candidate.code}. Import your key backup to read it.`);
+      return;
+    }
+    try {
+      const parsed = await decryptApplication(privateJwk, candidate);
       setDecryptedData(prev => ({ ...prev, [candidate.id]: parsed }));
     } catch {
-      alert("Decryption failed. Invalid one-time key or corrupted data.");
+      setCodesError('This application could not be decrypted with the key in this browser.');
+    }
+  };
+
+  const deleteApplication = async (candidate) => {
+    if (!window.confirm('Delete this application? This cannot be undone.')) return;
+    try {
+      await api(`/api/recruiter/submissions/${candidate.id}`, { method: 'DELETE' });
+      setCandidates(prev => prev.filter(c => c.id !== candidate.id));
+      setCodes(prev => prev.map(c => c.code === candidate.code ? { ...c, submissions: Math.max(0, c.submissions - 1) } : c));
+    } catch (e) {
+      setCodesError(e.message);
     }
   };
 
@@ -104,14 +181,8 @@ export default function RecruiterDashboard() {
   };
 
   // Phase 2 Handlers
-  const handleSendSingleInvite = () => {
-    setSingleStatus('sending');
-    setTimeout(() => {
-      setSingleStatus('sent');
-      setSingleEmail('');
-      setTimeout(() => setSingleStatus(''), 3000);
-    }, 1500);
-  };
+  // Invites aren't sent from this page yet; say so instead of pretending.
+  const handleSendSingleInvite = () => setSingleStatus('unavailable');
 
   const handleBulkUpload = (event) => {
     const file = event.target.files[0];
@@ -161,21 +232,11 @@ export default function RecruiterDashboard() {
     }
   };
 
-  const handleRunCampaign = () => {
-    setCampaignStatus('sending');
-    setTimeout(() => {
-      setCampaignStatus('sent');
-      setTimeout(() => {
-        setBulkCandidates([]);
-        setCampaignStatus('');
-        setShowInviteDrawer(false);
-      }, 3000);
-    }, 2000);
-  };
+  const handleRunCampaign = () => setCampaignStatus('unavailable');
 
   return (
-    <div className="lp-wrapper" style={{ minHeight: '100vh', backgroundColor: '#1A1D1D', color: '#fff' }}>
-      <div style={{ maxWidth: '1200px', margin: '0 auto', padding: '120px 40px 40px 40px' }}>
+    <div className="lp-wrapper" style={{ minHeight: '100vh', background: '#1A1D1D', color: '#fff' }}>
+      <div style={{ maxWidth: '1200px', margin: '0 auto', padding: '120px clamp(16px, 4vw, 40px) 40px' }}>
         
         {/* Header Section */}
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '35px', flexWrap: 'wrap', gap: '20px' }}>
@@ -185,7 +246,7 @@ export default function RecruiterDashboard() {
           </div>
           <button 
             className="cz-btn-tour" 
-            style={{ backgroundColor: '#D7FEFA', borderColor: '#D7FEFA', padding: '10px 20px', borderRadius: '9999px', fontSize: '13px', fontWeight: '600' }} 
+            style={{ backgroundColor: '#D7FEFA', borderColor: '#D7FEFA', color: '#1A1D1D', padding: '10px 20px', borderRadius: '9999px', fontSize: '13px', fontWeight: '600' }} 
             onClick={() => navigate('/analytics')}
           >
             Open Analytics Engine
@@ -238,7 +299,7 @@ export default function RecruiterDashboard() {
 
         {/* Tab 1: Form Customizer */}
         {activeTab === 'form-creator' && (
-          <div style={{ display: 'grid', gridTemplateColumns: '1.1fr 1.3fr', gap: '40px', alignItems: 'start' }}>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 340px), 1fr))', gap: 'clamp(20px, 4vw, 40px)', alignItems: 'start' }}>
             
             {/* Customizer Settings Card */}
             <div style={{ backgroundColor: '#2B2E2E', padding: '30px', borderRadius: '16px', border: '1px solid rgba(255,255,255,0.05)', boxShadow: '0 8px 30px rgba(0,0,0,0.2)', display: 'flex', flexDirection: 'column', gap: '24px' }}>
@@ -488,7 +549,7 @@ export default function RecruiterDashboard() {
                       boxShadow: '0 4px 12px rgba(215, 254, 250, 0.2)'
                     }}
                   >
-                    <span>Encrypt & Submit Application</span>
+                    <span>Encrypt Application</span>
                   </button>
 
                 </div>
@@ -501,27 +562,60 @@ export default function RecruiterDashboard() {
         {/* Tab 2: Submissions & Key Gen (Original Dashboard) */}
         {activeTab === 'submissions' && (
           <div>
-            <div style={{ display: 'grid', gridTemplateColumns: '1fr 2fr', gap: '40px' }}>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 340px), 1fr))', gap: 'clamp(20px, 4vw, 40px)' }}>
               {/* LEFT COL: Key Generation */}
               <div style={{ backgroundColor: '#2B2E2E', padding: '30px', borderRadius: '16px', border: '1px solid rgba(255,255,255,0.05)', boxShadow: '0 8px 30px rgba(0,0,0,0.2)' }}>
                 <h2 style={{ fontSize: '18px', fontWeight: '700', marginBottom: '20px', display: 'flex', alignItems: 'center', gap: '8px' }}>
                   <Key size={18} color="#f25530" /> Generate Access Key
                 </h2>
                 <p style={{ color: 'rgba(255, 255, 255, 0.5)', fontSize: '13px', lineHeight: '1.4', marginBottom: '20px' }}>
-                  Create a unique one-time code to send to candidates. Their submission will be encrypted with a derived key.
+                  Create a code to send to candidates. Each code gets its own key pair: candidates encrypt with the public key, and only the private key kept in this browser can read their applications.
                 </p>
-                <button className="cz-btn-hero-primary" style={{ width: '100%', borderRadius: '9999px', marginBottom: '20px' }} onClick={generateCode}>
-                  Generate Unique Code
+                <button className="cz-btn-hero-primary" style={{ width: '100%', borderRadius: '9999px', marginBottom: '20px' }} onClick={generateCode} disabled={codesBusy}>
+                  {codesBusy ? 'Creating keys…' : 'Generate Unique Code'}
                 </button>
 
                 {uniqueCode && (
-                  <div style={{ backgroundColor: '#1A1D1D', padding: '15px', borderRadius: '12px', border: '1px dashed #D7FEFA' }}>
-                    <div style={{ fontSize: '12px', color: 'rgba(255, 255, 255, 0.5)', marginBottom: '4px' }}>Send this code to student:</div>
-                    <div style={{ fontSize: '24px', fontWeight: 'bold', color: '#D7FEFA', marginBottom: '10px' }}>{uniqueCode}</div>
-                    
-                    <div style={{ fontSize: '12px', color: 'rgba(255, 255, 255, 0.5)', marginBottom: '4px' }}>Your Local Decryption Key (Save this):</div>
-                    <div style={{ fontSize: '15px', fontFamily: 'monospace', color: '#f25530' }}>{encryptionKey}</div>
+                  <div style={{ backgroundColor: '#1A1D1D', padding: '15px', borderRadius: '12px', border: '1px dashed #D7FEFA', marginBottom: '16px' }}>
+                    <div style={{ fontSize: '12px', color: 'rgba(255, 255, 255, 0.5)', marginBottom: '4px' }}>Send this code to the candidate:</div>
+                    <div style={{ fontSize: '22px', fontWeight: 'bold', color: '#D7FEFA', fontFamily: 'monospace', wordBreak: 'break-all' }}>{uniqueCode}</div>
                   </div>
+                )}
+
+                <div style={{ fontSize: '12px', color: 'rgba(255, 255, 255, 0.6)', lineHeight: 1.5, marginBottom: '12px' }}>
+                  Private keys live only in this browser. Download a backup to read applications on another device or after clearing browser data.
+                </div>
+                <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', marginBottom: '20px' }}>
+                  <button type="button" className="cz-btn-tour" onClick={downloadKeys} disabled={Object.keys(keyring).length === 0}
+                    style={{ borderRadius: '9999px' }}>
+                    Download key backup
+                  </button>
+                  <label className="cz-btn-tour" style={{ borderRadius: '9999px', cursor: 'pointer' }}>
+                    Import key backup
+                    <input type="file" accept="application/json,.json" onChange={importKeys} style={{ position: 'absolute', width: 1, height: 1, opacity: 0 }} />
+                  </label>
+                </div>
+                {codesNote && <div role="status" style={{ color: '#D7FEFA', fontSize: '13px', marginBottom: '12px' }}>{codesNote}</div>}
+                {codesError && <div role="alert" style={{ color: '#ff8a65', fontSize: '13px', marginBottom: '12px' }}>{codesError}</div>}
+
+                <h3 style={{ fontSize: '14px', fontWeight: 700, margin: '8px 0 10px' }}>Your codes</h3>
+                {codes.length === 0 ? (
+                  <div style={{ color: 'rgba(255, 255, 255, 0.5)', fontSize: '13px' }}>You haven't created any codes yet.</div>
+                ) : (
+                  <ul style={{ listStyle: 'none', padding: 0, margin: 0, display: 'flex', flexDirection: 'column', gap: '8px' }}>
+                    {codes.map(c => (
+                      <li key={c.code} style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap', backgroundColor: '#1A1D1D', padding: '10px 12px', borderRadius: '10px' }}>
+                        <span style={{ fontFamily: 'monospace', fontWeight: 700, color: '#D7FEFA' }}>{c.code}</span>
+                        <span style={{ fontSize: '12px', color: 'rgba(255,255,255,0.6)' }}>
+                          {c.submissions} application{c.submissions === 1 ? '' : 's'} · {keyring[c.code] ? 'key in this browser' : 'key not in this browser'}
+                        </span>
+                        <button type="button" onClick={() => revokeCode(c.code)} aria-label={`Revoke ${c.code}`}
+                          style={{ marginLeft: 'auto', background: 'transparent', border: '1px solid rgba(255,138,101,0.5)', color: '#ff8a65', borderRadius: '9999px', padding: '4px 12px', fontSize: '12px', cursor: 'pointer' }}>
+                          Revoke
+                        </button>
+                      </li>
+                    ))}
+                  </ul>
                 )}
               </div>
 
@@ -531,28 +625,43 @@ export default function RecruiterDashboard() {
                   <UserCheck size={18} color="#D7FEFA" /> Encrypted Submissions
                 </h2>
                 
+                <button type="button" className="cz-btn-tour" onClick={loadCodes} style={{ borderRadius: '9999px', marginBottom: '16px' }}>
+                  Refresh
+                </button>
                 {candidates.length === 0 ? (
-                  <div style={{ color: 'rgba(255, 255, 255, 0.5)', textAlign: 'center', padding: '40px 0' }}>No submissions yet. Generate a code.</div>
+                  <div style={{ color: 'rgba(255, 255, 255, 0.5)', textAlign: 'center', padding: '40px 0' }}>
+                    No applications yet. When a candidate applies with one of your codes, their encrypted application appears here.
+                  </div>
                 ) : (
                   <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
                     {candidates.map(cand => (
                       <div key={cand.id} style={{ backgroundColor: '#2B2E2E', padding: '20px', borderRadius: '12px', border: '1px solid rgba(255,255,255,0.05)' }}>
-                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '15px' }}>
-                          <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '10px', flexWrap: 'wrap', marginBottom: '15px' }}>
+                          <div style={{ display: 'flex', alignItems: 'center', gap: '12px', minWidth: 0 }}>
                             <CandidateAvatar 
                               githubUsername={decryptedData[cand.id]?.githubUsername} 
                               manualAvatar={decryptedData[cand.id]?.manualAvatar} 
                             />
                             <div>
-                              <div style={{ fontWeight: '600' }}>{cand.name}</div>
-                              <div style={{ fontSize: '12px', color: 'rgba(255, 255, 255, 0.5)' }}>Code Used: {cand.codeUsed}</div>
+                              <div style={{ fontWeight: '600' }}>
+                                {decryptedData[cand.id]?.githubUsername ? `@${decryptedData[cand.id].githubUsername}` : 'Candidate application'}
+                              </div>
+                              <div style={{ fontSize: '12px', color: 'rgba(255, 255, 255, 0.5)' }}>
+                                Code {cand.code} · {new Date(cand.submittedAt).toLocaleString()}
+                              </div>
                             </div>
                           </div>
-                          {!decryptedData[cand.id] && (
-                            <button className="cz-btn-tour" style={{ backgroundColor: '#D7FEFA', borderColor: '#D7FEFA', borderRadius: '9999px' }} onClick={() => handleDecrypt(cand)}>
-                              Decrypt Data
+                          <div style={{ display: 'flex', gap: '8px' }}>
+                            {!decryptedData[cand.id] && (
+                              <button className="cz-btn-tour" style={{ backgroundColor: '#D7FEFA', borderColor: '#D7FEFA', color: '#1A1D1D', borderRadius: '9999px' }} onClick={() => handleDecrypt(cand)}>
+                                Decrypt
+                              </button>
+                            )}
+                            <button type="button" onClick={() => deleteApplication(cand)} aria-label={`Delete application sent ${new Date(cand.submittedAt).toLocaleString()}`}
+                              style={{ background: 'transparent', border: '1px solid rgba(255,138,101,0.5)', color: '#ff8a65', borderRadius: '9999px', padding: '6px 14px', fontSize: '13px', cursor: 'pointer' }}>
+                              Delete
                             </button>
-                          )}
+                          </div>
                         </div>
  
                         {decryptedData[cand.id] ? (
@@ -575,7 +684,7 @@ export default function RecruiterDashboard() {
                           </div>
                         ) : (
                           <div style={{ color: '#ff5722', fontSize: '12px', fontFamily: 'monospace', overflow: 'hidden', textOverflow: 'ellipsis' }}>
-                            ENCRYPTED PAYLOAD: {cand.payload.substring(0, 80)}...
+                            {keyring[cand.code] ? 'Encrypted. Select Decrypt to read it in this browser.' : 'Encrypted. Import the key backup for this code to read it.'}
                           </div>
                         )}
                       </div>
@@ -590,7 +699,7 @@ export default function RecruiterDashboard() {
               <h2 style={{ fontSize: '18px', fontWeight: '700', marginBottom: '20px', display: 'flex', alignItems: 'center', gap: '8px' }}>
                 <FileText size={18} color="#FFFFFF" /> Bulk Resume/Data Upload (CSV)
               </h2>
-              <input type="file" accept=".csv" onChange={handleFileUpload} style={{ marginBottom: '20px', color: '#fff' }} />
+              <input type="file" accept=".csv" aria-label="Upload candidate CSV" onChange={handleFileUpload} style={{ marginBottom: '20px', color: '#fff' }} />
               
               {csvData.length > 0 && (
                 <div>
@@ -730,7 +839,7 @@ export default function RecruiterDashboard() {
 
                 <button 
                   onClick={handleSendSingleInvite}
-                  disabled={!singleEmail || singleStatus === 'sending'}
+                  disabled={!singleEmail}
                   style={{
                     width: '100%',
                     padding: '14px',
@@ -749,8 +858,13 @@ export default function RecruiterDashboard() {
                     opacity: singleEmail ? 1 : 0.6
                   }}
                 >
-                  {singleStatus === 'sending' ? 'Sending Invite...' : singleStatus === 'sent' ? 'Invitation Sent!' : 'Send Invitation'}
+                  Send Invitation
                 </button>
+                {singleStatus === 'unavailable' && (
+                  <p role="status" style={{ marginTop: '10px', fontSize: '12px', color: 'rgba(255,255,255,0.7)' }}>
+                    Not sent: email invites aren't available here yet. Share the access code with the candidate yourself.
+                  </p>
+                )}
               </div>
             )}
 
@@ -822,7 +936,7 @@ export default function RecruiterDashboard() {
                 {/* Campaign Action Button */}
                 <button 
                   onClick={handleRunCampaign}
-                  disabled={bulkCandidates.length === 0 || campaignStatus === 'sending'}
+                  disabled={bulkCandidates.length === 0}
                   style={{
                     width: '100%',
                     padding: '14px',
@@ -841,8 +955,13 @@ export default function RecruiterDashboard() {
                     opacity: bulkCandidates.length > 0 ? 1 : 0.5
                   }}
                 >
-                  {campaignStatus === 'sending' ? 'Running Campaign...' : campaignStatus === 'sent' ? 'Campaign Triggered!' : 'Run Automated Outreach Campaign'}
+                  Run Automated Outreach Campaign
                 </button>
+                {campaignStatus === 'unavailable' && (
+                  <p role="status" style={{ marginTop: '10px', fontSize: '12px', color: 'rgba(255,255,255,0.7)' }}>
+                    Nothing was sent: outreach campaigns aren't available here yet. Use Bulk Campaign in the dashboard.
+                  </p>
+                )}
               </div>
             )}
           </div>

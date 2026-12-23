@@ -1,0 +1,40 @@
+name: Keep services awake
+
+# Supabase free projects pause after about a week without activity, and the
+# backend's own 12-hour timer can't run while a free Render instance sleeps.
+# This pings the deployed /api/keep-alive endpoint (which queries Supabase)
+# once a day from GitHub.
+#
+# Setup: add a repository secret KEEPALIVE_URL with the full URL, e.g.
+#   https://your-backend.onrender.com/api/keep-alive
+# Without the secret the job does nothing.
+
+on:
+  schedule:
+    - cron: '17 6 * * *'   # daily at 06:17 UTC
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Ping keep-alive
+        env:
+          KEEPALIVE_URL: ${{ secrets.KEEPALIVE_URL }}
+        run: |
+          if [ -z "$KEEPALIVE_URL" ]; then
+            echo "KEEPALIVE_URL secret not set; skipping."
+            exit 0
+          fi
+          # A sleeping Render instance can take ~60s to wake, so retry.
+          for attempt in 1 2 3; do
+            code=$(curl -s -o response.json -w '%{http_code}' --max-time 120 "$KEEPALIVE_URL" || echo 000)
+            echo "Attempt $attempt: HTTP $code"
+            cat response.json 2>/dev/null; echo
+            if [ "$code" = "200" ]; then exit 0; fi
+            sleep 30
+          done
+          echo "Keep-alive failed after 3 attempts"
+          exit 1
