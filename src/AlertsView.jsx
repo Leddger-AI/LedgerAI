@@ -1,4 +1,5 @@
-import { Bell, AlertTriangle, AlertCircle, Sparkles, Check, CheckCircle2 } from 'lucide-react';
+import { AlertTriangle, AlertCircle, Sparkles, Check, CheckCircle2 } from 'lucide-react';
+import { PageHeader } from './ui';
 
 // Map stored alert types to a visual tone
 const toneOf = (type) => {
@@ -22,15 +23,13 @@ export default function AlertsView({ alerts = [], onResolveAlert }) {
   const resolvedAlerts = alerts.filter((a) => a.resolved);
 
   return (
+    <div className="ui-stack">
+      <PageHeader title="Alerts" description="Time-budget warnings and meetings that need a project." />
     <div className="alerts-view-container responsive-two-col">
       <section className="glass-panel" style={{ padding: '24px', minWidth: 0 }} aria-labelledby="alerts-active-title">
         <div className="section-header" style={{ marginBottom: '20px', borderBottom: 'none', paddingBottom: 0, flexWrap: 'wrap', gap: '12px' }}>
           <div style={{ minWidth: 0 }}>
-            <h2 className="section-title" id="alerts-active-title">
-              <Bell size={18} style={{ color: 'var(--color-pink)', marginRight: '6px' }} aria-hidden="true" />
-              Alerts
-            </h2>
-            <p className="section-subtitle">Time-budget warnings and meetings that need a project.</p>
+            <h2 className="ui-card-title" id="alerts-active-title">Open alerts</h2>
           </div>
           <span className="confidence-badge low" style={{ padding: '4px 10px', fontSize: '11px', fontWeight: 'bold' }}>
             {activeAlerts.length} active
@@ -100,6 +99,7 @@ export default function AlertsView({ alerts = [], onResolveAlert }) {
           </div>
         )}
       </section>
+    </div>
     </div>
   );
 }

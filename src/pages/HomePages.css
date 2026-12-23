@@ -274,3 +274,5 @@
 .option-card small { font-size: 11px; line-height: 1.4; }
 .option-card.on { border-color: var(--teal); background: var(--wash); }
 .option-card:focus-visible, .chip-filter-btn:focus-visible { outline: 2px solid var(--teal); outline-offset: 2px; }
+
+.calendar-connection { min-height: 65px; }

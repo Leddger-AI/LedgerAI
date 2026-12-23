@@ -1,0 +1,112 @@
+/* The menu and the page beside it. The menu stays quiet: grey words on the
+   page colour, no boxes. Wide screens get a sidebar; below 1024px a top bar,
+   four tabs and "More". */
+.frame {
+  display: grid;
+  grid-template-columns: 232px minmax(0, 1fr);
+  height: 100vh;
+  height: 100dvh;
+  background: var(--paper);
+  color: var(--ink);
+}
+.frame-skip { position: absolute; left: var(--space-3); top: -60px; z-index: 1200; padding: var(--space-2) var(--space-4); border-radius: var(--radius-control); background: var(--ink); color: var(--white); font-size: var(--text-14); }
+.frame-skip:focus { top: var(--space-3); }
+.frame :is(.frame-link, .frame-search, .frame-tab, .frame-brand, .frame-account, .frame-top-alerts):focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+
+/* The page. It scrolls by itself, so the menu never moves. */
+.dashboard-viewport {
+  position: relative;
+  min-width: 0;
+  margin: var(--space-3) var(--space-3) var(--space-3) 0;
+  padding: var(--space-6);
+  overflow-y: auto;
+  scrollbar-gutter: stable;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-card);
+  background: var(--surface);
+  outline: none;
+}
+/* Wide screens do not stretch the content; builders and Email use all the room. */
+.dashboard-viewport > * { max-width: 1400px; margin-left: auto; margin-right: auto; }
+.dashboard-viewport > :is(.template-builder-container, .email-editor-container, .ea-container) { max-width: none; margin-left: 0; margin-right: 0; }
+.dashboard-viewport :is(h1, h2, h3) { overflow-wrap: anywhere; }
+/* Older pages do not space their parts themselves yet. */
+.dashboard-viewport :not(.ui-stack, .home-page) > .ui-page-head { margin-bottom: var(--space-5); }
+.frame-notice { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-3); margin-bottom: var(--space-5); padding: var(--space-3) var(--space-4); border-radius: var(--radius-control); background: var(--warn-wash); font-size: var(--text-14); }
+
+/* Sidebar */
+.frame-side { display: flex; flex-direction: column; min-height: 0; padding: var(--space-4) var(--space-3); }
+.frame-brand { display: flex; align-items: center; gap: var(--space-2); padding: 0 var(--space-2); border-radius: var(--radius-control); font-family: var(--font-display); font-size: var(--text-16); font-weight: 600; color: var(--ink); text-decoration: none; }
+.frame-brand img { border-radius: var(--radius-control); }
+.frame-search {
+  display: flex; align-items: center; gap: var(--space-2); flex-shrink: 0; height: 36px; margin: var(--space-4) 0; padding: 0 var(--space-3);
+  border: 1px solid var(--line-2); border-radius: var(--radius-control); background: var(--surface); color: var(--ink-2); font: inherit; font-size: var(--text-14); cursor: pointer;
+}
+.frame-search kbd { margin-left: auto; font-family: inherit; font-size: var(--text-12); color: var(--ink-3); }
+.frame-nav { display: flex; flex: 1; flex-direction: column; gap: 2px; min-height: 0; overflow-y: auto; }
+.frame-group-last { margin-top: auto; padding-top: var(--space-3); }
+.frame-link {
+  display: flex; align-items: center; gap: var(--space-3); width: 100%; min-height: 34px; padding: var(--space-1) var(--space-3);
+  border: 0; border-radius: var(--radius-control); background: none; color: var(--ink-2); font: inherit; font-size: var(--text-14); line-height: 1.4; text-align: left; text-decoration: none; cursor: pointer;
+}
+.frame-link svg { flex-shrink: 0; }
+.frame-link[data-current] { color: var(--ink); font-weight: 600; }
+.frame-link[aria-current] { background: var(--surface); color: var(--ink); font-weight: 600; }
+.frame-chevron { margin-left: auto; transition: transform var(--motion-fast) var(--ease); }
+[aria-expanded='true'] > .frame-chevron { transform: rotate(180deg); }
+.frame-sub { display: grid; gap: 2px; margin: 2px 0 var(--space-2) 19px; padding-left: var(--space-2); border-left: 1px solid var(--line-2); }
+.frame-sub[hidden] { display: none; }
+.frame-count { margin-left: auto; padding: 0 var(--space-2); border-radius: var(--radius-full); background: var(--accent); color: var(--white); font-size: var(--text-12); font-weight: 600; line-height: 1.6; font-variant-numeric: tabular-nums; }
+.frame-account { display: flex; align-items: center; gap: var(--space-2); margin-top: var(--space-3); padding: var(--space-2); border-radius: var(--radius-control); color: var(--ink-2); font-size: var(--text-14); text-decoration: none; }
+.frame-account > span:last-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.frame-avatar { display: grid; place-items: center; flex-shrink: 0; width: 28px; height: 28px; border-radius: var(--radius-full); background: var(--ink); color: var(--white); font-size: var(--text-12); font-weight: 600; object-fit: cover; }
+
+/* Phone and small tablet */
+.frame-top, .frame-tabs { display: none; }
+.frame-top-alerts { position: relative; display: grid; place-items: center; width: 44px; height: 44px; margin-left: auto; border-radius: var(--radius-control); color: var(--ink-2); }
+.frame-top-alerts .frame-count { position: absolute; top: 4px; right: 2px; padding: 0 5px; line-height: 1.5; }
+.frame-tab { display: grid; flex: 1; justify-items: center; align-content: center; gap: 2px; min-width: 0; min-height: 56px; border: 0; border-radius: var(--radius-control); background: none; color: var(--ink-2); font: inherit; font-size: var(--text-12); text-decoration: none; cursor: pointer; }
+.frame-tab[aria-current] { color: var(--accent); font-weight: 600; }
+.frame-sheet { width: 100vw; max-width: 100vw; max-height: 85dvh; margin: auto 0 0; border-radius: var(--radius-card) var(--radius-card) 0 0; }
+.frame-sheet .ui-dialog-inside { padding-bottom: calc(var(--space-5) + env(safe-area-inset-bottom)); }
+.frame-sheet .frame-link { min-height: 48px; font-size: var(--text-16); }
+.frame-sheet .frame-link[aria-current] { background: var(--wash-2); }
+.frame-sheet-title { padding: var(--space-2) var(--space-3); font-size: var(--text-13); font-weight: 600; color: var(--ink-3); }
+
+@media (max-width: 1023px) {
+  .frame { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr) auto; }
+  .frame-side { display: none; }
+  .frame-top { grid-row: 1; }
+  .dashboard-viewport { grid-row: 2; }
+  .frame-tabs { grid-row: 3; }
+  .frame-top { display: flex; align-items: center; gap: var(--space-1); padding: var(--space-1) var(--space-2) var(--space-1) var(--space-3); }
+  .frame-top .ui-btn { width: 44px; height: 44px; }
+  .frame-tabs { display: flex; padding: 0 var(--space-2) env(safe-area-inset-bottom); }
+  .dashboard-viewport { margin: 0 var(--space-2); padding: var(--space-5); }
+}
+@media (max-width: 767px) {
+  .dashboard-viewport { padding: var(--space-4); scrollbar-gutter: auto; }
+}
+
+/* Search */
+.frame-find { width: min(560px, calc(100vw - 32px)); margin-top: 12vh; }
+.frame-find .ui-dialog-body { gap: var(--space-2); }
+.frame-results { max-height: min(420px, 50dvh); overflow-y: auto; overscroll-behavior: contain; }
+.frame-results-kind { padding: var(--space-3) var(--space-3) var(--space-1); font-size: var(--text-12); font-weight: 600; color: var(--ink-3); }
+.frame-result { display: flex; align-items: baseline; justify-content: space-between; gap: var(--space-3); padding: var(--space-2) var(--space-3); border-radius: var(--radius-control); color: var(--ink); cursor: pointer; }
+.frame-result[aria-selected='true'] { background: var(--wash-2); }
+.frame-result-note { flex-shrink: 0; max-width: 45%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--text-13); color: var(--ink-2); }
+.frame-find-message:empty { display: none; }
+.frame-find-message { padding: var(--space-3); }
+
+@media (hover: hover) {
+  .frame-side .frame-link:hover, .frame-account:hover, .frame-top-alerts:hover { background: color-mix(in srgb, var(--surface) 55%, transparent); color: var(--ink); }
+  .frame-side .frame-link[aria-current]:hover { background: var(--surface); }
+  .frame-sheet .frame-link:hover { background: var(--wash); }
+  .frame-search:hover { border-color: var(--ink-4); color: var(--ink); }
+}
+@media (pointer: coarse) {
+  .frame-result { padding-block: var(--space-3); }
+  .frame-side .frame-link { min-height: 44px; }
+}
+@media (prefers-reduced-motion: reduce) { .frame-chevron { transition: none; } }

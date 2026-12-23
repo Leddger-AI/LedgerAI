@@ -1,6 +1,7 @@
 import { useState, useEffect, useCallback } from 'react';
 import { Clock, Calendar, Trash2, Loader2, RefreshCw, AlertCircle, Mail, Users } from 'lucide-react';
 import { getAuthToken } from '../supabaseAuth';
+import { PageHeader, Skeleton } from '../ui';
 
 const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000';
 
@@ -86,22 +87,19 @@ export default function ScheduleView() {
 
   return (
     <div className="sent-view-container">
-      <div className="section-header">
-        <div>
-          <h2 className="section-title">
-            <Clock size={20} style={{ color: 'var(--color-cyan)' }} />
-            Scheduled Campaigns
-          </h2>
-          <p className="section-subtitle">View and manage email campaigns scheduled for future delivery</p>
-        </div>
-        <button
+      <PageHeader
+        title="Scheduled emails"
+        description="Email campaigns that will be sent later."
+        actions={(
+          <button
           onClick={fetchScheduled}
           title="Refresh"
           style={{ background: 'none', border: '1px solid var(--border-color)', borderRadius: '8px', padding: '8px 12px', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '6px', color: 'var(--text-secondary)' }}
         >
           <RefreshCw size={14} />
         </button>
-      </div>
+        )}
+      />
 
       {/* Scheduled Campaigns */}
       <div className="glass-panel" style={{ padding: '24px' }}>
@@ -111,9 +109,7 @@ export default function ScheduleView() {
         </h3>
 
         {loading ? (
-          <div style={{ display: 'flex', justifyContent: 'center', padding: '40px' }}>
-            <Loader2 size={24} className="animate-spin" />
-          </div>
+          <Skeleton label="Loading scheduled emails" lines={3} />
         ) : error ? (
           <div style={{ textAlign: 'center', padding: '40px', color: 'var(--text-muted)' }}>
             <AlertCircle size={32} style={{ marginBottom: '8px' }} />

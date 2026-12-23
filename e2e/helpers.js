@@ -7,6 +7,7 @@ export const OTHER = { email: 'other@e2e.test', password: 'other-pass' };
 export const PAGES = { email: 'pages@e2e.test', password: 'pages-pass' };
 export const FILLED = { email: 'filled@e2e.test', password: 'filled-pass' };
 export const FILES = { email: 'files@e2e.test', password: 'files-pass' };
+export const FRAME = { email: 'frame@e2e.test', password: 'frame-pass' };
 
 export async function signIn(page, user = OWNER) {
   await page.goto('/login');
@@ -22,9 +23,9 @@ export function watchProblems(page) {
   const problems = [];
   page.on('pageerror', (e) => problems.push(`crash: ${e.message}`));
   page.on('console', (m) => {
-    // Third-party hosts (Lottie CDN, GitHub) may be unreachable in CI;
+    // Third-party hosts (GitHub) may be unreachable in CI;
     // failures of our own API are reported by the response listener below.
-    if (m.type() === 'error' && !/Failed to load resource|net::ERR|dotlottie|wasm|Buffered fallback failed/i.test(m.text())) {
+    if (m.type() === 'error' && !/Failed to load resource|net::ERR/i.test(m.text())) {
       problems.push(`console: ${m.text().slice(0, 300)}`);
     }
   });

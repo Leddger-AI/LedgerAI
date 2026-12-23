@@ -4,6 +4,7 @@ import { getAuthToken } from './supabaseAuth';
 import CalendarConnection from './components/CalendarConnection.jsx';
 import './pages/HomePages.css';
 import './CalendarView.css';
+import { PageHeader } from './ui';
 
 const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000';
 const WEEKDAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
@@ -123,18 +124,14 @@ export default function CalendarView({ meetings = [], onAddMeeting, onMeetingsCh
 
   return (
     <div className="home-page">
-      <div className="home-head home-head-actions">
-        <div>
-          <h2>Calendar</h2>
-          <p>{monthLabel} · {fmtH(monthHours)} of meetings{undated ? ` · ${undated} undated meeting${undated === 1 ? '' : 's'} not shown` : ''}</p>
-        </div>
-        <div className="home-actions">
-          <button type="button" className="home-btn" onClick={() => changeMonth(-1)} aria-label="Previous month"><ChevronLeft size={16} /></button>
+      <PageHeader
+        title="Calendar"
+        description={`${monthLabel} · ${fmtH(monthHours)} of meetings${undated ? ` · ${undated} undated meeting${undated === 1 ? '' : 's'} not shown` : ''}`}
+        actions={<><button type="button" className="home-btn" onClick={() => changeMonth(-1)} aria-label="Previous month"><ChevronLeft size={16} /></button>
           <button type="button" className="home-btn" onClick={() => { setViewDate(new Date(today.getFullYear(), today.getMonth(), 1)); setSelectedDay(today.getDate()); }}>Today</button>
           <button type="button" className="home-btn" onClick={() => changeMonth(1)} aria-label="Next month"><ChevronRight size={16} /></button>
-          <button type="button" className="home-btn primary" onClick={() => openFormFor(selectedDay)}><Plus size={14} /> Add meeting</button>
-        </div>
-      </div>
+          <button type="button" className="home-btn primary" onClick={() => openFormFor(selectedDay)}><Plus size={14} /> Add meeting</button></>}
+      />
 
       <div className="home-card"><CalendarConnection onChanged={onMeetingsChanged} /></div>
 

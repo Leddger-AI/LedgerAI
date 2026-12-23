@@ -217,7 +217,7 @@ export default function TeamTemplateBuilder() {
       {/* LEFT PANEL - FIELD SELECTOR */}
       <div className="tb-sidebar">
         <div className="tb-sidebar-header">
-          <h1 className="tb-sidebar-title">Team Template</h1>
+          <h1 className="tb-sidebar-title">Team form</h1>
           <p className="tb-sidebar-desc">Configure the fields needed to assemble and define a team.</p>
           
           <div style={{ marginTop: '24px' }}>
@@ -455,7 +455,7 @@ export default function TeamTemplateBuilder() {
           <div className="form-paper">
             
             <div className="form-paper-header">
-              <h1 className="form-paper-title">{formTitle || 'Untitled Form'}</h1>
+              <h2 className="form-paper-title">{formTitle || 'Untitled Form'}</h2>
               <p className="form-paper-subtitle">Team Charter & Assembly</p>
             </div>
 

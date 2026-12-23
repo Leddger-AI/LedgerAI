@@ -8,6 +8,7 @@ import {
 import { getAuthToken } from '../supabaseAuth';
 import CommandCenterTreePanel from '../components/CommandCenterTreePanel';
 import './OverviewDashboard.css';
+import { PageHeader } from '../ui';
 
 const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000';
 const ACCENT = 'var(--accent)';
@@ -175,6 +176,7 @@ export default function OverviewDashboard({ dynamicData, projectHoursShare = [],
 
   return (
     <div className="ov-wrap">
+      <PageHeader title="Time overview" />
       <div className="ov-topbar">
         <div className="ov-date">
           <span className="ov-daynum">{dayNum}</span>

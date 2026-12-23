@@ -1,6 +1,7 @@
 import { useState, useRef, useEffect } from 'react';
 import { Video, Calendar, Clock, Users, Check, PlusCircle, Link2, Download, X } from 'lucide-react';
 import { getAuthToken } from './supabaseAuth';
+import { PageHeader } from './ui';
 
 const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000';
 
@@ -177,15 +178,11 @@ export default function MeetView() {
 
   return (
     <div className="meet-container">
-      <div className="section-header">
-        <div>
-          <h2 className="section-title">
-            <Video size={20} style={{ color: 'var(--color-cyan)' }} />
-            Candidate Meetings
-          </h2>
-          <p className="section-subtitle">Schedule Jitsi video interviews with automatic .ics calendar invites</p>
-        </div>
-        <button
+      <PageHeader
+        title="Interviews"
+        description="Schedule Jitsi video interviews with automatic .ics calendar invites."
+        actions={(
+          <button
           type="button"
           className="table-action-btn"
           style={{ display: 'flex', alignItems: 'center', gap: '6px', padding: '8px 16px', backgroundColor: 'rgba(20, 20, 20, 0.06)', borderColor: 'var(--border-color)' }}
@@ -194,7 +191,8 @@ export default function MeetView() {
           {showScheduler ? <X size={16} /> : <PlusCircle size={16} />}
           <span>{showScheduler ? 'Close' : 'Schedule Meeting'}</span>
         </button>
-      </div>
+        )}
+      />
 
       {showScheduler && (
         <form onSubmit={handleSchedule} className="glass-panel" style={{ padding: '20px', marginBottom: '20px', display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: '12px' }}>

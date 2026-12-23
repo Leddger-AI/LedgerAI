@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react';
 import { CalendarDays, Cloud, CheckCircle2, Loader2, RefreshCw, AlertCircle, GitBranch, HardDrive } from 'lucide-react';
 import { getUserIdentities, unlinkProvider, linkProvider, getAuthToken } from '../supabaseAuth';
 import CalendarConnection from '../components/CalendarConnection.jsx';
+import { Skeleton } from '../ui';
 
 const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000';
 
@@ -179,14 +180,7 @@ export default function IntegrationsSection({ onMeetingsChanged }) {
     }
   };
 
-  if (loading) {
-    return (
-      <div style={{ display: 'flex', alignItems: 'center', gap: '8px', color: 'var(--text-muted)', fontSize: '13px' }}>
-        <Loader2 size={16} className="spin" />
-        Loading integrations...
-      </div>
-    );
-  }
+  if (loading) return <Skeleton label="Loading integrations" lines={6} />;
 
   return (
     <div>

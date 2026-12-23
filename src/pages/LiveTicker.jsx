@@ -2,6 +2,7 @@ import { useState, useEffect, useRef } from 'react';
 import { Timer, Play, Pause, RotateCcw, Save, Loader2, AlertTriangle, CheckCircle2 } from 'lucide-react';
 import { getAuthToken } from '../supabaseAuth';
 import './HomePages.css';
+import { PageHeader } from '../ui';
 
 const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000';
 
@@ -102,10 +103,7 @@ export default function LiveTicker({ onMeetingSaved }) {
 
   return (
     <div className="home-page">
-      <div className="home-head">
-        <h2>Live timer</h2>
-        <p>Time a meeting as it happens. Team time = elapsed time × attendees.</p>
-      </div>
+      <PageHeader title="Live timer" description="Time a meeting as it happens. Team time = elapsed time × attendees." />
       <div className="home-grid-2">
         <div className="home-card" style={{ textAlign: 'center' }}>
           <div className="ticker-num" aria-live="off">{fmt(elapsed)}</div>

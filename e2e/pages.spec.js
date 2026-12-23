@@ -1,14 +1,12 @@
 // Every page opens signed in, shows its own content, makes no failing API
 // call, fits both a phone and a laptop, and can be read and used by keyboard.
-import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { test, expect } from '@playwright/test';
-import { signIn, watchProblems, PAGES } from './helpers.js';
+import { PAGES as pageList } from '../src/app/pageList.js';
+import { API_URL, signIn, watchProblems, PAGES } from './helpers.js';
 
-// Taken from the app itself, so a new page cannot be added without being tested.
-const source = readFileSync(new URL('../src/App.jsx', import.meta.url), 'utf8');
-const mapSource = source.slice(source.indexOf('const PATH_TAB_MAP'), source.indexOf('const TAB_PATH_MAP'));
-const paths = [...mapSource.matchAll(/'(\/dashboard[^']*)':/g)].map((m) => m[1]);
+// The app's own list, so a page cannot be added without being tested.
+const paths = pageList.map((p) => p.path);
 
 // WCAG 2.1 A and AA with axe-core: contrast, names, labels, roles. The
 // spreadsheet is another project's component and draws on a canvas.
@@ -25,6 +23,9 @@ async function unreadable(page) {
   });
 }
 
+// These have a design of their own until their phase (4 and 7).
+const OWN_TITLE = /^\/dashboard$|templates\/(student|employee|team|studio)$/;
+
 test('the page list covers the whole dashboard', () => {
   expect(paths.length).toBeGreaterThanOrEqual(37);
 });
@@ -33,28 +34,57 @@ for (const path of paths) {
   test(`page ${path}`, async ({ page }) => {
     const problems = watchProblems(page);
     await signIn(page, PAGES);
+    // Slow answers, as on a real connection, and a record of anything that moves.
+    await page.route(`${API_URL}/**`, async (route) => {
+      await new Promise((r) => { setTimeout(r, 400); });
+      await route.continue().catch(() => {});
+    });
+    await page.addInitScript(() => {
+      window.moved = [];
+      new PerformanceObserver((list) => list.getEntries().forEach((e) => {
+        const what = e.sources.map((x) => x.node?.className || x.node?.nodeName);
+        // The spreadsheet component lays itself out in steps.
+        if (!e.hadRecentInput && !what.every((name) => /luckysheet|fortune/.test(name))) window.moved.push({ by: e.value, what });
+      })).observe({ type: 'layout-shift', buffered: true });
+      // Where the title is, on every frame from the first.
+      window.titleWas = new Set();
+      const look = () => {
+        const title = [...document.querySelectorAll('main h1')].find((x) => x.offsetHeight);
+        if (title) { const { x, y } = title.getBoundingClientRect(); window.titleWas.add(`${Math.round(x)}, ${Math.round(y)}`); }
+        requestAnimationFrame(look);
+      };
+      look();
+    });
     await page.goto(path);
     const main = page.locator('main.dashboard-viewport');
-    await expect(main).not.toContainText('Loading…');
+    await expect(main.locator('h1')).toHaveCount(1);
     await page.waitForLoadState('networkidle');
+    await expect(main.locator('.ui-skeleton')).toHaveCount(0);
+    await expect(main.locator('h1'), 'one title').toHaveCount(1);
+    const moved = await page.evaluate(() => window.moved);
+    expect(moved.reduce((sum, m) => sum + m.by, 0), `moved while loading: ${JSON.stringify(moved)}`).toBeLessThan(0.005);
+    if (!OWN_TITLE.test(path)) expect(await page.evaluate(() => [...window.titleWas]), 'the title stays in one place').toHaveLength(1);
     await expect(main).not.toContainText('Page not found');
     expect((await main.innerText()).trim().length, 'page has content').toBeGreaterThan(40);
     expect(await unreadable(page), 'readable').toEqual([]);
 
-    for (const width of [1280, 375]) {
+    for (const width of [1280, 1024, 375]) {
       await page.setViewportSize({ width, height: 800 });
-      const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
-      expect(overflow, `sideways scroll at ${width}px`).toBeLessThanOrEqual(1);
+      // Charts follow the new width a moment later.
+      await expect.poll(() => page.evaluate(() => {
+        const inside = document.querySelector('main.dashboard-viewport');
+        return Math.max(document.documentElement.scrollWidth - window.innerWidth, inside.scrollWidth - inside.clientWidth);
+      }), { message: `sideways scroll at ${width}px` }).toBeLessThanOrEqual(1);
     }
     expect(problems).toEqual([]);
   });
 }
 
-test('an unknown dashboard address says so instead of showing Home', async ({ page }) => {
+test('an unknown dashboard address says so instead of showing Today', async ({ page }) => {
   await signIn(page, PAGES);
   await page.goto('/dashboard/does-not-exist');
   await expect(page.getByRole('heading', { name: 'Page not found' })).toBeVisible();
-  await page.getByRole('button', { name: 'Return to Home' }).click();
+  await page.getByRole('link', { name: 'Return to Today' }).click();
   await expect(page).toHaveURL(/\/dashboard$/);
 });
 

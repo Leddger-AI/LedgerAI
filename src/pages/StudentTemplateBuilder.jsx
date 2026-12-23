@@ -277,7 +277,7 @@ export default function StudentTemplateBuilder() {
       {/* LEFT PANEL - Sidebar Controls */}
       <div className="tb-sidebar">
         <div className="tb-sidebar-header">
-          <h1 className="tb-sidebar-title">Student Template</h1>
+          <h1 className="tb-sidebar-title">Student form</h1>
           <p className="tb-sidebar-desc">Toggle fields, add new ones, then drag them into order on the canvas.</p>
 
           <div style={{ marginTop: '24px' }}>
@@ -390,7 +390,7 @@ export default function StudentTemplateBuilder() {
           <div className="form-paper canvas-guide-wrap">
             {isDragging && <div className="canvas-guide" />}
             <div className="form-paper-header">
-              <h1 className="form-paper-title">{formTitle || 'Untitled Form'}</h1>
+              <h2 className="form-paper-title">{formTitle || 'Untitled Form'}</h2>
               <p className="form-paper-subtitle">Mentor Assessment Template — click a field to edit, drag to reorder</p>
             </div>
             <DndContext sensors={sensors} collisionDetection={closestCenter} onDragStart={() => setIsDragging(true)} onDragEnd={handleDragEnd} onDragCancel={() => setIsDragging(false)}>

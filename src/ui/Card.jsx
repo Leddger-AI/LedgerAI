@@ -43,12 +43,13 @@ export function Badge({ tone = 'plain', children }) {
   return <span className={`ui-badge ui-badge-${tone}`}>{children}</span>;
 }
 
-/** Says what is going on and offers the next step. */
-export function EmptyState({ icon: Icon, title, children, action, tone }) {
+/** Says what is going on and offers the next step. level 1 when it is the whole page. */
+export function EmptyState({ icon: Icon, title, children, action, tone, level = 2 }) {
+  const Title = `h${level}`;
   return (
     <div className="ui-empty" role={tone === 'bad' ? 'alert' : undefined}>
       {Icon && <Icon size={28} aria-hidden="true" className={tone === 'bad' ? 'ui-empty-bad' : undefined} />}
-      <h2 className="ui-card-title">{title}</h2>
+      <Title className="ui-card-title">{title}</Title>
       {children && <p>{children}</p>}
       {action}
     </div>

@@ -1,18 +1,10 @@
-import { FileSpreadsheet } from 'lucide-react';
 import ExcelCampaignGrid from './ExcelCampaignGrid.jsx';
+import { PageHeader } from './ui';
 
 export default function BulkCampaignView() {
   return (
     <div className="bulk-campaign-container">
-      <div className="section-header">
-        <div>
-          <h2 className="section-title">
-            <FileSpreadsheet size={20} style={{ color: 'var(--color-cyan)' }} />
-            Bulk Campaign
-          </h2>
-          <p className="section-subtitle">Import or manually build a candidate spreadsheet to launch bulk outreach campaigns</p>
-        </div>
-      </div>
+      <PageHeader title="Bulk campaign" description="Import a spreadsheet of people, or build one here, and send them an email campaign." />
 
       <div className="glass-panel" style={{ padding: '24px' }}>
         <ExcelCampaignGrid />

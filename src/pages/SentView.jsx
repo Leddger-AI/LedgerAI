@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Send, RefreshCw, AlertCircle, Loader2 } from 'lucide-react';
+import { RefreshCw, AlertCircle } from 'lucide-react';
 import { getAuthToken } from '../supabaseAuth';
 import '../EmailAutomationView.css';
+import { PageHeader, Skeleton } from '../ui';
 
 const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000';
 const retryable = new Set(['failed', 'pending', 'unknown']);
@@ -73,14 +74,17 @@ export default function SentView() {
 
   return (
     <div className="sent-view-container">
-      <div className="section-header">
-        <div><h2 className="section-title"><Send size={20} /> Sent Emails</h2><p className="section-subtitle">Campaign delivery and retry history</p></div>
-        <button className="ea-refresh-btn" onClick={refresh}><RefreshCw size={14} /> Refresh</button>
-      </div>
+      <PageHeader
+        title="Sent"
+        description="Campaign delivery and retry history."
+        actions={(
+          <button className="ea-refresh-btn" onClick={refresh}><RefreshCw size={14} /> Refresh</button>
+        )}
+      />
       {error && <div className="ea-test-status error"><AlertCircle size={14} /> {error}</div>}
       {message && <div className="ea-test-status success">{message}</div>}
       <div className="glass-panel" style={{ padding: 24 }}>
-        {loading ? <Loader2 className="animate-spin" /> : campaigns.length === 0 ? <p>No completed campaigns yet.</p> : (
+        {loading ? <Skeleton label="Loading sent campaigns" /> : campaigns.length === 0 ? <p>No completed campaigns yet.</p> : (
           <div style={{ overflowX: 'auto' }}><table className="email-history-table"><thead><tr><th>Campaign</th><th>Status</th><th>Sent</th><th>Failed</th><th>Suppressed</th><th>Recipients</th><th>Completed</th></tr></thead><tbody>
             {campaigns.map(c => <tr key={c._id}>
               <td><button className="ea-refresh-btn" onClick={() => openDetail(c._id)}>{c.name}</button></td><td>{displayStatus(c)}</td><td>{c.sentCount}</td><td>{c.failedCount}</td><td>{c.suppressedCount || 0}</td><td>{c.recipients?.length || 0}</td><td>{c.sentAt ? new Date(c.sentAt).toLocaleString() : '—'}</td>

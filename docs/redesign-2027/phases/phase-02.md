@@ -2,7 +2,7 @@
 
 **Goal:** One set of parts for every page.
 
-**Status:** built and tested on 23 December 2026; not live until its branch is merged
+**Status:** built and tested on 23 December 2026; live since the same day ([pull request 81](https://github.com/Leddger-AI/LedgerAI/pull/81))
 
 ## Research behind it
 

@@ -7,7 +7,6 @@
 
 .active-links-main {
   flex: 1;
-  padding: 40px;
   background-color: var(--surface);
   display: flex;
   flex-direction: column;

@@ -1,19 +1,11 @@
-import { Table2 } from 'lucide-react';
 import LedgerSpreadsheet from './LedgerSpreadsheet.jsx';
 import './RosterStudioView.css';
+import { PageHeader } from './ui';
 
 export default function RosterStudioView() {
   return (
     <div className="roster-studio-container">
-      <div className="roster-studio-header">
-        <h2 style={{ display: 'flex', alignItems: 'center', gap: '8px', fontSize: '20px', fontWeight: 700, color: 'var(--ink)', margin: 0 }}>
-          <Table2 size={20} style={{ color: 'var(--ink)' }} />
-          Roster Studio
-        </h2>
-        <p style={{ color: 'var(--ink-3)', fontSize: '13.5px', margin: '6px 0 0 0' }}>
-          A native Excel-like workspace to build or import your candidate roster before launching outreach
-        </p>
-      </div>
+      <PageHeader title="Roster Studio" description="A spreadsheet to build or import your list of people before you email them." />
 
       <LedgerSpreadsheet />
     </div>

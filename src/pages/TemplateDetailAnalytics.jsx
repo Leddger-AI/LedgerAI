@@ -10,6 +10,7 @@ import {
 import { getAuthToken } from '../supabaseAuth';
 import AnalyticsExportMenu from '../components/AnalyticsExportMenu';
 import './AnalyticsPage.css';
+import { PageHeader, Skeleton } from '../ui';
 
 const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000';
 
@@ -121,10 +122,8 @@ export default function TemplateDetailAnalytics({ draftId, onBack }) {
   if (loading) {
     return (
       <div className="analytics-page">
-        <div className="analytics-loading">
-          <Loader2 size={24} className="spin" />
-          <span>Loading template analytics...</span>
-        </div>
+        <PageHeader title="Form analytics" />
+        <Skeleton label="Loading this form" lines={6} />
       </div>
     );
   }
@@ -135,6 +134,7 @@ export default function TemplateDetailAnalytics({ draftId, onBack }) {
         <button className="analytics-back-btn" onClick={onBack}>
           <ArrowLeft size={16} /> Back to Overview
         </button>
+        <PageHeader title="Form analytics" />
         <div className="analytics-error-banner">
           <AlertCircle size={16} />
           {error || 'Template not found'}
@@ -169,10 +169,10 @@ export default function TemplateDetailAnalytics({ draftId, onBack }) {
 
       <div className="analytics-detail-header">
         <div>
-          <h2 className="section-title">
+          <h1 className="section-title">
             <FileText size={20} style={{ color: 'var(--color-cyan)' }} />
             {detail.title}
-          </h2>
+          </h1>
           <div className="analytics-detail-meta">
             <span className={`analytics-type-badge ${detail.templateType}`}>
               {detail.templateType}

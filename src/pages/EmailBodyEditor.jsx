@@ -9,6 +9,7 @@ import {
 import { getAuthToken } from '../supabaseAuth';
 import { extractVars, normHeader, canonicalizeTemplate } from '../utils/templateBind';
 import './EmailBodyEditor.css';
+import { PageHeader } from '../ui';
 
 const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000';
 
@@ -456,6 +457,7 @@ export default function EmailBodyEditor() {
 
   return (
     <div className="email-editor-container">
+      <PageHeader title="Email body" />
       <div className="email-editor-layout">
         <div className="editor-card">
           {/* Subject Line */}

@@ -2,6 +2,7 @@ import { useState, useMemo } from 'react';
 import { FileText, Download, Printer } from 'lucide-react';
 import { ResponsiveContainer, BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, Cell, PieChart, Pie } from 'recharts';
 import './pages/HomePages.css';
+import { PageHeader } from './ui';
 
 const COLORS = ['var(--teal)', 'var(--accent)', 'var(--warn-bright)', 'var(--indigo)', 'var(--ink-3)', 'var(--bad-bright)'];
 const DAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
@@ -83,7 +84,7 @@ export default function ReportsView({ meetings = [] }) {
   if (meetings.length === 0) {
     return (
       <div className="home-page">
-        <div className="home-head"><h2>Reports</h2><p>Meeting-time reports across your projects.</p></div>
+        <PageHeader title="Reports" description="Meeting-time reports across your projects." />
         <div className="home-card">
           <div className="home-empty">
             <FileText size={28} style={{ color: 'var(--ink-3)' }} aria-hidden="true" />
@@ -96,16 +97,12 @@ export default function ReportsView({ meetings = [] }) {
 
   return (
     <div className="home-page">
-      <div className="home-head home-head-actions">
-        <div>
-          <h2>Reports</h2>
-          <p>Meeting time across your projects, in person-hours.</p>
-        </div>
-        <div className="home-actions">
-          <button type="button" className="home-btn" onClick={exportCSV} disabled={filtered.length === 0}><Download size={14} /> Export CSV</button>
-          <button type="button" className="home-btn" onClick={() => window.print()}><Printer size={14} /> Print / PDF</button>
-        </div>
-      </div>
+      <PageHeader
+        title="Reports"
+        description="Meeting time across your projects, in person-hours."
+        actions={<><button type="button" className="home-btn" onClick={exportCSV} disabled={filtered.length === 0}><Download size={14} /> Export CSV</button>
+          <button type="button" className="home-btn" onClick={() => window.print()}><Printer size={14} /> Print / PDF</button></>}
+      />
 
       <div className="home-card home-form-grid" role="group" aria-label="Report filters">
         <label className="filter-label">

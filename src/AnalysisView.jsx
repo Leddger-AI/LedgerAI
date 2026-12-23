@@ -1,8 +1,9 @@
 import { useState, useEffect } from 'react';
-import { BarChart3, Loader2, AlertTriangle } from 'lucide-react';
+import { BarChart3, AlertTriangle } from 'lucide-react';
 import { ResponsiveContainer, XAxis, YAxis, CartesianGrid, Tooltip, BarChart, Bar } from 'recharts';
 import { getAuthToken } from './supabaseAuth';
 import './pages/HomePages.css';
+import { PageHeader, Skeleton } from './ui';
 
 const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000';
 
@@ -42,7 +43,9 @@ export default function AnalysisView() {
     })();
   }, []);
 
-  if (loading) return <div className="home-empty"><Loader2 size={20} className="spin" /> Loading recruiting data…</div>;
+  if (loading) {
+    return <div className="home-page"><PageHeader title="Recruiting analysis" /><Skeleton label="Loading recruiting data" /></div>;
+  }
 
   const stages = data?.stages || {};
   const funnel = STAGES.map(([key, label]) => ({ stage: label, count: stages[key] || 0 }));
@@ -50,10 +53,7 @@ export default function AnalysisView() {
 
   return (
     <div className="home-page">
-      <div className="home-head">
-        <h2>Recruiting analysis</h2>
-        <p>Where your candidates are in the pipeline, from your own applications.</p>
-      </div>
+      <PageHeader title="Recruiting analysis" description="Where your candidates are in the pipeline, from your own applications." />
 
       {error && <div className="ea-test-status error"><AlertTriangle size={14} />{error}</div>}
 

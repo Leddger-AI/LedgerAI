@@ -160,7 +160,7 @@ export default function EmployeeTemplateBuilder() {
       {/* LEFT PANEL - FIELD SELECTOR */}
       <div className="tb-sidebar">
         <div className="tb-sidebar-header">
-          <h1 className="tb-sidebar-title">Employee Template</h1>
+          <h1 className="tb-sidebar-title">Employee form</h1>
           <p className="tb-sidebar-desc">Select the fields you want managers to fill out.</p>
           
           <div style={{ marginTop: '24px' }}>
@@ -269,7 +269,7 @@ export default function EmployeeTemplateBuilder() {
           <div className="form-paper">
             
             <div className="form-paper-header">
-              <h1 className="form-paper-title">{formTitle || 'Untitled Form'}</h1>
+              <h2 className="form-paper-title">{formTitle || 'Untitled Form'}</h2>
               <p className="form-paper-subtitle">Employee Assessment Template</p>
             </div>
 
