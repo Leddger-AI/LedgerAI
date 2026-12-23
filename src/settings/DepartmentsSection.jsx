@@ -125,6 +125,7 @@ export default function DepartmentsSection() {
                 value={newDept}
                 onChange={(e) => setNewDept(e.target.value)}
                 placeholder="Add a department name..."
+                aria-label="New department name"
               />
               <button type="submit" className="settings-btn" disabled={!newDept.trim()}>
                 <Plus size={14} />
@@ -157,6 +158,8 @@ export default function DepartmentsSection() {
                     {dept}
                     <button
                       type="button"
+                      aria-label={`Remove ${dept}`}
+                      title={`Remove ${dept}`}
                       onClick={() => handleRemove(dept)}
                       style={{
                         border: 'none',
