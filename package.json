@@ -13,6 +13,7 @@
     "build": "vite build",
     "lint": "eslint .",
     "test": "cd server && npm test",
+    "test:e2e": "playwright test",
     "preview": "vite preview"
   },
   "dependencies": {
@@ -24,7 +25,6 @@
     "@supabase/supabase-js": "^2.112.2",
     "ag-grid-community": "^36.1.0",
     "ag-grid-react": "^36.1.0",
-    "crypto-js": "^4.2.0",
     "dompurify": "^3.4.15",
     "framer-motion": "^12.40.0",
     "lucide-react": "^1.18.0",
@@ -40,6 +40,7 @@
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
+    "@playwright/test": "1.63.0",
     "@types/react": "^19.2.14",
     "@types/react-dom": "^19.2.3",
     "@vitejs/plugin-react": "^6.0.1",
