@@ -56,7 +56,7 @@ export default function CustomTimePicker({ value, onChange }) {
 
   return (
     <div className="custom-time-picker-widget">
-      <button aria-label="Earlier" 
+      <button 
         type="button" 
         className="time-btn time-btn-minus"
         onClick={handleDecrement}
@@ -68,7 +68,7 @@ export default function CustomTimePicker({ value, onChange }) {
         {formatDisplayTime(hours, minutes)}
       </div>
       
-      <button aria-label="Later" 
+      <button 
         type="button" 
         className="time-btn time-btn-plus"
         onClick={handleIncrement}

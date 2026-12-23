@@ -1,12 +1,8 @@
 import { useState, useEffect } from 'react';
 import { useLocation } from 'react-router-dom';
-import { User, Briefcase, Calendar, Star, Target, MessageSquare, ClipboardList, Zap, Camera, FileUp, Mail } from 'lucide-react';
+import { User, Briefcase, Calendar, Star, Target, MessageSquare, ClipboardList, Zap, Monitor, Smartphone, Tablet, Camera, FileUp, Mail, CheckCircle2 } from 'lucide-react';
 import { getAuthToken } from '../supabaseAuth';
 import './TemplateBuilder.css';
-import BuilderTabs from '../components/BuilderTabs';
-import { showError } from '../utils/feedback.js';
-import DeviceToggle from '../components/DeviceToggle.jsx';
-import ToggleRow from '../components/ToggleRow.jsx';
 
 const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000';
 
@@ -31,7 +27,6 @@ const DEFAULT_TOGGLES = {
 };
 
 export default function EmployeeTemplateBuilder() {
-  const [pane, setPane] = useState('fields');
   const location = useLocation();
   const [toggles, setToggles] = useState(DEFAULT_TOGGLES);
   const [previewMode, setPreviewMode] = useState('desktop');
@@ -104,11 +99,11 @@ export default function EmployeeTemplateBuilder() {
         setTimeout(() => setShowSuccess(false), 2500);
       } else {
         console.error('Failed to save draft:', data.error);
-        showError(data.error || 'Failed to save draft.');
+        alert(data.error || 'Failed to save draft.');
       }
     } catch (err) {
       console.error(err);
-      showError('Error saving draft.');
+      alert('Error saving draft.');
     } finally {
       setIsSaving(false);
     }
@@ -154,24 +149,24 @@ export default function EmployeeTemplateBuilder() {
   const hasAnyField = hasAnyBasic || hasAnyEmployment || hasAnyRating || hasAnyFeedback;
 
   return (
-    <div className="template-builder-container" data-pane={pane}>
-      <BuilderTabs active={pane} onChange={setPane} tabs={[{ id: 'fields', label: 'Fields' }, { id: 'canvas', label: 'Preview' }]} />
+    <div className="template-builder-container">
       {showSuccess && (
         <div className="success-overlay">
-          <video src="/Sucess.webm" autoPlay muted className="success-video" />
+          <CheckCircle2 size={72} color="#0E9384" aria-hidden="true" />
           <p className="success-text">{saveMsg}</p>
         </div>
       )}
       
       {/* LEFT PANEL - FIELD SELECTOR */}
-      <div className="tb-sidebar pane-fields">
+      <div className="tb-sidebar">
         <div className="tb-sidebar-header">
           <h1 className="tb-sidebar-title">Employee Template</h1>
           <p className="tb-sidebar-desc">Select the fields you want managers to fill out.</p>
           
           <div style={{ marginTop: '24px' }}>
-            <label htmlFor="employee-form-title" style={{ display: 'block', fontSize: '12px', fontWeight: 700, color: 'var(--text-muted)', marginBottom: '8px', textTransform: 'uppercase', letterSpacing: '0.5px' }}>Form Title</label>
-            <input id="employee-form-title" 
+            <label htmlFor="tb-form-title" style={{ display: 'block', fontSize: '12px', fontWeight: 700, color: 'var(--text-muted)', marginBottom: '8px', textTransform: 'uppercase', letterSpacing: '0.5px' }}>Form Title</label>
+            <input 
+              id="tb-form-title"
               type="text" 
               className="form-input" 
               style={{ width: '100%', backgroundColor: '#FFFFFF', border: '1px solid #E5E5E5' }}
@@ -202,12 +197,12 @@ export default function EmployeeTemplateBuilder() {
           <ToggleRow label="Full Name" icon={<User size={16}/>} active={toggles.fullName} onClick={() => toggleField('fullName')} />
           <ToggleRow label="Employee ID" icon={<ClipboardList size={16}/>} active={toggles.employeeId} onClick={() => toggleField('employeeId')} />
           <ToggleRow label="Company Email" icon={<Mail size={16}/>} active={toggles.companyEmail} onClick={() => toggleField('companyEmail')}>
-            <label htmlFor="employee-email-format-template" style={{ display: 'block', fontSize: '11px', fontWeight: 600, color: 'var(--text-muted)', marginBottom: '4px' }}>Email Format Template</label>
-            <input id="employee-email-format-template" 
+            <label style={{ display: 'block', fontSize: '11px', fontWeight: 600, color: 'var(--text-muted)', marginBottom: '4px' }}>Email Format Template</label>
+            <input 
               type="text" 
               className="form-input" 
               style={{ width: '100%', fontSize: '12px', padding: '6px 10px' }}
-              placeholder="e.g. @[department].company.com"
+              placeholder="e.g. @[department].company.com" aria-label="Email format"
               value={emailFormat}
               onChange={(e) => setEmailFormat(e.target.value)}
             />
@@ -243,10 +238,32 @@ export default function EmployeeTemplateBuilder() {
       </div>
 
       {/* RIGHT PANEL - LIVE PREVIEW */}
-      <div className="tb-preview-panel pane-canvas">
+      <div className="tb-preview-panel">
         
         {/* Floating Device Toggle */}
-        <DeviceToggle value={previewMode} onChange={setPreviewMode} />
+        <div className="device-toggle-container">
+          <button type="button"
+            className={`device-toggle-btn ${previewMode === 'desktop' ? 'active' : ''}`}
+            onClick={() => setPreviewMode('desktop')}
+            aria-label="Desktop preview" aria-pressed={previewMode === 'desktop'}
+          >
+            <Monitor size={16} />
+          </button>
+          <button type="button"
+            className={`device-toggle-btn ${previewMode === 'mobile' ? 'active' : ''}`}
+            onClick={() => setPreviewMode('mobile')}
+            aria-label="Mobile preview" aria-pressed={previewMode === 'mobile'}
+          >
+            <Smartphone size={16} />
+          </button>
+          <button type="button"
+            className={`device-toggle-btn ${previewMode === 'tablet' ? 'active' : ''}`}
+            onClick={() => setPreviewMode('tablet')}
+            aria-label="Tablet preview" aria-pressed={previewMode === 'tablet'}
+          >
+            <Tablet size={16} />
+          </button>
+        </div>
 
         <div className={`device-frame ${previewMode}`} tabIndex={0} role="region" aria-label="Form preview">
           <div className="form-paper">
@@ -286,7 +303,6 @@ export default function EmployeeTemplateBuilder() {
                       {renderCompoundEmail(emailFormat, "jane.smith")}
                     </div>
                   )}
-                  {toggles.department && <InputField label="Department" placeholder="e.g. Engineering" />}
                   {toggles.portfolio && <InputField label="Portfolio" placeholder="https://..." full={!toggles.projects} />}
                   {toggles.projects && <InputField label="Projects" placeholder="Link to projects..." full={!toggles.portfolio} />}
                   {toggles.resume && (
@@ -346,6 +362,29 @@ export default function EmployeeTemplateBuilder() {
 }
 
 // Subcomponents for the Builder UI
+function ToggleRow({ label, icon, active, onClick, children }) {
+  return (
+    <div className={`tb-toggle-row ${active ? 'active' : ''}`} style={children && active ? { flexDirection: 'column', alignItems: 'stretch', height: 'auto', padding: '12px', gap: 0 } : {}}>
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', width: '100%', cursor: 'pointer' }} onClick={onClick}
+        role="switch" tabIndex={0} aria-checked={!!active} aria-label={typeof label === 'string' ? label : undefined}
+        onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onClick(); } }}>
+        <div className="tb-toggle-label">
+          {icon}
+          {label}
+        </div>
+        <div className={`tb-switch ${active ? 'on' : ''}`}>
+          <div className="tb-switch-thumb" />
+        </div>
+      </div>
+      {active && children && (
+        <div style={{ marginTop: '12px', paddingTop: '12px', borderTop: '1px solid rgba(0,0,0,0.05)', cursor: 'default' }} onClick={e => e.stopPropagation()}>
+          {children}
+        </div>
+      )}
+    </div>
+  );
+}
+
 // Subcomponents for the Live Preview
 function InputField({ label, placeholder, full }) {
   return (
@@ -370,15 +409,17 @@ function RatingField({ label }) {
     <div className="form-field full">
       <label className="form-label">{label}</label>
       <div className="form-rating-container">
-        <span style={{ fontSize: '12px', color: 'var(--text-muted)' }}>Needs Work</span>
+        <span style={{ fontSize: '12px', color: '#666' }}>Needs Work</span>
         <div className="form-rating-scale">
           <div className="form-rating-line"></div>
           {[1, 2, 3, 4, 5].map(num => (
             <div key={num} className={`form-rating-dot ${num === 4 ? 'active' : ''}`}>{num}</div>
           ))}
         </div>
-        <span style={{ fontSize: '12px', color: 'var(--text-muted)' }}>Excellent</span>
+        <span style={{ fontSize: '12px', color: '#666' }}>Excellent</span>
       </div>
     </div>
   );
 }
+
+

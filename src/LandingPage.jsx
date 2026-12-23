@@ -8,7 +8,7 @@ import {
   LineChart,
   Target,
   Globe,
-  AlertTriangle,
+  Heart,
   Database,
   Layers,
   Cpu,
@@ -64,10 +64,10 @@ export default function LandingPage({ onStartDashboard, loading, apiError, onCle
     <div className="lp-wrapper">
       {/* Home Page Top Header Navbar */}
       <header className={`cz-home-header ${scrollHeaderVisible ? 'visible' : 'hidden'}`}>
-        <button type="button" className="plain-button cz-logo" onClick={onStartDashboard} style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-          <img src="/logo.webp" alt="" style={{ width: '32px', height: '32px', borderRadius: '8px' }} />
+        <div className="cz-logo" onClick={onStartDashboard} style={{ cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '10px' }}>
+          <img src="/logo.webp" alt="Leddger Logo" style={{ width: '32px', height: '32px', borderRadius: '8px' }} />
           Leddger
-        </button>
+        </div>
         <div className="cz-nav-right">
           <button className="cz-btn-login" onClick={onStartDashboard} disabled={loading}>Log In</button>
           <button className="cz-btn-tour" onClick={onStartDashboard} disabled={loading}>Sign Up</button>
@@ -96,7 +96,7 @@ export default function LandingPage({ onStartDashboard, loading, apiError, onCle
           boxShadow: '0 4px 15px rgba(0,0,0,0.6)'
         }}>
           <span>{apiError}</span>
-          <button aria-label="Dismiss error" 
+          <button 
             onClick={onClearError} 
             style={{ background: 'none', border: 'none', color: '#D7FEFA', cursor: 'pointer', fontWeight: '700', fontSize: '12px' }}
           >
@@ -114,7 +114,7 @@ export default function LandingPage({ onStartDashboard, loading, apiError, onCle
             <span className="cz-fw-highlight">Recruitment</span>
           </h1>
           <p className="cz-hero-desc">
-            End-to-end AES encryption. Protect candidate data, set dates, and securely sync with Google Calendar to manage schedules and cross-check your recruitment timelines.
+            AES encryption in the browser for candidate forms. Set dates, and securely sync with Google Calendar to manage schedules and cross-check your recruitment timelines.
           </p>
         </div>
         
@@ -167,7 +167,7 @@ export default function LandingPage({ onStartDashboard, loading, apiError, onCle
             </div>
 
             <div className="cz-alert-tag">
-              <AlertTriangle size={14} /> $10K/Month
+              <Heart size={14} /> Free &amp; open source
             </div>
           </div>
         </div>
@@ -205,7 +205,7 @@ export default function LandingPage({ onStartDashboard, loading, apiError, onCle
             </div>
             <h3 className="cz-hiw-col-title">Generate Unique Codes</h3>
             <p className="cz-hiw-col-desc">
-              Recruiters generate a one-time access code. This securely derives the AES encryption key used to protect student data.
+              Recruiters generate a one-time access code. The code is used to derive the AES key for the student form.
             </p>
           </div>
 
@@ -232,7 +232,7 @@ export default function LandingPage({ onStartDashboard, loading, apiError, onCle
             </div>
             <h3 className="cz-hiw-col-title">Secure Application Portal</h3>
             <p className="cz-hiw-col-desc">
-              Students enter the unique code to access the secure form. Their project ideas and details are heavily encrypted locally before submission.
+              Students enter the unique code to access the secure form. Their project ideas and details are AES-encrypted in the browser before submission.
             </p>
           </div>
 
@@ -294,7 +294,7 @@ export default function LandingPage({ onStartDashboard, loading, apiError, onCle
                 <span className="cz-fw-highlight">Secure</span> Candidate Data
               </h2>
               <p className="cz-alt-desc">
-                In today's recruitment landscape, data privacy is paramount. That's why our system employs military-grade AES encryption directly in the browser, ensuring candidate ideas and working procedures are strictly confidential.
+                In today's recruitment landscape, data privacy is paramount. That's why our system encrypts candidate ideas and working procedures with AES in the browser before they are submitted.
               </p>
             </div>
             <img src={secureAccessImg} alt="Secure Your Candidate Data" style={{ width: '100%', height: 'auto', borderRadius: '16px', boxShadow: '0 20px 40px rgba(0,0,0,0.4)', objectFit: 'cover' }} />
@@ -320,6 +320,16 @@ export default function LandingPage({ onStartDashboard, loading, apiError, onCle
 
       {/* PHASE 5: THE OPEN-SOURCE COLLABORATOR NETWORK */}
       <CollaboratorNetwork />
+
+      <footer style={{ padding: '32px 24px', borderTop: '1px solid rgba(20,20,20,0.08)', display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'center', gap: '16px', maxWidth: '1200px', margin: '0 auto', fontSize: '13px', color: '#64748b' }}>
+        <span>© {new Date().getFullYear()} Leddger AI. All rights reserved.</span>
+        <div style={{ display: 'flex', gap: '20px' }}>
+          <a href="/privacy" style={{ color: '#475569', textDecoration: 'none' }}>Privacy Policy</a>
+          <a href="/terms" style={{ color: '#475569', textDecoration: 'none' }}>Terms of Service</a>
+          <a href="/security" style={{ color: '#475569', textDecoration: 'none' }}>Security</a>
+          <a href="/login" style={{ color: '#0d9488', textDecoration: 'none', fontWeight: 600 }}>Sign In</a>
+        </div>
+      </footer>
 
     </div>
   );

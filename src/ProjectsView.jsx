@@ -1,162 +1,260 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Archive, ArchiveRestore, Loader2, Pencil, Plus, Trash2 } from 'lucide-react';
-import Modal, { CloseButton } from './components/Modal.jsx';
-import { api, timeZone } from './utils/api.js';
-import { confirmAction, showError, showSuccess } from './utils/feedback.js';
-import { duration, money } from './utils/meetings.js';
+import { useState, useMemo, useEffect, useCallback } from 'react';
+import { Briefcase, Clock, Plus, Edit2, Check, X, Loader2, AlertTriangle } from 'lucide-react';
+import { getAuthToken } from './supabaseAuth';
 import './pages/HomePages.css';
 
-function ProjectForm({ project, budget, onClose, onSaved }) {
-  const [form, setForm] = useState({
-    name: project?.name || '', code: project?.code || '', lead: project?.lead || '', description: project?.description || '',
-    keywords: (project?.keywords || []).join(', '), cap: budget?.monthlyCap ? String(budget.monthlyCap) : '',
-  });
-  const [saving, setSaving] = useState(false);
-  const field = (name) => ({ value: form[name], onChange: (event) => setForm({ ...form, [name]: event.target.value }) });
+const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000';
 
-  const save = async (event) => {
-    event.preventDefault();
-    setSaving(true);
+const fmtH = (h) => `${(Number(h) || 0).toLocaleString(undefined, { maximumFractionDigits: 1 })} h`;
+
+/**
+ * Projects: the user's own project codes, each with an optional monthly
+ * meeting-time budget in person-hours. Shows only the user's real projects
+ * and meetings — no sample data. LedgerAI never tracks money.
+ */
+export default function ProjectsView({ meetings = [], onUpdateMeetingProject }) {
+  const [projects, setProjects] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(null);
+  const [showForm, setShowForm] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [editingId, setEditingId] = useState(null);
+  const [editHours, setEditHours] = useState('');
+  const [form, setForm] = useState({ name: '', code: '', lead: '', hours: '', description: '' });
+
+  const load = useCallback(async () => {
     try {
-      const body = { name: form.name, code: form.code, lead: form.lead, description: form.description, keywords: form.keywords.split(',').map((word) => word.trim()).filter(Boolean) };
-      const { project: saved, tagged } = await api(project ? `/projects/${project.id}` : '/projects', { method: project ? 'PUT' : 'POST', body });
-      const cap = Number(form.cap) || 0;
-      if (cap > 0 && cap !== budget?.monthlyCap) await api('/budgets', { method: 'POST', body: { project: saved.name, monthlyCap: cap } });
-      if (!cap && budget?.budgetId) await api(`/budgets/${budget.budgetId}`, { method: 'DELETE' });
-      showSuccess(tagged ? `Project saved. ${tagged} waiting ${tagged === 1 ? 'meeting was' : 'meetings were'} added to a project.` : 'Project saved.');
-      onSaved();
-    } catch (error) {
-      showError(error.message);
+      const token = await getAuthToken();
+      if (!token) { setError('Please sign in to see your projects.'); return; }
+      const res = await fetch(`${API_BASE_URL}/api/projects`, { headers: { Authorization: `Bearer ${token}` } });
+      if (!res.ok) throw new Error('load');
+      const data = await res.json();
+      setProjects((data.projects || []).map((p) => ({ ...p, id: p._id })));
+    } catch {
+      setError('Could not load projects.');
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    const t = setTimeout(load, 0);
+    return () => clearTimeout(t);
+  }, [load]);
+
+  // Person-hours and meeting count per project, from the user's meetings
+  // All-time totals per project, plus this month's hours (UTC month, the
+  // same rule the Time budgets page and alerts use) for budget percentages.
+  const stats = useMemo(() => {
+    const now = new Date();
+    const monthStart = Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1);
+    const monthEnd = Date.UTC(now.getUTCFullYear(), now.getUTCMonth() + 1, 1);
+    const out = {};
+    for (const m of meetings) {
+      const key = m.project || 'Unattributed';
+      if (!out[key]) out[key] = { hours: 0, count: 0, monthHours: 0 };
+      const h = Number(m.hours) || 0;
+      out[key].hours += h;
+      out[key].count += 1;
+      const t = m.start_time ? new Date(m.start_time).getTime() : NaN;
+      if (!Number.isNaN(t) && t >= monthStart && t < monthEnd) out[key].monthHours += h;
+    }
+    return out;
+  }, [meetings]);
+
+  const totalHours = projects.reduce((a, p) => a + (stats[p.name]?.hours || 0), 0);
+  const totalBudget = projects.reduce((a, p) => a + (Number(p.budget) || 0), 0);
+
+  const addProject = async (e) => {
+    e.preventDefault();
+    if (!form.name.trim() || !form.code.trim()) return;
+    setSaving(true);
+    setError(null);
+    try {
+      const token = await getAuthToken();
+      const res = await fetch(`${API_BASE_URL}/api/projects`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+        body: JSON.stringify({
+          name: form.name.trim(),
+          code: form.code.trim(),
+          lead: form.lead.trim(),
+          monthlyHours: Number(form.hours) || 0,
+          description: form.description.trim(),
+        }),
+      });
+      if (!res.ok) throw new Error('save');
+      setForm({ name: '', code: '', lead: '', hours: '', description: '' });
+      setShowForm(false);
+      load();
+    } catch {
+      setError('Could not save the project.');
+    } finally {
       setSaving(false);
     }
   };
 
-  return (
-    <Modal label={project ? `Edit ${project.name}` : 'New project'} onClose={onClose}>
-      <form className="glass-panel modal-content cost-form" onSubmit={save}>
-        <div className="modal-header">
-          <h3 className="modal-title">{project ? 'Edit project' : 'New project'}</h3>
-          <CloseButton className="modal-close-btn" onClick={onClose} />
-        </div>
-        <label>Name<input className="home-input" required maxLength={120} data-autofocus {...field('name')} /></label>
-        <label>Keywords, separated by commas
-          <input className="home-input" placeholder="homepage, checkout" {...field('keywords')} />
-          <span className="cost-hint">A meeting with one of these words in its title is added to this project.</span>
-        </label>
-        <div className="cost-form-row">
-          <label>Code<input className="home-input" maxLength={40} {...field('code')} /></label>
-          <label>Lead<input className="home-input" maxLength={200} {...field('lead')} /></label>
-          <label>Monthly cap ($)<input className="home-input" type="number" min="0" step="0.01" placeholder="No cap" {...field('cap')} /></label>
-        </div>
-        <label>Description<textarea className="home-input" rows={3} maxLength={1000} {...field('description')} /></label>
-        <div className="modal-footer">
-          <button type="button" className="home-btn" onClick={onClose}>Cancel</button>
-          <button type="submit" className="home-btn primary" disabled={saving}>{saving && <Loader2 size={14} className="spin" />} Save project</button>
-        </div>
-      </form>
-    </Modal>
-  );
-}
-
-export default function ProjectsView({ meetings, projects, onChanged }) {
-  const [editing, setEditing] = useState(null); // a project, or 'new'
-  const [rows, setRows] = useState(new Map());
-  const [showArchived, setShowArchived] = useState(false);
-
-  const loadMonth = useCallback(async () => {
+  const saveHours = async (p) => {
+    const parsed = Number(editHours);
+    if (!Number.isFinite(parsed) || parsed < 0) { setEditingId(null); return; }
+    setProjects((list) => list.map((x) => (x.id === p.id ? { ...x, budget: parsed } : x)));
+    setEditingId(null);
     try {
-      const overview = await api(`/budgets/overview?timeZone=${encodeURIComponent(timeZone())}`);
-      setRows(new Map(overview.rows.map((row) => [row.project, row])));
-    } catch (error) {
-      showError(error.message);
-    }
-  }, []);
-  useEffect(() => { loadMonth(); }, [loadMonth, meetings, projects]);
-
-  const totals = useMemo(() => {
-    const all = new Map();
-    for (const meeting of meetings.filter((item) => !item.isPlanned)) {
-      for (const { project, cost, pct } of meeting.projectCosts) {
-        const total = all.get(project) || { cost: 0, minutes: 0, count: 0 };
-        all.set(project, { cost: total.cost + cost, minutes: total.minutes + (meeting.minutes * pct) / 100, count: total.count + 1 });
-      }
-    }
-    return all;
-  }, [meetings]);
-
-  const change = async (action, done) => {
-    try { await action(); showSuccess(done); onChanged(); }
-    catch (error) { showError(error.message); }
-  };
-  const archive = (project) => change(
-    () => api(`/projects/${project.id}`, { method: 'PUT', body: { status: project.status === 'active' ? 'archived' : 'active' } }),
-    project.status === 'active' ? 'Project archived. Its history stays.' : 'Project restored.',
-  );
-  const remove = async (project) => {
-    if (await confirmAction({ title: `Delete ${project.name}?`, message: 'It has no meetings, so no costs are lost. Its monthly cap is deleted too.', confirmLabel: 'Delete' })) {
-      change(() => api(`/projects/${project.id}`, { method: 'DELETE' }), 'Project deleted.');
+      const token = await getAuthToken();
+      await fetch(`${API_BASE_URL}/api/projects/${p.id}`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+        body: JSON.stringify({ monthlyHours: parsed }),
+      });
+    } catch {
+      setError('Could not update the time budget.');
     }
   };
 
-  const archived = projects.filter((project) => project.status !== 'active');
-  const shown = projects.filter((project) => showArchived || project.status === 'active');
-  const hasMeetings = new Set(meetings.flatMap((meeting) => meeting.projectCosts.map((part) => part.project)));
+  const set = (k) => (e) => setForm((f) => ({ ...f, [k]: e.target.value }));
+
+  if (loading) return <div className="home-empty"><Loader2 size={20} className="spin" /> Loading projects…</div>;
 
   return (
     <div className="home-page">
-      <div className="home-head cost-head">
+      <div className="home-head home-head-actions">
         <div>
           <h2>Projects</h2>
-          <p>What each project spends on meetings.</p>
+          <p>Your project codes and how much meeting time each one uses.</p>
         </div>
-        <button type="button" className="home-btn primary" onClick={() => setEditing('new')}><Plus size={14} /> New project</button>
+        <button type="button" className="home-btn primary" onClick={() => setShowForm((v) => !v)} aria-expanded={showForm}>
+          {showForm ? <><X size={14} /> Cancel</> : <><Plus size={14} /> New project</>}
+        </button>
       </div>
 
-      {shown.length === 0 ? (
-        <div className="home-card home-empty">
-          <p>No projects yet. Add one with a few keywords, and matching meetings are added to it for you.</p>
+      {error && <div className="ea-test-status error"><AlertTriangle size={14} />{error}</div>}
+
+      {projects.length > 0 && (
+        <div className="home-stat-grid">
+          <div className="home-card home-stat"><span className="home-meta">Projects</span><b>{projects.length}</b></div>
+          <div className="home-card home-stat"><span className="home-meta">Meeting time</span><b>{fmtH(totalHours)}</b></div>
+          <div className="home-card home-stat"><span className="home-meta">Monthly time budgets</span><b>{totalBudget > 0 ? fmtH(totalBudget) : '—'}</b></div>
+        </div>
+      )}
+
+      {showForm && (
+        <form className="home-card home-form" onSubmit={addProject}>
+          <h3 className="home-title">New project</h3>
+          <div className="home-form-grid">
+            <label>Name<input className="home-input" value={form.name} onChange={set('name')} required placeholder="e.g. Website redesign" /></label>
+            <label>Code<input className="home-input" value={form.code} onChange={set('code')} required placeholder="e.g. WEB-01" /></label>
+            <label>Lead (optional)<input className="home-input" value={form.lead} onChange={set('lead')} placeholder="Who owns it" /></label>
+            <label>Monthly time budget (hours, optional)<input className="home-input" type="number" min="0" step="0.5" inputMode="decimal" value={form.hours} onChange={set('hours')} placeholder="e.g. 40" /></label>
+            <label className="home-form-wide">Description (optional)<textarea className="home-input" rows={2} value={form.description} onChange={set('description')} /></label>
+          </div>
+          <div className="home-actions">
+            <button type="submit" className="home-btn primary" disabled={saving || !form.name.trim() || !form.code.trim()}>
+              {saving ? <Loader2 size={14} className="spin" /> : <Check size={14} />} Save project
+            </button>
+          </div>
+        </form>
+      )}
+
+      {projects.length === 0 ? (
+        <div className="home-card">
+          <div className="home-empty">
+            <Briefcase size={28} style={{ color: '#94A3B8' }} aria-hidden="true" />
+            <p>You haven&apos;t created any projects yet. Create one to group meetings and track their time.</p>
+            {!showForm && (
+              <button type="button" className="home-btn primary" onClick={() => setShowForm(true)}><Plus size={14} /> New project</button>
+            )}
+          </div>
         </div>
       ) : (
-        <div className="project-grid">
-          {shown.map((project) => {
-            const { spent = 0, planned = 0, monthlyCap = 0, pct = 0 } = rows.get(project.name) || {};
-            const total = totals.get(project.name) || { cost: 0, minutes: 0, count: 0 };
-            const tone = pct >= 100 ? 'red' : pct >= 80 ? 'amber' : '';
+        <div className="home-card-grid">
+          {projects.map((p) => {
+            const s = stats[p.name] || { hours: 0, count: 0, monthHours: 0 };
+            const budget = Number(p.budget) || 0;
+            // Same rule as Time budgets: this UTC month only, floored percent
+            const pct = budget > 0 ? Math.floor((s.monthHours / budget) * 100) : 0;
+            const tone = budget > 0 ? (pct >= 100 ? 'red' : pct >= 80 ? 'amber' : '') : '';
             return (
-              <article key={project.id} className="home-card project-card" aria-label={project.name}>
-                <div>
-                  <h3>{project.name}</h3>
-                  <p className="home-meta">{[project.code, project.lead && `Lead: ${project.lead}`, project.status !== 'active' && 'Archived'].filter(Boolean).join(' · ')}</p>
+              <article key={p.id} className="home-card" style={{ minWidth: 0 }}>
+                <div className="home-row" style={{ borderTop: 'none', padding: 0 }}>
+                  <div style={{ minWidth: 0 }}>
+                    <div className="home-title" style={{ overflowWrap: 'anywhere' }}>{p.name}</div>
+                    <div className="home-meta">{p.code}{p.lead ? ` · ${p.lead}` : ''}</div>
+                  </div>
+                  {budget > 0 && <span className={`home-chip ${tone || 'teal'}`}>{pct}%</span>}
                 </div>
-                {project.description && <p className="cost-note">{project.description}</p>}
-                <div>
-                  <p className="home-title">{money(spent)}{monthlyCap > 0 && ` of ${money(monthlyCap)}`} this month</p>
-                  {planned > 0 && <p className="home-meta">{money(planned)} more is planned</p>}
-                  {monthlyCap > 0 && <div className="home-bar" role="img" aria-label={`${pct}% of the monthly cap`}><div className={`home-fill ${tone}`} style={{ width: `${Math.min(100, pct)}%` }} /></div>}
+                {p.description && <p className="home-meta" style={{ margin: '8px 0 0' }}>{p.description}</p>}
+                <div className="home-meta" style={{ marginTop: '12px', display: 'flex', alignItems: 'center', gap: '6px', flexWrap: 'wrap' }}>
+                  <Clock size={13} aria-hidden="true" />
+                  <span>{fmtH(s.monthHours)} this month · {fmtH(s.hours)} in {s.count} meeting{s.count === 1 ? '' : 's'} overall</span>
+                  <span>·</span>
+                  {editingId === p.id ? (
+                    <span style={{ display: 'inline-flex', gap: '4px', alignItems: 'center' }}>
+                      <label className="sr-only" htmlFor={`hours-${p.id}`}>Monthly time budget in hours</label>
+                      <input
+                        id={`hours-${p.id}`}
+                        className="home-input"
+                        type="number"
+                        min="0"
+                        step="0.5"
+                        value={editHours}
+                        onChange={(e) => setEditHours(e.target.value)}
+                        onKeyDown={(e) => { if (e.key === 'Enter') saveHours(p); if (e.key === 'Escape') setEditingId(null); }}
+                        style={{ width: '80px' }}
+                        autoFocus
+                      />
+                      <button type="button" className="home-btn" onClick={() => saveHours(p)} aria-label="Save time budget"><Check size={14} /></button>
+                      <button type="button" className="home-btn" onClick={() => setEditingId(null)} aria-label="Cancel"><X size={14} /></button>
+                    </span>
+                  ) : (
+                    <button type="button" className="home-link" onClick={() => { setEditingId(p.id); setEditHours(String(budget || '')); }}>
+                      {budget > 0 ? `budget ${fmtH(budget)}/month` : 'set a time budget'} <Edit2 size={11} aria-hidden="true" />
+                    </button>
+                  )}
                 </div>
-                <p className="home-meta">All time: {money(total.cost)} · {total.count} {total.count === 1 ? 'meeting' : 'meetings'} · {duration(total.minutes)}</p>
-                {project.keywords?.length > 0 && <div className="project-words">{project.keywords.map((word) => <span key={word} className="home-chip teal">{word}</span>)}</div>}
-                <div className="home-actions">
-                  <button type="button" className="home-btn" aria-label={`Edit ${project.name}`} onClick={() => setEditing(project)}><Pencil size={14} /> Edit</button>
-                  <button type="button" className="home-btn" aria-label={`${project.status === 'active' ? 'Archive' : 'Restore'} ${project.name}`} onClick={() => archive(project)}>
-                    {project.status === 'active' ? <><Archive size={14} /> Archive</> : <><ArchiveRestore size={14} /> Restore</>}
-                  </button>
-                  {!hasMeetings.has(project.name) && <button type="button" className="home-btn" aria-label={`Delete ${project.name}`} onClick={() => remove(project)}><Trash2 size={14} /></button>}
-                </div>
+                {budget > 0 && (
+                  <div className="home-bar" style={{ marginTop: '10px' }}>
+                    <div className={`home-fill ${tone}`} style={{ width: `${Math.min(100, pct)}%` }} />
+                  </div>
+                )}
               </article>
             );
           })}
         </div>
       )}
-      {archived.length > 0 && <div><button type="button" className="home-btn" aria-pressed={showArchived} onClick={() => setShowArchived(!showArchived)}>{showArchived ? 'Hide' : 'Show'} archived ({archived.length})</button></div>}
 
-      {editing && (
-        <ProjectForm
-          project={editing === 'new' ? null : editing}
-          budget={editing === 'new' ? null : rows.get(editing.name)}
-          onClose={() => setEditing(null)}
-          onSaved={() => { setEditing(null); onChanged(); }}
-        />
+      {meetings.length > 0 && projects.length > 0 && (
+        <div className="home-card">
+          <h3 className="home-title" style={{ marginBottom: '8px' }}>Meetings by project</h3>
+          <div className="table-scroll">
+            <table className="simple-table">
+              <thead>
+                <tr><th>Meeting</th><th>Project</th><th>Duration</th><th>Attendees</th><th>Person-hours</th></tr>
+              </thead>
+              <tbody>
+                {meetings.map((m) => (
+                  <tr key={m.id}>
+                    <td className="strong">{m.title}</td>
+                    <td>
+                      <label className="sr-only" htmlFor={`proj-${m.id}`}>Project for {m.title}</label>
+                      <select
+                        id={`proj-${m.id}`}
+                        className="home-select"
+                        value={projects.some((p) => p.name === m.project) ? m.project : ''}
+                        onChange={(e) => e.target.value && onUpdateMeetingProject(m.id, e.target.value)}
+                      >
+                        <option value="">Unattributed</option>
+                        {projects.map((p) => <option key={p.id} value={p.name}>{p.name}</option>)}
+                      </select>
+                    </td>
+                    <td>{m.duration}</td>
+                    <td>{m.attendeeCount}</td>
+                    <td>{fmtH(m.hours)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </div>
       )}
     </div>
   );

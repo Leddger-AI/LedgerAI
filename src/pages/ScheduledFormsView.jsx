@@ -1,8 +1,6 @@
 import { useState, useEffect, useCallback } from 'react';
 import { Clock, Copy, Loader2, RefreshCw, Send, GraduationCap, Briefcase, Users, File, XCircle } from 'lucide-react';
 import { getAuthToken } from '../supabaseAuth';
-import { showError } from '../utils/feedback.js';
-import './DraftsView.css'; // same cards and link box as Drafts
 
 const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000';
 
@@ -83,7 +81,7 @@ export default function ScheduledFormsView() {
       setDrafts(prev => prev.filter(d => d.draftId !== draftId));
     } catch (err) {
       console.error('Error cancelling schedule:', err);
-      showError(err.message);
+      alert(err.message);
     } finally {
       setCancelling(null);
     }
@@ -94,7 +92,7 @@ export default function ScheduledFormsView() {
       <div className="drafts-main-panel">
         <div className="drafts-header">
           <h2 style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-            <Clock size={20} style={{ color: '#0E7490' }} />
+            <Clock size={20} style={{ color: '#06B6D4' }} />
             Scheduled Form Links
           </h2>
           <p>Form links scheduled to go live at a future date and time.</p>
@@ -104,7 +102,7 @@ export default function ScheduledFormsView() {
           <button
             onClick={fetchScheduled}
             title="Refresh"
-            style={{ background: 'none', border: '1px solid #E2E8F0', borderRadius: '8px', padding: '8px 12px', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '6px', color: 'var(--text-secondary)', fontSize: '13px' }}
+            style={{ background: 'none', border: '1px solid #E2E8F0', borderRadius: '8px', padding: '8px 12px', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '6px', color: '#64748B', fontSize: '13px' }}
           >
             <RefreshCw size={14} />
             Refresh
@@ -116,7 +114,7 @@ export default function ScheduledFormsView() {
             <Loader2 size={24} className="animate-spin" />
           </div>
         ) : error ? (
-          <div style={{ textAlign: 'center', padding: '40px', color: 'var(--text-muted)' }}>
+          <div style={{ textAlign: 'center', padding: '40px', color: '#94A3B8' }}>
             <p>{error}</p>
           </div>
         ) : drafts.length === 0 ? (
@@ -140,7 +138,7 @@ export default function ScheduledFormsView() {
                   <span style={{
                     marginLeft: 'auto', fontSize: '11px', padding: '3px 10px',
                     borderRadius: '12px', fontWeight: 600,
-                    background: 'rgba(6, 182, 212, 0.1)', color: '#0E7490'
+                    background: 'rgba(6, 182, 212, 0.1)', color: '#06B6D4'
                   }}>
                     Scheduled
                   </span>
@@ -150,15 +148,15 @@ export default function ScheduledFormsView() {
                 <div style={{ display: 'flex', gap: '24px', marginBottom: '14px', flexWrap: 'wrap' }}>
                   <div style={{ fontSize: '12px', color: '#475569' }}>
                     <div style={{ fontWeight: 600, color: '#0F172A', marginBottom: '2px', display: 'flex', alignItems: 'center', gap: '4px' }}>
-                      <Send size={12} style={{ color: '#0E7490' }} />
+                      <Send size={12} style={{ color: '#06B6D4' }} />
                       Goes Live
                     </div>
                     {formatDateTime(draft.goesLiveAt)}
-                    <span style={{ color: 'var(--text-muted)', marginLeft: '6px' }}>({timeUntil(draft.goesLiveAt)})</span>
+                    <span style={{ color: '#94A3B8', marginLeft: '6px' }}>({timeUntil(draft.goesLiveAt)})</span>
                   </div>
                   <div style={{ fontSize: '12px', color: '#475569' }}>
                     <div style={{ fontWeight: 600, color: '#0F172A', marginBottom: '2px', display: 'flex', alignItems: 'center', gap: '4px' }}>
-                      <Clock size={12} style={{ color: 'var(--text-danger)' }} />
+                      <Clock size={12} style={{ color: '#EF4444' }} />
                       Expires
                     </div>
                     {formatDateTime(draft.expiresAt)}
@@ -166,16 +164,18 @@ export default function ScheduledFormsView() {
                 </div>
 
                 {/* Link + Cancel */}
-                <div style={{ display: 'flex', flexWrap: 'wrap', gap: '10px', alignItems: 'center' }}>
-                  <div className="live-link-box" style={{ flex: '1 1 200px', minWidth: 0 }}>
-                    <input aria-label={`Link to ${draft.title}`}
+                <div style={{ display: 'flex', gap: '10px', alignItems: 'center', flexWrap: 'wrap' }}>
+                  <div className="live-link-box" style={{ flex: '1 1 220px', minWidth: 0 }}>
+                    <input
                       type="text"
                       className="live-link-input"
                       value={`${window.location.origin}/form/${encodeURIComponent(draft.title)}/${draft.draftId}`}
+                      aria-label={`Public link for ${draft.title}`}
                       readOnly
                     />
-                    <button aria-label="Copy link"
+                    <button
                       type="button"
+                      title="Copy link" aria-label={`Copy link for ${draft.title}`}
                       className="copy-btn"
                       onClick={() => navigator.clipboard?.writeText(`${window.location.origin}/form/${encodeURIComponent(draft.title)}/${draft.draftId}`)?.catch(() => {})}
                     >
@@ -186,7 +186,7 @@ export default function ScheduledFormsView() {
                     onClick={() => handleCancel(draft.draftId)}
                     disabled={cancelling === draft.draftId}
                     style={{
-                      padding: '10px 16px', background: 'none', color: 'var(--text-danger)',
+                      padding: '10px 16px', background: 'none', color: '#EF4444',
                       border: '1px solid rgba(239, 68, 68, 0.3)', borderRadius: '8px',
                       fontSize: '13px', fontWeight: 600, cursor: cancelling === draft.draftId ? 'not-allowed' : 'pointer',
                       display: 'flex', alignItems: 'center', gap: '6px',

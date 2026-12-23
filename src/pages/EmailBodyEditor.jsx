@@ -9,7 +9,6 @@ import {
 import { getAuthToken } from '../supabaseAuth';
 import { extractVars, normHeader, canonicalizeTemplate } from '../utils/templateBind';
 import './EmailBodyEditor.css';
-import Modal, { CloseButton } from '../components/Modal.jsx';
 
 const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000';
 
@@ -45,7 +44,6 @@ export default function EmailBodyEditor() {
   const bodyRef = useRef(null);
   
   const [showVariables, setShowVariables] = useState(false);
-  const [activeEditor, setActiveEditor] = useState(null);
   const [savedSelection, setSavedSelection] = useState(null);
 
   const [variables, setVariables] = useState(DEFAULT_VARIABLES);
@@ -74,6 +72,7 @@ export default function EmailBodyEditor() {
   const [varFilter, setVarFilter] = useState('');
   const [attachedSheet, setAttachedSheet] = useState(null); // { name, headers, rows|null, valid, invalid }
   const [sheetUnmapped, setSheetUnmapped] = useState([]);
+  const typedTokenRef = useRef(''); // text typed to trigger the open suggestion
 
   const detectBodyToken = () => {
     if (!autoSuggestBody) return;
@@ -85,12 +84,14 @@ export default function EmailBodyEditor() {
       const brace = /{{([\w.]*)$/.exec(text);
       const word = brace ? null : /([A-Za-z][\w.]{1,})$/.exec(text);
       const q = brace ? brace[1] : word ? word[1] : '';
+      typedTokenRef.current = '';
       if (!q) { setVarFilter(''); return; }
       const hit = variables.some(v =>
         v.id.replace(/_/g, '').includes(q.toLowerCase().replace(/_/g, '')) ||
         (v.label || '').toLowerCase().includes(q.toLowerCase())
       );
       if (hit) {
+        typedTokenRef.current = brace ? `{{${q}` : q;
         setVarFilter(q);
         setShowVariables(true);
       } else {
@@ -178,21 +179,7 @@ export default function EmailBodyEditor() {
   }, [variables]);
 
   useEffect(() => {
-    // Initialize default content for demo purposes
-    if (bodyRef.current && !bodyRef.current.innerHTML) {
-      bodyRef.current.innerHTML = `
-        <p style="margin:0 0 16px 0;">Hello <span class="variable-pill" contenteditable="false">{{first_name}}</span> !</p>
-        <p style="margin:0 0 16px 0; line-height: 1.6;">I've been following <span class="variable-pill" contenteditable="false">{{company_name}}</span> for a while and loved your recent post about <span class="variable-pill" contenteditable="false">{{recent_topic}}</span>. It really resonated with how we approach growth at our agency. I'm reaching because I help companies like <span class="variable-pill" contenteditable="false">{{company_name}}</span> scale their outbound systems without the technical headache.</p>
-        <p style="margin:0 0 16px 0; line-height: 1.6;">Quick context on why this matters for <span class="variable-pill" contenteditable="false">{{company_name}}</span>: most teams we talk to in <span class="variable-pill" contenteditable="false">{{company_name}}</span>'s space lose hours every week to manual follow-ups and messy lists. We helped a team similar to yours at <span class="variable-pill" contenteditable="false">{{company_name}}</span> clean up their <span class="variable-pill" contenteditable="false">{{product_name}}</span> workflow and lift replies without adding headcount.</p>
-        <p style="margin:0 0 16px 0; line-height: 1.6;">If it helps, I can share 2-3 ideas tailored to <span class="variable-pill" contenteditable="false">{{first_name}}</span>'s goals around <span class="variable-pill" contenteditable="false">{{recent_topic}}</span> — no pitch, just specifics you can use even if we never speak again.</p>
-        <p style="margin:0 0 16px 0;">Do you have 15 minutes next Tuesday to chat?</p>
-        <p style="margin:0 0 16px 0; line-height: 1.6;">P.S. Totally fine if now isn't the time, <span class="variable-pill" contenteditable="false">{{first_name}}</span> — just reply "later" and I'll circle back in a few weeks.</p>
-        <p style="margin:0;">Best, <span class="variable-pill" contenteditable="false">{{sender_name}}</span></p>
-      `;
-    }
-    if (subjectRef.current && !subjectRef.current.innerHTML) {
-      subjectRef.current.innerHTML = `Idea for <span class="variable-pill" contenteditable="false">{{company_name}}</span> !`;
-    }
+    // Start empty: the subject and body show placeholders until the user types.
     calculateMetrics();
   }, [calculateMetrics]);
 
@@ -211,8 +198,7 @@ export default function EmailBodyEditor() {
     }
   };
 
-  const handleBlur = (editorType) => {
-    setActiveEditor(editorType);
+  const handleBlur = () => {
     saveSelection();
   };
 
@@ -345,6 +331,10 @@ export default function EmailBodyEditor() {
       }
       const subject = canonicalizeTemplate(subjectRef.current?.innerText || '');
       const bodyHtml = canonicalizeTemplate(bodyRef.current?.innerHTML || '');
+      if (!subject.trim() && !(bodyRef.current?.innerText || '').trim()) {
+        setSaveStatus({ type: 'error', message: 'Write a subject or body first.' });
+        return;
+      }
       const usedVariables = extractVars(subject, bodyHtml).map(id => ({ id, label: `{{${id}}}` }));
       const payload = {
         subject,
@@ -379,21 +369,57 @@ export default function EmailBodyEditor() {
     }
   };
 
+  const editorContaining = (node) =>
+    [subjectRef.current, bodyRef.current].find(ed => ed && node && ed.contains(node)) || null;
+
   const insertVariable = (variable) => {
-    restoreSelection();
-    
+    // Autocomplete keeps focus in the editor, so the live caret is the right
+    // place. Only fall back to the range saved on blur (e.g. after clicking
+    // the Variables button) — restoring it unconditionally sent body
+    // suggestions into the subject when the subject was edited earlier.
+    if (!editorContaining(window.getSelection().anchorNode)) restoreSelection();
+
     // Fallback to body if no editor active
-    if (!activeEditor && bodyRef.current) {
+    if (!editorContaining(window.getSelection().anchorNode) && bodyRef.current) {
       bodyRef.current.focus();
       saveSelection();
     }
-    
-    // insertHTML needs a *string* of HTML (the old code passed a JSX
-    // expression, which execCommand coerces to "[object Object]"). Escape
-    // the label so a malicious variable name can't inject markup.
-    const safeLabel = String(variable.label ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
-    const html = `<span class="variable-pill" contenteditable="false">${safeLabel}</span>&nbsp;`;
-    document.execCommand('insertHTML', false, html);
+
+    // Replace the text that triggered the suggestion ("{{fir", "fir") so it
+    // does not stay in front of the inserted pill.
+    const token = typedTokenRef.current;
+    typedTokenRef.current = '';
+    if (token) {
+      const sel = window.getSelection();
+      const node = sel.anchorNode;
+      if (sel.isCollapsed && node?.nodeType === Node.TEXT_NODE && node.textContent.slice(0, sel.anchorOffset).endsWith(token)) {
+        const range = document.createRange();
+        range.setStart(node, sel.anchorOffset - token.length);
+        range.setEnd(node, sel.anchorOffset);
+        sel.removeAllRanges();
+        sel.addRange(range);
+      }
+    }
+
+    // Insert the pill at the caret with a Range: Chrome's insertHTML moves a
+    // contenteditable=false span out of the surrounding paragraph. textContent
+    // keeps a malicious variable name from injecting markup.
+    const sel = window.getSelection();
+    if (sel.rangeCount && editorContaining(sel.anchorNode)) {
+      const range = sel.getRangeAt(0);
+      range.deleteContents();
+      const pill = document.createElement('span');
+      pill.className = 'variable-pill';
+      pill.contentEditable = 'false';
+      pill.textContent = String(variable.label ?? '');
+      const space = document.createTextNode(' ');
+      range.insertNode(space);
+      range.insertNode(pill);
+      range.setStartAfter(space);
+      range.collapse(true);
+      sel.removeAllRanges();
+      sel.addRange(range);
+    }
     setShowVariables(false);
     setVarFilter('');
     calculateMetrics();
@@ -421,16 +447,14 @@ export default function EmailBodyEditor() {
           <div className="subject-container">
             <div 
               className="subject-input"
-              contentEditable
               role="textbox"
               aria-label="Subject"
-              aria-multiline="false"
-              tabIndex={0}
+              contentEditable
               ref={subjectRef}
-              onBlur={() => handleBlur('subject')}
-              onFocus={() => setActiveEditor('subject')}
+              onBlur={handleBlur}
               onInput={handleEditorInput}
               placeholder="Subject..."
+              aria-placeholder="Subject..."
               suppressContentEditableWarning={true}
             />
           </div>
@@ -439,16 +463,15 @@ export default function EmailBodyEditor() {
           <div className="body-container">
             <div 
               className="body-input"
-              contentEditable
               role="textbox"
-              aria-label="Email body"
               aria-multiline="true"
-              tabIndex={0}
+              aria-label="Email body"
+              contentEditable
               ref={bodyRef}
-              onBlur={() => handleBlur('body')}
-              onFocus={() => setActiveEditor('body')}
+              onBlur={handleBlur}
               onInput={handleEditorInput}
               placeholder="Type your email here... (type d1.. or {{ to insert Excel columns)"
+              aria-placeholder="Type your email here"
               suppressContentEditableWarning={true}
             />
           </div>
@@ -491,7 +514,7 @@ export default function EmailBodyEditor() {
               <div className="variables-dropdown-container">
                 <button 
                   className="variables-btn"
-                  onClick={() => { setVarFilter(''); setShowVariables(!showVariables); }}
+                  onClick={() => { typedTokenRef.current = ''; setVarFilter(''); setShowVariables(!showVariables); }}
                 >
                   <Variable size={16} />
                   Variables
@@ -501,10 +524,10 @@ export default function EmailBodyEditor() {
                 {showVariables && (
                   <div className="variables-dropdown">
                     <div style={{ padding: '4px 8px', borderBottom: '1px solid #E2E8F0', marginBottom: '4px', display: 'flex', gap: '8px', alignItems: 'center' }}>
-                      <span style={{ fontSize: '11px', color: 'var(--text-secondary)' }}>
+                      <span style={{ fontSize: '11px', color: '#64748B' }}>
                         {varFilter ? `matching “${varFilter}” — click to insert` : 'click to insert at caret'}
                       </span>
-                      <label style={{ marginLeft: 'auto', fontSize: '11px', color: 'var(--text-secondary)', display: 'flex', gap: '4px', alignItems: 'center', cursor: 'pointer' }}>
+                      <label style={{ marginLeft: 'auto', fontSize: '11px', color: '#64748B', display: 'flex', gap: '4px', alignItems: 'center', cursor: 'pointer' }}>
                         <input type="checkbox" checked={autoSuggestBody} onChange={e => { setAutoSuggestBody(e.target.checked); if (!e.target.checked) setVarFilter(''); }} />
                         auto
                       </label>
@@ -702,11 +725,11 @@ export default function EmailBodyEditor() {
 
           {/* Roster Studio Modal */}
           {showRosterModal && (
-            <Modal className="ds-modal-overlay" label="Select a Roster Studio spreadsheet" closeOnBackdrop onClose={() => !cloudImporting && setShowRosterModal(false)}>
-              <div className="ds-modal">
+            <div className="ds-modal-overlay" onClick={() => !cloudImporting && setShowRosterModal(false)}>
+              <div className="ds-modal" onClick={(e) => e.stopPropagation()}>
                 <div className="ds-modal-header">
                   <h3>Select a Roster Studio Spreadsheet</h3>
-                  <CloseButton className="ds-modal-close" onClick={() => !cloudImporting && setShowRosterModal(false)} />
+                  <X size={18} className="ds-modal-close" onClick={() => !cloudImporting && setShowRosterModal(false)} />
                 </div>
                 <div className="ds-modal-body">
                   {cloudLoading ? (
@@ -729,10 +752,9 @@ export default function EmailBodyEditor() {
                   ) : (
                     <div className="ds-cloud-list">
                       {cloudFiles.map((file) => (
-                        <button
-                          type="button"
+                        <div
                           key={file._id}
-                          className={`plain-button ds-cloud-item ${cloudSelectedId === file._id ? 'selected' : ''}`}
+                          className={`ds-cloud-item ${cloudSelectedId === file._id ? 'selected' : ''}`}
                           onClick={() => !cloudImporting && handleCloudFileSelect(file._id, file.name)}
                         >
                           <FileSpreadsheet size={16} />
@@ -743,7 +765,7 @@ export default function EmailBodyEditor() {
                           {cloudImporting && cloudSelectedId === file._id && (
                             <Loader2 size={14} className="ds-spinner" />
                           )}
-                        </button>
+                        </div>
                       ))}
                     </div>
                   )}
@@ -752,7 +774,7 @@ export default function EmailBodyEditor() {
                   <button className="ds-modal-btn cancel" onClick={() => setShowRosterModal(false)}>Close</button>
                 </div>
               </div>
-            </Modal>
+            </div>
           )}
 
           {/* Import Status */}

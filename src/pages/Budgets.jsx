@@ -1,96 +1,179 @@
-import { useCallback, useEffect, useState } from 'react';
-import { AlertTriangle, Loader2, Plus, Trash2 } from 'lucide-react';
-import { api, timeZone } from '../utils/api.js';
-import { showError, showSuccess } from '../utils/feedback.js';
-import { money } from '../utils/meetings.js';
+import { useState, useEffect, useCallback } from 'react';
+import { Clock, Plus, Trash2, Loader2, AlertTriangle } from 'lucide-react';
+import { getAuthToken } from '../supabaseAuth';
 import './HomePages.css';
 
-export default function Budgets({ meetings, projects, onChanged, onNavigate }) {
-  const [rows, setRows] = useState(null);
+const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000';
+
+/** 12.5 → "12.5 h" */
+const fmtHours = (h) => `${(Number(h) || 0).toLocaleString(undefined, { maximumFractionDigits: 1 })} h`;
+
+/**
+ * Time budgets: a monthly limit on meeting time per project, in person-hours
+ * (meeting length × attendees). LedgerAI is free and open source and never
+ * tracks money.
+ */
+export default function Budgets() {
+  const [rows, setRows] = useState([]);
+  const [budgets, setBudgets] = useState([]);
+  const [projects, setProjects] = useState([]);
+  const [month, setMonth] = useState('');
+  const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
   const [project, setProject] = useState('');
-  const [cap, setCap] = useState('');
+  const [hours, setHours] = useState('');
   const [saving, setSaving] = useState(false);
 
-  const load = useCallback(async () => {
+  const fetchAll = useCallback(async () => {
+    setError(null);
     try {
-      setRows((await api(`/budgets/overview?timeZone=${encodeURIComponent(timeZone())}`)).rows);
-      setError(null);
-    } catch (failure) {
-      setError(failure.message);
+      const token = await getAuthToken();
+      if (!token) { setError('Please sign in to see your time budgets.'); return; }
+      const headers = { Authorization: `Bearer ${token}` };
+      const [bRes, oRes, pRes] = await Promise.all([
+        fetch(`${API_BASE_URL}/api/budgets`, { headers }),
+        fetch(`${API_BASE_URL}/api/budgets/overview`, { headers }),
+        fetch(`${API_BASE_URL}/api/projects`, { headers }).catch(() => null),
+      ]);
+      if (bRes.ok) setBudgets((await bRes.json()).budgets || []);
+      if (oRes.ok) {
+        const d = await oRes.json();
+        setRows(d.rows || []);
+        setMonth(d.month || '');
+      }
+      if (pRes?.ok) setProjects((await pRes.json()).projects || []);
+      if (!oRes.ok && !bRes.ok) setError('Could not load time budgets.');
+    } catch {
+      setError('Could not load time budgets.');
+    } finally {
+      setLoading(false);
     }
   }, []);
-  useEffect(() => { load(); }, [load, meetings]);
 
-  const run = async (action, done) => {
+  useEffect(() => {
+    const t = setTimeout(fetchAll, 0);
+    return () => clearTimeout(t);
+  }, [fetchAll]);
+
+  const save = async (e) => {
+    e?.preventDefault();
+    if (!project.trim() || hours === '') return;
     setSaving(true);
     try {
-      await action();
-      showSuccess(done);
-      load();
-      onChanged();
-    } catch (failure) {
-      showError(failure.message);
+      const token = await getAuthToken();
+      const res = await fetch(`${API_BASE_URL}/api/budgets`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+        body: JSON.stringify({ project: project.trim(), monthlyHours: Number(hours) }),
+      });
+      if (!res.ok) throw new Error('Failed');
+      setProject('');
+      setHours('');
+      fetchAll();
+    } catch {
+      setError('Could not save the time budget.');
     } finally {
       setSaving(false);
     }
   };
-  const save = (event) => {
-    event.preventDefault();
-    run(async () => {
-      await api('/budgets', { method: 'POST', body: { project, monthlyCap: Number(cap) } });
-      setProject('');
-      setCap('');
-    }, 'Monthly cap saved.');
+
+  const remove = async (row) => {
+    const match = budgets.find((b) => b.project === row.project);
+    if (!match) return;
+    try {
+      const token = await getAuthToken();
+      await fetch(`${API_BASE_URL}/api/budgets/${match._id}`, {
+        method: 'DELETE',
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      fetchAll();
+    } catch {
+      setError('Could not delete the time budget.');
+    }
   };
 
-  if (!rows && !error) return <div className="home-empty" role="status"><Loader2 size={20} className="spin" /> Loading budgets…</div>;
-  const names = projects.filter((item) => item.status === 'active').map((item) => item.name);
+  if (loading) return <div className="home-empty"><Loader2 size={20} className="spin" /> Loading time budgets…</div>;
 
   return (
     <div className="home-page">
       <div className="home-head">
-        <h2>Budgets</h2>
-        <p>Meeting spend for {new Date().toLocaleDateString(undefined, { month: 'long', year: 'numeric' })}. You get an alert at 80% and at 100% of a cap.</p>
+        <h2>Time budgets</h2>
+        <p>
+          Set how many meeting hours each project may use per month.
+          Time is counted in person-hours (meeting length × attendees){month ? ` · ${month} (UTC)` : ''}.
+        </p>
       </div>
-      {error && <div className="ea-test-status error" role="alert"><AlertTriangle size={14} />{error}</div>}
-      <div className="home-card">
-        {names.length === 0 ? (
-          <div className="calendar-connection">
-            <p className="cost-note">Add a project first, then set its monthly cap here.</p>
-            <button type="button" className="home-btn teal" onClick={() => onNavigate('Projects')}>Add projects</button>
+      {error && <div className="ea-test-status error"><AlertTriangle size={14} />{error}</div>}
+
+      <form className="home-card" onSubmit={save}>
+        <div className="home-row home-row-wrap">
+          <Clock size={16} style={{ color: '#0E9384', flexShrink: 0 }} aria-hidden="true" />
+          <label className="sr-only" htmlFor="budget-project">Project</label>
+          <input
+            id="budget-project"
+            className="home-input"
+            list="budget-project-options"
+            value={project}
+            onChange={(e) => setProject(e.target.value)}
+            placeholder="Project name"
+            style={{ flex: 2 }}
+          />
+          <datalist id="budget-project-options">
+            {projects.map((p) => <option key={p._id} value={p.name} />)}
+          </datalist>
+          <label className="sr-only" htmlFor="budget-hours">Monthly hours</label>
+          <input
+            id="budget-hours"
+            className="home-input"
+            type="number"
+            min="0"
+            step="0.5"
+            inputMode="decimal"
+            value={hours}
+            onChange={(e) => setHours(e.target.value)}
+            placeholder="Hours per month"
+            style={{ flex: 1 }}
+          />
+          <div className="home-actions">
+            <button type="submit" className="home-btn primary" disabled={saving || !project.trim() || hours === ''}>
+              <Plus size={14} /> {saving ? 'Saving…' : 'Set budget'}
+            </button>
           </div>
-        ) : (
-          <form className="home-row" onSubmit={save}>
-            <select aria-label="Project" className="home-select" required value={project} onChange={(event) => setProject(event.target.value)} style={{ flex: '2 1 160px', minWidth: 0 }}>
-              <option value="" disabled>Choose a project</option>
-              {names.map((name) => <option key={name}>{name}</option>)}
-            </select>
-            <input aria-label="Monthly cap in dollars" className="home-input" type="number" min="1" step="0.01" required value={cap} onChange={(event) => setCap(event.target.value)} placeholder="Monthly cap $" style={{ flex: '1 1 120px', minWidth: 0 }} />
-            <button type="submit" className="home-btn primary" disabled={saving}><Plus size={14} /> Set cap</button>
-          </form>
-        )}
-      </div>
+        </div>
+      </form>
+
       <div className="home-card">
-        {!rows?.length ? (
-          <div className="home-empty">No spend and no caps this month.</div>
-        ) : rows.map((row) => {
-          const hasCap = row.monthlyCap > 0;
-          const tone = !hasCap ? '' : row.pct >= 100 ? 'red' : row.pct >= 80 ? 'amber' : '';
+        {rows.length === 0 ? (
+          <div className="home-empty">
+            No time budgets or meetings this month yet. Set a monthly hour budget above to start tracking.
+          </div>
+        ) : rows.map((r) => {
+          const used = Number(r.usedHours) || 0;
+          const cap = Number(r.monthlyHours) || 0;
+          const pct = Number(r.pct) || 0;
+          const tone = cap > 0 ? (pct >= 100 ? 'red' : pct >= 80 ? 'amber' : '') : '';
           return (
-            <div key={row.project} style={{ padding: '12px 0', borderTop: '1px solid #F1F5F9' }}>
+            <div key={r.project} style={{ padding: '12px 0', borderTop: '1px solid #F1F5F9' }}>
               <div className="home-row" style={{ borderTop: 'none', padding: '0 0 8px 0' }}>
-                <div>
-                  <div className="home-title">{row.project}</div>
-                  <div className="home-meta">{money(row.spent)} spent{hasCap ? ` of ${money(row.monthlyCap)}` : ', no cap'}{row.planned > 0 && `, ${money(row.planned)} more planned`}</div>
+                <div style={{ minWidth: 0 }}>
+                  <div className="home-title">{r.project}</div>
+                  <div className="home-meta">
+                    {fmtHours(used)} used{cap > 0 ? ` of ${fmtHours(cap)}` : ' · no budget set'}
+                  </div>
                 </div>
                 <div className="home-actions">
-                  {hasCap && <span className={`home-chip ${tone || 'teal'}`}>{row.pct}%</span>}
-                  {tone === 'red' && <span className="home-chip red">Cap reached</span>}
-                  {row.budgetId && <button type="button" aria-label={`Delete the cap for ${row.project}`} className="home-btn" disabled={saving} onClick={() => run(() => api(`/budgets/${row.budgetId}`, { method: 'DELETE' }), 'Monthly cap deleted.')}><Trash2 size={14} /></button>}
+                  {cap > 0 && <span className={`home-chip ${tone || 'teal'}`}>{pct}%</span>}
+                  {cap > 0 && pct >= 100 && <span className="home-chip red">Over budget</span>}
+                  {cap > 0 && (
+                    <button type="button" className="home-btn" onClick={() => remove(r)} aria-label={`Delete time budget for ${r.project}`}>
+                      <Trash2 size={14} />
+                    </button>
+                  )}
                 </div>
               </div>
-              {hasCap && <div className="home-bar"><div className={`home-fill ${tone}`} style={{ width: `${Math.min(100, row.pct)}%` }} /></div>}
+              {cap > 0 && (
+                <div className="home-bar"><div className={`home-fill ${tone}`} style={{ width: `${Math.min(100, pct)}%` }} /></div>
+              )}
             </div>
           );
         })}

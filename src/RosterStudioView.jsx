@@ -10,7 +10,7 @@ export default function RosterStudioView() {
           <Table2 size={20} style={{ color: '#0F172A' }} />
           Roster Studio
         </h2>
-        <p style={{ color: 'var(--text-secondary)', fontSize: '13.5px', margin: '6px 0 0 0' }}>
+        <p style={{ color: '#64748B', fontSize: '13.5px', margin: '6px 0 0 0' }}>
           A native Excel-like workspace to build or import your candidate roster before launching outreach
         </p>
       </div>

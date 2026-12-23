@@ -51,8 +51,6 @@
 /* Toolbar row: Import + Ask AI */
 .roster-toolbar {
   display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
   align-items: center;
   justify-content: space-between;
   padding: 10px 16px;
@@ -62,7 +60,6 @@
 
 .roster-toolbar-left {
   display: flex;
-  flex-wrap: wrap;
   align-items: center;
   gap: 8px;
 }
@@ -101,7 +98,7 @@
   transition: all 0.2s ease;
 }
 .roster-ask-ai-btn:hover {
-  background-color: #0EA371;
+  background-color: #065F46;
 }
 
 /* Grid area */
@@ -122,7 +119,6 @@
 /* Footer / launch bar */
 .roster-footer {
   display: flex;
-  flex-wrap: wrap;
   align-items: center;
   gap: 14px;
   padding: 14px 16px;

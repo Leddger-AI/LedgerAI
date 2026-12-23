@@ -1,8 +1,9 @@
 module.exports = {
   testEnvironment: 'node',
-  setupFiles: ['<rootDir>/tests/setupEnv.js'],
   testMatch: ['**/tests/**/*.test.js'],
   testPathIgnorePatterns: ['node_modules'],
+  // Dummy env so tests don't depend on a developer's local .env (CI-safe)
+  setupFiles: ['<rootDir>/tests/setupEnv.js'],
   collectCoverage: false,
   verbose: true,
   forceExit: true,

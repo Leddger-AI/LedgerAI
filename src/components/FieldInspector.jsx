@@ -49,7 +49,7 @@ export default function FieldInspector({ block, onChange, onClose }) {
   };
 
   return (
-    <div className="tb-inspector pane-settings">
+    <div className="tb-inspector">
       <div className="tb-inspector-header appearance-head">
         <div>
           <h3 className="tb-inspector-title">Appearance</h3>

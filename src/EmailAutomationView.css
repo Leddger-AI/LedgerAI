@@ -19,9 +19,14 @@
 
 .ea-header {
   display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
   justify-content: space-between;
   align-items: center;
 }
+
+/* Keep the title on one line; the action buttons wrap below it on phones */
+.ea-header > div:first-child { flex: 1 1 220px; min-width: 0; }
 
 .ea-title {
   display: flex;
@@ -35,12 +40,11 @@
 
 .ea-subtitle {
   font-size: 13px;
-  color: var(--text-secondary);
+  color: #64748B;
   margin: 4px 0 0 0;
 }
 
 .ea-refresh-btn {
-  white-space: nowrap;
   display: flex;
   align-items: center;
   gap: 6px;
@@ -81,7 +85,7 @@
   background: #FEF2F2;
   border: 1px solid #FECACA;
   border-radius: 8px;
-  color: var(--text-danger);
+  color: #DC2626;
   font-size: 13px;
 }
 
@@ -92,7 +96,7 @@
   align-items: center;
   gap: 12px;
   padding: 60px 20px;
-  color: var(--text-secondary);
+  color: #64748B;
   font-size: 14px;
 }
 
@@ -107,7 +111,7 @@
   align-items: center;
   gap: 8px;
   padding: 60px 20px;
-  color: var(--text-muted);
+  color: #64748B;
   text-align: center;
 }
 
@@ -120,7 +124,7 @@
 
 .ea-empty p {
   font-size: 13px;
-  color: var(--text-muted);
+  color: #64748B;
   margin: 0;
 }
 
@@ -158,8 +162,6 @@
 }
 
 .ea-draft-subject {
-  display: block;
-  max-width: 100%;
   font-size: 14px;
   font-weight: 600;
   color: #0F172A;
@@ -171,7 +173,7 @@
 
 .ea-draft-preview {
   font-size: 13px;
-  color: var(--text-secondary);
+  color: #64748B;
   line-height: 1.5;
   display: -webkit-box;
   -webkit-line-clamp: 3;
@@ -193,7 +195,7 @@
   align-items: center;
   gap: 10px;
   font-size: 11px;
-  color: var(--text-muted);
+  color: #64748B;
 }
 
 .ea-draft-file {
@@ -221,7 +223,7 @@
 }
 
 .ea-draft-delete:hover {
-  color: var(--text-danger);
+  color: #EF4444;
   background: #FEF2F2;
 }
 
@@ -251,7 +253,7 @@
   background: none;
   border: none;
   cursor: pointer;
-  color: var(--text-muted);
+  color: #64748B;
   padding: 4px;
   border-radius: 4px;
 }
@@ -356,12 +358,12 @@
   border-radius: 4px;
   font-weight: 600;
   background: #F1F5F9;
-  color: var(--text-secondary);
+  color: #64748B;
 }
 
 .ea-config-status.active {
   background: #DCFCE7;
-  color: var(--text-success);
+  color: #16A34A;
 }
 
 .ea-test-btn {
@@ -404,12 +406,12 @@
 
 .ea-test-status.success {
   background: #DCFCE7;
-  color: var(--text-success);
+  color: #16A34A;
 }
 
 .ea-test-status.error {
   background: #FEF2F2;
-  color: var(--text-danger);
+  color: #DC2626;
 }
 
 .ea-edit-config-btn {
@@ -436,7 +438,7 @@
 
 .ea-no-config p {
   font-size: 13px;
-  color: var(--text-secondary);
+  color: #64748B;
   margin: 0 0 12px;
 }
 
@@ -462,7 +464,7 @@
 /* Campaigns */
 .ea-no-campaigns p {
   font-size: 13px;
-  color: var(--text-muted);
+  color: #64748B;
   text-align: center;
   margin: 0;
   padding: 8px 0;
@@ -498,7 +500,7 @@
 
 .ea-campaign-stats {
   font-size: 11px;
-  color: var(--text-muted);
+  color: #64748B;
 }
 
 .ea-campaign-badge {
@@ -511,17 +513,17 @@
 
 .ea-campaign-badge.sent {
   background: #DCFCE7;
-  color: var(--text-success);
+  color: #16A34A;
 }
 
 .ea-campaign-badge.failed {
   background: #FEF2F2;
-  color: var(--text-danger);
+  color: #DC2626;
 }
 
 .ea-campaign-badge.sending {
   background: #FEF3C7;
-  color: var(--text-warning);
+  color: #D97706;
 }
 
 .ea-campaign-badge.queued,
@@ -538,12 +540,12 @@
 
 .ea-campaign-badge.draft {
   background: #F1F5F9;
-  color: var(--text-secondary);
+  color: #64748B;
 }
 
 .ea-campaign-badge.paused {
   background: #F1F5F9;
-  color: var(--text-secondary);
+  color: #64748B;
 }
 
 .email-history-table {
@@ -609,7 +611,7 @@
   background: none;
   border: none;
   cursor: pointer;
-  color: var(--text-muted);
+  color: #64748B;
   padding: 4px;
   border-radius: 4px;
 }
@@ -653,18 +655,16 @@
 
 .ea-form-hint {
   font-size: 11px;
-  color: var(--text-muted);
+  color: #64748B;
 }
 
 .ea-form-row {
   display: flex;
-  flex-wrap: wrap;
   gap: 12px;
 }
 
 .ea-form-row .ea-form-group {
-  flex: 1 1 160px;
-  min-width: 0;
+  flex: 1;
 }
 
 /* Auth Tabs */
@@ -683,7 +683,7 @@
   border: none;
   font-size: 13px;
   font-weight: 600;
-  color: var(--text-secondary);
+  color: #64748B;
   cursor: pointer;
   transition: all 0.2s;
 }
@@ -707,18 +707,18 @@
 
 .ea-config-status-toast.success {
   background: #DCFCE7;
-  color: var(--text-success);
+  color: #16A34A;
 }
 
 .ea-config-status-toast.error {
   background: #FEF2F2;
-  color: var(--text-danger);
+  color: #DC2626;
 }
 
 /* Modal Footer */
 .ea-config-modal-footer {
-  flex-wrap: wrap;
   display: flex;
+  flex-wrap: wrap;
   justify-content: flex-end;
   gap: 10px;
   padding: 16px 24px;
@@ -819,7 +819,7 @@
   gap: 10px;
 }
 
-.ea-form-group .ea-csv-upload-btn {
+.ea-csv-upload-btn {
   display: flex;
   align-items: center;
   gap: 6px;
@@ -837,6 +837,12 @@
 .ea-csv-upload-btn:hover {
   background: #1E293B;
 }
+
+/* Beat `.ea-form-group label` (dark grey) so the text stays readable on navy */
+.ea-form-group label.ea-csv-upload-btn { color: #FFFFFF; position: relative; }
+
+/* The file input is visually hidden but focusable — show focus on its button */
+.ea-csv-upload-btn:focus-within { outline: 2px solid #3B82F6; outline-offset: 2px; }
 
 .ea-manual-add-btn {
   display: flex;
@@ -866,7 +872,6 @@
 
 .ea-mapping-row {
   display: flex;
-  flex-wrap: wrap;
   align-items: center;
   gap: 12px;
 }
@@ -880,8 +885,7 @@
 }
 
 .ea-mapping-row select {
-  flex: 1 1 140px;
-  min-width: 0;
+  flex: 1;
   padding: 8px 12px;
   border: 1px solid #E2E8F0;
   border-radius: 6px;
@@ -921,9 +925,9 @@
 }
 
 .ea-recipient-entry { display: flex; flex-direction: column; gap: 6px; }
-.ea-manual-variable-fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 150px), 1fr)); gap: 8px; padding: 0 34px 6px 0; }
-.ea-manual-variable-fields label { display: flex; flex-direction: column; gap: 3px; font-size: 11px; color: var(--text-secondary); text-transform: capitalize; }
-.ea-manual-variable-fields input { min-width: 0; padding: 7px 9px; border: 1px solid #e2e8f0; border-radius: 6px; font-size: 12px; color: #0f172a; }
+.ea-manual-variable-fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 8px; padding: 0 34px 6px 0; }
+.ea-manual-variable-fields label { display: flex; flex-direction: column; gap: 3px; font-size: 11px; color: #64748b; text-transform: capitalize; }
+.ea-manual-variable-fields input { padding: 7px 9px; border: 1px solid #e2e8f0; border-radius: 6px; font-size: 12px; color: #0f172a; }
 
 .ea-recipient-email,
 .ea-recipient-name {
@@ -946,11 +950,6 @@
   min-width: 0;
 }
 
-@media (max-width: 767px) {
-  .ea-recipient-row { flex-wrap: wrap; }
-  .ea-recipient-email { flex: 1 0 100%; }
-}
-
 .ea-recipient-email:focus,
 .ea-recipient-name:focus {
   border-color: #0F172A;
@@ -967,13 +966,13 @@
 }
 
 .ea-recipient-remove:hover {
-  color: var(--text-danger);
+  color: #EF4444;
   background: #FEF2F2;
 }
 
 .ea-recipient-more {
   font-size: 12px;
-  color: var(--text-muted);
+  color: #64748B;
   text-align: center;
   padding: 4px 0;
 }
@@ -1009,38 +1008,25 @@
 }
 
 .ea-send-result-stat.failed .ea-send-result-num {
-  color: var(--text-danger);
+  color: #DC2626;
 }
 
 .ea-send-result-num {
   font-size: 28px;
   font-weight: 700;
-  color: var(--text-success);
+  color: #16A34A;
 }
 
 .ea-send-result-label {
   font-size: 12px;
-  color: var(--text-secondary);
+  color: #64748B;
   text-transform: uppercase;
   font-weight: 600;
 }
 
-/* Not enough room for the settings column: show it under the main one. */
-@media (max-width: 900px) {
-  .ea-container {
-    flex-direction: column;
-    height: auto;
-    padding: 0;
-    overflow: visible;
-  }
-  .ea-main,
-  .ea-sidebar {
-    flex: none;
-    width: 100%;
-    overflow: visible;
-  }
-  .ea-header {
-    flex-wrap: wrap;
-    gap: 12px;
-  }
+/* Tablet/phone: sidebar moves under the main panel */
+@media (max-width: 1023px) {
+  .ea-container { flex-direction: column; overflow: visible; height: auto; padding: 0; }
+  .ea-sidebar { width: 100%; overflow: visible; }
+  .ea-main { overflow: visible; }
 }

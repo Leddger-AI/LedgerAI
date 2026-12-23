@@ -12,7 +12,7 @@
 /* LEFT PANEL (FIELD SELECTOR) — grey tile like Overview sections, no border */
 .tb-sidebar {
   flex: 1;
-  min-width: 280px;
+  min-width: 320px;
   display: flex;
   flex-direction: column;
   border: none;
@@ -45,19 +45,8 @@
 .tb-category {
   padding: 0 24px 24px 24px;
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  grid-template-columns: 1fr 1fr;
   gap: 10px;
-}
-
-/* On/off rows need room for a name and a switch side by side */
-.tb-category:has(> .tb-toggle-row) {
-  grid-template-columns: repeat(auto-fill, minmax(min(190px, 100%), 1fr));
-}
-
-/* Already inside a padded panel */
-.tb-inspector .tb-category,
-.studio-rail-section .tb-category {
-  padding: 0;
 }
 
 .tb-category-title {
@@ -69,11 +58,24 @@
   margin-bottom: 6px;
   grid-column: 1 / -1;
 }
+.collapsible-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  background: none;
+  border: none;
+  font: inherit;
+  color: inherit;
+  letter-spacing: inherit;
+  text-transform: inherit;
+  cursor: pointer;
+}
 
 .tb-toggle-row {
   display: flex;
   justify-content: space-between;
   align-items: center;
+  padding: 12px 18px;
   background-color: #FFFFFF;
   border: 1px solid #E9E9E9;
   border-radius: 999px;
@@ -87,28 +89,9 @@
 /* Rows containing an extra input (e.g. email format) take the full row
    and relax to a card radius — a tall pill looks broken */
 .tb-toggle-row:has(input) {
-  grid-column: 1 / -1;
+  grid-column: span 2;
   border-radius: 14px;
   overflow: hidden;
-}
-
-.tb-toggle-button {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 8px;
-  width: 100%;
-  padding: 12px 16px;
-  border-radius: inherit;
-}
-.tb-toggle-row.open {
-  flex-direction: column;
-  align-items: stretch;
-}
-.tb-toggle-more {
-  margin: 0 12px;
-  padding: 12px 0;
-  border-top: 1px solid rgba(0, 0, 0, 0.05);
 }
 
 .tb-toggle-row:hover {
@@ -174,7 +157,6 @@
 /* CENTER PANEL (PREVIEW CANVAS) */
 .tb-preview-panel {
   flex: 2;
-  min-width: 0;
   background-color: transparent;
   display: flex;
   flex-direction: column;
@@ -196,9 +178,12 @@
 }
 
 .device-toggle-btn {
-  display: inline-flex;
+  display: flex;
   align-items: center;
   justify-content: center;
+  border: 0;
+  background: transparent;
+  padding: 0;
   width: 40px;
   height: 32px;
   border-radius: 16px;
@@ -372,7 +357,7 @@
 }
 
 .form-field.third {
-  grid-column: 1 / -1;
+  grid-column: span 2;
 }
 
 .form-field.label-left {
@@ -644,7 +629,7 @@
 }
 
 .compound-input-field::placeholder {
-  color: var(--text-muted);
+  color: #A0AEC0;
 }
 
 /* Success Overlay */
@@ -662,11 +647,6 @@
   justify-content: center;
   animation: fadeIn 0.3s ease;
 }
-.success-video {
-  width: 300px;
-  height: 300px;
-  object-fit: contain;
-}
 .success-overlay {
   flex-direction: column;
   gap: 8px;
@@ -674,7 +654,7 @@
 .success-text {
   font-size: 15px;
   font-weight: 600;
-  color: #0F766E;
+  color: #0E9384;
   margin: 0;
 }
 
@@ -703,7 +683,7 @@
   transform: translateY(-1px);
 }
 .tb-palette-btn svg {
-  color: #0F766E;
+  color: #0E9384;
   flex-shrink: 0;
 }
 
@@ -741,7 +721,7 @@
 .canvas-block-handle {
   display: flex;
   align-items: center;
-  padding: 6px 2px;
+  padding: 6px 5px;
   color: #CBD5E1;
   cursor: grab;
   touch-action: none;
@@ -750,7 +730,7 @@
   cursor: grabbing;
 }
 .canvas-block:hover .canvas-block-handle {
-  color: var(--text-muted);
+  color: #64748B;
 }
 .canvas-block-body {
   flex: 1;
@@ -770,7 +750,7 @@
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.5px;
-  color: var(--text-muted);
+  color: #526072;
   background: #F1F5F9;
   padding: 2px 6px;
   border-radius: 4px;
@@ -784,11 +764,11 @@
   border: 1px solid #E5E5E5;
   background: #FFFFFF;
   border-radius: 6px;
-  color: var(--text-muted);
+  color: #64748B;
   cursor: pointer;
 }
 .canvas-block-delete:hover {
-  color: var(--text-danger);
+  color: #DC2626;
   border-color: #FECACA;
 }
 .canvas-opt-chip {
@@ -861,7 +841,7 @@
   background: transparent;
   font-size: 11.5px;
   font-weight: 700;
-  color: var(--text-secondary);
+  color: #64748B;
   padding: 7px 4px;
   border-radius: 6px;
   cursor: pointer;
@@ -907,7 +887,7 @@
 }
 .inspector-hint {
   font-size: 12.5px;
-  color: var(--text-secondary);
+  color: #64748B;
   line-height: 1.5;
   margin: 0;
 }
@@ -928,18 +908,18 @@
   background: #FFFFFF;
   border: 1px solid #E5E5E5;
   border-radius: 6px;
-  color: var(--text-secondary);
+  color: #64748B;
   cursor: pointer;
   transition: all 0.15s ease;
 }
 .icon-radio-btn:hover {
   border-color: #0E9384;
-  color: #0F766E;
+  color: #0E9384;
 }
 .icon-radio-btn.active {
   border-color: #0E9384;
   background: rgba(14, 147, 132, 0.08);
-  color: #0F766E;
+  color: #0E9384;
 }
 /* Plain variant (Text Align row in the design shot): borderless icons */
 .icon-radio-btn.plain {
@@ -997,15 +977,12 @@
   gap: 6px;
   cursor: default;
 }
-.studio-rail .collapsible {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  width: 100%;
+.studio-rail .tb-category-title.collapsible {
+  cursor: pointer;
 }
-.studio-rail .collapsible svg {
+.studio-rail .tb-category-title.collapsible svg {
   margin-left: auto;
-  color: #B93A22;
+  color: #E4573D;
 }
 /* Theme grid inside the rail */
 .studio-theme-grid {
@@ -1087,7 +1064,7 @@ input[type="range"].mw-range {
 }
 .studio-empty p {
   font-size: 13px;
-  color: var(--text-secondary);
+  color: #64748B;
   margin: 0 0 12px;
   line-height: 1.5;
 }
@@ -1126,7 +1103,7 @@ input[type="range"].mw-range {
   color: #141414;
 }
 .mw-search input::placeholder {
-  color: var(--text-muted);
+  color: #A0AEC0;
 }
 .mw-acc {
   border-bottom: 1px solid #ECECEE;
@@ -1149,7 +1126,7 @@ input[type="range"].mw-range {
 }
 .mw-acc-head svg {
   margin-left: auto;
-  color: #B93A22;
+  color: #E4573D;
 }
 .mw-card-grid {
   display: grid;
@@ -1251,13 +1228,13 @@ input[type="range"].mw-range {
   cursor: pointer;
 }
 .tb-palette-acc-head svg {
-  color: #B93A22;
+  color: #E4573D;
   transition: transform 0.15s ease;
 }
 .tb-palette-acc-count {
   font-size: 11px;
   font-weight: 600;
-  color: var(--text-muted);
+  color: #64748B;
   background: #F1F5F9;
   border-radius: 10px;
   padding: 1px 8px;
@@ -1267,7 +1244,7 @@ input[type="range"].mw-range {
 
 /* Layers list */
 .layers-list {
-  grid-column: 1 / -1;
+  grid-column: 1 / -1; /* the category around it has two columns */
   min-width: 0;
   display: flex;
   flex-direction: column;
@@ -1298,7 +1275,7 @@ input[type="range"].mw-range {
 .layers-index {
   font-size: 11px;
   font-weight: 800;
-  color: var(--text-muted);
+  color: #64748B;
   min-width: 16px;
 }
 .layers-name {
@@ -1459,6 +1436,32 @@ input[type="range"].mw-range {
    ========================================================================== */
 
 @media (max-width: 992px) {
+  .template-builder-container {
+    flex-direction: column;
+    overflow-y: auto;
+  }
+
+  .tb-sidebar {
+    min-width: 100%;
+    max-width: 100%;
+    border: 1px solid #E5E5E5;
+    flex: none;
+  }
+
+  .tb-category {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .tb-category-title,
+  .tb-toggle-row:has(input) {
+    grid-column: span 1;
+  }
+
+  .tb-preview-panel {
+    flex: none;
+    padding: 24px 0;
+  }
+
   .form-grid-2 {
     grid-template-columns: 1fr;
   }
@@ -1501,87 +1504,58 @@ input[type="range"].mw-range {
   }
 }
 
-/* Panel switcher, only for screens without room for the panels side by side */
-.builder-tabs {
-  display: none;
-}
-
-@media (max-width: 1200px) {
-  .template-builder-container {
-    display: block;
-  }
-
-  .template-builder-container[data-pane="fields"] > .pane-canvas,
-  .template-builder-container[data-pane="fields"] > .pane-settings,
-  .template-builder-container[data-pane="canvas"] > .pane-fields,
-  .template-builder-container[data-pane="canvas"] > .pane-settings,
-  .template-builder-container[data-pane="settings"] > .pane-fields,
-  .template-builder-container[data-pane="settings"] > .pane-canvas {
-    display: none;
-  }
-
-  .builder-tabs {
-    display: flex;
-    gap: 4px;
-    margin-bottom: 16px;
-    padding: 4px;
-    border-radius: 12px;
-    background: #F1F1F2;
-  }
-
-  .builder-tabs button {
-    flex: 1;
-    min-height: 44px;
-    padding: 0 8px;
-    border: none;
-    border-radius: 8px;
-    background: none;
-    color: var(--text-secondary);
-    font-size: 14px;
-    font-weight: 600;
-    cursor: pointer;
-  }
-
-  .builder-tabs button[aria-selected="true"] {
-    background: #FFFFFF;
-    color: #141414;
-    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.12);
-  }
-
+/* ==========================================================================
+   Phone/tablet: every builder panel takes the full width and the preview
+   frame shrinks to fit (it was a fixed 900px desktop frame).
+   ========================================================================== */
+@media (max-width: 992px) {
   .tb-preview-panel,
   .tb-inspector {
-    position: static;
-    max-width: none;
-    max-height: none;
-  }
-
-  .tb-palette-grid {
-    grid-template-columns: repeat(auto-fill, minmax(min(100%, 120px), 1fr));
-  }
-}
-
-@media (max-width: 767px) {
-  .tb-preview-panel .device-frame {
+    width: 100%;
+    min-width: 0;
     max-width: 100%;
-    height: auto;
-    min-height: 320px;
+    position: static;
     max-height: none;
-    border-width: 6px;
   }
-
-  .tb-preview-panel .form-paper {
-    padding: 24px 14px;
+  .device-frame.desktop,
+  .device-frame.tablet,
+  .device-frame.mobile {
+    width: 100%;
+    max-width: 100%;
   }
+  .device-frame { border-width: 8px; }
 }
 
-/* Phone: the 44px buttons go under the field instead of squeezing it */
 @media (max-width: 767px) {
-  .canvas-block { flex-wrap: wrap; }
-  .canvas-block-body { flex-basis: calc(100% - 60px); }
-  .canvas-block-actions { flex: 1 0 100%; flex-direction: row; align-items: center; justify-content: flex-end; }
-  .canvas-block-handle { min-width: 44px; min-height: 44px; justify-content: center; }
-  .layers-row { padding-block: 0; }
-  .layers-row .canvas-block-type { display: none; }
-  .device-toggle-container { border-radius: 26px; }
-  .device-toggle-btn { border-radius: 22px; }
+  .template-builder-container { gap: 12px; }
+  .tb-sidebar-header { padding: 16px; }
+  .device-frame { border-width: 0; border-radius: 12px; }
+  .device-frame.desktop { height: auto; max-height: none; }
+  .tb-inspector { padding: 16px; }
+}
+
+/* ==========================================================================
+   Laptop widths (993–1439px): three side-by-side panels left the form
+   preview only ~90px wide. Use two columns — components | preview — and
+   move the inspector (field settings) to a full-width row underneath.
+   ========================================================================== */
+@media (min-width: 993px) and (max-width: 1439px) {
+  .template-builder-container {
+    display: grid;
+    grid-template-columns: minmax(260px, 320px) minmax(0, 1fr);
+    align-items: start;
+  }
+  .tb-sidebar { min-width: 0; grid-column: 1; }
+  /* The preview is sticky and its sticky range is the whole grid, so a
+     full-width inspector row slid under it (tabs and inputs covered). Keep
+     the inspector in the left column and let the preview span both rows. */
+  .tb-preview-panel { min-width: 0; width: 100%; grid-column: 2; grid-row: 1 / span 2; }
+  .tb-inspector {
+    grid-column: 1;
+    min-width: 0;
+    max-width: none;
+    position: static;
+    max-height: none;
+  }
+  .device-frame.desktop { width: 100%; max-width: 100%; }
 }

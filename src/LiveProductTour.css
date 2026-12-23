@@ -56,7 +56,7 @@
 
 .lpt-tab {
   background-color: transparent;
-  color: #475569;
+  color: #64748B;
   padding: 10px 24px;
   border-radius: 10px 10px 0 0;
   font-size: 14px;
@@ -74,7 +74,7 @@
 
 .lpt-tab.active {
   background-color: #F8FAFC;
-  color: #0F766E; /* Darker teal for light mode */
+  color: #0D9488; /* Darker teal for light mode */
   border-color: rgba(0, 0, 0, 0.05);
 }
 
@@ -200,7 +200,7 @@
   box-shadow: 0 4px 10px rgba(0,0,0,0.05);
   padding: 12px 20px;
   border-radius: 8px;
-  color: #0F766E;
+  color: #0D9488;
   font-weight: 500;
   font-size: 14px;
   display: flex;
@@ -225,7 +225,7 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  color: #5B6B82;
+  color: #94A3B8;
   font-size: 14px;
   transition: all 0.3s ease;
   margin-left: 180px;
@@ -236,7 +236,7 @@
 .lpt-dropzone.highlight {
   border-color: #0D9488;
   background-color: rgba(13, 148, 136, 0.05);
-  color: #0F766E;
+  color: #0D9488;
 }
 
 .lpt-email-list {
@@ -324,7 +324,7 @@
 .lpt-profile-info-placeholder div:last-child { width: 80px; }
 
 .lpt-profile-info-real h4 { margin: 0 0 4px 0; color: #0F172A; font-size: 16px; }
-.lpt-profile-info-real p { margin: 0; color: #0F766E; font-size: 13px; }
+.lpt-profile-info-real p { margin: 0; color: #0D9488; font-size: 13px; }
 
 .lpt-f3-container {
   grid-column: 1 / -1;
@@ -351,7 +351,7 @@
   background-color: #1E293B;
   padding: 8px 16px;
   font-size: 12px;
-  color: #5B6B82;
+  color: #94A3B8;
   border-bottom: 1px solid rgba(0,0,0,0.2);
   display: flex;
   align-items: center;
@@ -449,7 +449,7 @@
 .lpt-bar-label {
   width: 80px;
   font-size: 13px;
-  color: #475569;
+  color: #64748B;
   font-weight: 500;
 }
 
@@ -539,7 +539,7 @@
 .lpt-score-text span {
   font-size: 12px;
   font-weight: 600;
-  color: #0F766E;
+  color: #0D9488;
   margin-top: 4px;
 }
 

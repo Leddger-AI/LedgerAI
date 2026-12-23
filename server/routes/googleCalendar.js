@@ -4,11 +4,25 @@ const verifyToken = require('../middleware/auth');
 const CalendarConnection = require('../models/CalendarConnection');
 const { logAudit } = require('../utils/audit');
 const { keepCopiedMeetings, syncCalendar } = require('../utils/calendarSync');
-const { InvalidRequest, route, text } = require('../utils/costRequest');
 const { safeFrontendUrl } = require('../utils/frontendUrl');
 const googleCalendar = require('../utils/googleCalendar');
 
 const router = express.Router();
+
+/** A problem the person can fix, with the message to show. */
+class InvalidRequest extends Error {
+  constructor(message, status = 400) { super(message); this.status = status; }
+}
+
+const route = (failure, handler) => async (req, res) => {
+  try {
+    await handler(req, res);
+  } catch (error) {
+    if (error instanceof InvalidRequest) return res.status(error.status).json({ error: error.message });
+    console.error(`${failure}:`, error);
+    return res.status(500).json({ error: failure });
+  }
+};
 
 router.get('/google-calendar/status', verifyToken, route('Failed to check the calendar', async (req, res) => {
   const connection = await CalendarConnection.findOne({ ownerUid: req.user.uid }).lean();
@@ -43,8 +57,8 @@ router.get('/google-calendar/callback', (req, res) => {
 
 router.post('/google-calendar/connect', verifyToken, route('Google Calendar could not be connected. Please try again.', async (req, res) => {
   const ownerUid = req.user.uid;
-  const code = text(req.body?.code, 'Code', { required: true, max: 2000 });
-  if (!googleCalendar.isStateFor(req.body.state, ownerUid)) throw new InvalidRequest('This connection request has expired. Please try again.');
+  const { code, state } = req.body || {};
+  if (typeof code !== 'string' || !code || !googleCalendar.isStateFor(state, ownerUid)) throw new InvalidRequest('This connection request has expired. Please try again.');
   const { granted, replaced } = await googleCalendar.connect(ownerUid, code);
   if (!granted) throw new InvalidRequest('Tick the calendar box on Google\'s page so meetings can be read, then try again.');
   if (replaced) await keepCopiedMeetings(ownerUid);

@@ -35,7 +35,6 @@
 
 .analytics-header-actions {
   display: flex;
-  flex-wrap: wrap;
   align-items: center;
   gap: 10px;
 }
@@ -44,7 +43,7 @@
   padding: 8px 12px;
   border-radius: 8px;
   border: 1px solid var(--border-color, #333);
-  background: var(--bg-secondary, #1a1d1d);
+  background: #FFFFFF;
   color: var(--text-primary, #fff);
   font-size: 13px;
   cursor: pointer;
@@ -88,7 +87,7 @@
   border-radius: 8px;
   background: rgba(239, 68, 68, 0.1);
   border: 1px solid rgba(239, 68, 68, 0.3);
-  color: var(--text-danger);
+  color: #EF4444;
   font-size: 13px;
   margin-bottom: 16px;
 }
@@ -106,19 +105,19 @@
 .analytics-sync-banner.success {
   background: rgba(34, 197, 94, 0.1);
   border: 1px solid rgba(34, 197, 94, 0.3);
-  color: var(--text-success);
+  color: #22C55E;
 }
 
 .analytics-sync-banner.error {
   background: rgba(239, 68, 68, 0.1);
   border: 1px solid rgba(239, 68, 68, 0.3);
-  color: var(--text-danger);
+  color: #EF4444;
 }
 
 /* KPI Grid */
 .analytics-kpi-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
   gap: 16px;
   margin-bottom: 24px;
 }
@@ -242,7 +241,7 @@
 
 .analytics-type-badge.student {
   background: rgba(59, 130, 246, 0.15);
-  color: #1D4ED8;
+  color: #3B82F6;
 }
 
 .analytics-type-badge.employee {
@@ -257,7 +256,7 @@
 
 .analytics-type-badge.unknown {
   background: rgba(128, 128, 128, 0.15);
-  color: var(--text-muted);
+  color: #888;
 }
 
 .analytics-status-badge {
@@ -271,17 +270,17 @@
 
 .analytics-status-badge.draft {
   background: rgba(245, 158, 11, 0.15);
-  color: var(--text-warning);
+  color: #F59E0B;
 }
 
 .analytics-status-badge.active {
   background: rgba(34, 197, 94, 0.15);
-  color: var(--text-success);
+  color: #22C55E;
 }
 
 .analytics-status-badge.expired {
   background: rgba(239, 68, 68, 0.15);
-  color: var(--text-danger);
+  color: #EF4444;
 }
 
 .analytics-status-badge.scheduled {
@@ -297,7 +296,7 @@
   padding: 6px 12px;
   border-radius: 6px;
   border: none;
-  background: #2563EB;
+  background: #3B82F6;
   color: #fff;
   font-size: 12px;
   font-weight: 600;
@@ -425,10 +424,10 @@
 }
 
 /* KPI icon colors */
-.kpi-icon-wrapper.cyan { background: rgba(59, 130, 246, 0.15); color: #1D4ED8; }
-.kpi-icon-wrapper.green { background: rgba(34, 197, 94, 0.15); color: var(--text-success); }
+.kpi-icon-wrapper.cyan { background: rgba(59, 130, 246, 0.15); color: #3B82F6; }
+.kpi-icon-wrapper.green { background: rgba(34, 197, 94, 0.15); color: #22C55E; }
 .kpi-icon-wrapper.purple { background: rgba(139, 92, 246, 0.15); color: #8B5CF6; }
-.kpi-icon-wrapper.orange { background: rgba(245, 158, 11, 0.15); color: var(--text-warning); }
+.kpi-icon-wrapper.orange { background: rgba(245, 158, 11, 0.15); color: #F59E0B; }
 
 /* GitHub Analysis Section */
 .analytics-github-panel {
@@ -510,7 +509,7 @@
 
 .analytics-github-role-bar-fill {
   height: 100%;
-  background: #2563EB;
+  background: #3B82F6;
   border-radius: 3px;
   transition: width 0.3s ease;
 }
@@ -562,7 +561,7 @@
   font-size: 12px;
   font-weight: 500;
   background: rgba(59, 130, 246, 0.12);
-  color: #1D4ED8;
+  color: #3B82F6;
   border: 1px solid rgba(59, 130, 246, 0.2);
 }
 
@@ -576,13 +575,13 @@
 }
 
 /* Role badge colors for GitHub roles */
-.analytics-type-badge.frontend { background: rgba(59, 130, 246, 0.15); color: #1D4ED8; }
+.analytics-type-badge.frontend { background: rgba(59, 130, 246, 0.15); color: #3B82F6; }
 .analytics-type-badge.backend { background: rgba(139, 92, 246, 0.15); color: #8B5CF6; }
 .analytics-type-badge.fullstack { background: rgba(236, 72, 153, 0.15); color: #EC4899; }
-.analytics-type-badge.devops { background: rgba(245, 158, 11, 0.15); color: var(--text-warning); }
-.analytics-type-badge.data { background: rgba(34, 197, 94, 0.15); color: var(--text-success); }
+.analytics-type-badge.devops { background: rgba(245, 158, 11, 0.15); color: #F59E0B; }
+.analytics-type-badge.data { background: rgba(34, 197, 94, 0.15); color: #22C55E; }
 .analytics-type-badge.mobile { background: rgba(99, 102, 241, 0.15); color: #6366F1; }
-.analytics-type-badge.unknown { background: rgba(128, 128, 128, 0.15); color: var(--text-muted); }
+.analytics-type-badge.unknown { background: rgba(128, 128, 128, 0.15); color: #888; }
 
 /* Google Drive export button */
 .analytics-drive-btn {
@@ -595,7 +594,7 @@
   font-weight: 500;
   border: 1px solid rgba(16, 185, 129, 0.3);
   background: rgba(16, 185, 129, 0.1);
-  color: var(--text-success);
+  color: #10B981;
   cursor: pointer;
   transition: all 0.2s ease;
   white-space: nowrap;
@@ -655,7 +654,7 @@
   font-weight: 500;
   border: 1px solid var(--border-color, #333);
   background: rgba(59, 130, 246, 0.1);
-  color: #1D4ED8;
+  color: #3B82F6;
   cursor: pointer;
   transition: all 0.2s ease;
   white-space: nowrap;
@@ -733,7 +732,7 @@
   border-radius: 6px;
   background: rgba(239, 68, 68, 0.1);
   border: 1px solid rgba(239, 68, 68, 0.3);
-  color: var(--text-danger);
+  color: #EF4444;
   font-size: 12px;
 }
 
@@ -786,7 +785,7 @@
 
 .analytics-form-row {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 180px), 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
   gap: 14px;
 }
 
@@ -850,7 +849,7 @@
 .analytics-reports-icon-btn.danger:hover:not(:disabled) {
   background: rgba(239, 68, 68, 0.12);
   border-color: rgba(239, 68, 68, 0.4);
-  color: var(--text-danger);
+  color: #EF4444;
 }
 
 .analytics-reports-icon-btn:disabled {

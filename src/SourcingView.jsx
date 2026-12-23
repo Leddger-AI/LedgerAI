@@ -48,18 +48,14 @@ export default function SourcingView() {
         fetch(`${API_BASE_URL}/api/submissions`, { headers: { Authorization: `Bearer ${token}` } }),
         fetch(`${API_BASE_URL}/api/candidates`, { headers: { Authorization: `Bearer ${token}` } }),
       ]);
-      if (draftsRes.ok) {
-        const data = await draftsRes.json();
-        setDrafts(data.drafts || []);
-      }
-      if (subsRes.ok) {
-        const data = await subsRes.json();
-        setSubmissions(data.submissions || []);
-      }
-      if (candidatesRes.ok) {
-        const data = await candidatesRes.json();
-        setCandidates(data.candidates || []);
-      } else setCandidateError('Could not load candidates. Refresh to try again.');
+      // Shown together: a name that appears in one list before the other moves
+      // under the pointer, and a click lands on the wrong row.
+      const [draftsData, subsData, candidatesData] = await Promise.all(
+        [draftsRes, subsRes, candidatesRes].map(res => (res.ok ? res.json() : null)));
+      if (draftsData) setDrafts(draftsData.drafts || []);
+      if (subsData) setSubmissions(subsData.submissions || []);
+      if (candidatesData) setCandidates(candidatesData.candidates || []);
+      setCandidateError(candidatesData ? '' : 'Could not load candidates. Refresh to try again.');
     } catch (err) {
       console.error('Error fetching sourcing data:', err);
     } finally {
@@ -71,6 +67,10 @@ export default function SourcingView() {
     const timer = setTimeout(fetchData, 0);
     return () => clearTimeout(timer);
   }, [fetchData]);
+
+  // Only live forms accept submissions; a link to a draft or expired form just errors.
+  const isLive = (draft) => draft.status === 'active'
+    && !(draft.expiresAt && new Date(draft.expiresAt) <= new Date());
 
   const handleCopyLink = (draft) => {
     const link = `${window.location.origin}/form/${encodeURIComponent(draft.title)}/${draft.draftId}`;
@@ -156,7 +156,7 @@ export default function SourcingView() {
       </div>
 
       {/* KPI stats */}
-      <div className="kpi-grid" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 200px), 1fr))', gap: '20px', marginBottom: '24px' }}>
+      <div className="kpi-grid" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '20px', marginBottom: '24px' }}>
         <div className="glass-panel kpi-card">
           <div className="kpi-header">
             <span className="kpi-title">Active Templates</span>
@@ -201,7 +201,7 @@ export default function SourcingView() {
           <p style={{ fontSize: '13px' }}>Create a form template to start collecting submissions.</p>
         </div>
       ) : (
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(min(100%, 320px), 1fr))', gap: '20px', marginBottom: '24px' }}>
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(320px, 1fr))', gap: '20px', marginBottom: '24px' }}>
           {drafts.map(draft => (
             <div className="glass-panel" key={draft.draftId} style={{ padding: '20px', display: 'flex', flexDirection: 'column', gap: '14px' }}>
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
@@ -212,7 +212,7 @@ export default function SourcingView() {
                 <span style={{
                   fontSize: '11px', padding: '2px 8px', borderRadius: '4px', fontWeight: '600',
                   backgroundColor: draft.status === 'active' ? 'var(--color-success-glow)' : 'rgba(20,20,20,0.06)',
-                  color: draft.status === 'active' ? 'var(--text-success)' : 'var(--text-muted)'
+                  color: draft.status === 'active' ? 'var(--color-success)' : 'var(--text-muted)'
                 }}>
                   {draft.status ? draft.status.charAt(0).toUpperCase() + draft.status.slice(1) : 'Draft'}
                 </span>
@@ -231,14 +231,14 @@ export default function SourcingView() {
                   <strong style={{ color: 'var(--text-primary)' }}>{getSubmissionCount(draft.draftId)}</strong> submissions
                 </span>
                 <div style={{ display: 'flex', gap: '8px' }}>
-                  <button type="button"
+                  {isLive(draft) && <button type="button"
                     onClick={() => handleCopyLink(draft)}
                     title="Copy shareable link"
                     style={{ background: 'none', border: '1px solid var(--border-color)', borderRadius: '6px', padding: '6px 10px', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '5px', fontSize: '11px', color: 'var(--text-secondary)' }}
                   >
-                    {copiedId === draft.draftId ? <Check size={12} style={{ color: 'var(--text-success)' }} /> : <Copy size={12} />}
+                    {copiedId === draft.draftId ? <Check size={12} style={{ color: 'var(--color-success)' }} /> : <Copy size={12} />}
                     {copiedId === draft.draftId ? 'Copied' : 'Copy Link'}
-                  </button>
+                  </button>}
                   <button type="button"
                     onClick={() => navigate('/recruiter')}
                     title="Edit template"
@@ -258,11 +258,11 @@ export default function SourcingView() {
         <input className="form-input" aria-label="Search candidates" placeholder="Search name or email"
           value={candidateSearch} onChange={e => setCandidateSearch(e.target.value)} style={{ maxWidth: 360, marginBottom: 16 }} />
         {candidateError && <p role="alert">{candidateError}</p>}
-        {filteredCandidates.length === 0 ? <p>No candidates found.</p> : <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr)', gap: 8 }}>
+        {filteredCandidates.length === 0 ? <p>No candidates found.</p> : <div style={{ display: 'grid', gap: 8 }}>
           {filteredCandidates.map(candidate => <button type="button" key={candidate.id}
             onClick={() => openCandidate(candidate.id)} className="table-action-btn"
-            style={{ textAlign: 'left', padding: 12, display: 'flex', justifyContent: 'space-between', gap: 12 }}>
-            <span style={{ minWidth: 0, overflowWrap: 'anywhere' }}>{candidate.name || 'Name needs review'} · {candidate.email || 'Email needs review'}</span>
+            style={{ textAlign: 'left', padding: 12, display: 'flex', justifyContent: 'space-between' }}>
+            <span>{candidate.name || 'Name needs review'} · {candidate.email || 'Email needs review'}</span>
             <span>{candidate.status}</span>
           </button>)}
         </div>}

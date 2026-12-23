@@ -15,7 +15,9 @@ function useOnScreen(options) {
       observer.observe(ref.current);
     }
     
-    return () => observer.disconnect();
+    return () => {
+      if (ref.current) observer.unobserve(ref.current);
+    };
   }, [ref, options]);
   
   return [ref, isVisible];

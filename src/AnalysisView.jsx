@@ -1,141 +1,95 @@
-import { BarChart3, TrendingUp, Users, Target, Clock } from 'lucide-react';
-import { ResponsiveContainer, AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip, BarChart, Bar } from 'recharts';
+import { useState, useEffect } from 'react';
+import { BarChart3, Loader2, AlertTriangle } from 'lucide-react';
+import { ResponsiveContainer, XAxis, YAxis, CartesianGrid, Tooltip, BarChart, Bar } from 'recharts';
+import { getAuthToken } from './supabaseAuth';
+import './pages/HomePages.css';
 
-const funnelData = [
-  { stage: 'Sourced', count: 180 },
-  { stage: 'Applied', count: 132 },
-  { stage: 'Screened', count: 74 },
-  { stage: 'Interviewed', count: 38 },
-  { stage: 'Offered', count: 12 },
-  { stage: 'Hired', count: 8 }
+const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000';
+
+const STAGES = [
+  ['new', 'New'],
+  ['needs_contact_review', 'Needs review'],
+  ['screening', 'Screening'],
+  ['interview', 'Interview'],
+  ['offer', 'Offer'],
+  ['hired', 'Hired'],
+  ['rejected', 'Rejected'],
+  ['withdrawn', 'Withdrawn'],
 ];
 
-const sourceQuality = [
-  { source: 'GitHub', hires: 4, quality: 92 },
-  { source: 'LinkedIn', hires: 2, quality: 78 },
-  { source: 'Referral', hires: 1, quality: 95 },
-  { source: 'Job Board', hires: 1, quality: 61 }
-];
-
-const timeToHireTrend = [
-  { month: 'Jan', days: 34 },
-  { month: 'Feb', days: 31 },
-  { month: 'Mar', days: 29 },
-  { month: 'Apr', days: 26 },
-  { month: 'May', days: 24 },
-  { month: 'Jun', days: 22 }
-];
-
-const COLORS = ['#16A34A', '#141414', '#F97316', '#4A4A4A'];
-
+/**
+ * Recruiting pipeline built only from the user's candidates and interviews.
+ * With no candidates it shows an empty state — never sample numbers.
+ */
 export default function AnalysisView() {
-  const conversionRate = Math.round((funnelData[funnelData.length - 1].count / funnelData[0].count) * 100);
+  const [data, setData] = useState(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(null);
+
+  useEffect(() => {
+    (async () => {
+      try {
+        const token = await getAuthToken();
+        if (!token) { setError('Please sign in to see your recruiting pipeline.'); return; }
+        const res = await fetch(`${API_BASE_URL}/api/analysis/recruiting`, { headers: { Authorization: `Bearer ${token}` } });
+        if (!res.ok) throw new Error('load');
+        setData(await res.json());
+      } catch {
+        setError('Could not load recruiting data.');
+      } finally {
+        setLoading(false);
+      }
+    })();
+  }, []);
+
+  if (loading) return <div className="home-empty"><Loader2 size={20} className="spin" /> Loading recruiting data…</div>;
+
+  const stages = data?.stages || {};
+  const funnel = STAGES.map(([key, label]) => ({ stage: label, count: stages[key] || 0 }));
+  const total = data?.totalCandidates || 0;
 
   return (
-    <div className="analysis-container">
-      <div className="section-header">
-        <div>
-          <h2 className="section-title">
-            <BarChart3 size={20} style={{ color: 'var(--color-cyan)' }} />
-            Recruiting Analysis
-          </h2>
-          <p className="section-subtitle">Pipeline conversion, source quality, and time-to-hire trends across your recruiting funnel</p>
-          <span className="confidence-badge low" style={{ padding: '4px 10px', fontSize: '11px', fontWeight: 'bold' }}>
-            Sample preview
-          </span>
-        </div>
+    <div className="home-page">
+      <div className="home-head">
+        <h2>Recruiting analysis</h2>
+        <p>Where your candidates are in the pipeline, from your own applications.</p>
       </div>
 
-      <div className="kpi-grid" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 200px), 1fr))', gap: '20px', marginBottom: '24px' }}>
-        <div className="glass-panel kpi-card">
-          <div className="kpi-header">
-            <span className="kpi-title">Sourced to Hire</span>
-            <div className="kpi-icon-wrapper cyan"><Target size={16} /></div>
-          </div>
-          <div className="kpi-body">
-            <span className="kpi-value">{conversionRate}%</span>
-            <span className="kpi-trend positive"><TrendingUp size={12} /> Conversion rate</span>
-          </div>
-        </div>
-        <div className="glass-panel kpi-card">
-          <div className="kpi-header">
-            <span className="kpi-title">Avg. Time to Hire</span>
-            <div className="kpi-icon-wrapper purple"><Clock size={16} /></div>
-          </div>
-          <div className="kpi-body">
-            <span className="kpi-value">22 Days</span>
-            <span className="kpi-trend positive">-12 days YoY</span>
-          </div>
-        </div>
-        <div className="glass-panel kpi-card">
-          <div className="kpi-header">
-            <span className="kpi-title">Active Pipeline</span>
-            <div className="kpi-icon-wrapper cyan"><Users size={16} /></div>
-          </div>
-          <div className="kpi-body">
-            <span className="kpi-value">{funnelData[3].count} Candidates</span>
-            <span className="kpi-trend positive">In interview stage</span>
-          </div>
-        </div>
-      </div>
+      {error && <div className="ea-test-status error"><AlertTriangle size={14} />{error}</div>}
 
-      <div className="split-grid" style={{ marginBottom: '24px' }}>
-        {/* Funnel chart */}
-        <div className="glass-panel" style={{ padding: '20px' }}>
-          <h3 style={{ fontSize: '14px', fontWeight: '700', color: 'var(--text-primary)', marginBottom: '16px' }}>Hiring Funnel</h3>
-          <div style={{ height: '260px', width: '100%' }}>
-            <ResponsiveContainer width="100%" height="100%">
-              <BarChart data={funnelData} layout="vertical" margin={{ left: 10 }}>
-                <CartesianGrid strokeDasharray="3 3" stroke="rgba(20,20,20,0.05)" horizontal={false} />
-                <XAxis type="number" stroke="var(--text-muted)" fontSize={11} />
-                <YAxis type="category" dataKey="stage" stroke="var(--text-muted)" fontSize={11} width={90} />
-                <Tooltip contentStyle={{ backgroundColor: 'var(--bg-card)', borderColor: 'var(--border-color)', color: 'var(--text-primary)', borderRadius: '8px' }} />
-                <Bar dataKey="count" fill="var(--color-cyan)" radius={[0, 4, 4, 0]} />
-              </BarChart>
-            </ResponsiveContainer>
+      {!error && total === 0 ? (
+        <div className="home-card">
+          <div className="home-empty">
+            <BarChart3 size={28} style={{ color: '#94A3B8' }} aria-hidden="true" />
+            <p>No candidates yet. Publish a student template and share its link — each application becomes a candidate here.</p>
           </div>
         </div>
-
-        {/* Source quality */}
-        <div className="glass-panel" style={{ padding: '20px' }}>
-          <h3 style={{ fontSize: '14px', fontWeight: '700', color: 'var(--text-primary)', marginBottom: '16px' }}>Source Quality</h3>
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
-            {sourceQuality.map((s, idx) => (
-              <div key={s.source}>
-                <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '12.5px', marginBottom: '6px' }}>
-                  <span style={{ color: 'var(--text-primary)', fontWeight: '600' }}>{s.source}</span>
-                  <span style={{ color: 'var(--text-muted)' }}>{s.hires} hires &middot; {s.quality}% quality</span>
-                </div>
-                <div style={{ height: '6px', width: '100%', backgroundColor: 'rgba(20,20,20,0.06)', borderRadius: '3px', overflow: 'hidden' }}>
-                  <div style={{ height: '100%', width: `${s.quality}%`, backgroundColor: COLORS[idx % COLORS.length], borderRadius: '3px' }} />
-                </div>
-              </div>
-            ))}
+      ) : !error && (
+        <>
+          <div className="home-stat-grid">
+            <div className="home-card home-stat"><span className="home-meta">Candidates</span><b>{total}</b></div>
+            <div className="home-card home-stat"><span className="home-meta">Hired</span><b>{data.hiredCount || 0}</b></div>
+            <div className="home-card home-stat"><span className="home-meta">Hire rate</span><b>{data.conversionRate || 0}%</b></div>
+            <div className="home-card home-stat"><span className="home-meta">Avg. time to hire</span><b>{data.hiredCount ? `${data.avgTimeToHireDays} days` : '—'}</b></div>
+            <div className="home-card home-stat"><span className="home-meta">Interviews scheduled</span><b>{data.scheduledInterviews || 0}</b></div>
           </div>
-        </div>
-      </div>
 
-      {/* Time to hire trend */}
-      <div className="glass-panel" style={{ padding: '20px' }}>
-        <h3 style={{ fontSize: '14px', fontWeight: '700', color: 'var(--text-primary)', marginBottom: '16px' }}>Time-to-Hire Trend</h3>
-        <div style={{ height: '220px', width: '100%' }}>
-          <ResponsiveContainer width="100%" height="100%">
-            <AreaChart data={timeToHireTrend}>
-              <defs>
-                <linearGradient id="analysisGrad" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="5%" stopColor="var(--color-cyan)" stopOpacity={0.2} />
-                  <stop offset="95%" stopColor="var(--color-cyan)" stopOpacity={0} />
-                </linearGradient>
-              </defs>
-              <CartesianGrid strokeDasharray="3 3" stroke="rgba(20,20,20,0.05)" />
-              <XAxis dataKey="month" stroke="var(--text-muted)" fontSize={11} />
-              <YAxis stroke="var(--text-muted)" fontSize={11} />
-              <Tooltip contentStyle={{ backgroundColor: 'var(--bg-card)', borderColor: 'var(--border-color)', color: 'var(--text-primary)', borderRadius: '8px' }} />
-              <Area type="monotone" dataKey="days" name="Days to Hire" stroke="var(--color-cyan)" fillOpacity={1} fill="url(#analysisGrad)" />
-            </AreaChart>
-          </ResponsiveContainer>
-        </div>
-      </div>
+          <div className="home-card">
+            <h3 className="home-title" style={{ marginBottom: '12px' }}>Pipeline by stage</h3>
+            <div style={{ height: 300 }}>
+              <ResponsiveContainer width="100%" height="100%">
+                <BarChart data={funnel} layout="vertical" margin={{ left: 8, right: 16 }}>
+                  <CartesianGrid strokeDasharray="3 3" stroke="#F1F5F9" horizontal={false} />
+                  <XAxis type="number" allowDecimals={false} fontSize={11} stroke="#94A3B8" />
+                  <YAxis type="category" dataKey="stage" width={96} fontSize={11} stroke="#94A3B8" />
+                  <Tooltip />
+                  <Bar dataKey="count" name="Candidates" fill="#0E9384" radius={[0, 6, 6, 0]} />
+                </BarChart>
+              </ResponsiveContainer>
+            </div>
+          </div>
+        </>
+      )}
     </div>
   );
 }

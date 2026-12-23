@@ -208,7 +208,7 @@ function templateToPdf(data) {
       if (y > 780) { doc.addPage(); y = 50; }
       const stats = detail.fieldStats?.[field] || {};
       doc.fontSize(9).fillColor('#0f172a');
-      doc.text(field, 50, y);
+      doc.text(detail.fieldLabels?.[field] || field, 50, y);
       doc.text(String(stats.totalFilled ?? 0), 230, y);
       doc.text(`${stats.completionRate ?? 0}%`, 300, y);
       doc.text(stats.avg != null ? stats.avg.toFixed(1) : '—', 400, y);

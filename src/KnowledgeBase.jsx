@@ -1,9 +1,8 @@
 import { useState, useEffect } from 'react';
 import { Sparkles, Upload, FileText, Send, Trash2, Layers, CheckCircle2, Eye } from 'lucide-react';
 import { getAuthToken } from './supabaseAuth';
-import { confirmAction } from './utils/feedback.js';
 
-const API_BASE_URL = import.meta.env.VITE_API_URL || "http://localhost:8000";
+const API_BASE_URL = import.meta.env.VITE_API_URL || "http://localhost:5000";
 
 // Attach the Supabase access token so the KB service can authenticate
 // the caller instead of serving unauthenticated requests.
@@ -18,37 +17,14 @@ export default function KnowledgeBase() {
   // File upload state
   const [file, setFile] = useState(null);
   const [scope, setScope] = useState('team');
-  const [ownerId, setOwnerId] = useState('U12345');
-  const [teamId, setTeamId] = useState('T67890');
+  const [ownerId, setOwnerId] = useState('');
+  const [teamId, setTeamId] = useState('');
   const [chunkSize, setChunkSize] = useState(3000);
   const [chunkOverlap] = useState(300);
   
   // Slack ingestion state
   const [slackThreadTs, setSlackThreadTs] = useState(() => (Date.now() / 1000).toFixed(4));
-  const [slackMessagesJson, setSlackMessagesJson] = useState(
-    JSON.stringify([
-      {
-        "user_id": "U12345",
-        "text": "Hi team, what is the server address for the new Project Phoenix database?",
-        "timestamp": "1718283600"
-      },
-      {
-        "user_id": "U67890",
-        "text": "It is db-prod-phoenix.cluster-xyz.us-east-1.rds.amazonaws.com. Port is 5432.",
-        "timestamp": "1718283720"
-      },
-      {
-        "user_id": "U12345",
-        "text": "Thanks! Do we have TLS 1.3 enforced on it?",
-        "timestamp": "1718283840"
-      },
-      {
-        "user_id": "U67890",
-        "text": "Yes, sslmode is set to verify-full, and TLS 1.3 is strictly required by the security group rules.",
-        "timestamp": "1718283960"
-      }
-    ], null, 2)
-  );
+  const [slackMessagesJson, setSlackMessagesJson] = useState('');
 
   // General state
   const [documents, setDocuments] = useState([]);
@@ -56,6 +32,38 @@ export default function KnowledgeBase() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
   const [successMessage, setSuccessMessage] = useState(null);
+  const [askQuery, setAskQuery] = useState('');
+  const [askLoading, setAskLoading] = useState(false);
+  const [askResult, setAskResult] = useState(null);
+
+  const handleAskKb = async (e) => {
+    e.preventDefault();
+    if (!askQuery.trim()) return;
+    setAskLoading(true);
+    setAskResult(null);
+    try {
+      const headers = await authHeaders({ 'Content-Type': 'application/json' });
+      if (!headers.Authorization) {
+        setAskResult({
+          answer: 'Sign in with a workspace account to query your stored Knowledge Base with Gemini.',
+          citations: [],
+          source: 'demo',
+        });
+        return;
+      }
+      const res = await fetch(`${API_BASE_URL}/api/kb/ask`, {
+        method: 'POST',
+        headers,
+        body: JSON.stringify({ question: askQuery.trim() }),
+      });
+      const data = await res.json();
+      setAskResult(data);
+    } catch {
+      setAskResult({ answer: 'Failed to query Knowledge Base.', citations: [], source: 'error' });
+    } finally {
+      setAskLoading(false);
+    }
+  };
 
   // Fetch document registry on mount
   useEffect(() => {
@@ -64,28 +72,19 @@ export default function KnowledgeBase() {
 
   const fetchDocuments = async () => {
     try {
-      const response = await fetch(`${API_BASE_URL}/api/kb/documents`, {
-        headers: await authHeaders(),
-      });
+      const headers = await authHeaders();
+      if (!headers.Authorization) {
+        setDocuments([]);
+        return;
+      }
+      const response = await fetch(`${API_BASE_URL}/api/kb/documents`, { headers });
       if (!response.ok) throw new Error('Failed to fetch document registry.');
       const data = await response.json();
       setDocuments(data);
     } catch (err) {
       console.error(err);
-      // Fallback local mock data for static frontend stability
-      setDocuments([
-        {
-          document_id: "example-doc-123",
-          source_type: "file",
-          file_name: "Project_Phoenix_Architecture.txt",
-          scope: "team",
-          owner_id: "U12345",
-          team_id: "T67890",
-          created_at: new Date().toISOString(),
-          tags: ["database", "phoenix", "postgres", "ssl"],
-          total_chunks: 1
-        }
-      ]);
+      setDocuments([]);
+      setError('Could not load your documents.');
     }
   };
 
@@ -124,8 +123,8 @@ export default function KnowledgeBase() {
       });
 
       if (!response.ok) {
-        const errData = await response.json();
-        throw new Error(errData.detail || 'Failed to ingest file.');
+        const errData = await response.json().catch(() => ({}));
+        throw new Error(errData.detail || errData.error || 'Failed to ingest file.');
       }
 
       const result = await response.json();
@@ -174,8 +173,8 @@ export default function KnowledgeBase() {
       });
 
       if (!response.ok) {
-        const errData = await response.json();
-        throw new Error(errData.detail || 'Failed to ingest Slack thread.');
+        const errData = await response.json().catch(() => ({}));
+        throw new Error(errData.detail || errData.error || 'Failed to ingest Slack thread.');
       }
 
       const result = await response.json();
@@ -202,39 +201,15 @@ export default function KnowledgeBase() {
       setSuccessMessage(null);
     } catch (err) {
       setError(err.message);
-      // Fallback details mockup for frontend safety
-      setSelectedDocDetails({
-        document_id: docId,
-        file_name: "Project_Phoenix_Architecture.txt",
-        source_type: "file",
-        scope: "team",
-        owner_id: "U12345",
-        team_id: "T67890",
-        created_at: new Date().toISOString(),
-        chunks: [
-          {
-            chunk_id: `${docId}_chunk_0`,
-            content: "Project Phoenix is our next-generation backend overhaul. We are migrating databases from legacy servers to a modern PostgreSQL database. Security is our primary concern. We must enable TLS 1.3 for all database connections. In addition, we need to optimize performance.",
-            tokens_count: 52,
-            metadata: {
-              document_id: docId,
-              scope: "team",
-              owner_id: "U12345",
-              team_id: "T67890",
-              tags: ["database", "phoenix", "postgres", "ssl"],
-              source_type: "file",
-              created_at: new Date().toISOString()
-            }
-          }
-        ]
-      });
+      setSelectedDocDetails(null);
     } finally {
       setLoading(false);
     }
   };
 
-  const handleDeleteDoc = async (docId) => {
-    if (!await confirmAction({ title: 'Delete this document?', message: 'Its text and search data will be deleted too.', confirmLabel: 'Delete document' })) return;
+  const handleDeleteDoc = async (docId, e) => {
+    e.stopPropagation();
+    if (!confirm('Are you sure you want to delete this document and its chunk metadata?')) return;
     
     setLoading(true);
     setError(null);
@@ -271,7 +246,7 @@ export default function KnowledgeBase() {
       </div>
 
       {/* Main Grid */}
-      <div className="kb-grid split-grid" style={{ alignItems: 'start', marginBottom: '24px' }}>
+      <div className="kb-grid" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 260px), 1fr))', gap: '20px', alignItems: 'start', marginBottom: '24px' }}>
         
         {/* Left Side: Ingestion Forms */}
         <div className="glass-panel" style={{ padding: '24px' }}>
@@ -306,10 +281,10 @@ export default function KnowledgeBase() {
           </div>
 
           {/* SHARED METADATA CONTROLS */}
-          <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) minmax(0, 1fr)', gap: '12px', marginBottom: '16px' }}>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 260px), 1fr))', gap: '12px', marginBottom: '16px' }}>
             <div>
-              <label htmlFor="knowledgebase-scope-access-control" style={{ display: 'block', fontSize: '12px', color: 'var(--text-secondary)', marginBottom: '6px' }}>Scope Access Control</label>
-              <select id="knowledgebase-scope-access-control" 
+              <label htmlFor="kb-scope" style={{ display: 'block', fontSize: '12px', color: 'var(--text-secondary)', marginBottom: '6px' }}>Scope Access Control</label>
+              <select id="kb-scope" 
                 value={scope} 
                 onChange={(e) => setScope(e.target.value)}
                 style={{ width: '100%', padding: '10px', backgroundColor: 'rgba(255,255,255,0.03)', border: '1px solid var(--border-color)', borderRadius: '6px', color: 'var(--text-primary)', fontSize: '13px' }}
@@ -320,8 +295,8 @@ export default function KnowledgeBase() {
               </select>
             </div>
             <div>
-              <label htmlFor="knowledgebase-slack-team-id" style={{ display: 'block', fontSize: '12px', color: 'var(--text-secondary)', marginBottom: '6px' }}>Slack Team ID</label>
-              <input id="knowledgebase-slack-team-id" 
+              <label htmlFor="kb-team-id" style={{ display: 'block', fontSize: '12px', color: 'var(--text-secondary)', marginBottom: '6px' }}>Slack Team ID</label>
+              <input id="kb-team-id" 
                 type="text" 
                 value={teamId} 
                 onChange={(e) => setTeamId(e.target.value)}
@@ -330,10 +305,10 @@ export default function KnowledgeBase() {
             </div>
           </div>
 
-          <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) minmax(0, 1fr)', gap: '12px', marginBottom: '20px' }}>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 260px), 1fr))', gap: '12px', marginBottom: '20px' }}>
             <div>
-              <label htmlFor="knowledgebase-owner-slack-user-id" style={{ display: 'block', fontSize: '12px', color: 'var(--text-secondary)', marginBottom: '6px' }}>Owner Slack User ID</label>
-              <input id="knowledgebase-owner-slack-user-id" 
+              <label htmlFor="kb-owner-id" style={{ display: 'block', fontSize: '12px', color: 'var(--text-secondary)', marginBottom: '6px' }}>Owner Slack User ID</label>
+              <input id="kb-owner-id" 
                 type="text" 
                 value={ownerId} 
                 onChange={(e) => setOwnerId(e.target.value)}
@@ -342,11 +317,11 @@ export default function KnowledgeBase() {
             </div>
             {activeSubTab === 'file' && (
               <div>
-                <label style={{ display: 'block', fontSize: '12px', color: 'var(--text-secondary)', marginBottom: '6px' }}>
+                <label htmlFor="kb-chunk-size" style={{ display: 'block', fontSize: '12px', color: 'var(--text-secondary)', marginBottom: '6px' }}>
                   Chunk Target (Tokens)
                 </label>
                 <div style={{ display: 'flex', gap: '8px' }}>
-                  <select aria-label="Chunk target in tokens" 
+                  <select id="kb-chunk-size" 
                     value={chunkSize} 
                     onChange={(e) => setChunkSize(parseInt(e.target.value))}
                     style={{ flex: 1, padding: '10px', backgroundColor: 'rgba(255,255,255,0.03)', border: '1px solid var(--border-color)', borderRadius: '6px', color: 'var(--text-primary)', fontSize: '13px' }}
@@ -360,8 +335,8 @@ export default function KnowledgeBase() {
             )}
             {activeSubTab === 'slack' && (
               <div>
-                <label htmlFor="knowledgebase-slack-thread-ts" style={{ display: 'block', fontSize: '12px', color: 'var(--text-secondary)', marginBottom: '6px' }}>Slack Thread TS</label>
-                <input id="knowledgebase-slack-thread-ts" 
+                <label htmlFor="kb-thread-ts" style={{ display: 'block', fontSize: '12px', color: 'var(--text-secondary)', marginBottom: '6px' }}>Slack Thread TS</label>
+                <input id="kb-thread-ts" 
                   type="text" 
                   value={slackThreadTs} 
                   onChange={(e) => setSlackThreadTs(e.target.value)}
@@ -374,17 +349,28 @@ export default function KnowledgeBase() {
           {/* TAB 1: FILE FORM */}
           {activeSubTab === 'file' && (
             <form onSubmit={handleFileSubmit}>
-              <button
-                type="button"
-                className="plain-button"
-                style={{
-                  display: 'block', width: '100%',
+              <div 
+                style={{ 
                   border: '2px dashed var(--border-color)', borderRadius: '8px', padding: '30px 20px', 
                   textAlign: 'center', cursor: 'pointer', marginBottom: '20px', backgroundColor: 'rgba(255,255,255,0.01)',
                   transition: 'var(--transition-smooth)'
                 }}
+                role="button"
+                tabIndex={0}
+                aria-label={file ? `Selected file: ${file.name}. Choose a different file` : 'Choose a document to ingest'}
                 onDragOver={(e) => e.preventDefault()}
+                onDrop={(e) => {
+                  e.preventDefault();
+                  const dropped = e.dataTransfer?.files?.[0];
+                  if (dropped) { setFile(dropped); setError(null); }
+                }}
                 onClick={() => document.getElementById('kb-file-input').click()}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter' || e.key === ' ') {
+                    e.preventDefault();
+                    document.getElementById('kb-file-input').click();
+                  }
+                }}
               >
                 <Upload size={32} style={{ color: 'var(--color-cyan)', opacity: 0.8, marginBottom: '12px' }} />
                 <div style={{ fontSize: '14px', color: 'var(--text-primary)', fontWeight: '500', marginBottom: '4px' }}>
@@ -393,14 +379,14 @@ export default function KnowledgeBase() {
                 <div style={{ fontSize: '11px', color: 'var(--text-muted)' }}>
                   Accepts .txt, .pdf, or .docx text files
                 </div>
-              </button>
-              <input 
+                <input 
                   id="kb-file-input" 
                   type="file" 
-                  accept=".txt,.pdf,.docx" 
+                  accept=".pdf,.docx,.txt,.md,.csv" 
                   style={{ display: 'none' }} 
                   onChange={handleFileChange} 
                 />
+              </div>
 
               <button
                 type="submit"
@@ -417,16 +403,18 @@ export default function KnowledgeBase() {
           {activeSubTab === 'slack' && (
             <form onSubmit={handleSlackSubmit}>
               <div style={{ marginBottom: '20px' }}>
-                <label htmlFor="knowledgebase-simulated-slack-thread-messages" style={{ display: 'block', fontSize: '12px', color: 'var(--text-secondary)', marginBottom: '8px' }}>
+                <label htmlFor="kb-slack-json" style={{ display: 'block', fontSize: '12px', color: 'var(--text-secondary)', marginBottom: '8px' }}>
                   Simulated Slack Thread Messages (JSON Array)
                 </label>
-                <textarea id="knowledgebase-simulated-slack-thread-messages"
+                <textarea id="kb-slack-json"
                   value={slackMessagesJson}
                   onChange={(e) => setSlackMessagesJson(e.target.value)}
                   rows={8}
+                  aria-label="Slack thread messages as JSON"
+                  placeholder={'[\n  { "user_id": "U123", "text": "First message", "timestamp": "1718283600" },\n  { "user_id": "U456", "text": "A reply", "timestamp": "1718283720" }\n]'}
                   style={{
                     width: '100%', padding: '12px', backgroundColor: '#1c1e20', border: '1px solid var(--border-color)',
-                    borderRadius: '6px', color: 'var(--color-cyan)', fontFamily: 'monospace', fontSize: '12px', resize: 'vertical'
+                    borderRadius: '6px', color: '#E2E8F0', fontFamily: 'monospace', fontSize: '12px', resize: 'vertical'
                   }}
                 />
               </div>
@@ -443,13 +431,13 @@ export default function KnowledgeBase() {
           )}
           
           {error && (
-            <div style={{ marginTop: '16px', padding: '12px', backgroundColor: 'var(--color-danger-glow)', border: '1px solid var(--color-danger)', borderRadius: '6px', color: 'var(--text-danger)', fontSize: '13px' }}>
+            <div style={{ marginTop: '16px', padding: '12px', backgroundColor: 'var(--color-danger-glow)', border: '1px solid var(--color-danger)', borderRadius: '6px', color: 'var(--color-pink)', fontSize: '13px' }}>
               Error: {error}
             </div>
           )}
 
           {successMessage && (
-            <div style={{ marginTop: '16px', padding: '12px', backgroundColor: 'var(--color-success-glow)', border: '1px solid var(--color-success)', borderRadius: '6px', color: 'var(--text-success)', fontSize: '13px', display: 'flex', alignItems: 'center', gap: '8px' }}>
+            <div style={{ marginTop: '16px', padding: '12px', backgroundColor: 'var(--color-success-glow)', border: '1px solid var(--color-success)', borderRadius: '6px', color: 'var(--color-success)', fontSize: '13px', display: 'flex', alignItems: 'center', gap: '8px' }}>
               <CheckCircle2 size={16} />
               {successMessage}
             </div>
@@ -458,7 +446,7 @@ export default function KnowledgeBase() {
 
         {/* Right Side: Active Document Registry & Chunk Database */}
         <div className="glass-panel" style={{ padding: '24px', maxHeight: '530px', overflowY: 'auto' }}>
-          <h3 style={{ fontSize: '16px', fontWeight: '600', marginBottom: '16px', color: 'var(--text-primary)', display: 'flex', flexWrap: 'wrap', gap: '8px', alignItems: 'center', justifyItems: 'center', justifyContent: 'space-between' }}>
+          <h3 style={{ fontSize: '16px', fontWeight: '600', marginBottom: '16px', color: 'var(--text-primary)', display: 'flex', alignItems: 'center', justifyItems: 'center', justifyContent: 'space-between' }}>
             <span style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
               <FileText size={18} style={{ color: 'var(--color-purple)' }} />
               Ingested Documents Registry
@@ -480,11 +468,23 @@ export default function KnowledgeBase() {
               {documents.map((doc) => (
                 <div
                   key={doc.document_id}
-                  className="button-card"
+                  role="button"
+                  tabIndex={0}
+                  aria-label={`View ${doc.source_type === 'file' ? doc.file_name : 'Slack thread'} details`}
+                  onClick={() => handleViewDetails(doc.document_id)}
+                  onKeyDown={(e) => {
+                    if (e.target === e.currentTarget && (e.key === 'Enter' || e.key === ' ')) {
+                      e.preventDefault();
+                      handleViewDetails(doc.document_id);
+                    }
+                  }}
                   style={{
                     padding: '14px', borderRadius: '8px', border: '1px solid var(--border-color)',
+                    backgroundColor: 'rgba(255,255,255,0.01)', cursor: 'pointer', transition: 'var(--transition-smooth)',
                     display: 'flex', alignItems: 'center', justifyContent: 'space-between'
                   }}
+                  onMouseEnter={(e) => e.currentTarget.style.backgroundColor = 'rgba(255,255,255,0.03)'}
+                  onMouseLeave={(e) => e.currentTarget.style.backgroundColor = 'rgba(255,255,255,0.01)'}
                 >
                   <div style={{ flex: 1, minWidth: 0, paddingRight: '10px' }}>
                     <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '4px' }}>
@@ -499,9 +499,9 @@ export default function KnowledgeBase() {
                         Scope: <strong style={{ color: 'var(--text-primary)' }}>{doc.scope}</strong>
                       </span>
                     </div>
-                    <button type="button" className="plain-button card-button" onClick={() => handleViewDetails(doc.document_id)} style={{ display: 'block', maxWidth: '100%', fontSize: '13px', fontWeight: '600', color: 'var(--text-primary)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                    <div style={{ fontSize: '13px', fontWeight: '600', color: 'var(--text-primary)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
                       {doc.source_type === 'file' ? doc.file_name : `Slack Thread ID: ${doc.document_id.replace('slack_thread_', '')}`}
-                    </button>
+                    </div>
                     
                     {doc.tags && doc.tags.length > 0 && (
                       <div style={{ display: 'flex', flexWrap: 'wrap', gap: '4px', marginTop: '6px' }}>
@@ -518,8 +518,18 @@ export default function KnowledgeBase() {
                     <div style={{ textAlign: 'right', fontSize: '12px', color: 'var(--text-secondary)' }}>
                       <div>{doc.total_chunks} chunk(s)</div>
                     </div>
-                    <button type="button" className="plain-button delete-icon-hover" title="Delete document" style={{ color: 'var(--text-muted)' }} onClick={() => handleDeleteDoc(doc.document_id)}>
-                      <Trash2 size={16} />
+                    <button
+                      type="button"
+                      aria-label={`Delete ${doc.source_type === 'file' ? doc.file_name : 'Slack thread'}`}
+                      title="Delete document"
+                      onClick={(e) => handleDeleteDoc(doc.document_id, e)}
+                      style={{ display: 'flex', padding: '4px', border: 'none', background: 'none', cursor: 'pointer' }}
+                    >
+                      <Trash2
+                        size={16}
+                        className="delete-icon-hover"
+                        style={{ color: 'var(--text-muted)', transition: 'color 0.2s' }}
+                      />
                     </button>
                   </div>
                 </div>
@@ -527,6 +537,36 @@ export default function KnowledgeBase() {
             </div>
           )}
         </div>
+      </div>
+
+      {/* Ask Knowledge Base (RAG Q&A) */}
+      <div className="glass-panel" style={{ padding: '20px', marginBottom: '24px' }}>
+        <h3 style={{ fontSize: '15px', fontWeight: '700', color: 'var(--text-primary)', marginBottom: '10px', display: 'flex', alignItems: 'center', gap: '8px' }}>
+          <Sparkles size={16} style={{ color: 'var(--color-cyan)' }} />
+          Ask Knowledge Base (AI Q&amp;A)
+        </h3>
+        <form onSubmit={handleAskKb} style={{ display: 'flex', gap: '10px' }}>
+          <input aria-label="Question for the Knowledge Base"
+            type="text"
+            value={askQuery}
+            onChange={(e) => setAskQuery(e.target.value)}
+            placeholder="Ask a question across your ingested files & Slack threads..."
+            style={{ flex: 1, padding: '10px 12px', borderRadius: '6px', border: '1px solid var(--border-color)', backgroundColor: 'rgba(20,20,20,0.03)', color: 'var(--text-primary)', fontSize: '13px' }}
+          />
+          <button type="submit" className="table-action-btn" disabled={askLoading} style={{ padding: '10px 16px' }}>
+            {askLoading ? 'Searching...' : 'Ask AI'}
+          </button>
+        </form>
+        {askResult && (
+          <div style={{ marginTop: '14px', padding: '12px', borderRadius: '6px', backgroundColor: 'rgba(0, 240, 255, 0.05)', border: '1px solid rgba(0, 240, 255, 0.2)' }}>
+            <div style={{ fontSize: '13px', color: 'var(--text-primary)', whiteSpace: 'pre-wrap', lineHeight: 1.5 }}>{askResult.answer}</div>
+            {askResult.citations?.length > 0 && (
+              <div style={{ marginTop: '8px', fontSize: '11px', color: 'var(--text-muted)' }}>
+                Sources: {askResult.citations.map((c) => c.file_name).join(', ')} ({askResult.source})
+              </div>
+            )}
+          </div>
+        )}
       </div>
 
       {/* Detail view showing generated chunks, raw contents, tokens and schemas */}

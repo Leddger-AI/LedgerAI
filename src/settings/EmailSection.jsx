@@ -1,7 +1,6 @@
 import { useState, useEffect } from 'react';
-import { Mail, Loader2, Send, Plus, Trash2, Star, Edit2, X } from 'lucide-react';
+import { Mail, CheckCircle2, Loader2, Send, AlertCircle, Plus, Trash2, Star, Edit2, X } from 'lucide-react';
 import { getCurrentSession } from '../supabaseAuth';
-import { confirmAction, showError, showSuccess } from '../utils/feedback.js';
 
 const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000';
 
@@ -12,6 +11,8 @@ export default function EmailSection() {
   const [editingId, setEditingId] = useState(null);
   const [saving, setSaving] = useState(false);
   const [testingId, setTestingId] = useState(null);
+  const [successMsg, setSuccessMsg] = useState('');
+  const [errorMsg, setErrorMsg] = useState('');
 
   const [email, setEmail] = useState('');
   const [label, setLabel] = useState('');
@@ -22,6 +23,18 @@ export default function EmailSection() {
   const [clientId, setClientId] = useState('');
   const [clientSecret, setClientSecret] = useState('');
   const [refreshToken, setRefreshToken] = useState('');
+
+  const showSuccess = (msg) => {
+    setSuccessMsg(msg);
+    setErrorMsg('');
+    setTimeout(() => setSuccessMsg(''), 3000);
+  };
+
+  const showError = (msg) => {
+    setErrorMsg(msg);
+    setSuccessMsg('');
+    setTimeout(() => setErrorMsg(''), 4000);
+  };
 
   const resetForm = () => {
     setEmail('');
@@ -48,7 +61,7 @@ export default function EmailSection() {
         const data = await res.json();
         setAccounts(data.accounts || []);
       }
-    } catch {
+    } catch (err) {
       // ignore
     } finally {
       setLoading(false);
@@ -62,6 +75,7 @@ export default function EmailSection() {
   const handleSave = async (e) => {
     e.preventDefault();
     setSaving(true);
+    setErrorMsg('');
     try {
       const session = await getCurrentSession();
 
@@ -93,7 +107,7 @@ export default function EmailSection() {
         const data = await res.json().catch(() => ({}));
         showError(data.error || 'Failed to save');
       }
-    } catch {
+    } catch (err) {
       showError('Network error. Please try again.');
     } finally {
       setSaving(false);
@@ -114,8 +128,8 @@ export default function EmailSection() {
     setRefreshToken('');
   };
 
-  const handleDelete = async (id, email) => {
-    if (!await confirmAction({ title: 'Delete this email account?', message: `You will no longer be able to send from ${email}.`, confirmLabel: 'Delete account' })) return;
+  const handleDelete = async (id) => {
+    if (!confirm('Delete this email account?')) return;
     try {
       const session = await getCurrentSession();
       const res = await fetch(`${API_BASE_URL}/api/email/accounts/${id}`, {
@@ -128,7 +142,7 @@ export default function EmailSection() {
       } else {
         showError('Failed to delete account.');
       }
-    } catch {
+    } catch (err) {
       showError('Network error.');
     }
   };
@@ -144,13 +158,14 @@ export default function EmailSection() {
         showSuccess('Default sender updated.');
         fetchAccounts();
       }
-    } catch {
+    } catch (err) {
       showError('Network error.');
     }
   };
 
   const handleTestSend = async (id) => {
     setTestingId(id);
+    setErrorMsg('');
     try {
       const session = await getCurrentSession();
       const res = await fetch(`${API_BASE_URL}/api/email/accounts/${id}/test`, {
@@ -163,7 +178,7 @@ export default function EmailSection() {
         const data = await res.json().catch(() => ({}));
         showError(data.error || 'Test email failed.');
       }
-    } catch {
+    } catch (err) {
       showError('Network error.');
     } finally {
       setTestingId(null);
@@ -181,6 +196,20 @@ export default function EmailSection() {
 
   return (
     <div>
+      {successMsg && (
+        <div className="settings-success">
+          <CheckCircle2 size={16} />
+          <span>{successMsg}</span>
+        </div>
+      )}
+
+      {errorMsg && (
+        <div className="settings-success" style={{ background: 'var(--color-danger-glow)', borderColor: 'var(--color-danger)', color: 'var(--color-danger)' }}>
+          <AlertCircle size={16} />
+          <span>{errorMsg}</span>
+        </div>
+      )}
+
       <div className="settings-card">
         <div className="settings-card-title">
           <Mail size={18} style={{ color: 'var(--color-cyan)' }} />
@@ -222,7 +251,7 @@ export default function EmailSection() {
               <button type="button" className="settings-btn" style={{ padding: '6px 8px' }} onClick={() => handleEdit(account)} title="Edit">
                 <Edit2 size={14} />
               </button>
-              <button type="button" className="settings-btn settings-btn-danger" style={{ padding: '6px 8px' }} onClick={() => handleDelete(account.id, account.email)} title="Delete">
+              <button type="button" className="settings-btn settings-btn-danger" style={{ padding: '6px 8px' }} onClick={() => handleDelete(account.id)} title="Delete">
                 <Trash2 size={14} />
               </button>
             </div>
@@ -249,32 +278,32 @@ export default function EmailSection() {
 
             <div className="settings-grid-2">
               <div className="settings-field">
-                <label htmlFor="email-email-address" className="settings-label">Email Address</label>
-                <input id="email-email-address" type="email" className="settings-input" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="your@gmail.com" required disabled={!!editingId} />
+                <label className="settings-label" htmlFor="email-address">Email Address</label>
+                <input id="email-address" type="email" className="settings-input" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="your@gmail.com" required disabled={!!editingId} />
               </div>
               <div className="settings-field">
-                <label htmlFor="email-label" className="settings-label">Label (optional)</label>
+                <label className="settings-label" htmlFor="email-label">Label (optional)</label>
                 <input id="email-label" type="text" className="settings-input" value={label} onChange={(e) => setLabel(e.target.value)} placeholder="Work, Personal, etc." />
               </div>
             </div>
 
             <div className="settings-grid-2">
               <div className="settings-field">
-                <label htmlFor="email-authentication-method" className="settings-label">Authentication Method</label>
-                <select id="email-authentication-method" className="settings-select" value={authMethod} onChange={(e) => setAuthMethod(e.target.value)}>
+                <label className="settings-label" htmlFor="email-auth-method">Authentication Method</label>
+                <select id="email-auth-method" className="settings-select" value={authMethod} onChange={(e) => setAuthMethod(e.target.value)}>
                   <option value="app_password">App Password</option>
                   <option value="oauth2">OAuth2</option>
                 </select>
               </div>
               <div className="settings-field">
-                <label htmlFor="email-smtp-host" className="settings-label">SMTP Host</label>
+                <label className="settings-label" htmlFor="email-smtp-host">SMTP Host</label>
                 <input id="email-smtp-host" type="text" className="settings-input" value={smtpHost} onChange={(e) => setSmtpHost(e.target.value)} placeholder="smtp.gmail.com" />
               </div>
             </div>
 
             {authMethod === 'app_password' ? (
               <div className="settings-field">
-                <label htmlFor="email-app-password" className="settings-label">App Password</label>
+                <label className="settings-label" htmlFor="email-app-password">App Password</label>
                 <input id="email-app-password" type="password" className="settings-input" value={appPassword} onChange={(e) => setAppPassword(e.target.value)} placeholder={editingId ? 'Leave empty to keep existing' : '16-character app password'} required={!editingId} />
                 <div className="settings-hint">Generate in Google Account → Security → App Passwords. Encrypted with AES-256-GCM.</div>
               </div>
@@ -282,16 +311,16 @@ export default function EmailSection() {
               <>
                 <div className="settings-grid-2">
                   <div className="settings-field">
-                    <label htmlFor="email-client-id" className="settings-label">Client ID</label>
+                    <label className="settings-label" htmlFor="email-client-id">Client ID</label>
                     <input id="email-client-id" type="text" className="settings-input" value={clientId} onChange={(e) => setClientId(e.target.value)} placeholder="OAuth2 client ID" />
                   </div>
                   <div className="settings-field">
-                    <label htmlFor="email-client-secret" className="settings-label">Client Secret</label>
+                    <label className="settings-label" htmlFor="email-client-secret">Client Secret</label>
                     <input id="email-client-secret" type="password" className="settings-input" value={clientSecret} onChange={(e) => setClientSecret(e.target.value)} placeholder={editingId ? 'Leave empty to keep existing' : 'OAuth2 client secret'} />
                   </div>
                 </div>
                 <div className="settings-field">
-                  <label htmlFor="email-refresh-token" className="settings-label">Refresh Token</label>
+                  <label className="settings-label" htmlFor="email-refresh-token">Refresh Token</label>
                   <input id="email-refresh-token" type="password" className="settings-input" value={refreshToken} onChange={(e) => setRefreshToken(e.target.value)} placeholder={editingId ? 'Leave empty to keep existing' : 'OAuth2 refresh token'} />
                 </div>
               </>

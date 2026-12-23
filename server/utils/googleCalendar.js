@@ -9,8 +9,8 @@ const EVENTS_SCOPE = 'https://www.googleapis.com/auth/calendar.events.readonly';
 const SCOPES = [EVENTS_SCOPE, 'https://www.googleapis.com/auth/userinfo.email'];
 const STATE_MAX_AGE = 10 * 60_000;
 
-// Tests run against a stand-in for Google. Ignored outside NODE_ENV=test.
-const google = (host, path) => `${(process.env.NODE_ENV === 'test' && process.env.TEST_GOOGLE_URL) || `https://${host}`}${path}`;
+// Tests run against a stand-in for Google. Ignored in production.
+const google = (host, path) => `${(process.env.NODE_ENV !== 'production' && process.env.TEST_GOOGLE_URL) || `https://${host}`}${path}`;
 
 class ReconnectNeeded extends Error {}
 class SyncTokenExpired extends Error {}

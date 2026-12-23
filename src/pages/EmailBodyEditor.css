@@ -46,7 +46,7 @@
 }
 .subject-input:empty:before {
   content: attr(placeholder);
-  color: var(--text-muted);
+  color: #64748B;
   pointer-events: none;
   display: block; /* For Firefox */
 }
@@ -74,7 +74,7 @@
 }
 .body-input:empty:before {
   content: attr(placeholder);
-  color: var(--text-muted);
+  color: #64748B;
   pointer-events: none;
   display: block; /* For Firefox */
 }
@@ -86,7 +86,7 @@
 .variable-pill {
   display: inline-block;
   background-color: #EFF6FF;
-  color: #1D4ED8;
+  color: #3B82F6;
   padding: 2px 8px;
   border-radius: 12px;
   font-size: 13px;
@@ -99,8 +99,6 @@
 /* Toolbar */
 .editor-toolbar {
   display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
   justify-content: space-between;
   align-items: center;
   padding: 12px 20px;
@@ -112,7 +110,6 @@
 
 .toolbar-left {
   display: flex;
-  flex-wrap: wrap;
   align-items: center;
   gap: 4px;
 }
@@ -209,14 +206,14 @@
 }
 
 @media (max-width: 1100px) {
-  /* Stacked: each card is as tall as its content, or it covers the next one. */
+  /* Stacked layout: size to content (the container scrolls) so a wrapped
+     toolbar can't spill onto the Check Template card below */
   .email-editor-layout {
     grid-template-columns: minmax(0, 1fr);
     flex: none;
   }
   .editor-card {
     height: auto;
-    min-height: 0;
   }
 }
 
@@ -332,7 +329,7 @@
 
 .data-source-desc {
   font-size: 13px;
-  color: var(--text-secondary);
+  color: #64748B;
   margin: 0 0 20px 0;
   line-height: 1.5;
 }
@@ -366,7 +363,7 @@
   background-color: #ECFDF5;
   border: 1px solid #A7F3D0;
   border-radius: 6px;
-  color: var(--text-success);
+  color: #059669;
   font-size: 13px;
   font-weight: 500;
   text-align: center;
@@ -384,7 +381,7 @@
   border: 1px solid #A7F3D0;
   border-radius: 4px;
   background-color: #FFFFFF;
-  color: var(--text-success);
+  color: #059669;
   font-size: 11px;
   font-weight: 600;
   cursor: pointer;
@@ -415,7 +412,7 @@
   border: 1px solid #E2E8F0;
   border-radius: 8px;
   background-color: #FFFFFF;
-  color: var(--text-secondary);
+  color: #64748B;
   font-size: 13px;
   font-weight: 600;
   cursor: pointer;
@@ -462,7 +459,7 @@
 .ds-roster-chip button {
   border: none;
   background: none;
-  color: #1D4ED8;
+  color: #3B82F6;
   font-size: 12px;
   font-weight: 600;
   cursor: pointer;
@@ -540,7 +537,7 @@
 }
 
 .ds-modal-close {
-  color: var(--text-muted);
+  color: #94a3b8;
   cursor: pointer;
 }
 
@@ -602,11 +599,11 @@
 .ds-cloud-loading span,
 .ds-cloud-error span {
   font-size: 13px;
-  color: var(--text-secondary);
+  color: #64748B;
 }
 
 .ds-cloud-error {
-  color: var(--text-danger);
+  color: #EF4444;
 }
 
 .ds-cloud-empty p {
@@ -618,7 +615,7 @@
 
 .ds-cloud-empty span {
   font-size: 12px;
-  color: var(--text-muted);
+  color: #64748B;
 }
 
 .ds-retry-btn {
@@ -686,7 +683,7 @@
 
 .ds-cloud-item-meta {
   font-size: 11px;
-  color: var(--text-muted);
+  color: #64748B;
 }
 
 .ds-spinner {
@@ -746,12 +743,12 @@
 }
 
 .save-toast.success {
-  background-color: #047857;
+  background-color: #10B981;
   color: #FFFFFF;
 }
 
 .save-toast.error {
-  background-color: #DC2626;
+  background-color: #EF4444;
   color: #FFFFFF;
 }
 
@@ -802,13 +799,13 @@
   white-space: nowrap;
 }
 
-.insight-chip.ok { background: #ECFDF5; color: var(--text-success); }
-.insight-chip.warn { background: #FEF3C7; color: var(--text-warning); }
+.insight-chip.ok { background: #ECFDF5; color: #047857; }
+.insight-chip.warn { background: #FEF3C7; color: #B45309; }
 .insight-chip.bad { background: #FEE2E2; color: #B91C1C; }
 
 .insight-hint {
   font-size: 11px;
-  color: var(--text-muted);
+  color: #64748B;
   margin: 8px 0 0 0;
   line-height: 1.5;
 }

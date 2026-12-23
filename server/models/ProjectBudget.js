@@ -1,7 +1,8 @@
 const mongoose = require('mongoose');
 
-// Monthly spend cap per project. Progress is computed live from meetings
-// (duration x rate x attendees, current month, grouped by ai_project).
+// Monthly meeting-time budget per project, in person-hours (`monthlyCap`).
+// Usage is computed live from meetings (duration x attendees, current UTC
+// month, grouped by ai_project). LedgerAI does not track money.
 const ProjectBudgetSchema = new mongoose.Schema({
   ownerUid: {
     type: String,

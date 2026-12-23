@@ -13,10 +13,27 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  server:
-    name: Server tests
+  frontend:
+    name: Lint and build
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: package-lock.json
+      # --ignore-scripts skips the root postinstall (server deps install in the backend job)
+      - run: npm ci --ignore-scripts
+      - run: npm run lint
+      - run: npm run build
+
+  backend:
+    name: Backend tests
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: server
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -24,15 +41,19 @@ jobs:
           node-version: 22
           cache: npm
           cache-dependency-path: server/package-lock.json
+      # mongodb-memory-server downloads a MongoDB binary on first run
+      - uses: actions/cache@v4
+        with:
+          path: ~/.cache/mongodb-binaries
+          key: mongodb-binaries-${{ runner.os }}-${{ hashFiles('server/package-lock.json') }}
       - run: npm ci
-        working-directory: server
-      - run: npm test
-        working-directory: server
+      - run: npx jest --config jest.config.js --ci
+        env:
+          NODE_ENV: test
 
-  web:
-    name: Lint, build and browser tests
+  e2e:
+    name: Browser tests
     runs-on: ubuntu-latest
-    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -42,16 +63,15 @@ jobs:
           cache-dependency-path: |
             package-lock.json
             server/package-lock.json
-      - run: npm ci --ignore-scripts # the next step installs the server
+      - run: npm ci --ignore-scripts
       - run: npm ci
         working-directory: server
-      - run: npm run lint
-      - run: npm run build
       - run: npx playwright install --only-shell chromium # the runner already has the system packages it needs
+      # Runs against local stand-ins only; needs no secrets
       - run: npm run test:e2e
       - uses: actions/upload-artifact@v4
         if: failure()
         with:
-          name: browser-test-results
+          name: playwright-traces
           path: test-results
-          if-no-files-found: ignore
+          retention-days: 7

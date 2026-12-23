@@ -6,8 +6,7 @@ import {
   Search, Mic, CalendarDays, ArrowRight, Lock, Mail, ShieldCheck,
 } from 'lucide-react';
 import { getAuthToken } from '../supabaseAuth';
-import { api } from '../utils/api.js';
-import { UNASSIGNED, money, spentThisMonth } from '../utils/meetings.js';
+import CommandCenterTreePanel from '../components/CommandCenterTreePanel';
 import './OverviewDashboard.css';
 
 const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000';
@@ -19,23 +18,18 @@ function startOfDay(d) {
   return x.getTime();
 }
 
-// Enter and Space both press a button; stop Space from scrolling the page.
-const isPress = (event) => {
-  if (event.key !== 'Enter' && event.key !== ' ') return false;
-  event.preventDefault();
-  return true;
-};
+// Meeting time in person-hours: 12.5 → "12.5 h". LedgerAI never shows money.
+const fmtH = (h) => `${(Number(h) || 0).toLocaleString(undefined, { maximumFractionDigits: 1 })} h`;
 
-export default function OverviewDashboard({ dynamicData, projectSpendsSum, meetings, onChanged, onNavigate }) {
+export default function OverviewDashboard({ dynamicData, projectHoursShare = [], meetings, onNavigate }) {
   const [senderOk, setSenderOk] = useState(null);
+  const [monthHours, setMonthHours] = useState(null);
   const [query, setQuery] = useState('');
   const [chip, setChip] = useState('All');
   const [range, setRange] = useState('Today');
   const [model, setModel] = useState('approval');
   const [dayFilter, setDayFilter] = useState(null);
   const [rolesSummary, setRolesSummary] = useState(null);
-  const [threshold, setThreshold] = useState('');
-  const [thresholdMsg, setThresholdMsg] = useState(null);
   const [now] = useState(() => Date.now());
   const go = (tab) => onNavigate && onNavigate(tab);
 
@@ -52,14 +46,20 @@ export default function OverviewDashboard({ dynamicData, projectSpendsSum, meeti
       try {
         const token = await getAuthToken();
         if (!token) return;
-        const [aRes, dRes] = await Promise.all([
+        const [aRes, bRes, dRes] = await Promise.all([
           fetch(`${API_BASE_URL}/api/email/accounts`, { headers: { Authorization: `Bearer ${token}` } }).catch(() => null),
+          fetch(`${API_BASE_URL}/api/budgets/overview`, { headers: { Authorization: `Bearer ${token}` } }).catch(() => null),
           fetch(`${API_BASE_URL}/api/drafts`, { headers: { Authorization: `Bearer ${token}` } }).catch(() => null),
         ]);
         if (cancelled) return;
         if (aRes && aRes.ok) {
           const d = await aRes.json().catch(() => ({}));
           setSenderOk((d.accounts || []).length > 0);
+        }
+        if (bRes && bRes.ok) {
+          const d = await bRes.json().catch(() => ({}));
+          const rows = d.rows || [];
+          setMonthHours(rows.reduce((a, r) => a + (r.usedHours || 0), 0));
         }
         if (dRes && dRes.ok) {
           const d = await dRes.json().catch(() => ({}));
@@ -76,8 +76,8 @@ export default function OverviewDashboard({ dynamicData, projectSpendsSum, meeti
 
   const activeDays = useMemo(() => {
     const set = new Set();
-    meetings.forEach((m) => {
-      const t = m.start_time;
+    (meetings || []).forEach((m) => {
+      const t = m.start_time || m.startTime || m.time;
       const d = t ? new Date(t).getTime() : NaN;
       if (!Number.isNaN(d)) set.add(startOfDay(d));
     });
@@ -101,18 +101,21 @@ export default function OverviewDashboard({ dynamicData, projectSpendsSum, meeti
 
   const activity = useMemo(() => {
     const q = query.toLowerCase();
-    return meetings
-      .filter((m) => (m.title || '').toLowerCase().includes(q) || m.projectCosts.some((part) => part.project.toLowerCase().includes(q)))
+    return (meetings || [])
+      .filter((m) => (m.title || '').toLowerCase().includes(q) || (m.project || '').toLowerCase().includes(q))
       .filter((m) => {
         if (dayFilter) {
-          const t = m.start_time;
+          const t = m.start_time || m.startTime || m.time;
           const d = t ? new Date(t).getTime() : NaN;
           if (Number.isNaN(d) || startOfDay(d) !== dayFilter) return false;
         }
-        if (chip === 'Team') return m.attendeeCount > 1;
-        if (chip === 'Insights') return m.status === 'needs_review';
+        if (chip === 'Team') return (m.attendees || []).length > 1;
+        if (chip === 'Insights') {
+          const c = Number(m.confidence ?? m.ai_confidence ?? 100);
+          return (c <= 1 && c > 0 ? c * 100 : c) < 70 || m.status === 'needs_review';
+        }
         if (chip === 'Today') {
-          const t = m.start_time;
+          const t = m.start_time || m.startTime || m.time;
           const d = t ? new Date(t).getTime() : NaN;
           return !Number.isNaN(d) && startOfDay(d) === startOfDay(new Date());
         }
@@ -122,49 +125,52 @@ export default function OverviewDashboard({ dynamicData, projectSpendsSum, meeti
   }, [meetings, query, chip, dayFilter]);
 
   const top4 = useMemo(() => {
-    const total = projectSpendsSum.reduce((a, p) => a + p.cost, 0) || 1;
-    return projectSpendsSum.slice(0, 4).map((p) => ({ ...p, share: Math.round((p.cost / total) * 100) }));
-  }, [projectSpendsSum]);
+    const total = projectHoursShare.reduce((a, p) => a + p.hours, 0) || 1;
+    return projectHoursShare.slice(0, 4).map((p) => ({ ...p, share: Math.round((p.hours / total) * 100) }));
+  }, [projectHoursShare]);
 
-  const maxAct = Math.max(1, ...activity.map((m) => Number(m.cost) || 0));
-  const trend = dynamicData.costOverTime || [];
+  const maxAct = Math.max(1, ...activity.map((m) => Number(m.hours) || 0));
+  const trend = dynamicData.hoursOverTime || [];
   // No fabricated fallback: with no data there is no trend to report.
-  const delta = trend.length > 1 && trend[0].cost > 0
-    ? Math.round(((trend[trend.length - 1].cost - trend[0].cost) / trend[0].cost) * 100)
+  const delta = trend.length > 1 && trend[0].hours > 0
+    ? Math.round(((trend[trend.length - 1].hours - trend[0].hours) / trend[0].hours) * 100)
     : null;
-  const reviewOpen = dynamicData.anomalies;
+  const reviewOpen = meetings.filter((m) => m.status === 'needs_review').length;
 
-  // Only meetings that have started: later ones have not cost anything yet.
   const rangedMeetings = useMemo(() => {
-    const started = meetings.filter((m) => m.start_time && !m.isPlanned);
-    if (range === 'All') return started;
-    if (range === 'Month') return spentThisMonth(started);
-    const from = startOfDay(now) - (range === 'Week' ? 6 : 0) * 86400000;
-    return started.filter((m) => new Date(m.start_time).getTime() >= from);
+    if (range === 'All') return meetings || [];
+    const span = range === 'Today' ? 86400000 : range === 'Week' ? 7 * 86400000 : 30 * 86400000;
+    const cutoff = now - span;
+    return (meetings || []).filter((m) => {
+      const t = m.start_time || m.startTime || m.time;
+      const d = t ? new Date(t).getTime() : NaN;
+      return !Number.isNaN(d) && d >= cutoff;
+    });
   }, [meetings, range, now]);
-  const rangedCost = rangedMeetings.reduce((a, m) => a + m.cost, 0);
-  const rangedMinutes = rangedMeetings.reduce((a, m) => a + m.minutes, 0);
-  const burnPerMin = rangedMinutes ? rangedCost / rangedMinutes : 0;
-  const share = (sum) => (rangedMeetings.length ? Math.round(sum / rangedMeetings.length) : null);
-  const approvalRate = share(rangedMeetings.filter((m) => m.status === 'approved').length * 100);
-  const avgConf = share(rangedMeetings.reduce((a, m) => a + m.confidence, 0));
+  const rangedHours = useMemo(
+    () => Math.round(rangedMeetings.reduce((a, m) => a + (Number(m.hours) || 0), 0) * 10) / 10,
+    [rangedMeetings]
+  );
+  const approvalRate = useMemo(() => {
+    const list = rangedMeetings.length ? rangedMeetings : meetings || [];
+    if (!list.length) return dynamicData.accuracy ?? null;
+    return Math.round((list.filter((m) => m.status === 'approved').length / list.length) * 100);
+  }, [rangedMeetings, meetings, dynamicData.accuracy]);
+  const avgConf = useMemo(() => {
+    const list = rangedMeetings.length ? rangedMeetings : meetings || [];
+    if (!list.length) return dynamicData.accuracy ?? null;
+    const vals = list.map((m) => {
+      const c = Number(m.confidence ?? m.ai_confidence ?? 0);
+      return c <= 1 && c > 0 ? c * 100 : c;
+    });
+    return Math.round(vals.reduce((a, v) => a + v, 0) / vals.length);
+  }, [rangedMeetings, meetings, dynamicData.accuracy]);
   const shownAccuracy = model === 'approval' ? approvalRate : avgConf;
-  const accuracyLabel = shownAccuracy === null ? '—' : `${shownAccuracy}%`;
-  const needsReview = meetings.filter((m) => m.status === 'needs_review').slice(0, 4);
-  const topProject = top4.find((project) => project.name !== UNASSIGNED);
-
-  const setCap = async () => {
-    const monthlyCap = Number(threshold);
-    if (!monthlyCap || monthlyCap <= 0) { setThresholdMsg('Enter an amount first.'); return; }
-    try {
-      await api('/budgets', { method: 'POST', body: { project: topProject.name, monthlyCap } });
-      setThresholdMsg(`Monthly cap saved: ${money(monthlyCap)}. You get an alert at 80% and 100%.`);
-      setThreshold('');
-      onChanged?.();
-    } catch (error) {
-      setThresholdMsg(error.message);
-    }
-  };
+  const accuracyLabel = shownAccuracy === null || shownAccuracy === undefined ? '—' : `${shownAccuracy}%`;
+  const needsReview = useMemo(
+    () => (meetings || []).filter((m) => m.status === 'needs_review' || Number(m.confidence ?? m.ai_confidence ?? 100) < 70).slice(0, 4),
+    [meetings]
+  );
 
   return (
     <div className="ov-wrap">
@@ -179,7 +185,7 @@ export default function OverviewDashboard({ dynamicData, projectSpendsSum, meeti
         <button type="button"
           className="ov-iconbtn"
           onClick={() => go('Calendar')}
-          title={meetings.filter((m) => { const t = m.start_time; return t && startOfDay(t) === startOfDay(new Date()); }).length + ' meetings today'}
+          title={(meetings || []).filter((m) => { const t = m.start_time || m.startTime || m.time; return t && startOfDay(t) === startOfDay(new Date()); }).length + ' meetings today'}
         >
           <CalendarDays size={16} />
           {activeDays.size > 0 && <span className="ov-dot" />}
@@ -193,27 +199,25 @@ export default function OverviewDashboard({ dynamicData, projectSpendsSum, meeti
 
       <div className="ov-bento">
         <div className="ov-card b-wallet">
-          <div className="ov-cardhead"><span className="ov-label">Meeting spend this month</span></div>
-          <div className="ov-sub">Time-cost, not money out</div>
-          <div className="ov-cardnum">{money(dynamicData.totalCost)}</div>
-          <div className="ov-sub"><b>${burnPerMin.toFixed(2)}/min</b> on average, {range === 'All' ? 'all time' : range === 'Today' ? 'today' : `this ${range.toLowerCase()}`}</div>
+          <div className="ov-cardhead"><span className="ov-label">Meeting time</span></div>
+          <div className="ov-sub">Person-hours this month</div>
+          <div className="ov-cardnum">{fmtH(monthHours ?? dynamicData.totalHours)}</div>
           <div className="ov-btnrow">
-            <button type="button" className="ov-pill dark" onClick={() => go('Live Ticker')}>Tick</button>
-            <button type="button" className="ov-pill" onClick={() => go('Budgets')}>Cap</button>
+            <button type="button" className="ov-pill dark" onClick={() => go('Live Ticker')}>Time a meeting</button>
+            <button type="button" className="ov-pill" onClick={() => go('Budgets')}>Time budgets</button>
           </div>
           <div className="ov-feerow">
             <span className="ov-sub">Accuracy <b>{accuracyLabel}</b></span>
-            <button type="button" className="ov-link" onClick={() => go('Budgets')}>Edit caps limitation</button>
           </div>
         </div>
 
         <div className="ov-card b-attr">
-          <div className="ov-kv"><span className="ov-label">Meeting cost</span>
+          <div className="ov-kv"><span className="ov-label">Meeting time</span>
             <select className="ov-mini" value={range} onChange={(e) => setRange(e.target.value)} aria-label="Range">
               {['Today', 'Week', 'Month', 'All'].map((r) => <option key={r} value={r}>{r}</option>)}
             </select>
           </div>
-          <div className="ov-big">{money(rangedCost)}</div>
+          <div className="ov-big">{fmtH(rangedHours)}</div>
           <div className="ov-kv" style={{ marginTop: '10px' }}><span className="ov-label">Accuracy</span>
             <select className="ov-mini" value={model} onChange={(e) => setModel(e.target.value)} aria-label="Model" title={model === 'approval' ? 'Share of approved meetings' : 'Average AI confidence'}>
               <option value="approval">Approvals</option>
@@ -221,12 +225,12 @@ export default function OverviewDashboard({ dynamicData, projectSpendsSum, meeti
             </select>
           </div>
           <div className="ov-big">{accuracyLabel}</div>
-          <div className="ov-sub">To review <b style={{ color: '#B93A22' }}>{dynamicData.anomalies}</b> · Unattributed <b>{dynamicData.unattributedHours}h</b></div>
+          <div className="ov-sub">Anomalies <b style={{ color: '#E4573D' }}>{dynamicData.anomalies}</b> · Unattributed <b>{dynamicData.unattributedHours}h</b></div>
           <button type="button" className="ov-link" onClick={() => go('Template Analytics')}>View on chart mode</button>
         </div>
 
-        <div className="ov-card b-trend" role="button" tabIndex={0} title="Open Template Analytics" onClick={() => go('Template Analytics')} onKeyDown={(e) => { if (isPress(e)) go('Template Analytics'); }} style={{ cursor: 'pointer' }}>
-          <div className="ov-cardhead"><b>Trend</b>{delta === null ? <span className="ov-sub">{trend.length ? 'this month' : 'no data'}</span> : <span className={`ov-delta ${delta >= 0 ? 'up' : 'down'}`}>{delta >= 0 ? '+' : ''}{delta}%</span>}</div>
+        <div className="ov-card b-trend" role="button" tabIndex={0} title="Open Template Analytics" onClick={() => go('Template Analytics')} onKeyDown={(e) => { if (e.key === 'Enter') go('Template Analytics'); }} style={{ cursor: 'pointer' }}>
+          <div className="ov-cardhead"><b>Trend</b>{delta === null ? <span className="ov-sub">no data</span> : <span className={`ov-delta ${delta >= 0 ? 'up' : 'down'}`}>{delta >= 0 ? '+' : ''}{delta}%</span>}</div>
           <div style={{ height: '110px' }}>
             <ResponsiveContainer width="100%" height="100%">
               <AreaChart data={trend} margin={{ top: 5, right: 0, left: 0, bottom: 0 }}>
@@ -236,13 +240,13 @@ export default function OverviewDashboard({ dynamicData, projectSpendsSum, meeti
                     <stop offset="95%" stopColor={ACCENT} stopOpacity={0} />
                   </linearGradient>
                 </defs>
-                <Area type="monotone" dataKey="cost" stroke={ACCENT} strokeWidth={2} fill="url(#ovSpark)" />
+                <Area type="monotone" dataKey="hours" stroke={ACCENT} strokeWidth={2} fill="url(#ovSpark)" />
               </AreaChart>
             </ResponsiveContainer>
           </div>
         </div>
 
-        <div className="ov-card b-lock ov-center" role="button" tabIndex={0} title="Row-level security — open Security settings" onClick={() => go('SettingsSecurity')} onKeyDown={(e) => { if (isPress(e)) go('SettingsSecurity'); }} style={{ cursor: 'pointer' }}>
+        <div className="ov-card b-lock ov-center" role="button" tabIndex={0} title="Row-level security — open Security settings" onClick={() => go('SettingsSecurity')} onKeyDown={(e) => { if (e.key === 'Enter') go('SettingsSecurity'); }} style={{ cursor: 'pointer' }}>
           <Lock size={15} />
           <div className="ov-label">Data Lock</div>
           <div className="ov-ring"><span>RLS<br />ON</span></div>
@@ -252,47 +256,49 @@ export default function OverviewDashboard({ dynamicData, projectSpendsSum, meeti
           <div className="ov-label">{activeDays.size} Active days</div>
           <div className="ov-sub">{monthName} {year}{dayFilter ? ' · filtered — click again to clear' : ' · click a day'}</div>
           <div className="ov-dots">
-            {monthCells.map((d, i) => {
-              const className = `ov-dotcell ${d === dayNum ? 'today' : ''}`;
-              if (!d || !hasDay(d)) return <span key={i} className={className} />;
-              const key = startOfDay(new Date(year, monthIdx, d));
-              const label = `Meetings on ${monthName} ${d}`;
-              return (
-                <button
-                  key={i}
-                  type="button"
-                  className={`plain-button ${className} on clickable`}
-                  aria-label={label}
-                  aria-pressed={dayFilter === key}
-                  title={label}
-                  onClick={() => setDayFilter((prev) => (prev === key ? null : key))}
-                />
-              );
-            })}
+            {monthCells.map((d, i) => (
+              <span
+                key={i}
+                role={d && hasDay(d) ? 'button' : undefined}
+                tabIndex={d && hasDay(d) ? 0 : undefined}
+                onClick={() => {
+                  if (!d || !hasDay(d)) return;
+                  const key = startOfDay(new Date(year, monthIdx, d));
+                  setDayFilter((prev) => (prev === key ? null : key));
+                }}
+                onKeyDown={(e) => {
+                  if ((e.key === 'Enter' || e.key === ' ') && d && hasDay(d)) {
+                    const key = startOfDay(new Date(year, monthIdx, d));
+                    setDayFilter((prev) => (prev === key ? null : key));
+                  }
+                }}
+                className={`ov-dotcell ${d && hasDay(d) ? 'on clickable' : ''} ${d === dayNum ? 'today' : ''}`}
+              />
+            ))}
           </div>
         </div>
 
         <div className="ov-card b-rings">
-          <div className="ov-cardhead"><b>Cost concentric</b><button type="button" className="ov-mini" onClick={() => go('Budgets')}>Caps ▾</button></div>
+          <div className="ov-cardhead"><b>Time by project</b><button type="button" className="ov-mini" onClick={() => go('Budgets')}>Budgets</button></div>
           {top4.length === 0 ? (
-            <div className="ov-empty">No spend yet — <button type="button" className="ov-link" onClick={() => go('Live Ticker')}>tick a meeting</button></div>
+            <div className="ov-empty">No meeting time yet — <button type="button" className="ov-link" onClick={() => go('Live Ticker')}>time a meeting</button></div>
           ) : (
             <>
               <div className="ov-rings">
                 {top4.map((p, i) => (
-                  <div key={p.name} className="ov-ring-i clickable" role="button" tabIndex={0} title={`Filter activity: ${p.name}`} onClick={() => setQuery(p.name)} onKeyDown={(e) => { if (isPress(e)) setQuery(p.name); }} style={{ width: `${150 - i * 28}px`, height: `${150 - i * 28}px`, background: `rgba(228,87,61,${0.16 + (3 - i) * 0.2})`, cursor: 'pointer' }}>
-                    <span>${p.cost >= 1000 ? `${(p.cost / 1000).toFixed(1)}K` : Math.round(p.cost)}</span>
+                  <div key={p.name} className="ov-ring-i clickable" role="button" tabIndex={0} title={`Filter activity: ${p.name}`} onClick={() => setQuery(p.name)} onKeyDown={(e) => { if (e.key === 'Enter') setQuery(p.name); }} style={{ width: `${150 - i * 28}px`, height: `${150 - i * 28}px`, background: `rgba(228,87,61,${0.16 + (3 - i) * 0.2})`, cursor: 'pointer' }}>
+                    <span>{fmtH(p.hours)}</span>
                   </div>
                 ))}
               </div>
-              <div className="ov-legend">{top4.map((p) => <span key={p.name} className="clickable" role="button" tabIndex={0} onClick={() => setQuery(p.name)} onKeyDown={(e) => { if (isPress(e)) setQuery(p.name); }} style={{ cursor: 'pointer' }}>{p.name}</span>)}</div>
+              <div className="ov-legend">{top4.map((p) => <span key={p.name} className="clickable" role="button" tabIndex={0} onClick={() => setQuery(p.name)} onKeyDown={(e) => { if (e.key === 'Enter') setQuery(p.name); }} style={{ cursor: 'pointer' }}>{p.name}</span>)}</div>
             </>
           )}
         </div>
 
         <div className="ov-card b-activity">
-          <div className="ov-cardhead"><b>Activity manager</b><span className="ov-icons">⋮ ✦ Filters</span></div>
-          <div className="ov-search"><Search size={14} /><input aria-label="Search in activities" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search in activities…" /></div>
+          <div className="ov-cardhead"><b>Activity</b></div>
+          <div className="ov-search"><Search size={14} /><input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search in activities…" /></div>
           <div className="ov-chips">
             {['All', 'Team', 'Insights', 'Today'].map((c) => (
               <button type="button" key={c} className={`ov-chip ${c === chip ? 'on' : ''}`} onClick={() => setChip(c)}>{c} ×</button>
@@ -300,12 +306,12 @@ export default function OverviewDashboard({ dynamicData, projectSpendsSum, meeti
           </div>
           <div className="ov-split">
             <div className="ov-minibars">
-              <div className="ov-big" style={{ fontSize: '22px' }}>{money(activity.reduce((a, m) => a + m.cost, 0))}</div>
+              <div className="ov-big" style={{ fontSize: '22px' }}>{fmtH(activity.reduce((a, m) => a + (Number(m.hours) || 0), 0))}</div>
               <div className="ov-bars">
                 {activity.length === 0
                   ? <span className="ov-sub">No bars yet</span>
                   : activity.map((m, i) => (
-                    <span key={m.id || i} className="ov-bar clickable" role="button" tabIndex={0} aria-label={`Filter activity: ${m.title}`} title={m.title} onClick={() => setQuery(m.title || '')} onKeyDown={(e) => { if (isPress(e)) setQuery(m.title || ''); }} style={{ height: `${12 + ((maxAct ? (Number(m.cost) || 0) / maxAct : 0) * 44)}px`, background: i % 2 ? ACCENT : '#141414', cursor: 'pointer' }} />
+                    <span key={m.id || i} className="ov-bar clickable" role="button" tabIndex={0} title={m.title} onClick={() => setQuery(m.title || '')} onKeyDown={(e) => { if (e.key === 'Enter') setQuery(m.title || ''); }} style={{ height: `${12 + ((maxAct ? (Number(m.hours) || 0) / maxAct : 0) * 44)}px`, background: i % 2 ? ACCENT : '#141414', cursor: 'pointer' }} />
                   ))}
               </div>
             </div>
@@ -326,11 +332,11 @@ export default function OverviewDashboard({ dynamicData, projectSpendsSum, meeti
           </div>
           <div className="ov-activity">
             {activity.length === 0 ? (
-              <div className="ov-empty">No meetings here. <button type="button" className="ov-link" onClick={() => go('Calendar')}>Open calendar</button></div>
+              <div className="ov-empty">Nothing scheduled. <button type="button" className="ov-link" onClick={() => go('Calendar')}>Open calendar</button></div>
             ) : activity.map((m, i) => (
               <div className="ov-actrow" key={m.id || i}>
                 <span className="ov-acttitle">{m.title}</span>
-                <span className="ov-actcost">{money(m.cost)}</span>
+                <span className="ov-actcost">{fmtH(m.hours)}</span>
               </div>
             ))}
           </div>
@@ -339,15 +345,9 @@ export default function OverviewDashboard({ dynamicData, projectSpendsSum, meeti
         <div className="ov-card b-verify">
           <div className="ov-cardhead"><b>Top project</b><Mail size={15} /></div>
           {top4.length === 0
-            ? <span className="ov-sub">No spend this month yet.</span>
-            : <><div className="ov-big" style={{ fontSize: '20px' }}>{top4[0].name}</div><span className="ov-sub">{money(top4[0].cost)} this month</span></>}
-          {topProject && (
-            <div className="ov-thresh">
-              <input className="ov-input" aria-label={`Monthly cap for ${topProject.name} in dollars`} type="number" min="1" value={threshold} onChange={(e) => setThreshold(e.target.value)} placeholder="Monthly cap $" />
-              <button type="button" className="ov-pill" onClick={setCap}>Set cap</button>
-            </div>
-          )}
-          {thresholdMsg && <span className="ov-sub">{thresholdMsg}</span>}
+            ? <span className="ov-sub">No meeting time recorded yet.</span>
+            : <><div className="ov-big" style={{ fontSize: '20px' }}>{top4[0].name}</div><span className="ov-sub">{fmtH(top4[0].hours)} of meetings</span></>}
+          <button type="button" className="ov-link" onClick={() => go('Budgets')}>Alert me with a time budget</button>
           <div className="ov-rate">
             <span className="ov-sub">Needs review</span>
             {needsReview.length === 0
@@ -362,6 +362,8 @@ export default function OverviewDashboard({ dynamicData, projectSpendsSum, meeti
           </div>
         </div>
       </div>
+
+      <CommandCenterTreePanel />
     </div>
   );
 }

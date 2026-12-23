@@ -143,13 +143,16 @@ export default function TemplateDetailAnalytics({ draftId, onBack }) {
     );
   }
 
+  const prettyField = (field) => detail.fieldLabels?.[field]
+    || field.replace(/([A-Z])/g, ' $1').replace(/^./, s => s.toUpperCase());
+
   const ratingFields = detail.enabledFields.filter(field => {
     const stats = detail.fieldStats?.[field];
     return stats && stats.distribution;
   });
 
   const completionData = detail.enabledFields.map(field => ({
-    field: field.replace(/([A-Z])/g, ' $1').replace(/^./, s => s.toUpperCase()),
+    field: prettyField(field),
     rate: detail.fieldStats?.[field]?.completionRate || 0,
   }));
 
@@ -236,7 +239,7 @@ export default function TemplateDetailAnalytics({ draftId, onBack }) {
             <div className="glass-panel kpi-card" key={field}>
               <div className="kpi-header">
                 <span className="kpi-title">
-                  Avg {field.replace(/([A-Z])/g, ' $1').replace(/^./, s => s.toUpperCase())}
+                  Avg {prettyField(field)}
                 </span>
                 <div className="kpi-icon-wrapper green"><BarChart3 size={16} /></div>
               </div>
@@ -301,7 +304,7 @@ export default function TemplateDetailAnalytics({ draftId, onBack }) {
               <div className="glass-panel analytics-chart-panel" key={field}>
                 <h3 className="analytics-chart-title">
                   <BarChart3 size={16} />
-                  {field.replace(/([A-Z])/g, ' $1').replace(/^./, s => s.toUpperCase())} Distribution
+                  {prettyField(field)} Distribution
                 </h3>
                 <div style={{ height: '200px', width: '100%' }}>
                   <ResponsiveContainer width="100%" height="100%">
@@ -496,7 +499,7 @@ export default function TemplateDetailAnalytics({ draftId, onBack }) {
                   <tr>
                     {allSubmissionKeys.map(key => (
                       <th key={key}>
-                        {key.replace(/([A-Z])/g, ' $1').replace(/^./, s => s.toUpperCase())}
+                        {prettyField(key)}
                       </th>
                     ))}
                     <th>Submitted At</th>
@@ -519,7 +522,7 @@ export default function TemplateDetailAnalytics({ draftId, onBack }) {
             {/* Pagination */}
             {submissionsTotalPages > 1 && (
               <div className="analytics-pagination">
-                <button aria-label="Previous page"
+                <button
                   onClick={() => fetchSubmissions(submissionsPage - 1)}
                   disabled={submissionsPage === 1}
                   className="analytics-page-btn"
@@ -529,7 +532,7 @@ export default function TemplateDetailAnalytics({ draftId, onBack }) {
                 <span className="analytics-page-info">
                   Page {submissionsPage} of {submissionsTotalPages}
                 </span>
-                <button aria-label="Next page"
+                <button
                   onClick={() => fetchSubmissions(submissionsPage + 1)}
                   disabled={submissionsPage === submissionsTotalPages}
                   className="analytics-page-btn"

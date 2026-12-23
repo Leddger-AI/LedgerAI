@@ -13,22 +13,26 @@ export default function LayersPanel({ blocks, selectedUuid, onSelect, onToggleHi
           return (
             <div
               key={b.uuid}
-              className={`layers-row button-card ${selectedUuid === b.uuid ? 'selected' : ''} ${hidden ? 'is-hidden' : ''}`}
+              className={`layers-row ${selectedUuid === b.uuid ? 'selected' : ''} ${hidden ? 'is-hidden' : ''}`}
+              onClick={() => onSelect(b.uuid)}
             >
               <span className="layers-index">{i + 1}</span>
-              <button type="button" className="plain-button card-button layers-name" aria-pressed={selectedUuid === b.uuid} onClick={() => onSelect(b.uuid)}>
+              <span
+                className="layers-name" role="button" tabIndex={0}
+                onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onSelect(b.uuid); } }}
+              >
                 {b.payload?.label || b.type}
-              </button>
+              </span>
               <span className="canvas-block-type">{b.type}</span>
               <button
                 type="button" className="canvas-block-delete" title={hidden ? 'Show' : 'Hide'}
-                onClick={() => onToggleHidden(b.uuid)}
+                onClick={(e) => { e.stopPropagation(); onToggleHidden(b.uuid); }}
               >
                 {hidden ? <EyeOff size={13} /> : <Eye size={13} />}
               </button>
               <button
                 type="button" className="canvas-block-delete" title="Remove"
-                onClick={() => onDelete(b.uuid)}
+                onClick={(e) => { e.stopPropagation(); onDelete(b.uuid); }}
               >
                 <Trash2 size={13} />
               </button>

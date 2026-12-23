@@ -5,7 +5,7 @@
   "main": "index.js",
   "scripts": {
     "start": "node index.js",
-    "test": "node --experimental-vm-modules node_modules/jest/bin/jest.js --config jest.config.js"
+    "test": "jest --config jest.config.js"
   },
   "keywords": [],
   "author": "",
@@ -13,6 +13,7 @@
   "type": "commonjs",
   "dependencies": {
     "@agendajs/mongo-backend": "^4.0.3",
+    "@octokit/rest": "^22.0.1",
     "@supabase/supabase-js": "^2.112.2",
     "agenda": "^6.2.6",
     "cloudinary": "^2.10.0",
@@ -20,11 +21,14 @@
     "dotenv": "^17.4.2",
     "express": "^5.2.1",
     "googleapis": "^174.0.1",
-    "mongoose": "^9.9.1",
+    "ics": "^3.12.1",
+    "mammoth": "1.13.0",
+    "mongoose": "9.9.5",
     "multer": "^2.2.0",
-    "nodemailer": "^10.6.8",
+    "nodemailer": "^9.0.5",
     "pdfkit": "^0.16.0",
     "sharp": "^0.35.3",
+    "unpdf": "2.2.1",
     "uuid": "^14.0.1"
   },
   "devDependencies": {
@@ -33,10 +37,7 @@
     "@electric-sql/pglite": "^0.6.4",
     "babel-jest": "^30.0.5",
     "jest": "^30.0.5",
-    "mongodb-memory-server": "^12.1.0",
+    "mongodb-memory-server": "^10.2.3",
     "supertest": "^7.1.4"
-  },
-  "overrides": {
-    "gaxios": "^7.3.0"
   }
 }

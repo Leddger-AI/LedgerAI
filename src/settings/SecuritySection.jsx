@@ -1,13 +1,14 @@
 import { useState, useEffect } from 'react';
-import { Lock, LogOut, RefreshCw, AlertTriangle, Loader2, Trash2, UserX, ShieldCheck, KeyRound } from 'lucide-react';
+import { Lock, LogOut, RefreshCw, AlertTriangle, AlertCircle, CheckCircle2, Loader2, Trash2, UserX, ShieldCheck, KeyRound } from 'lucide-react';
 import { getCurrentSession } from '../supabaseAuth';
-import { showError, showSuccess } from '../utils/feedback.js';
 
 const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000';
 const OTP_COOLDOWN_SECONDS = 60;
 const OTP_INITIAL_STATE = { sending: false, sent: false, code: '', cooldownUntil: 0 };
 
 export default function SecuritySection({ onLogout, onResetData, user }) {
+  const [successMsg, setSuccessMsg] = useState('');
+  const [errorMsg, setErrorMsg] = useState('');
   const [deletingData, setDeletingData] = useState(false);
   const [deletingAccount, setDeletingAccount] = useState(false);
   const [confirmEmailData, setConfirmEmailData] = useState('');
@@ -35,9 +36,21 @@ export default function SecuritySection({ onLogout, onResetData, user }) {
     return () => clearInterval(timer);
   }, [otpData.cooldownUntil, otpAccount.cooldownUntil]);
 
+  const showSuccess = (msg) => {
+    setSuccessMsg(msg);
+    setErrorMsg('');
+    setTimeout(() => setSuccessMsg(''), 4000);
+  };
+
+  const showError = (msg) => {
+    setErrorMsg(msg);
+    setSuccessMsg('');
+    setTimeout(() => setErrorMsg(''), 5000);
+  };
+
   const handleReset = () => {
     onResetData();
-    showSuccess('Ledger registry completely reset.');
+    showSuccess('Cleared from this tab. Your saved data is unchanged.');
     setAckReset(false);
   };
 
@@ -68,6 +81,7 @@ export default function SecuritySection({ onLogout, onResetData, user }) {
 
   const handleDeleteData = async () => {
     setDeletingData(true);
+    setErrorMsg('');
     try {
       const session = await getCurrentSession();
       const res = await fetch(`${API_BASE_URL}/api/user/data`, {
@@ -95,6 +109,7 @@ export default function SecuritySection({ onLogout, onResetData, user }) {
 
   const handleDeleteAccount = async () => {
     setDeletingAccount(true);
+    setErrorMsg('');
     try {
       const session = await getCurrentSession();
       const res = await fetch(`${API_BASE_URL}/api/user/account`, {
@@ -128,6 +143,20 @@ export default function SecuritySection({ onLogout, onResetData, user }) {
 
   return (
     <div>
+      {successMsg && (
+        <div className="settings-success">
+          <CheckCircle2 size={16} />
+          <span>{successMsg}</span>
+        </div>
+      )}
+
+      {errorMsg && (
+        <div className="settings-success" style={{ background: 'var(--color-danger-glow)', borderColor: 'var(--color-danger)', color: 'var(--color-danger)' }}>
+          <AlertCircle size={16} />
+          <span>{errorMsg}</span>
+        </div>
+      )}
+
       <div className="settings-card">
         <div className="settings-card-title">
           <Lock size={18} style={{ color: 'var(--color-cyan)' }} />
@@ -164,21 +193,21 @@ export default function SecuritySection({ onLogout, onResetData, user }) {
           Irreversible and destructive actions. Proceed with caution.
         </div>
 
-        {/* Reset App Registry */}
+        {/* Clear loaded data (client-side only; nothing is deleted on the server) */}
         <div style={{ marginTop: '16px' }}>
           <div style={{ fontSize: '13px', fontWeight: '600', color: 'var(--text-primary)' }}>
-            Reset App Registry
+            Clear loaded data from this tab
           </div>
           <div className="settings-hint" style={{ marginTop: '2px', marginBottom: '12px' }}>
-            Wipe all alerts, meeting caches, and project cost logs from your browser.
+            Hides the meetings and alerts loaded in this browser tab. Nothing is deleted from your account — reloading the page brings them back.
           </div>
           <label style={checkboxLabelStyle}>
             <input type="checkbox" checked={ackReset} onChange={(e) => setAckReset(e.target.checked)} style={checkboxStyle} />
-            <span>I understand this will clear all local cached data from my browser.</span>
+            <span>I understand this only clears what this tab has loaded.</span>
           </label>
           <button type="button" className="settings-btn settings-btn-danger" onClick={handleReset} disabled={!ackReset}>
             <RefreshCw size={14} />
-            Format Cache
+            Clear this tab
           </button>
         </div>
 
@@ -196,8 +225,9 @@ export default function SecuritySection({ onLogout, onResetData, user }) {
           </label>
           {ackDeleteData && (
             <div className="settings-field" style={{ marginBottom: '12px' }}>
-              <label htmlFor="security-type-your-email-to" className="settings-label">Type your email to confirm: <strong style={{ color: 'var(--text-primary)' }}>{userEmail}</strong></label>
-              <input id="security-type-your-email-to"
+              <label className="settings-label" htmlFor="security-confirm-email-data">Type your email to confirm: <strong style={{ color: 'var(--text-primary)' }}>{userEmail}</strong></label>
+              <input
+                id="security-confirm-email-data"
                 type="email"
                 className="settings-input"
                 value={confirmEmailData}
@@ -212,8 +242,9 @@ export default function SecuritySection({ onLogout, onResetData, user }) {
             otpData.sent ? (
               <>
                 <div className="settings-field" style={{ marginBottom: '12px' }}>
-                  <label htmlFor="security-enter-the-6-digit" className="settings-label"><KeyRound size={12} style={{ display: "inline", verticalAlign: "-2px", marginRight: "4px" }} />Enter the 6-digit code sent to your email:</label>
-                  <input id="security-enter-the-6-digit"
+                  <label className="settings-label" htmlFor="security-otp-data"><KeyRound size={12} style={{ display: "inline", verticalAlign: "-2px", marginRight: "4px" }} />Enter the 6-digit code sent to your email:</label>
+                  <input
+                    id="security-otp-data"
                     type="text"
                     inputMode="numeric"
                     maxLength={6}
@@ -257,7 +288,7 @@ export default function SecuritySection({ onLogout, onResetData, user }) {
 
         {/* Delete Account */}
         <div style={dividerStyle}>
-          <div style={{ fontSize: '13px', fontWeight: '600', color: 'var(--text-danger)' }}>
+          <div style={{ fontSize: '13px', fontWeight: '600', color: 'var(--color-danger)' }}>
             Delete Account
           </div>
           <div className="settings-hint" style={{ marginTop: '2px', marginBottom: '12px' }}>
@@ -269,8 +300,9 @@ export default function SecuritySection({ onLogout, onResetData, user }) {
           </label>
           {ackDeleteAccount && (
             <div className="settings-field" style={{ marginBottom: '12px' }}>
-              <label htmlFor="security-type-your-email-to-2" className="settings-label">Type your email to confirm: <strong style={{ color: 'var(--text-primary)' }}>{userEmail}</strong></label>
-              <input id="security-type-your-email-to-2"
+              <label className="settings-label" htmlFor="security-confirm-email-account">Type your email to confirm: <strong style={{ color: 'var(--text-primary)' }}>{userEmail}</strong></label>
+              <input
+                id="security-confirm-email-account"
                 type="email"
                 className="settings-input"
                 value={confirmEmailAccount}
@@ -285,8 +317,9 @@ export default function SecuritySection({ onLogout, onResetData, user }) {
             otpAccount.sent ? (
               <>
                 <div className="settings-field" style={{ marginBottom: '12px' }}>
-                  <label htmlFor="security-enter-the-6-digit-2" className="settings-label"><KeyRound size={12} style={{ display: "inline", verticalAlign: "-2px", marginRight: "4px" }} />Enter the 6-digit code sent to your email:</label>
-                  <input id="security-enter-the-6-digit-2"
+                  <label className="settings-label" htmlFor="security-otp-account"><KeyRound size={12} style={{ display: "inline", verticalAlign: "-2px", marginRight: "4px" }} />Enter the 6-digit code sent to your email:</label>
+                  <input
+                    id="security-otp-account"
                     type="text"
                     inputMode="numeric"
                     maxLength={6}

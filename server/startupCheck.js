@@ -28,18 +28,6 @@ async function checkSupabase() {
   }
 }
 
-async function checkMeetingCost() {
-  if (!supabase) return { ok: false, msg: 'Supabase client not initialized' };
-  const results = await Promise.all([
-    supabase.from('projects').select('id').limit(1),
-    supabase.from('team_members').select('id').limit(1),
-    supabase.from('meetings').select('cost,excluded').limit(1),
-  ]);
-  const failed = results.find(result => result.error);
-  if (failed) return { ok: false, msg: `Run server/meeting_cost_migration.sql in Supabase (${failed.error.message})` };
-  return { ok: true, msg: `Tables ready, AI tagging ${process.env.GEMINI_API_KEY ? 'available' : 'off (no GEMINI_API_KEY)'}` };
-}
-
 async function checkCloudinary() {
   try {
     const cloudName = process.env.CLOUDINARY_CLOUD_NAME || process.env.CLOUDINARY_CLOUDNAME;
@@ -109,6 +97,11 @@ async function checkAgenda() {
 function checkCorsConfig() {
   const corsOrigins = process.env.CORS_ORIGINS;
   if (!corsOrigins) {
+    if (process.env.NODE_ENV === 'production') {
+      return process.env.FRONTEND_URL
+        ? { ok: true, msg: `CORS_ORIGINS not set — limited to FRONTEND_URL (${process.env.FRONTEND_URL})` }
+        : { ok: false, msg: 'Production with neither CORS_ORIGINS nor FRONTEND_URL — all origins allowed. Set one.' };
+    }
     return { ok: true, msg: 'CORS_ORIGINS not set — all origins allowed (dev mode)' };
   }
   const count = corsOrigins.split(',').length;
@@ -157,7 +150,6 @@ async function runStartupChecks() {
   const checks = [
     { name: 'MongoDB', fn: checkMongoDB },
     { name: 'Supabase', fn: checkSupabase },
-    { name: 'Meeting cost', fn: checkMeetingCost },
     { name: 'Encryption', fn: checkEncryptionKey },
     { name: 'Cloudinary', fn: checkCloudinary },
     { name: 'Gmail OAuth2', fn: checkGmailOAuth2 },

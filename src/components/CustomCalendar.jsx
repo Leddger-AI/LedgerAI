@@ -1,10 +1,15 @@
 import { useState } from 'react';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
-import { localDay } from '../utils/localDay.js';
 
-/** `value` and what `onChange` receives are days as YYYY-MM-DD. */
+// 'YYYY-MM-DD' strings parse as UTC midnight, which is the previous day west
+// of UTC; read them as a local date so the highlighted day is the chosen one.
+const toLocalDate = (value) => {
+  const m = typeof value === 'string' && /^(\d{4})-(\d{2})-(\d{2})$/.exec(value);
+  return m ? new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3])) : new Date(value);
+};
+
 export default function CustomCalendar({ value, onChange }) {
-  const [currentDate, setCurrentDate] = useState(value ? new Date(`${value}T00:00`) : new Date());
+  const [currentDate, setCurrentDate] = useState(value ? toLocalDate(value) : new Date());
 
   const daysInMonth = (month, year) => new Date(year, month + 1, 0).getDate();
   const firstDayOfMonth = (month, year) => {
@@ -22,7 +27,8 @@ export default function CustomCalendar({ value, onChange }) {
   };
 
   const handleSelectDate = (day) => {
-    onChange(localDay(new Date(currentDate.getFullYear(), currentDate.getMonth(), day)));
+    const newDate = new Date(currentDate.getFullYear(), currentDate.getMonth(), day);
+    onChange(newDate);
   };
 
   const monthNames = ["January", "February", "March", "April", "May", "June",
@@ -42,7 +48,7 @@ export default function CustomCalendar({ value, onChange }) {
     // Add previous month padding
     for (let i = startDay - 1; i > 0; i--) {
       days.push(
-        <div key={`prev-${i}`} className="calendar-day padding-day" aria-hidden="true">
+        <div key={`prev-${i}`} className="calendar-day padding-day">
           {prevMonthDays - i + 1}
         </div>
       );
@@ -50,19 +56,19 @@ export default function CustomCalendar({ value, onChange }) {
     
     // Add current month days
     for (let i = 1; i <= totalDays; i++) {
-      const isSelected = value === localDay(new Date(year, month, i));
+      const isSelected = value && 
+        toLocalDate(value).getDate() === i &&
+        toLocalDate(value).getMonth() === month &&
+        toLocalDate(value).getFullYear() === year;
         
       days.push(
-        <button
-          key={i}
-          type="button"
-          className={`plain-button calendar-day small-target ${isSelected ? 'selected-day' : ''}`}
-          aria-label={`${monthNames[month]} ${i}, ${year}`}
-          aria-pressed={isSelected}
+        <div 
+          key={i} 
+          className={`calendar-day ${isSelected ? 'selected' : ''}`}
           onClick={() => handleSelectDate(i)}
         >
           {i}
-        </button>
+        </div>
       );
     }
     
@@ -71,7 +77,7 @@ export default function CustomCalendar({ value, onChange }) {
     const remainingCells = totalCells - days.length;
     for (let i = 1; i <= remainingCells; i++) {
       days.push(
-        <div key={`next-${i}`} className="calendar-day padding-day" aria-hidden="true">
+        <div key={`next-${i}`} className="calendar-day padding-day">
           {i}
         </div>
       );
@@ -83,13 +89,13 @@ export default function CustomCalendar({ value, onChange }) {
   return (
     <div className="custom-calendar-widget">
       <div className="calendar-header">
-        <button aria-label="Previous month" type="button" className="calendar-nav" onClick={handlePrevMonth}>
+        <button type="button" className="calendar-nav" onClick={handlePrevMonth}>
           <ChevronLeft size={20} strokeWidth={2.5} />
         </button>
         <div className="calendar-title">
           {monthNames[currentDate.getMonth()]} {currentDate.getFullYear()}
         </div>
-        <button aria-label="Next month" type="button" className="calendar-nav" onClick={handleNextMonth}>
+        <button type="button" className="calendar-nav" onClick={handleNextMonth}>
           <ChevronRight size={20} strokeWidth={2.5} />
         </button>
       </div>

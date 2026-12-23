@@ -1,13 +1,13 @@
 # 03: Google Calendar Connect
 
-Imports a person's meetings, read-only, so their cost can be worked out. It is separate from signing in with Google and from Google Drive: each has its own permission and its own disconnect button.
+Imports a person's meetings, read-only, so their time can be counted in person-hours. It is separate from signing in with Google and from Google Drive: each has its own permission and its own disconnect button.
 
 ## Setup, once
 
 1. In Google Cloud, on the project that owns `GOOGLE_CLIENT_ID`: enable the **Google Calendar API**.
 2. On the consent screen, add the scope `https://www.googleapis.com/auth/calendar.events.readonly`. Google must review it before the public can use it. Until then only listed test users can connect.
 3. On the OAuth client, add the redirect address `<SERVER_URL>/api/google-calendar/callback`.
-4. Run `server/meeting_cost_migration.sql` in Supabase **before** deploying the server.
+4. Run `server/supabase_schema.sql` in Supabase **before** deploying the server. It is safe to run again on an existing database.
 
 Optional server settings: `GOOGLE_CALENDAR_REDIRECT_URI` (if the address above is not right) and `CALENDAR_SYNC_EVERY` (default `15 minutes`).
 
@@ -26,8 +26,10 @@ Step 3 is why nobody can attach their calendar to another person's account by se
 ## Importing
 
 - **Range:** 90 days back, 60 days ahead. Then only changes, using Google's sync token. Everything is read again every 7 days, or when Google says the token has expired.
-- **Not imported:** all-day events, events of 24 hours or more, events the person declined, and events with nobody else. Rooms and guests who declined do not count toward the cost.
+- **Not imported:** all-day events, events of 24 hours or more, events the person declined, and events with nobody else. Rooms and guests who declined do not count toward the hours.
 - **No duplicates:** one row per event, enforced by a unique index on `(user_id, calendar_event_id)`.
-- **Cancelled events** are removed. A meeting removed in the app stays hidden and is not imported again.
+- **Cancelled events** are removed. A meeting removed in the app is deleted; only its event ID is kept (`RemovedCalendarEvent`), so it is not imported again.
+- **Project:** the project already chosen for a meeting with the same title, otherwise one whose name or keywords match. Unclear ones wait in the Attribution Queue. Nothing is sent to an AI service.
+- **Hour budgets** are checked after each import, for the projects it touched.
 - **Disconnecting** withdraws the permission at Google and keeps the imported meetings.
 - **Problems** create an alert: at once when the person must reconnect, or after three failed updates.

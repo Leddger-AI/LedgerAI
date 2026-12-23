@@ -1,12 +1,12 @@
 import { useState, useEffect, useMemo } from 'react';
 import { useLocation } from 'react-router-dom';
 import {
-  DndContext, closestCenter, KeyboardSensor, PointerSensor, useSensor, useSensors,
+  DndContext, closestCenter, PointerSensor, useSensor, useSensors,
 } from '@dnd-kit/core';
 import {
   arrayMove, SortableContext, sortableKeyboardCoordinates, verticalListSortingStrategy,
 } from '@dnd-kit/sortable';
-import { User, Globe, Link, Mail, BookOpen, Star, Target, MessageSquare, ClipboardList, Clock, Layers, Camera, FileUp } from 'lucide-react';
+import { User, Globe, Link, Mail, BookOpen, Star, Target, MessageSquare, ClipboardList, Clock, Layers, Monitor, Smartphone, Tablet, Camera, FileUp, CheckCircle2 } from 'lucide-react';
 import { getAuthToken } from '../supabaseAuth';
 import { fieldDefs, SECTION_TITLES } from '../utils/formFields';
 import {
@@ -16,11 +16,8 @@ import FieldPalette from '../components/FieldPalette';
 import SortableBlock from '../components/SortableBlock';
 import FieldInspector from '../components/FieldInspector';
 import LayersPanel from '../components/LayersPanel';
+import { StickyKeyboardSensor } from '../utils/stickyKeyboardSensor';
 import './TemplateBuilder.css';
-import BuilderTabs from '../components/BuilderTabs';
-import { showError } from '../utils/feedback.js';
-import DeviceToggle from '../components/DeviceToggle.jsx';
-import ToggleRow from '../components/ToggleRow.jsx';
 
 const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000';
 
@@ -68,7 +65,6 @@ function sectionTitle(key) {
 }
 
 export default function StudentTemplateBuilder() {
-  const [pane, setPane] = useState('fields');
   const location = useLocation();
   // Blocks are the source of truth: order, labels, widths, validation.
   // Toggles/fields are derived at save time for backward compatibility.
@@ -118,7 +114,7 @@ export default function StudentTemplateBuilder() {
 
   const sensors = useSensors(
     useSensor(PointerSensor, { activationConstraint: { distance: 4 } }),
-    useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates })
+    useSensor(StickyKeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates })
   );
 
   const toggleField = (key) => {
@@ -202,7 +198,7 @@ export default function StudentTemplateBuilder() {
   const handleSaveDraft = async () => {
     const check = validateFormConfig({ blocks, settings: draftSettings });
     if (!check.ok) {
-      showError(`Cannot save — fix these first:\n${check.errors.slice(0, 5).join('\n')}`);
+      alert(`Cannot save — fix these first:\n${check.errors.slice(0, 5).join('\n')}`);
       return;
     }
     setIsSaving(true);
@@ -244,11 +240,11 @@ export default function StudentTemplateBuilder() {
         setTimeout(() => setShowSuccess(false), 2500);
       } else {
         console.error('Failed to save draft:', data.error);
-        showError(data.error || 'Failed to save draft.');
+        alert(data.error || 'Failed to save draft.');
       }
     } catch (err) {
       console.error(err);
-      showError('Error saving draft.');
+      alert('Error saving draft.');
     } finally {
       setIsSaving(false);
     }
@@ -270,32 +266,24 @@ export default function StudentTemplateBuilder() {
   }, [blocks]);
 
   return (
-    <div className="template-builder-container" data-pane={pane}>
-      <BuilderTabs
-        active={pane}
-        onChange={setPane}
-        tabs={[
-          { id: 'fields', label: 'Fields' },
-          { id: 'canvas', label: `Canvas (${blocks.length})` },
-          { id: 'settings', label: selectedBlock ? 'Edit field' : 'Layers' },
-        ]}
-      />
+    <div className="template-builder-container">
       {showSuccess && (
         <div className="success-overlay">
-          <video src="/Sucess.webm" autoPlay muted className="success-video" />
+          <CheckCircle2 size={72} color="#0E9384" aria-hidden="true" />
           <p className="success-text">{saveMsg}</p>
         </div>
       )}
 
       {/* LEFT PANEL - Sidebar Controls */}
-      <div className="tb-sidebar pane-fields">
+      <div className="tb-sidebar">
         <div className="tb-sidebar-header">
           <h1 className="tb-sidebar-title">Student Template</h1>
           <p className="tb-sidebar-desc">Toggle fields, add new ones, then drag them into order on the canvas.</p>
 
           <div style={{ marginTop: '24px' }}>
-            <label htmlFor="student-form-title" style={{ display: 'block', fontSize: '12px', fontWeight: 700, color: 'var(--text-muted)', marginBottom: '8px', textTransform: 'uppercase', letterSpacing: '0.5px' }}>Form Title</label>
-            <input id="student-form-title"
+            <label htmlFor="tb-form-title" style={{ display: 'block', fontSize: '12px', fontWeight: 700, color: 'var(--text-muted)', marginBottom: '8px', textTransform: 'uppercase', letterSpacing: '0.5px' }}>Form Title</label>
+            <input
+              id="tb-form-title"
               type="text"
               className="form-input"
               style={{ width: '100%', backgroundColor: '#FFFFFF', border: '1px solid #E5E5E5' }}
@@ -329,12 +317,12 @@ export default function StudentTemplateBuilder() {
           <ToggleRow label="Full Name" icon={<User size={16}/>} active={toggles.fullName} onClick={() => toggleField('fullName')} />
           <ToggleRow label="Roll Number" icon={<ClipboardList size={16}/>} active={toggles.rollNo} onClick={() => toggleField('rollNo')} />
           <ToggleRow label="College Email" icon={<Mail size={16}/>} active={toggles.collegeEmail} onClick={() => toggleField('collegeEmail')}>
-            <label htmlFor="student-email-format-template" style={{ display: 'block', fontSize: '11px', fontWeight: 600, color: 'var(--text-muted)', marginBottom: '4px' }}>Email Format Template</label>
-            <input id="student-email-format-template"
+            <label style={{ display: 'block', fontSize: '11px', fontWeight: 600, color: 'var(--text-muted)', marginBottom: '4px' }}>Email Format Template</label>
+            <input
               type="text"
               className="form-input"
               style={{ width: '100%', fontSize: '12px', padding: '6px 10px' }}
-              placeholder="e.g. @[branch].college.edu"
+              placeholder="e.g. @[branch].college.edu" aria-label="Email format"
               value={emailFormat}
               onChange={(e) => setEmailFormat(e.target.value)}
             />
@@ -371,10 +359,32 @@ export default function StudentTemplateBuilder() {
       </div>
 
       {/* CENTER - SORTABLE CANVAS */}
-      <div className="tb-preview-panel pane-canvas">
+      <div className="tb-preview-panel">
 
         {/* Floating Device Toggle */}
-        <DeviceToggle value={previewMode} onChange={setPreviewMode} />
+        <div className="device-toggle-container">
+          <button type="button"
+            className={`device-toggle-btn ${previewMode === 'desktop' ? 'active' : ''}`}
+            onClick={() => setPreviewMode('desktop')}
+            aria-label="Desktop preview" aria-pressed={previewMode === 'desktop'}
+          >
+            <Monitor size={16} />
+          </button>
+          <button type="button"
+            className={`device-toggle-btn ${previewMode === 'mobile' ? 'active' : ''}`}
+            onClick={() => setPreviewMode('mobile')}
+            aria-label="Mobile preview" aria-pressed={previewMode === 'mobile'}
+          >
+            <Smartphone size={16} />
+          </button>
+          <button type="button"
+            className={`device-toggle-btn ${previewMode === 'tablet' ? 'active' : ''}`}
+            onClick={() => setPreviewMode('tablet')}
+            aria-label="Tablet preview" aria-pressed={previewMode === 'tablet'}
+          >
+            <Tablet size={16} />
+          </button>
+        </div>
 
         <div className={`device-frame ${previewMode}`} tabIndex={0} role="region" aria-label="Form preview">
           <div className="form-paper canvas-guide-wrap">
@@ -420,7 +430,7 @@ export default function StudentTemplateBuilder() {
           onClose={() => setSelectedUuid(null)}
         />
       ) : (
-        <div className="tb-inspector pane-settings">
+        <div className="tb-inspector">
           <div className="tb-inspector-header">
             <div>
               <h3 className="tb-inspector-title">Canvas</h3>
@@ -444,3 +454,25 @@ export default function StudentTemplateBuilder() {
 }
 
 // Subcomponents for the Builder UI
+function ToggleRow({ label, icon, active, onClick, children }) {
+  return (
+    <div className={`tb-toggle-row ${active ? 'active' : ''}`} style={children && active ? { flexDirection: 'column', alignItems: 'stretch', height: 'auto', padding: '12px', gap: 0 } : {}}>
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', width: '100%', cursor: 'pointer' }} onClick={onClick}
+        role="switch" tabIndex={0} aria-checked={!!active} aria-label={typeof label === 'string' ? label : undefined}
+        onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onClick(); } }}>
+        <div className="tb-toggle-label">
+          {icon}
+          {label}
+        </div>
+        <div className={`tb-switch ${active ? 'on' : ''}`}>
+          <div className="tb-switch-thumb" />
+        </div>
+      </div>
+      {active && children && (
+        <div style={{ marginTop: '12px', paddingTop: '12px', borderTop: '1px solid rgba(0,0,0,0.05)', cursor: 'default' }} onClick={e => e.stopPropagation()}>
+          {children}
+        </div>
+      )}
+    </div>
+  );
+}

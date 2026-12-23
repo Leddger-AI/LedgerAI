@@ -4,11 +4,10 @@ import reactHooks from 'eslint-plugin-react-hooks'
 import reactRefresh from 'eslint-plugin-react-refresh'
 import { defineConfig, globalIgnores } from 'eslint/config'
 
-const unusedVars = ['error', { argsIgnorePattern: '^_', caughtErrorsIgnorePattern: '^_' }]
-
 export default defineConfig([
-  globalIgnores(['**/dist', 'e2e/.dist', 'backend_rs', 'test-results', 'playwright-report']),
+  globalIgnores(['dist', 'backend_rs', '**/node_modules', 'server/coverage', '.claude']),
   {
+    // Frontend (React, runs in the browser)
     files: ['src/**/*.{js,jsx}'],
     extends: [
       js.configs.recommended,
@@ -20,34 +19,48 @@ export default defineConfig([
       parserOptions: { ecmaFeatures: { jsx: true } },
     },
     rules: {
-      'no-unused-vars': unusedVars,
-      // Advice for the React Compiler, which this project does not use. Shown as
-      // warnings so they can be worked through without blocking a merge.
+      // `catch (_)` / unused `_args` are intentional
+      'no-unused-vars': ['error', { argsIgnorePattern: '^_', caughtErrors: 'none', varsIgnorePattern: '^_' }],
+      // React Compiler advisories: worth fixing over time, but they flag
+      // working patterns (fetch-on-mount, Date.now in render), so they warn
+      // rather than fail CI.
       'react-hooks/set-state-in-effect': 'warn',
       'react-hooks/purity': 'warn',
       'react-hooks/immutability': 'warn',
       'react-hooks/preserve-manual-memoization': 'warn',
+      'react-hooks/refs': 'warn',
+      'react-hooks/static-components': 'warn',
+      'react-hooks/exhaustive-deps': 'warn',
     },
   },
   {
-    files: ['src/**/*.worker.js'],
-    languageOptions: { globals: globals.worker },
+    // Backend (Node.js, CommonJS)
+    files: ['server/**/*.js'],
+    extends: [js.configs.recommended],
+    languageOptions: {
+      sourceType: 'commonjs',
+      globals: { ...globals.node },
+    },
+    rules: {
+      'no-unused-vars': ['error', { argsIgnorePattern: '^_', caughtErrors: 'none', varsIgnorePattern: '^_' }],
+    },
   },
   {
-    // Build and test tooling (ES modules).
-    files: ['*.config.js', 'e2e/**/*.js'],
+    // Backend tests (Jest)
+    files: ['server/tests/**/*.js', 'server/**/__mocks__/**/*.js'],
+    languageOptions: {
+      globals: { ...globals.node, ...globals.jest },
+    },
+  },
+  {
+    // Build/config files at the repo root
+    files: ['*.{js,mjs,cjs}'],
+    languageOptions: { globals: globals.node },
+  },
+  {
+    // Browser tests (page.evaluate callbacks run in the browser)
+    files: ['e2e/**/*.{js,mjs}'],
     extends: [js.configs.recommended],
     languageOptions: { globals: { ...globals.node, ...globals.browser } },
-  },
-  {
-    // The API and its helpers are CommonJS and run in Node.
-    files: ['server/**/*.js', '**/*.cjs'],
-    extends: [js.configs.recommended],
-    languageOptions: { sourceType: 'commonjs', globals: globals.node },
-    rules: { 'no-unused-vars': unusedVars },
-  },
-  {
-    files: ['server/tests/**/*.js'],
-    languageOptions: { globals: globals.jest },
   },
 ])

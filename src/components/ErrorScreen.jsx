@@ -1,5 +1,5 @@
 import { Component } from 'react';
-import './Feedback.css';
+import '../pages/HomePages.css';
 
 const RELOADED_AT = 'led_reloaded_at';
 const failedToDownload = (error) => /dynamically imported module|module script|preload CSS/i.test(error?.message || '');
@@ -26,13 +26,11 @@ export default class ErrorScreen extends Component {
   render() {
     if (!this.state.error) return this.props.children;
     return (
-      <main className="error-screen">
-        <div className="confirm-box" role="alert">
-          <h1>This page could not be opened</h1>
-          <p>{failedToDownload(this.state.error) ? 'Part of it did not download. Check your connection, then reload.' : 'Something went wrong on this page. Reloading usually helps.'}</p>
-          <div className="confirm-actions">
-            <button type="button" className="primary" onClick={() => window.location.reload()}>Reload</button>
-          </div>
+      <main style={{ minHeight: '100dvh', display: 'grid', placeItems: 'center', padding: '16px' }}>
+        <div className="home-card" role="alert" style={{ maxWidth: '420px' }}>
+          <h1 style={{ fontSize: '18px', marginBottom: '8px' }}>This page could not be opened</h1>
+          <p style={{ fontSize: '14px', marginBottom: '16px' }}>{failedToDownload(this.state.error) ? 'Part of it did not download. Check your connection, then reload.' : 'Something went wrong on this page. Reloading usually helps.'}</p>
+          <button type="button" className="home-btn primary" onClick={() => window.location.reload()}>Reload</button>
         </div>
       </main>
     );

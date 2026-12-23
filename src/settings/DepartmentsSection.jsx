@@ -1,7 +1,6 @@
 import { useState, useEffect } from 'react';
-import { Building2, Plus, X, Loader2 } from 'lucide-react';
+import { Building2, Plus, X, CheckCircle2, AlertTriangle, Loader2 } from 'lucide-react';
 import { getAuthToken } from '../supabaseAuth';
-import { showError, showSuccess } from '../utils/feedback.js';
 
 const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000';
 
@@ -10,13 +9,16 @@ export default function DepartmentsSection() {
   const [newDept, setNewDept] = useState('');
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
+  const [successMsg, setSuccessMsg] = useState('');
+  const [errorMsg, setErrorMsg] = useState('');
 
   const fetchDepartments = async () => {
     setLoading(true);
+    setErrorMsg('');
     try {
       const token = await getAuthToken();
       if (!token) {
-        showError('Not authenticated.');
+        setErrorMsg('Not authenticated.');
         return;
       }
       const res = await fetch(`${API_BASE_URL}/api/user/departments`, {
@@ -26,10 +28,10 @@ export default function DepartmentsSection() {
         const data = await res.json();
         setDepartments(data.departments || []);
       } else {
-        showError('Failed to load departments.');
+        setErrorMsg('Failed to load departments.');
       }
     } catch {
-      showError('Network error while loading departments.');
+      setErrorMsg('Network error while loading departments.');
     } finally {
       setLoading(false);
     }
@@ -53,10 +55,11 @@ export default function DepartmentsSection() {
 
   const handleSave = async () => {
     setSaving(true);
+    setErrorMsg('');
     try {
       const token = await getAuthToken();
       if (!token) {
-        showError('Not authenticated.');
+        setErrorMsg('Not authenticated.');
         return;
       }
       const res = await fetch(`${API_BASE_URL}/api/user/departments`, {
@@ -69,12 +72,15 @@ export default function DepartmentsSection() {
       });
 
       if (res.ok) {
-        showSuccess('Departments saved successfully!');
+        setSuccessMsg('Departments saved successfully!');
+        setTimeout(() => setSuccessMsg(''), 3000);
       } else {
-        showError('Failed to save departments.');
+        setErrorMsg('Failed to save departments.');
+        setTimeout(() => setErrorMsg(''), 5000);
       }
     } catch {
-      showError('Network error while saving departments.');
+      setErrorMsg('Network error while saving departments.');
+      setTimeout(() => setErrorMsg(''), 5000);
     } finally {
       setSaving(false);
     }
@@ -82,6 +88,20 @@ export default function DepartmentsSection() {
 
   return (
     <div>
+      {successMsg && (
+        <div className="settings-success">
+          <CheckCircle2 size={16} />
+          <span>{successMsg}</span>
+        </div>
+      )}
+
+      {errorMsg && (
+        <div className="settings-success" style={{ background: 'var(--color-danger-glow)', borderColor: 'var(--color-danger)', color: 'var(--color-danger)' }}>
+          <AlertTriangle size={16} />
+          <span>{errorMsg}</span>
+        </div>
+      )}
+
       <div className="settings-card">
         <div className="settings-card-title">
           <Building2 size={18} style={{ color: 'var(--color-cyan)' }} />
@@ -105,6 +125,7 @@ export default function DepartmentsSection() {
                 value={newDept}
                 onChange={(e) => setNewDept(e.target.value)}
                 placeholder="Add a department name..."
+                aria-label="New department name"
               />
               <button type="submit" className="settings-btn" disabled={!newDept.trim()}>
                 <Plus size={14} />
@@ -135,8 +156,10 @@ export default function DepartmentsSection() {
                     }}
                   >
                     {dept}
-                    <button aria-label={`Remove ${dept}`}
+                    <button
                       type="button"
+                      aria-label={`Remove ${dept}`}
+                      title={`Remove ${dept}`}
                       onClick={() => handleRemove(dept)}
                       style={{
                         border: 'none',

@@ -172,8 +172,9 @@ export default function AnalyticsPage() {
           </p>
         </div>
         <div className="analytics-header-actions">
-          <select aria-label="Date range"
+          <select
             className="analytics-date-select"
+            aria-label="Date range"
             value={dateRange}
             onChange={(e) => setDateRange(Number(e.target.value))}
           >

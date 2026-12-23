@@ -1,12 +1,13 @@
 import { useState, useEffect } from 'react';
 import { Clock, Copy, ExternalLink, Link2, AlertCircle } from 'lucide-react';
 import { getAuthToken } from '../supabaseAuth';
+import { migrateToBlocks, blockToField } from '../utils/formSchema';
 import './ActiveLinksView.css';
 
 const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000';
 
 const FormPreviewCard = ({ draft }) => {
-  const { title, expiresAt, config, draftId } = draft;
+  const { title, expiresAt, config, draftId, templateType } = draft;
   const expiresDate = expiresAt ? new Date(expiresAt) : null;
   const hasExpiry = expiresDate && !Number.isNaN(expiresDate.getTime());
   const isExpired = hasExpiry ? expiresDate < new Date() : false;
@@ -15,7 +16,9 @@ const FormPreviewCard = ({ draft }) => {
   let fields = [];
   try {
     const parsedConfig = typeof config === 'string' ? JSON.parse(config) : config;
-    fields = parsedConfig.fields || [];
+    // Employee/Team drafts store only toggles; resolve them like the public form does
+    fields = migrateToBlocks(templateType || 'student', parsedConfig || {}).blocks
+      .map(blockToField).filter(f => !f.hidden && !['heading', 'divider', 'paragraph'].includes(f.type));
   } catch {
     console.error("Failed to parse config for draft", draftId);
   }
@@ -50,22 +53,23 @@ const FormPreviewCard = ({ draft }) => {
           </div>
         ))}
         {fields.length > 3 && (
-          <div style={{ fontSize: '11px', color: 'var(--text-muted)', textAlign: 'center', marginTop: '4px' }}>
+          <div style={{ fontSize: '11px', color: '#64748B', textAlign: 'center', marginTop: '4px' }}>
             + {fields.length - 3} more fields
           </div>
         )}
         {fields.length === 0 && (
-          <div style={{ fontSize: '11px', color: 'var(--text-muted)', textAlign: 'center' }}>No fields defined</div>
+          <div style={{ fontSize: '11px', color: '#64748B', textAlign: 'center' }}>No fields defined</div>
         )}
       </div>
       
       <div className="form-preview-footer">
         <div className="form-preview-link-box">
-          <input aria-label={`Link to ${title}`} 
+          <input 
             type="text" 
             className="form-preview-link-input" 
-            value={liveLink} 
-            readOnly 
+            value={liveLink}
+            aria-label={`Public link for ${title}`}
+            readOnly
           />
           <button
             type="button"
@@ -114,8 +118,9 @@ export default function ActiveLinksView() {
       
       const data = await response.json();
       
-      // Filter only drafts that have been activated (status === 'active')
-      const active = data.drafts.filter(d => d.status === 'active' || (d.status !== 'draft' && d.expiresAt));
+      // Live or expired links only. Scheduled drafts are not live yet and are
+      // listed under Scheduled Forms instead.
+      const active = data.drafts.filter(d => d.status === 'active' || d.status === 'expired');
       setActiveDrafts(active);
     } catch (err) {
       console.error("Error fetching active links:", err);

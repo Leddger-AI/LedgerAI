@@ -1,14 +1,15 @@
 import { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
-  DndContext, closestCenter, KeyboardSensor, PointerSensor, useSensor, useSensors,
+  DndContext, closestCenter, PointerSensor, useSensor, useSensors,
 } from '@dnd-kit/core';
 import {
   arrayMove, SortableContext, sortableKeyboardCoordinates, verticalListSortingStrategy,
 } from '@dnd-kit/sortable';
 import {
-  Link2, Send, Clock, Eye, Layers, MessageSquare, Star,
-  CheckCircle2, AlertTriangle, Loader2, ChevronDown, ChevronUp, Plus,
+  Monitor, Smartphone, Tablet, Link2, Send, Clock, Eye,
+  Layers, MessageSquare, Star, CheckCircle2, AlertTriangle, Loader2,
+  ChevronDown, ChevronUp, Plus,
 } from 'lucide-react';
 import { getAuthToken } from '../supabaseAuth';
 import { groupBySection, SECTION_TITLES } from '../utils/formFields';
@@ -16,14 +17,12 @@ import {
   migrateToBlocks, createBlock, blockToField, newBlockId, ThemeSchema,
 } from '../utils/formSchema';
 import { themeVars } from '../utils/formTheme';
-
 import SortableBlock from '../components/SortableBlock';
 import FieldPalette from '../components/FieldPalette';
 import FieldInspector from '../components/FieldInspector';
 import LayersPanel from '../components/LayersPanel';
+import { StickyKeyboardSensor } from '../utils/stickyKeyboardSensor';
 import './TemplateBuilder.css';
-import BuilderTabs from '../components/BuilderTabs';
-import DeviceToggle from '../components/DeviceToggle.jsx';
 
 const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000';
 
@@ -90,7 +89,6 @@ function HexDot({ label, value, fallback, onChange }) {
 }
 
 export default function PreviewStudio() {
-  const [pane, setPane] = useState('canvas');
   const navigate = useNavigate();
   const [drafts, setDrafts] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -108,6 +106,7 @@ export default function PreviewStudio() {
   const [msg, setMsg] = useState(null);
   const [layersOpen, setLayersOpen] = useState(true);
   const themeDirty = useRef(false);
+  const lastSave = useRef(Promise.resolve());
   const blocksDirty = useRef(false);
 
   const fetchDrafts = useCallback(async () => {
@@ -183,11 +182,15 @@ export default function PreviewStudio() {
       try {
         const token = await getAuthToken();
         if (!token) throw new Error('Please sign in again.');
-        const res = await fetch(`${API_BASE_URL}/api/drafts/${id}`, {
+        // One at a time, or a slow older save could land after a newer one.
+        const send = () => fetch(`${API_BASE_URL}/api/drafts/${id}`, {
           method: 'PATCH',
           headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
           body: JSON.stringify({ config: patch }),
         });
+        const saving = lastSave.current.then(send, send);
+        lastSave.current = saving;
+        const res = await saving;
         const data = await res.json().catch(() => ({}));
         if (!res.ok) throw new Error(data.error || 'The server refused the change.');
         setMsg((current) => (current?.autosave ? null : current));
@@ -202,7 +205,7 @@ export default function PreviewStudio() {
 
   const sensors = useSensors(
     useSensor(PointerSensor, { activationConstraint: { distance: 4 } }),
-    useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates })
+    useSensor(StickyKeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates })
   );
 
   const allFields = useMemo(() => blocks.map(blockToField), [blocks]);
@@ -338,37 +341,36 @@ export default function PreviewStudio() {
   const gapPx = parseInt(theme.spacing?.fieldGap, 10) || 16;
 
   return (
-    <div className="template-builder-container" data-pane={format !== 'classic' && pane === 'fields' ? 'canvas' : pane}>
-      <BuilderTabs
-        active={pane}
-        onChange={setPane}
-        tabs={[
-          ...(format === 'classic' ? [{ id: 'fields', label: 'Fields' }] : []),
-          { id: 'canvas', label: `Canvas (${blocks.length})` },
-          { id: 'settings', label: selectedBlock ? 'Edit field' : 'Style & publish' },
-        ]}
-      />
+    <div className="template-builder-container">
       {/* LEFT — palette (visible when classic format + block editing) */}
       {format === 'classic' && (
-        <div className="tb-sidebar pane-fields" style={{ flex: 0.9 }}>
+        <div className="tb-sidebar" style={{ flex: 0.9 }}>
           <FieldPalette onAdd={addBlock} />
         </div>
       )}
 
       {/* CENTER — canvas */}
-      <div className="tb-preview-panel pane-canvas" style={{ flex: format === 'classic' ? 4 : 5 }}>
+      <div className="tb-preview-panel" style={{ flex: format === 'classic' ? 4 : 5 }}>
         <div className="studio-toolbar">
-          <DeviceToggle value={device} onChange={setDevice} />
+          <div className="device-toggle-container">
+            {[
+              { id: 'desktop', icon: Monitor }, { id: 'tablet', icon: Tablet }, { id: 'mobile', icon: Smartphone },
+            ].map((d) => (
+              <button type="button" key={d.id} className={`device-toggle-btn ${device === d.id ? 'active' : ''}`} onClick={() => setDevice(d.id)} title={d.id}
+                aria-label={`${d.id} preview`} aria-pressed={device === d.id}>
+                <d.icon size={16} />
+              </button>
+            ))}
+          </div>
           <div className="device-toggle-container studio-format-bar">
             {FORMATS.map((f) => (
               <button
                 type="button"
-                aria-label={f.label}
-                aria-pressed={format === f.id}
                 key={f.id}
-                className={`plain-button device-toggle-btn ${format === f.id ? 'active' : ''}`}
+                className={`device-toggle-btn ${format === f.id ? 'active' : ''}`}
                 onClick={() => { setFormat(f.id); setStep(0); }}
                 title={f.label}
+                aria-label={f.label} aria-pressed={format === f.id}
                 style={format === f.id ? {} : { width: 'auto', padding: '0 10px' }}
               >
                 <f.icon size={16} />
@@ -377,7 +379,7 @@ export default function PreviewStudio() {
           </div>
         </div>
 
-        <div className={`device-frame ${device}`} tabIndex={0} role="region" aria-label="Form preview">
+        <div className={`device-frame ${device}`}>
           {format === 'classic' && (
             <div className="form-paper canvas-guide-wrap" style={themeVars(theme)}>
               {isDragging && <div className="canvas-guide" />}
@@ -385,7 +387,7 @@ export default function PreviewStudio() {
                 <h1 className="form-paper-title">{draft?.title || 'Preview Studio'}</h1>
                 <p className="form-paper-subtitle">
                   {blocks.length > 0
-                    ? `${templateType} · click a block to edit, drag to reorder`
+                    ? `${templateType} \u00B7 click a block to edit, drag to reorder`
                     : 'Add blocks from the left palette or pick a saved draft.'}
                 </p>
               </div>
@@ -424,7 +426,7 @@ export default function PreviewStudio() {
                 <div className="form-section">
                   <div className="form-field full">
                     <label className="form-label" style={{ fontSize: '18px' }}>{current.label}</label>
-                    <input type="text" className="form-input" placeholder="Type your answer…" disabled />
+                    <input type="text" className="form-input" placeholder="Type your answer\u2026" disabled />
                   </div>
                   <div style={{ display: 'flex', gap: '8px', marginTop: '16px' }}>
                     <button className="form-btn" disabled={step === 0} onClick={() => setStep((s) => Math.max(0, s - 1))}>Back</button>
@@ -467,7 +469,7 @@ export default function PreviewStudio() {
       {/* RIGHT — options rail: always shows Theme + Draft picker + Publish.
           When a block is selected: Appearance inspector on top, Theme below.
           When nothing selected: Layers + Theme together. */}
-      <div className="tb-sidebar studio-rail pane-settings" style={{ flex: 3 }}>
+      <div className="tb-sidebar studio-rail" style={{ flex: 3 }}>
         {/* Draft picker + title */}
         <div className="tb-sidebar-header">
           <h1 className="tb-sidebar-title">Preview Studio</h1>
@@ -475,7 +477,7 @@ export default function PreviewStudio() {
           <div style={{ marginTop: '16px' }}>
             <label style={{ display: 'block', fontSize: '12px', fontWeight: 700, color: 'var(--text-muted)', marginBottom: '8px', textTransform: 'uppercase', letterSpacing: '0.5px' }}>Saved draft</label>
             {loading ? (
-              <div style={{ display: 'flex', gap: '8px', alignItems: 'center', fontSize: '13px' }}><Loader2 size={14} className="spin" /> Loading…</div>
+              <div style={{ display: 'flex', gap: '8px', alignItems: 'center', fontSize: '13px' }}><Loader2 size={14} className="spin" /> Loading\u2026</div>
             ) : drafts.length === 0 ? (
               <div className="studio-empty">
                 <p>No drafts yet. Create one in a builder and it will appear here for pixel-level editing.</p>
@@ -484,7 +486,7 @@ export default function PreviewStudio() {
                 </button>
               </div>
             ) : (
-              <select aria-label="Saved draft" className="form-input" style={{ width: '100%' }} value={draftId} onChange={(e) => setDraftId(e.target.value)}>
+              <select className="form-input" style={{ width: '100%' }} value={draftId} onChange={(e) => setDraftId(e.target.value)} aria-label="Saved draft">
                 {drafts.map((d) => (
                   <option key={d.draftId || d.draft_id} value={d.draftId || d.draft_id}>
                     {d.title} ({d.status || 'draft'})
@@ -512,11 +514,9 @@ export default function PreviewStudio() {
         {/* Layers: always show when classic + blocks present */}
         {format === 'classic' && blocks.length > 0 && !selectedBlock && (
           <div className="studio-rail-section">
-            <h3 className="tb-category-title">
-              <button type="button" className="plain-button collapsible" aria-expanded={layersOpen} onClick={() => setLayersOpen((v) => !v)}>
+            <h3 className="tb-category-title"><button type="button" className="collapsible-toggle" aria-expanded={layersOpen} onClick={() => setLayersOpen((v) => !v)}>
               Layers ({blocks.length}) {layersOpen ? <ChevronUp size={15} /> : <ChevronDown size={15} />}
-            </button>
-          </h3>
+            </button></h3>
             {layersOpen && (
               <LayersPanel
                 blocks={blocks}
@@ -531,12 +531,10 @@ export default function PreviewStudio() {
 
         {/* Theme — always visible */}
         <div className="studio-rail-section">
-          <h3 className="tb-category-title">
-              <button type="button" className="plain-button collapsible" aria-expanded={themeOpen} onClick={() => setThemeOpen((v) => !v)}>
+          <h3 className="tb-category-title"><button type="button" className="collapsible-toggle" aria-expanded={themeOpen} onClick={() => setThemeOpen((v) => !v)}>
             Theme {draft && draft.status !== 'draft' && <span style={{ fontWeight: 400, textTransform: 'none' }}>(locked)</span>}
             {themeOpen ? <ChevronUp size={15} /> : <ChevronDown size={15} />}
-          </button>
-          </h3>
+          </button></h3>
           {themeOpen && (
             <div className="studio-theme-grid">
               <div>
@@ -568,11 +566,11 @@ export default function PreviewStudio() {
                 </select>
               </label>
               <label className="inspector-row">
-                <span className="inspector-label">Corner radius: {radiusPx}px</span>
+                <span className="inspector-label">Corner radius \u2014 {radiusPx}px</span>
                 <input type="range" className="mw-range" min={0} max={24} value={radiusPx} onChange={(e) => updateTheme({ border: { ...theme.border, radius: `${e.target.value}px` } })} />
               </label>
               <label className="inspector-row">
-                <span className="inspector-label">Field spacing: {gapPx}px</span>
+                <span className="inspector-label">Field spacing \u2014 {gapPx}px</span>
                 <input type="range" className="mw-range" min={8} max={32} value={gapPx} onChange={(e) => updateTheme({ spacing: { ...theme.spacing, fieldGap: `${e.target.value}px` } })} />
               </label>
               <label className="inspector-row">
@@ -585,7 +583,7 @@ export default function PreviewStudio() {
                 />
               </label>
               {draft && draft.status !== 'draft' && (
-                <p className="inspector-hint">Theme edits save only on drafts. Activating or scheduling locks the form.</p>
+                <p className="inspector-hint">Theme edits save only on drafts \u2014 activate/schedule locks the form.</p>
               )}
             </div>
           )}
@@ -600,7 +598,7 @@ export default function PreviewStudio() {
             <button className="form-btn" onClick={() => doAction('schedule')} disabled={!draft || acting}><Clock size={14} /> Live tomorrow</button>
           </div>
           {msg && (
-            <div style={{ display: 'flex', gap: '8px', alignItems: 'center', fontSize: '13px', color: msg.type === 'success' ? 'var(--text-success)' : 'var(--text-danger)', marginTop: '8px' }}>
+            <div style={{ display: 'flex', gap: '8px', alignItems: 'center', fontSize: '13px', color: msg.type === 'success' ? '#059669' : '#DC2626', marginTop: '8px' }}>
               {msg.type === 'success' ? <CheckCircle2 size={14} /> : <AlertTriangle size={14} />}{msg.text}
             </div>
           )}

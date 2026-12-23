@@ -4,7 +4,6 @@ import {
   CheckCircle2, Mail, Clock, ChevronDown,
 } from 'lucide-react';
 import { getAuthToken } from '../supabaseAuth';
-import { confirmAction } from '../utils/feedback.js';
 
 const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000';
 
@@ -129,7 +128,7 @@ export default function ScheduledReportsPanel({ templates = [] }) {
   };
 
   const handleDelete = async (report) => {
-    if (!await confirmAction({ title: 'Delete scheduled report?', message: `“${report.name}” will stop being sent. This cannot be undone.`, confirmLabel: 'Delete report' })) return;
+    if (!confirm(`Delete scheduled report "${report.name}"? This cannot be undone.`)) return;
     setActionId(report._id);
     try {
       const token = await getAuthToken();

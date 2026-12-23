@@ -3,15 +3,16 @@ import { useSearchParams } from 'react-router-dom';
 import { Workbook } from '@fortune-sheet/react';
 import '@fortune-sheet/react/dist/index.css';
 import LuckyExcel from 'luckyexcel';
-import { Upload, Plus, Sparkles, Save, FolderOpen, Trash2, Cloud, AlertTriangle, Download } from 'lucide-react';
+import { Upload, Plus, Sparkles, Save, FolderOpen, Trash2, Cloud, AlertTriangle, X, Download } from 'lucide-react';
+import * as XLSX from 'xlsx';
 import { downloadSheets } from './utils/sheetExport';
 import { getAuthToken } from './supabaseAuth';
 import './RosterStudioView.css';
-import Modal, { CloseButton } from './components/Modal.jsx';
 
 const TOOLBAR_ITEMS = [
   'undo', 'redo', 'format-painter', 'clear-format', '|',
-  'currency-format', 'percentage-format', 'number-decrease', 'number-increase', 'format', 'font-size', '|',
+  // No currency button: LedgerAI is free and doesn't deal in money
+  'percentage-format', 'number-decrease', 'number-increase', 'format', 'font-size', '|',
   'bold', 'italic', 'strike-through', 'underline', '|',
   'font-color', 'background', 'border', 'merge-cell', '|',
   'horizontal-align', 'vertical-align', 'text-wrap', 'text-rotation', '|',
@@ -43,7 +44,23 @@ const DEFAULT_SHEET = [
   }
 ];
 
-const API_BASE = import.meta.env.VITE_API_URL || 'http://localhost:5000';
+
+// Reads a cell's display value from either the dense `data` matrix or the
+// sparse `celldata` array, whichever the active sheet happens to have.
+const getCellText = (sheet, r, c) => {
+  if (sheet.data && sheet.data[r] && sheet.data[r][c]) {
+    const cell = sheet.data[r][c];
+    return String(cell?.m ?? cell?.v ?? '').trim();
+  }
+  const found = sheet.celldata?.find((cd) => cd.r === r && cd.c === c);
+  return String(found?.v?.m ?? found?.v?.v ?? '').trim();
+};
+
+const getSheetRowCount = (sheet) => {
+  if (sheet.data) return sheet.data.length;
+  if (sheet.celldata?.length) return Math.max(...sheet.celldata.map((cd) => cd.r)) + 1;
+  return 0;
+};
 
 export default function LedgerSpreadsheet() {
   const [searchParams] = useSearchParams();
@@ -68,6 +85,7 @@ export default function LedgerSpreadsheet() {
   const [deleteTarget, setDeleteTarget] = useState(null);
   const [showExportConfirm, setShowExportConfirm] = useState(null);
 
+  const API_BASE = import.meta.env.VITE_API_URL || 'http://localhost:5000';
 
   // Auto-load file from ?fileId= URL param (used by FilesView "Open" action)
   useEffect(() => {
@@ -173,7 +191,26 @@ export default function LedgerSpreadsheet() {
       return;
     }
 
-    downloadSheets(sheets, 'roster-studio');
+    const wb = XLSX.utils.book_new();
+
+    sheets.forEach((sheet) => {
+      const rowCount = getSheetRowCount(sheet);
+      const colCount = sheet.column || 26;
+      const aoa = [];
+
+      for (let r = 0; r < rowCount; r++) {
+        const row = [];
+        for (let c = 0; c < colCount; c++) {
+          row.push(getCellText(sheet, r, c) || '');
+        }
+        aoa.push(row);
+      }
+
+      const ws = XLSX.utils.aoa_to_sheet(aoa);
+      XLSX.utils.book_append_sheet(wb, ws, sheet.name || `Sheet${sheet.order + 1}`);
+    });
+
+    XLSX.writeFile(wb, 'roster-studio.xlsx');
     setQueueToast({ type: 'success', message: 'Saved to roster-studio.xlsx' });
   }, []);
 
@@ -293,40 +330,35 @@ export default function LedgerSpreadsheet() {
     if (!showExportConfirm) return;
     const { id, name } = showExportConfirm;
 
-    setCloudLoading(true);
-    let exported = false;
     try {
       const token = await getAuthToken();
       if (!token) throw new Error('Please sign in again.');
-      const headers = { 'Authorization': `Bearer ${token}` };
 
-      // Export the chosen file itself, not whatever is open in the editor.
-      const loaded = await fetch(`${API_BASE}/api/spreadsheets/${id}`, { headers });
-      const file = await loaded.json();
-      if (!loaded.ok) throw new Error(file.error || 'The file could not be loaded.');
-      downloadSheets(file.spreadsheet?.sheets, name);
-      exported = true;
+      // The saved copy of the chosen file, not whatever is open now. If it
+      // cannot be exported, nothing is deleted.
+      const saved = await fetch(`${API_BASE}/api/spreadsheets/${id}`, { headers: { 'Authorization': `Bearer ${token}` } });
+      if (!saved.ok) throw new Error('The file could not be exported, so it was kept.');
+      downloadSheets((await saved.json()).spreadsheet.sheets, name);
 
-      const response = await fetch(`${API_BASE}/api/spreadsheets/${id}`, { method: 'DELETE', headers });
-      if (!response.ok) {
+      const response = await fetch(`${API_BASE}/api/spreadsheets/${id}`, {
+        method: 'DELETE',
+        headers: { 'Authorization': `Bearer ${token}` },
+      });
+
+      if (response.ok) {
+        setQueueToast({ type: 'success', message: `Exported and deleted "${name}".` });
+        handleLoadList();
+      } else {
         const result = await response.json();
         throw new Error(result.error || 'Delete failed');
       }
-      setQueueToast({ type: 'success', message: `Exported and deleted "${name}".` });
-      handleLoadList();
     } catch (err) {
       console.error('Export and delete error:', err);
-      setQueueToast({
-        type: 'error',
-        message: exported
-          ? `"${name}" was exported but not deleted: ${err.message}`
-          : `Could not export "${name}", so it was not deleted: ${err.message}`,
-      });
+      setQueueToast({ type: 'error', message: 'Not deleted: ' + err.message });
     } finally {
-      setCloudLoading(false);
       setShowExportConfirm(null);
     }
-  }, [showExportConfirm, handleLoadList]);
+  }, [showExportConfirm]);
 
   const handleDeleteDirect = useCallback(async (id, name) => {
     try {
@@ -377,7 +409,7 @@ export default function LedgerSpreadsheet() {
             style={{ display: 'none' }}
             onChange={handleFileChange}
           />
-          {aiToast && <span className="roster-toast" style={{ color: 'var(--text-secondary)' }}>{aiToast}</span>}
+          {aiToast && <span className="roster-toast" style={{ color: '#64748B' }}>{aiToast}</span>}
         </div>
 
         <button type="button" className="roster-ask-ai-btn" onClick={handleAskAI}>
@@ -433,21 +465,20 @@ export default function LedgerSpreadsheet() {
 
       {/* --- SAVE TO CLOUD MODAL --- */}
       {showSaveModal && (
-        <Modal label="Save to cloud" onClose={() => setShowSaveModal(false)}>
-          <div className="glass-panel" style={{ maxWidth: 'min(400px, calc(100vw - 32px))', padding: '24px', borderRadius: '12px', background: 'var(--bg-secondary, #1a1d1d)', border: '1px solid var(--border-color, #333)' }}>
+        <div className="modal-overlay" style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.5)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 9999 }}>
+          <div className="glass-panel" style={{ maxWidth: '400px', padding: '24px', borderRadius: '12px', background: 'var(--bg-secondary, #1a1d1d)', border: '1px solid var(--border-color, #333)' }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '16px' }}>
               <h3 style={{ fontSize: '16px', fontWeight: 700, color: 'var(--text-primary, #fff)', display: 'flex', alignItems: 'center', gap: '8px' }}>
                 <Cloud size={18} /> Save to Cloud
               </h3>
-              <CloseButton onClick={() => setShowSaveModal(false)} />
+              <button type="button" aria-label="Close" onClick={() => setShowSaveModal(false)} style={{ background: 'none', border: 'none', padding: 0, cursor: 'pointer', color: 'var(--text-secondary, #888)', display: 'flex' }}><X size={18} /></button>
             </div>
             <input
               type="text"
-              aria-label="File name"
-              placeholder="Enter file name..."
+              aria-label="File name" placeholder="Enter file name..."
               value={saveName}
               onChange={(e) => setSaveName(e.target.value)}
-              data-autofocus
+              autoFocus
               onKeyDown={(e) => e.key === 'Enter' && handleSaveToCloud()}
               style={{ width: '100%', padding: '10px 12px', borderRadius: '8px', border: '1px solid var(--border-color, #444)', background: 'rgba(255,255,255,0.03)', color: 'var(--text-primary, #fff)', fontSize: '14px', marginBottom: '16px', outline: 'none' }}
             />
@@ -455,23 +486,23 @@ export default function LedgerSpreadsheet() {
               <button className="alert-btn secondary" style={{ padding: '8px 16px', fontSize: '13px', borderRadius: '8px', cursor: 'pointer', border: '1px solid var(--border-color, #444)', background: 'transparent', color: 'var(--text-primary, #fff)' }} onClick={() => setShowSaveModal(false)}>
                 Cancel
               </button>
-              <button className="alert-btn primary" style={{ padding: '8px 16px', fontSize: '13px', borderRadius: '8px', cursor: 'pointer', border: 'none', background: '#2563EB', color: '#fff', fontWeight: 600 }} onClick={handleSaveToCloud} disabled={cloudLoading}>
+              <button className="alert-btn primary" style={{ padding: '8px 16px', fontSize: '13px', borderRadius: '8px', cursor: 'pointer', border: 'none', background: '#3B82F6', color: '#fff', fontWeight: 600 }} onClick={handleSaveToCloud} disabled={cloudLoading}>
                 {cloudLoading ? 'Saving...' : 'Save'}
               </button>
             </div>
           </div>
-        </Modal>
+        </div>
       )}
 
       {/* --- LOAD FROM CLOUD MODAL --- */}
       {showLoadModal && (
-        <Modal label="Cloud files" onClose={() => setShowLoadModal(false)}>
-          <div className="glass-panel" style={{ maxWidth: 'min(500px, calc(100vw - 32px))', maxHeight: '70vh', padding: '24px', borderRadius: '12px', background: 'var(--bg-secondary, #1a1d1d)', border: '1px solid var(--border-color, #333)', display: 'flex', flexDirection: 'column' }}>
+        <div className="modal-overlay" style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.5)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 9999 }}>
+          <div className="glass-panel" style={{ maxWidth: '500px', maxHeight: '70vh', padding: '24px', borderRadius: '12px', background: 'var(--bg-secondary, #1a1d1d)', border: '1px solid var(--border-color, #333)', display: 'flex', flexDirection: 'column' }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '16px' }}>
               <h3 style={{ fontSize: '16px', fontWeight: 700, color: 'var(--text-primary, #fff)', display: 'flex', alignItems: 'center', gap: '8px' }}>
                 <FolderOpen size={18} /> Cloud Files ({cloudFiles.length}/20)
               </h3>
-              <CloseButton onClick={() => setShowLoadModal(false)} />
+              <button type="button" aria-label="Close" onClick={() => setShowLoadModal(false)} style={{ background: 'none', border: 'none', padding: 0, cursor: 'pointer', color: 'var(--text-secondary, #888)', display: 'flex' }}><X size={18} /></button>
             </div>
             <div style={{ flex: 1, overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: '6px' }}>
               {cloudFiles.length === 0 ? (
@@ -486,13 +517,13 @@ export default function LedgerSpreadsheet() {
                       <div style={{ fontSize: '11px', color: 'var(--text-muted, #666)' }}>{new Date(file.updatedAt).toLocaleString()}</div>
                     </div>
                     <div style={{ display: 'flex', gap: '6px', marginLeft: '8px' }}>
-                      <button title="Load" onClick={() => handleLoadFile(file._id, file.name)} style={{ padding: '6px 10px', borderRadius: '6px', border: 'none', background: '#2563EB', color: '#fff', cursor: 'pointer', fontSize: '12px', fontWeight: 600 }}>
+                      <button title="Load" onClick={() => handleLoadFile(file._id, file.name)} style={{ padding: '6px 10px', borderRadius: '6px', border: 'none', background: '#3B82F6', color: '#fff', cursor: 'pointer', fontSize: '12px', fontWeight: 600 }}>
                         Load
                       </button>
-                      <button title="Export & Delete" onClick={() => handleExportAndDelete(file._id, file.name)} style={{ padding: '6px 10px', borderRadius: '6px', border: 'none', background: '#B45309', color: '#fff', cursor: 'pointer', fontSize: '12px', fontWeight: 600 }}>
+                      <button title="Export & Delete" onClick={() => handleExportAndDelete(file._id, file.name)} style={{ padding: '6px 10px', borderRadius: '6px', border: 'none', background: '#F59E0B', color: '#fff', cursor: 'pointer', fontSize: '12px', fontWeight: 600 }}>
                         <Download size={12} />
                       </button>
-                      <button title="Delete" onClick={() => setDeleteTarget(file)} style={{ padding: '6px 10px', borderRadius: '6px', border: 'none', background: '#DC2626', color: '#fff', cursor: 'pointer', fontSize: '12px', fontWeight: 600 }}>
+                      <button title="Delete" onClick={() => setDeleteTarget(file)} style={{ padding: '6px 10px', borderRadius: '6px', border: 'none', background: '#EF4444', color: '#fff', cursor: 'pointer', fontSize: '12px', fontWeight: 600 }}>
                         <Trash2 size={12} />
                       </button>
                     </div>
@@ -506,26 +537,26 @@ export default function LedgerSpreadsheet() {
               </button>
             </div>
           </div>
-        </Modal>
+        </div>
       )}
 
       {/* --- LIMIT REACHED MODAL --- */}
       {showLimitModal && (
-        <Modal label="File limit reached" onClose={() => setShowLimitModal(false)}>
-          <div className="glass-panel" style={{ maxWidth: 'min(450px, calc(100vw - 32px))', padding: '24px', borderRadius: '12px', background: 'var(--bg-secondary, #1a1d1d)', border: '1px solid rgba(245, 158, 11, 0.3)' }}>
+        <div className="modal-overlay" style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.5)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 9999 }}>
+          <div className="glass-panel" style={{ maxWidth: '450px', padding: '24px', borderRadius: '12px', background: 'var(--bg-secondary, #1a1d1d)', border: '1px solid rgba(245, 158, 11, 0.3)' }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '16px' }}>
-              <h3 style={{ fontSize: '16px', fontWeight: 700, color: 'var(--text-warning)', display: 'flex', alignItems: 'center', gap: '8px' }}>
+              <h3 style={{ fontSize: '16px', fontWeight: 700, color: '#F59E0B', display: 'flex', alignItems: 'center', gap: '8px' }}>
                 <AlertTriangle size={18} /> Storage Limit Reached
               </h3>
-              <CloseButton onClick={() => setShowLimitModal(false)} />
+              <button type="button" aria-label="Close" onClick={() => setShowLimitModal(false)} style={{ background: 'none', border: 'none', padding: 0, cursor: 'pointer', color: 'var(--text-secondary, #888)', display: 'flex' }}><X size={18} /></button>
             </div>
             <div style={{ fontSize: '14px', color: 'var(--text-secondary, #aaa)', lineHeight: '1.6', marginBottom: '16px' }}>
-              You have reached the maximum of <strong style={{ color: 'var(--text-warning)' }}>{limitInfo.limit} spreadsheets</strong> stored in the cloud.
+              You have reached the maximum of <strong style={{ color: '#F59E0B' }}>{limitInfo.limit} spreadsheets</strong> stored in the cloud.
               <br /><br />
               To save new files, please <strong>export</strong> existing files to your computer and <strong>delete</strong> them from LedgerAI to free up space.
             </div>
             <div style={{ display: 'flex', gap: '8px', justifyContent: 'flex-end' }}>
-              <button className="alert-btn primary" style={{ padding: '8px 16px', fontSize: '13px', borderRadius: '8px', cursor: 'pointer', border: 'none', background: '#2563EB', color: '#fff', fontWeight: 600 }} onClick={() => { setShowLimitModal(false); handleLoadList(); }}>
+              <button className="alert-btn primary" style={{ padding: '8px 16px', fontSize: '13px', borderRadius: '8px', cursor: 'pointer', border: 'none', background: '#3B82F6', color: '#fff', fontWeight: 600 }} onClick={() => { setShowLimitModal(false); handleLoadList(); }}>
                 Manage Files
               </button>
               <button className="alert-btn secondary" style={{ padding: '8px 16px', fontSize: '13px', borderRadius: '8px', cursor: 'pointer', border: '1px solid var(--border-color, #444)', background: 'transparent', color: 'var(--text-primary, #fff)' }} onClick={() => setShowLimitModal(false)}>
@@ -533,56 +564,56 @@ export default function LedgerSpreadsheet() {
               </button>
             </div>
           </div>
-        </Modal>
+        </div>
       )}
 
       {/* --- DELETE CONFIRMATION MODAL --- */}
       {deleteTarget && (
-        <Modal label="Delete file" onClose={() => setDeleteTarget(null)}>
-          <div className="glass-panel" style={{ maxWidth: 'min(400px, calc(100vw - 32px))', padding: '24px', borderRadius: '12px', background: 'var(--bg-secondary, #1a1d1d)', border: '1px solid rgba(239, 68, 68, 0.3)' }}>
-            <h3 style={{ fontSize: '16px', fontWeight: 700, color: '#B91C1C', marginBottom: '12px', display: 'flex', alignItems: 'center', gap: '8px' }}>
+        <div className="modal-overlay" style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.5)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 9999 }}>
+          <div className="glass-panel" style={{ maxWidth: '400px', padding: '24px', borderRadius: '12px', background: 'var(--bg-secondary, #1a1d1d)', border: '1px solid rgba(239, 68, 68, 0.3)' }}>
+            <h3 style={{ fontSize: '16px', fontWeight: 700, color: '#EF4444', marginBottom: '12px', display: 'flex', alignItems: 'center', gap: '8px' }}>
               <Trash2 size={18} /> Delete File
             </h3>
             <p style={{ fontSize: '14px', color: 'var(--text-secondary, #aaa)', marginBottom: '8px' }}>
               Are you sure you want to delete <strong style={{ color: 'var(--text-primary, #fff)' }}>"{deleteTarget.name}"</strong>?
             </p>
-            <p style={{ fontSize: '12px', color: 'var(--text-warning)', marginBottom: '16px' }}>
+            <p style={{ fontSize: '12px', color: '#F59E0B', marginBottom: '16px' }}>
               ⚠️ This will permanently remove it from MongoDB. Make sure you have exported a copy if needed.
             </p>
             <div style={{ display: 'flex', gap: '8px', justifyContent: 'flex-end' }}>
               <button className="alert-btn secondary" style={{ padding: '8px 16px', fontSize: '13px', borderRadius: '8px', cursor: 'pointer', border: '1px solid var(--border-color, #444)', background: 'transparent', color: 'var(--text-primary, #fff)' }} onClick={() => setDeleteTarget(null)}>
                 Cancel
               </button>
-              <button style={{ padding: '8px 16px', fontSize: '13px', borderRadius: '8px', cursor: 'pointer', border: 'none', background: '#DC2626', color: '#fff', fontWeight: 600 }} onClick={() => { handleDeleteDirect(deleteTarget._id, deleteTarget.name); setDeleteTarget(null); }}>
+              <button style={{ padding: '8px 16px', fontSize: '13px', borderRadius: '8px', cursor: 'pointer', border: 'none', background: '#EF4444', color: '#fff', fontWeight: 600 }} onClick={() => { handleDeleteDirect(deleteTarget._id, deleteTarget.name); setDeleteTarget(null); }}>
                 Delete Permanently
               </button>
             </div>
           </div>
-        </Modal>
+        </div>
       )}
 
       {/* --- EXPORT BEFORE DELETE CONFIRMATION --- */}
       {showExportConfirm && (
-        <Modal label="Export and delete" onClose={() => setShowExportConfirm(null)}>
-          <div className="glass-panel" style={{ maxWidth: 'min(400px, calc(100vw - 32px))', padding: '24px', borderRadius: '12px', background: 'var(--bg-secondary, #1a1d1d)', border: '1px solid rgba(245, 158, 11, 0.3)' }}>
-            <h3 style={{ fontSize: '16px', fontWeight: 700, color: 'var(--text-warning)', marginBottom: '12px', display: 'flex', alignItems: 'center', gap: '8px' }}>
+        <div className="modal-overlay" style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.5)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 9999 }}>
+          <div className="glass-panel" style={{ maxWidth: '400px', padding: '24px', borderRadius: '12px', background: 'var(--bg-secondary, #1a1d1d)', border: '1px solid rgba(245, 158, 11, 0.3)' }}>
+            <h3 style={{ fontSize: '16px', fontWeight: 700, color: '#F59E0B', marginBottom: '12px', display: 'flex', alignItems: 'center', gap: '8px' }}>
               <Download size={18} /> Export & Delete
             </h3>
             <p style={{ fontSize: '14px', color: 'var(--text-secondary, #aaa)', marginBottom: '16px' }}>
               This will export <strong style={{ color: 'var(--text-primary, #fff)' }}>"{showExportConfirm.name}"</strong> as an .xlsx file to your computer and then delete it from the cloud.
               <br /><br />
-              The export keeps values. Formulas and formatting are not included.
+              Continue?
             </p>
             <div style={{ display: 'flex', gap: '8px', justifyContent: 'flex-end' }}>
               <button className="alert-btn secondary" style={{ padding: '8px 16px', fontSize: '13px', borderRadius: '8px', cursor: 'pointer', border: '1px solid var(--border-color, #444)', background: 'transparent', color: 'var(--text-primary, #fff)' }} onClick={() => setShowExportConfirm(null)}>
                 Cancel
               </button>
-              <button style={{ padding: '8px 16px', fontSize: '13px', borderRadius: '8px', cursor: 'pointer', border: 'none', background: '#B45309', color: '#fff', fontWeight: 600 }} onClick={handleConfirmExportDelete} disabled={cloudLoading}>
+              <button style={{ padding: '8px 16px', fontSize: '13px', borderRadius: '8px', cursor: 'pointer', border: 'none', background: '#F59E0B', color: '#fff', fontWeight: 600 }} onClick={handleConfirmExportDelete} disabled={cloudLoading}>
                 {cloudLoading ? 'Processing...' : 'Export & Delete'}
               </button>
             </div>
           </div>
-        </Modal>
+        </div>
       )}
     </div>
   );
