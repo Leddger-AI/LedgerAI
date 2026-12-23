@@ -314,3 +314,10 @@
   color: #0F172A;
   font-weight: 700;
 }
+
+.cn-error-msg {
+  margin: 8px 0 0;
+  font-size: 13px;
+  color: #B42318;
+  text-align: center;
+}
