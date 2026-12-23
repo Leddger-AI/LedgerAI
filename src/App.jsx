@@ -365,6 +365,10 @@ export default function App() {
     // Check existing session on mount — silent refresh, no fullscreen animation
     getCurrentSession().then(async (session) => {
       if (session) {
+        // Remember who is already signed in. Opening LedgerAI in another tab
+        // re-sends SIGNED_IN here; without this it looked like a new login and
+        // the full-screen loader threw away whatever was being typed.
+        lastSignedInUidRef.current = session.user.id || session.user.email;
         setUser((previous) => keepCurrentAvatar(previous, session.user));
         setTokens({
           accessToken: session.accessToken
@@ -641,7 +645,7 @@ export default function App() {
         }
       }
     } catch {
-      console.warn('Failed to fetch meetings from Supabase, using mock data.');
+      console.warn('Could not refresh meetings; showing the last loaded list.');
     }
   };
 
@@ -655,7 +659,7 @@ export default function App() {
       }
       if (response.ok) {
         const data = await response.json();
-        if (data.alerts && data.alerts.length > 0) {
+        if (data.alerts) { // an empty list clears alerts already on screen
           const mapped = data.alerts.map((a) => ({
             id: a.id,
             type: a.type,
@@ -667,7 +671,7 @@ export default function App() {
         }
       }
     } catch {
-      console.warn('Failed to fetch alerts from Supabase, using mock data.');
+      console.warn('Could not refresh alerts; showing the last loaded list.');
     }
   };
 
@@ -1219,7 +1223,7 @@ export default function App() {
           setShowIntro(false);
         }} />
       )}
-      {location.pathname !== '/welcome' && location.pathname !== '/login' && location.pathname !== '/auth/github' && !location.pathname.startsWith('/dashboard') && !location.pathname.startsWith('/form/') && (
+      {location.pathname !== '/welcome' && location.pathname !== '/login' && location.pathname !== '/auth/github' && location.pathname !== '/unsubscribe' && !location.pathname.startsWith('/dashboard') && !location.pathname.startsWith('/form/') && (
         <Navbar />
       )}
       <Suspense fallback={

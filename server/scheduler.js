@@ -94,12 +94,12 @@ async function initAgenda() {
         fromEmail = process.env.GOOGLE_EMAIL;
       }
 
-      const subject = `Leddger-AI Analytics Report: ${report.name}`;
+      const subject = `LedgerAI Analytics Report: ${report.name}`;
       const html = `
         <h2>${report.name}</h2>
         <p>Your scheduled <strong>${report.frequency}</strong> analytics report is attached.</p>
         <p>Scope: ${report.scope}${report.scope === 'template' ? ` (${report.draftId})` : ''} &middot; Format: ${report.format.toUpperCase()}</p>
-        <p style="color:#64748b;font-size:12px;">Generated ${new Date().toLocaleString()} by Leddger-AI</p>
+        <p style="color:#64748b;font-size:12px;">Generated ${new Date().toLocaleString()} by LedgerAI</p>
       `;
 
       const attachments = [{

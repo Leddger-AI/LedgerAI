@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { CalendarDays, Cloud, CheckCircle2, Loader2, RefreshCw, AlertCircle, GitBranch, Plug, HardDrive } from 'lucide-react';
+import { CalendarDays, Cloud, CheckCircle2, Loader2, RefreshCw, AlertCircle, GitBranch, HardDrive } from 'lucide-react';
 import { getUserIdentities, unlinkProvider, linkProvider, getAuthToken } from '../supabaseAuth';
 import CalendarConnection from '../components/CalendarConnection.jsx';
 
@@ -386,22 +386,6 @@ export default function IntegrationsSection({ onMeetingsChanged }) {
               <><RefreshCw size={14} /> Check Status</>
             )}
           </button>
-        </div>
-      </div>
-
-      {/* More Integrations — placeholder */}
-      <div className="settings-card" style={{ opacity: 0.6 }}>
-        <div className="settings-card-title" style={{ justifyContent: 'space-between', display: 'flex' }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-            <Plug size={18} style={{ color: 'var(--text-muted)' }} />
-            More Integrations
-          </div>
-          <span className="settings-status-badge disconnected">
-            Coming Soon
-          </span>
-        </div>
-        <div className="settings-card-desc">
-          Slack, Zapier, and additional integrations will appear here as they become available.
         </div>
       </div>
     </div>

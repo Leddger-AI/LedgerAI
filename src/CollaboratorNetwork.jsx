@@ -9,7 +9,7 @@ export default function CollaboratorNetwork() {
   const [isAdding, setIsAdding] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
   
-  // Initial avatars for the cluster
+  // The three people who built LedgerAI; visitors who join are added after them
   const [avatars, setAvatars] = useState([
     { id: 1, url: 'https://avatars.githubusercontent.com/u/201550648?v=4' }, // ChitkulLakshya
     { id: 2, url: 'https://avatars.githubusercontent.com/u/193770087?v=4' }, // eesha264
@@ -84,7 +84,7 @@ export default function CollaboratorNetwork() {
       {/* Floating Badge (Left) */}
       <div className="cn-floating-badge">
         <span className="cn-dot"></span>
-        LEDGER AI
+        LedgerAI
       </div>
 
       <div className="cn-light-container">
@@ -113,7 +113,7 @@ export default function CollaboratorNetwork() {
                 id="cn-github-username"
                 type="text" 
                 className="cn-clean-input" 
-                placeholder="e.g. torvalds" 
+                placeholder="your-username" 
                 value={username}
                 onChange={(e) => setUsername(e.target.value)}
                 onKeyDown={(e) => e.key === 'Enter' && handleJoin()}
@@ -157,7 +157,7 @@ export default function CollaboratorNetwork() {
               ))}
             </div>
             <div className="cn-endorsed-label">
-              ENDORSED BY CORE
+              JOINED THE WALL
             </div>
           </div>
 

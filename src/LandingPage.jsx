@@ -24,10 +24,7 @@ import {
   BarChart2
 } from 'lucide-react';
 import './LandingPage.css';
-import secureAccessImg from './assets/secure_access.png';
-import teamsWorkImg from './assets/teams_work.png';
 import InteractiveTour from './InteractiveTour';
-import LiveProductTour from './LiveProductTour';
 import EmailFlowTour from './EmailFlowTour';
 import TemplateFlowTour from './TemplateFlowTour';
 import CollaboratorNetwork from './CollaboratorNetwork';
@@ -65,8 +62,8 @@ export default function LandingPage({ onStartDashboard, loading, apiError, onCle
       {/* Home Page Top Header Navbar */}
       <header className={`cz-home-header ${scrollHeaderVisible ? 'visible' : 'hidden'}`}>
         <div className="cz-logo" onClick={onStartDashboard} style={{ cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '10px' }}>
-          <img src="/logo.webp" alt="Leddger Logo" style={{ width: '32px', height: '32px', borderRadius: '8px' }} />
-          Leddger
+          <img src="/logo.webp" alt="LedgerAI Logo" style={{ width: '32px', height: '32px', borderRadius: '8px' }} />
+          LedgerAI
         </div>
         <div className="cz-nav-right">
           <button className="cz-btn-login" onClick={onStartDashboard} disabled={loading}>Log In</button>
@@ -114,7 +111,7 @@ export default function LandingPage({ onStartDashboard, loading, apiError, onCle
             <span className="cz-fw-highlight">Recruitment</span>
           </h1>
           <p className="cz-hero-desc">
-            AES encryption in the browser for candidate forms. Set dates, and securely sync with Google Calendar to manage schedules and cross-check your recruitment timelines.
+            See where your team's meeting time goes, in hours. Collect candidates with your own forms, and receive private applications that are encrypted before they leave the candidate's browser.
           </p>
         </div>
         
@@ -183,7 +180,7 @@ export default function LandingPage({ onStartDashboard, loading, apiError, onCle
             How It <span className="cz-fw-highlight">Works</span>?
           </h2>
           <p className="cz-hiw-subtitle">
-            A secure two-way portal connecting Recruiters and Students through local AES encryption.
+            Private applications, step by step. The server never sees the answers in readable form.
           </p>
         </div>
 
@@ -205,7 +202,7 @@ export default function LandingPage({ onStartDashboard, loading, apiError, onCle
             </div>
             <h3 className="cz-hiw-col-title">Generate Unique Codes</h3>
             <p className="cz-hiw-col-desc">
-              Recruiters generate a one-time access code. The code is used to derive the AES key for the student form.
+              A recruiter creates an access code. Its private key stays in the recruiter's browser.
             </p>
           </div>
 
@@ -232,7 +229,7 @@ export default function LandingPage({ onStartDashboard, loading, apiError, onCle
             </div>
             <h3 className="cz-hiw-col-title">Secure Application Portal</h3>
             <p className="cz-hiw-col-desc">
-              Students enter the unique code to access the secure form. Their project ideas and details are AES-encrypted in the browser before submission.
+              Candidates sign in and enter the code to open the form. Their answers are encrypted in the browser before they are sent.
             </p>
           </div>
 
@@ -255,23 +252,17 @@ export default function LandingPage({ onStartDashboard, loading, apiError, onCle
                 </div>
               </div>
             </div>
-            <h3 className="cz-hiw-col-title">Data Decryption & Analysis</h3>
+            <h3 className="cz-hiw-col-title">Read and Follow Up</h3>
             <p className="cz-hiw-col-desc">
-              Only the recruiter holds the key to decrypt incoming payloads. Integrate with Google Calendar to seamlessly set dates, schedule reminders, and track recruitment cycles.
+              Only the recruiter's browser can open the applications. Interviews get a video room and a calendar file to send.
             </p>
           </div>
         </div>
       </section>
 
-      {/* INTERACTIVE PRODUCT TOUR SECTION */}
       {/* INTERACTIVE PRODUCT TOUR SECTION (Original 4-step) */}
       <section style={{ padding: '0 20px', marginBottom: '80px' }}>
         <InteractiveTour />
-      </section>
-
-      {/* LIVE PRODUCT TOUR FRAME (New 2-Page Hub) */}
-      <section className="cz-alt-section cz-alt-gray" style={{ padding: '80px 20px' }}>
-        <LiveProductTour />
       </section>
 
       {/* EMAIL FLOW LIVE SHOWCASE — sidebar pages: Body, Automation, Excel */}
@@ -294,20 +285,18 @@ export default function LandingPage({ onStartDashboard, loading, apiError, onCle
                 <span className="cz-fw-highlight">Secure</span> Candidate Data
               </h2>
               <p className="cz-alt-desc">
-                In today's recruitment landscape, data privacy is paramount. That's why our system encrypts candidate ideas and working procedures with AES in the browser before they are submitted.
+                Applications sent with a recruiter code are encrypted with AES in the candidate's browser. Answers to ordinary public forms are not: they are stored so that the form's owner can read them.
               </p>
             </div>
-            <img src={secureAccessImg} alt="Secure Your Candidate Data" style={{ width: '100%', height: 'auto', borderRadius: '16px', boxShadow: '0 20px 40px rgba(0,0,0,0.4)', objectFit: 'cover' }} />
           </div>
 
           <div style={{ display: 'flex', flexDirection: 'column', gap: '24px' }}>
-            <img src={teamsWorkImg} alt="Collaborate Across Teams" style={{ width: '100%', height: 'auto', borderRadius: '16px', boxShadow: '0 20px 40px rgba(0,0,0,0.4)', objectFit: 'cover' }} />
             <div className="cz-alt-text" style={{ margin: 0, padding: 0, width: '100%' }}>
               <h2 className="cz-alt-title" style={{ fontSize: '2.2rem' }}>
-                <span className="cz-fw-highlight">Collaborate</span> Across Teams
+                <span className="cz-fw-highlight">Measure</span> Meeting Time
               </h2>
               <p className="cz-alt-desc">
-                Share recruiter access or connect with multiple students simultaneously. Our platform is built from the ground up to support remote hiring teams and seamless coordination across the globe.
+                A one-hour meeting with six people uses six hours. LedgerAI adds that up for each project, suggests which project a meeting belongs to, and warns you when a time budget is nearly used.
               </p>
             </div>
           </div>
@@ -322,7 +311,7 @@ export default function LandingPage({ onStartDashboard, loading, apiError, onCle
       <CollaboratorNetwork />
 
       <footer style={{ padding: '32px 24px', borderTop: '1px solid rgba(20,20,20,0.08)', display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'center', gap: '16px', maxWidth: '1200px', margin: '0 auto', fontSize: '13px', color: '#64748b' }}>
-        <span>© {new Date().getFullYear()} Leddger AI. All rights reserved.</span>
+        <span>© {new Date().getFullYear()} LedgerAI. All rights reserved.</span>
         <div style={{ display: 'flex', gap: '20px' }}>
           <a href="/privacy" style={{ color: '#475569', textDecoration: 'none' }}>Privacy Policy</a>
           <a href="/terms" style={{ color: '#475569', textDecoration: 'none' }}>Terms of Service</a>

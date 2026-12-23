@@ -48,7 +48,7 @@
   color: #0F172A;
 }
 
-/* Toolbar row: Import + Ask AI */
+/* Toolbar row: Import */
 .roster-toolbar {
   display: flex;
   align-items: center;
@@ -81,24 +81,6 @@
 .roster-btn:hover {
   background-color: #FFFFFF;
   border-color: #CBD5E1;
-}
-
-.roster-ask-ai-btn {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  padding: 7px 16px;
-  border-radius: 999px;
-  border: none;
-  background-color: #047857;
-  color: #FFFFFF;
-  font-size: 13px;
-  font-weight: 600;
-  cursor: pointer;
-  transition: all 0.2s ease;
-}
-.roster-ask-ai-btn:hover {
-  background-color: #065F46;
 }
 
 /* Grid area */

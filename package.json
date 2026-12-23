@@ -11,7 +11,7 @@
     "dev:frontend": "vite",
     "dev:backend": "cd server && node index.js",
     "build": "vite build",
-    "lint": "eslint .",
+    "lint": "eslint . && node scripts/check-real-content.mjs",
     "test": "cd server && npm test",
     "test:e2e": "playwright test",
     "preview": "vite preview"

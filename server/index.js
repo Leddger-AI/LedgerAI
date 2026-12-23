@@ -143,6 +143,11 @@ const MONGODB_URI = process.env.MONGODB_URI;
 const mongoConnectPromise = mongoose.connect(MONGODB_URI)
 .then(() => console.log('✅ MongoDB connection established via Mongoose'))
 .catch(err => console.error('❌ Failed to connect to MongoDB', err));
+
+mongoConnectPromise
+  .then(() => mongoose.connection.readyState === 1 && removeTestContributor(Collaborator))
+  .catch(err => console.error('Could not remove the test contributor:', err.message));
+
 let emailWorkerReconciled = false;
 
 // ==========================================
@@ -3603,6 +3608,7 @@ const Project = require('./models/Project');
 const TeamMember = require('./models/TeamMember');
 const Interview = require('./models/Interview');
 const Collaborator = require('./models/Collaborator');
+const { isTestContributor, removeTestContributor } = require('./utils/testContributor');
 const { askKnowledgeBase } = require('./utils/kbAsk');
 const { generateJitsiRoomUrl, buildInterviewIcs } = require('./utils/icsInvite');
 
@@ -4097,6 +4103,9 @@ app.post('/api/collaborators', publicRateLimit({ windowMs: 60 * 60 * 1000, max: 
     if (!raw || !/^[a-zA-Z0-9-]{1,39}$/.test(raw)) {
       return res.status(400).json({ error: 'Valid GitHub username is required' });
     }
+    if (isTestContributor(raw)) {
+      return res.status(400).json({ error: "That is GitHub's test account. Enter your own username." });
+    }
 
     const { Octokit } = await import('@octokit/rest');
     const octokit = new Octokit(process.env.GITHUB_TOKEN ? { auth: process.env.GITHUB_TOKEN } : {});
@@ -4254,7 +4263,7 @@ app.get('/api/export', verifyToken, async (req, res) => {
       res.setHeader('Content-Type', 'application/pdf');
       res.setHeader('Content-Disposition', `attachment; filename="${filename}.pdf"`);
       doc.pipe(res);
-      doc.fontSize(18).text(`Leddger AI Export — ${scope.toUpperCase()}`);
+      doc.fontSize(18).text(`LedgerAI Export — ${scope.toUpperCase()}`);
       doc.moveDown(0.5);
       doc.fontSize(10).text(`Generated: ${new Date().toISOString()} | Records: ${rows.length}`);
       doc.moveDown();

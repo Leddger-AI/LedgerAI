@@ -743,6 +743,7 @@ html {
 }
 
 .cz-security-grid {
+  width: 100%; /* without this the text is wider than a phone and gets cut off */
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr));
   gap: 60px;

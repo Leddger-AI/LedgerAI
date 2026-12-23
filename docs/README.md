@@ -14,6 +14,13 @@ budget caps in money, the readiness docs are current.
 
 ---
 
+## Redesign 2027 (plan)
+
+[`docs/redesign-2027/`](./redesign-2027/README.md) — page-by-page audit with screenshots, real-data audit,
+award research with sources, design direction and a 15-phase implementation plan.
+
+---
+
 ## 1. Complete Feature Documentation (`docs/features/`)
 Each document below covers **Research & Problem Statement**, **Architecture & Plan**, **Database Schema**, **API Reference**, **Implementation Details**, and **Tests**:
 

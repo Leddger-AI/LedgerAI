@@ -47,7 +47,7 @@ export default function KnowledgeBase() {
         setAskResult({
           answer: 'Sign in with a workspace account to query your stored Knowledge Base with Gemini.',
           citations: [],
-          source: 'demo',
+          source: 'signed out',
         });
         return;
       }
@@ -239,9 +239,9 @@ export default function KnowledgeBase() {
         <div>
           <h2 className="section-title">
             <Sparkles size={20} style={{ color: 'var(--color-cyan)' }} />
-            Slack Intelligent Knowledge Base — Ingestion & Chunking
+            Knowledge Base
           </h2>
-          <p className="section-subtitle">Phase 1 Ingestion Engine: Structuring documents and Slack threads with auto-tagging</p>
+          <p className="section-subtitle">Upload documents or paste Slack threads, then ask questions about them.</p>
         </div>
       </div>
 
@@ -252,7 +252,7 @@ export default function KnowledgeBase() {
         <div className="glass-panel" style={{ padding: '24px' }}>
           <h3 style={{ fontSize: '16px', fontWeight: '600', marginBottom: '16px', color: 'var(--text-primary)', display: 'flex', alignItems: 'center', gap: '8px' }}>
             <Layers size={18} style={{ color: 'var(--color-cyan)' }} />
-            Ingestion Pipeline Console
+            Add knowledge
           </h3>
 
           <div style={{ display: 'flex', borderBottom: '1px solid var(--border-color)', marginBottom: '20px', gap: '16px' }}>
@@ -265,7 +265,7 @@ export default function KnowledgeBase() {
               }}
               onClick={() => setActiveSubTab('file')}
             >
-              <Upload size={14} /> File Ingestion
+              <Upload size={14} /> Upload a file
             </button>
             <button
               className={`tab-btn ${activeSubTab === 'slack' ? 'active-sub' : ''}`}
@@ -276,7 +276,7 @@ export default function KnowledgeBase() {
               }}
               onClick={() => setActiveSubTab('slack')}
             >
-              <Send size={14} /> Slack Thread Ingestion
+              <Send size={14} /> Paste a Slack thread
             </button>
           </div>
 
@@ -394,7 +394,7 @@ export default function KnowledgeBase() {
                 className="table-action-btn"
                 style={{ width: '100%', padding: '12px', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '8px', fontSize: '14px' }}
               >
-                {loading ? 'Processing Document...' : 'Run Ingestion Pipeline'}
+                {loading ? 'Adding document...' : 'Add document'}
               </button>
             </form>
           )}
@@ -425,7 +425,7 @@ export default function KnowledgeBase() {
                 className="table-action-btn"
                 style={{ width: '100%', padding: '12px', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '8px', fontSize: '14px' }}
               >
-                {loading ? 'Compiling Slack Conversation...' : 'Compile & Ingest Slack Thread'}
+                {loading ? 'Adding thread...' : 'Add Slack thread'}
               </button>
             </form>
           )}
@@ -449,19 +449,19 @@ export default function KnowledgeBase() {
           <h3 style={{ fontSize: '16px', fontWeight: '600', marginBottom: '16px', color: 'var(--text-primary)', display: 'flex', alignItems: 'center', justifyItems: 'center', justifyContent: 'space-between' }}>
             <span style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
               <FileText size={18} style={{ color: 'var(--color-purple)' }} />
-              Ingested Documents Registry
+              Your documents
             </span>
             <button 
               onClick={fetchDocuments}
               style={{ background: 'none', border: 'none', color: 'var(--color-cyan)', fontSize: '12px', cursor: 'pointer' }}
             >
-              Refresh DB
+              Refresh
             </button>
           </h3>
 
           {documents.length === 0 ? (
             <div style={{ textAlign: 'center', padding: '40px 10px', color: 'var(--text-secondary)', fontSize: '13px' }}>
-              No documents currently indexed in vector registry. Ingest a document or thread to get started.
+              Nothing here yet. Upload a file or paste a thread to get started.
             </div>
           ) : (
             <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
@@ -575,7 +575,7 @@ export default function KnowledgeBase() {
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderBottom: '1px solid var(--border-color)', paddingBottom: '12px', marginBottom: '16px' }}>
             <div>
               <h4 style={{ fontSize: '15px', fontWeight: '700', color: 'var(--text-primary)' }}>
-                Ingested Document Meta-Analysis & Chunks Preview
+                Document details
               </h4>
               <p style={{ fontSize: '12px', color: 'var(--text-secondary)', marginTop: '2px' }}>
                 Document ID: <code style={{ color: 'var(--color-cyan)' }}>{selectedDocDetails.document_id}</code>

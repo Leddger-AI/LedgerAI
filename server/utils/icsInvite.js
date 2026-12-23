@@ -39,13 +39,13 @@ function buildInterviewIcs({
     start,
     startInputType: 'utc',
     duration: { minutes: Number(durationMinutes) || 45 },
-    title: title || 'Leddger AI Interview',
+    title: title || 'LedgerAI Interview',
     description: description || '',
     location: location || '',
     url: location || undefined,
     status: 'CONFIRMED',
     busyStatus: 'BUSY',
-    organizer: organizerEmail ? { name: 'Leddger AI', email: organizerEmail } : undefined,
+    organizer: organizerEmail ? { name: 'LedgerAI', email: organizerEmail } : undefined,
     attendees: attendeeEmail
       ? [{ name: attendeeName || attendeeEmail, email: attendeeEmail, rsvp: true, partstat: 'NEEDS-ACTION', role: 'REQ-PARTICIPANT' }]
       : [],

@@ -41,13 +41,7 @@ export default function CommandCenterTreePanel() {
     setResearching(true);
     try {
       const token = await getAuthToken();
-      if (!token) {
-        setResearch({
-          orchestrator: 'MainCommandCenter (Demo)',
-          domains: DEFAULT_SUBCENTERS.map((s) => ({ domain: s.name, status: 'healthy', mode: 'demo' })),
-        });
-        return;
-      }
+      if (!token) return;
       const res = await commandCenter.runMultiDomainResearch();
       if (res.ok) {
         setResearch(await res.json());

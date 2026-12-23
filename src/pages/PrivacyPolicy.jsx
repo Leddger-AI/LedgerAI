@@ -23,12 +23,12 @@ export default function PrivacyPolicy() {
         border: '1px solid rgba(20, 20, 20, 0.08)'
       }}>
         <h1 style={{ color: '#141414', borderBottom: '2px solid #141414', paddingBottom: '16px', marginBottom: '30px', fontSize: '2.5rem', fontFamily: "var(--font-display, 'Outfit', sans-serif)", fontWeight: 700, letterSpacing: '-0.02em' }}>Privacy Policy</h1>
-        <p style={{ color: 'rgba(20, 20, 20, 0.65)', fontWeight: 600 }}>Last Updated: August 2026</p>
+        <p style={{ color: 'rgba(20, 20, 20, 0.65)', fontWeight: 600 }}>Last Updated: 23 December 2026</p>
         
-        <p>Welcome to Leddger AI ("we," "our," or "us"). We are committed to protecting your privacy. This Privacy Policy explains how we collect, use, disclose, and safeguard your information when you visit our website at <a href="https://leddger-ai.netlify.app/" style={{ color: '#141414', textDecoration: 'none', fontWeight: 600 }}>https://leddger-ai.netlify.app/</a> and use our services.</p>
+        <p>Welcome to LedgerAI ("we," "our," or "us"). We are committed to protecting your privacy. This Privacy Policy explains how we collect, use, disclose, and safeguard your information when you visit our website at <a href="https://leddger-ai.netlify.app/" style={{ color: '#141414', textDecoration: 'none', fontWeight: 600 }}>https://leddger-ai.netlify.app/</a> and use our services.</p>
         
         <h2 style={{ marginTop: '40px', color: '#141414', fontFamily: "var(--font-display, 'Outfit', sans-serif)", fontWeight: 600 }}>1. Description of Service</h2>
-        <p>Leddger AI is an AI-powered secure recruitment and project attribution tool. We help organizations track metrics, uncover insights, and manage hiring pipelines transparently by analyzing meeting data and attributing it to the appropriate projects.</p>
+        <p>LedgerAI is an AI-powered secure recruitment and project attribution tool. We help organizations track metrics, uncover insights, and manage hiring pipelines transparently by analyzing meeting data and attributing it to the appropriate projects.</p>
 
         <h2 style={{ marginTop: '40px', color: '#141414', fontFamily: "var(--font-display, 'Outfit', sans-serif)", fontWeight: 600 }}>2. Information We Collect</h2>
         <p>We may collect information about you in a variety of ways. The information we may collect includes:</p>
@@ -38,13 +38,13 @@ export default function PrivacyPolicy() {
         </ul>
 
         <h2 style={{ marginTop: '40px', color: '#141414', fontFamily: "var(--font-display, 'Outfit', sans-serif)", fontWeight: 600 }}>3. Google Data and API Services User Data Policy</h2>
-        <p>Leddger AI utilizes Google OAuth for authentication and requests access to specific user data (such as Google Calendar events) to provide its core functionality. Our use of information received from Google APIs will adhere to the <a href="https://developers.google.com/terms/api-services-user-data-policy" target="_blank" rel="noreferrer" style={{ color: '#141414', textDecoration: 'none', fontWeight: 600 }}>Google API Services User Data Policy</a>, including the Limited Use requirements.</p>
+        <p>LedgerAI utilizes Google OAuth for authentication and requests access to specific user data (such as Google Calendar events) to provide its core functionality. Our use of information received from Google APIs will adhere to the <a href="https://developers.google.com/terms/api-services-user-data-policy" target="_blank" rel="noreferrer" style={{ color: '#141414', textDecoration: 'none', fontWeight: 600 }}>Google API Services User Data Policy</a>, including the Limited Use requirements.</p>
         
         <h3 style={{ marginTop: '20px', color: '#141414', fontWeight: 600 }}>How Google Data is Accessed and Used</h3>
         <p>We access your Google Calendar data strictly to analyze meeting metadata (e.g., duration, attendee count, titles) in order to attribute these meetings to specific projects and measure the time they use (in hours). LedgerAI never processes payments or financial data. If you connect your calendar, we store the title, time, and guests (names and email addresses) of meetings you share with other people. We check for changes every 15 minutes until you disconnect. Access is read-only. You can disconnect or delete this data at any time in Settings. We do not read the content of your emails or access data outside the scope of what is required to perform this project attribution.</p>
         
         <h3 style={{ marginTop: '20px', color: '#141414', fontWeight: 600 }}>How Google Data is Stored</h3>
-        <p>Data retrieved from Google APIs is processed securely. Temporary metadata required for AI attribution may be stored in our secure database. We employ military-grade AES encryption to ensure that sensitive data remains strictly confidential and protected against unauthorized access.</p>
+        <p>The meeting details described above are stored in our database until you delete them. The access keys that Google gives us are encrypted with AES before we store them. Connections between your browser, our server and Google use HTTPS.</p>
 
         <h3 style={{ marginTop: '20px', color: '#141414', fontWeight: 600 }}>How Google Data is Shared</h3>
         <p><strong style={{ color: '#141414' }}>We do not sell, trade, or otherwise transfer your Google user data to outside parties.</strong> Your data is not used for advertising purposes. We only share data with trusted third-party service providers (such as secure cloud hosting platforms) who assist us in operating our application, conducting our business, or servicing you, so long as those parties agree to keep this information confidential and comply with strict data protection standards.</p>
@@ -66,7 +66,7 @@ export default function PrivacyPolicy() {
         <p><strong style={{ color: '#141414' }}>Email:</strong> <a href="mailto:chitkullakshya@gmail.com" style={{ color: '#141414', textDecoration: 'none', fontWeight: 600 }}>chitkullakshya@gmail.com</a></p>
 
         <div style={{ marginTop: '50px', paddingTop: '20px', borderTop: '1px solid rgba(20,20,20,0.1)', fontSize: '0.9em', color: 'rgba(20,20,20,0.65)', textAlign: 'center' }}>
-            &copy; 2026 Leddger AI. All rights reserved.
+            &copy; 2026 LedgerAI. All rights reserved.
         </div>
       </div>
     </div>

@@ -124,7 +124,7 @@ async function fetchGitHubRepos(username) {
     {
       headers: {
         Accept: 'application/vnd.github.v3+json',
-        'User-Agent': 'LeddgerAI-Analytics',
+        'User-Agent': 'LedgerAI-Analytics',
       },
     }
   );

@@ -29,7 +29,7 @@ const CAPTIONS = {
   pick: 'Pick the saved template',
   sent: 'Preview a real row — Send',
   fill: 'Roster fills row by row',
-  count: '240 valid · 3 quarantined — ready',
+  count: 'Rows are checked before you send',
 };
 
 const ROWS = [
@@ -150,11 +150,11 @@ export default function EmailFlowTour() {
               <div className="eft-preview">
                 <Mail size={15} />
                 {has('sent')
-                  ? <span>Hello <b>Aarav</b> — preview of row 1 of 240…</span>
+                  ? <span>Hello <b>Aarav</b> — preview of row 1 of 3…</span>
                   : <span>Hello {"{{D1_names}}"} — pick a row to preview…</span>}
               </div>
               <div className={`eft-sendbtn ${has('sent') ? 'done' : ''}`}>
-                <Send size={15} /> {has('sent') ? '240 sent ✓' : 'Send'}
+                <Send size={15} /> {has('sent') ? '3 sent ✓' : 'Send'}
               </div>
               {has('sent') && <div className="eft-bar"><div className="eft-fill" /></div>}
             </>
@@ -171,7 +171,7 @@ export default function EmailFlowTour() {
                 ))}
               </div>
               {has('count') && (
-                <div className="eft-count"><CheckCircle2 size={14} /> 240 valid · 3 quarantined — ready to send</div>
+                <div className="eft-count"><CheckCircle2 size={14} /> 3 valid rows — ready to send</div>
               )}
             </>
           )}
@@ -190,7 +190,7 @@ export default function EmailFlowTour() {
 
       <aside className="eft-copy">
         <h2 className="tour-section-title">5. Personalized Email <span className="cz-fw-highlight">Outreach</span></h2>
-        <p className="tour-section-desc">Write once and let Excel do the rest. Columns pop in as pills while you type, rows bind themselves, and every campaign is previewed against real data before it leaves.</p>
+        <p className="tour-section-desc">Write once and fill in the names from an Excel file. Preview any row before you send. The names shown here are examples.</p>
         <p className="eft-caption live">{CAPTIONS[step.beat]}</p>
       </aside>
     </div>
