@@ -5,7 +5,6 @@
 const mongoose = require('mongoose');
 const { MongoMemoryServer } = require('mongodb-memory-server');
 const request = require('supertest');
-const path = require('path');
 
 // Mock supabase client
 const mockSupabaseQuery = {
@@ -25,6 +24,8 @@ function createChain() {
     eq: jest.fn().mockReturnThis(),
     lte: jest.fn().mockReturnThis(),
     gt: jest.fn().mockReturnThis(),
+    gte: jest.fn().mockReturnThis(),
+    lt: jest.fn().mockReturnThis(),
     order: jest.fn().mockReturnThis(),
     limit: jest.fn().mockReturnThis(),
     single: jest.fn().mockResolvedValue(mockSupabaseQuery),
@@ -130,7 +131,7 @@ beforeEach(async () => {
 const Spreadsheet = require('../models/Spreadsheet');
 const EmailDraft = require('../models/EmailDraft');
 const EmailConfig = require('../models/EmailConfig');
-const EmailCampaign = require('../models/EmailCampaign');
+const _EmailCampaign = require('../models/EmailCampaign'); // registers the model for cleanup
 const EmailAccount = require('../models/EmailAccount');
 const { encrypt } = require('../utils/crypto');
 
@@ -138,7 +139,7 @@ const createSpreadsheet = async (ownerUid = 'test-user-uid', name = 'Test Sheet'
   return Spreadsheet.create({ ownerUid, name, sheets });
 };
 
-const createEmailDraft = async (ownerUid = 'test-user-uid', overrides = {}) => {
+const _createEmailDraft = async (ownerUid = 'test-user-uid', overrides = {}) => {
   return EmailDraft.create({
     ownerUid,
     subject: 'Test Subject',
@@ -149,7 +150,7 @@ const createEmailDraft = async (ownerUid = 'test-user-uid', overrides = {}) => {
   });
 };
 
-const createEmailConfig = async (ownerUid = 'test-user-uid', overrides = {}) => {
+const _createEmailConfig = async (ownerUid = 'test-user-uid', overrides = {}) => {
   return EmailConfig.create({
     ownerUid,
     email: 'test@gmail.com',
@@ -233,6 +234,24 @@ describe('Drafts API', () => {
       expect(res.body.drafts).toHaveLength(2);
       expect(res.body.drafts[0].draftId).toBe('d1');
       expect(res.body.drafts[1].templateType).toBe('employee');
+    });
+
+    test('D3b: includes goesLiveAt so a scheduled draft shows its go-live time', async () => {
+      mockSupabaseQuery.data = [
+        { draft_id: 'd3', user_id: 'test-user-uid', title: 'Scheduled', config: {}, template_type: 'student', status: 'scheduled',
+          goes_live_at: '2026-12-22T03:30:00+00:00', expires_at: '2026-12-28T01:30:00+00:00', created_at: new Date().toISOString() },
+        { draft_id: 'd4', user_id: 'test-user-uid', title: 'Plain', config: {}, template_type: 'student', status: 'draft',
+          expires_at: null, created_at: new Date().toISOString() },
+      ];
+      mockSupabaseQuery.error = null;
+
+      const res = await request(app)
+        .get('/api/drafts')
+        .set('x-test-uid', 'test-user-uid');
+
+      expect(res.status).toBe(200);
+      expect(res.body.drafts[0].goesLiveAt).toBe('2026-12-22T03:30:00+00:00');
+      expect(res.body.drafts[1].goesLiveAt).toBeNull();
     });
 
     test('D4: returns empty array when no drafts', async () => {
@@ -416,6 +435,17 @@ describe('Drafts API', () => {
         .send({});
 
       expect(res.status).toBe(400);
+    });
+
+    test('D8b: refuses an expiry that has already passed or is not a date', async () => {
+      for (const expiresAt of [new Date(Date.now() - 60000).toISOString(), 'soon']) {
+        const res = await request(app)
+          .put('/api/drafts/draft-1/activate')
+          .set('x-test-uid', 'test-user-uid')
+          .send({ expiresAt });
+        expect(res.status).toBe(400);
+        expect(res.body.error).toMatch(/future/);
+      }
     });
 
     test('D9: returns 404 when draft not found', async () => {
@@ -1008,6 +1038,25 @@ describe('Profile API', () => {
       expect(res.status).toBe(200);
       expect(chain.update.mock.calls[0][0]).not.toHaveProperty('timezone');
     });
+
+    test('saves the rest of the profile when the timezone column is missing', async () => {
+      const chain = createChain();
+      chain.single = jest.fn()
+        .mockResolvedValueOnce({ data: null, error: { message: "Could not find the 'timezone' column of 'profiles' in the schema cache" } })
+        .mockResolvedValueOnce({ data: { id: 'test-user-uid', email: 'a@b.test', display_name: 'New Name', avatar_url: null, departments: [] }, error: null });
+      mockSupabase.from.mockReturnValueOnce(chain).mockReturnValueOnce(chain);
+
+      const res = await request(app)
+        .put('/api/user/profile')
+        .set('x-test-uid', 'test-user-uid')
+        .send({ display_name: 'New Name', timezone: 'Asia/Kolkata' });
+
+      expect(res.status).toBe(200);
+      expect(res.body.display_name).toBe('New Name');
+      expect(res.body.warning).toMatch(/timezone/i);
+      expect(chain.update.mock.calls[0][0]).toHaveProperty('timezone', 'Asia/Kolkata');
+      expect(chain.update.mock.calls[1][0]).not.toHaveProperty('timezone');
+    });
   });
 
   describe('POST /api/cloudinary/avatar', () => {
@@ -1272,6 +1321,11 @@ describe('Meetings API', () => {
     expect(res.status).toBe(200);
     expect(res.body.meetings).toHaveLength(1);
     expect(res.body.meetings[0].title).toBe('Team Standup');
+    // 30 min × 1 attendee (minimum) = 0.5 person-hours; no money fields
+    expect(res.body.meetings[0].hours).toBe(0.5);
+    expect(res.body.meetings[0].personHours).toBe(0.5);
+    expect(res.body.meetings[0].cost).toBeUndefined();
+    expect(res.body.hourlyRate).toBeUndefined();
   });
 
   test('M2: POST /api/meetings creates a meeting', async () => {
@@ -1358,6 +1412,16 @@ describe('Alerts API', () => {
     expect(res.body.alert.title).toBe('Warning Alert');
   });
 
+  test('AL2b: POST /api/alerts without a title returns 400', async () => {
+    const res = await request(app)
+      .post('/api/alerts')
+      .set('x-test-uid', 'test-user-uid')
+      .send({ type: 'budget', description: 'no title' });
+
+    expect(res.status).toBe(400);
+    expect(res.body.error).toBe('title is required');
+  });
+
   test('AL3: PUT /api/alerts/:id/resolve resolves alert', async () => {
     mockSupabaseQuery.data = {
       id: 'a1',
@@ -1386,5 +1450,285 @@ describe('Alerts API', () => {
 
     expect(res.status).toBe(200);
     expect(res.body.message).toContain('deleted');
+  });
+});
+
+// ==========================================
+// TIME BUDGETS (hours, not money)
+// ==========================================
+
+describe('Time budgets and projects', () => {
+  const uid = 'time-budget-user';
+
+  test('TB1: budgets are hours and the project list reports the same value', async () => {
+    const created = await request(app)
+      .post('/api/projects')
+      .set('x-test-uid', uid)
+      .send({ code: 'TB-01', name: 'Budget Sync Project' });
+    expect(created.status).toBe(201);
+    expect(created.body.project.budget).toBe(0);
+
+    const budget = await request(app)
+      .post('/api/budgets')
+      .set('x-test-uid', uid)
+      .send({ project: 'Budget Sync Project', monthlyHours: 5 });
+    expect(budget.status).toBe(201);
+    expect(budget.body.budget.monthlyHours).toBe(5);
+
+    const list = await request(app).get('/api/projects').set('x-test-uid', uid);
+    expect(list.status).toBe(200);
+    const p = list.body.projects.find((x) => x.code === 'TB-01');
+    expect(p.budget).toBe(5);
+  });
+
+  test('TB6: deleting a time budget clears it on the project list too', async () => {
+    await request(app).post('/api/projects').set('x-test-uid', uid)
+      .send({ code: 'TB-06', name: 'Delete Sync Project', monthlyHours: 12 });
+    const budgets = await request(app).get('/api/budgets').set('x-test-uid', uid);
+    const b = budgets.body.budgets.find((x) => x.project === 'Delete Sync Project');
+    expect(b.monthlyHours).toBe(12);
+    const del = await request(app).delete(`/api/budgets/${b._id}`).set('x-test-uid', uid);
+    expect(del.status).toBe(200);
+    const list = await request(app).get('/api/projects').set('x-test-uid', uid);
+    expect(list.body.projects.find((x) => x.code === 'TB-06').budget).toBe(0);
+  });
+
+  test('TB2: a budget needs a non-negative number of hours', async () => {
+    const res = await request(app)
+      .post('/api/budgets')
+      .set('x-test-uid', uid)
+      .send({ project: 'Budget Sync Project', monthlyHours: -1 });
+    expect(res.status).toBe(400);
+    expect(res.body.error).toContain('monthlyHours');
+  });
+
+  test('TB4: budget overview only counts meetings inside this UTC month', async () => {
+    mockSupabase.from.mockClear();
+    mockSupabaseQuery.data = [];
+    mockSupabaseQuery.error = null;
+    const res = await request(app).get('/api/budgets/overview').set('x-test-uid', uid);
+    expect(res.status).toBe(200);
+    const chain = mockSupabase.from.mock.results.find((r, i) => mockSupabase.from.mock.calls[i][0] === 'meetings').value;
+    const { monthStart, monthEnd } = require('../utils/meetingCost').currentBudgetMonth();
+    expect(chain.gte).toHaveBeenCalledWith('start_time', monthStart);
+    expect(chain.lt).toHaveBeenCalledWith('start_time', monthEnd);
+    mockSupabaseQuery.data = null;
+  });
+
+  test('TB5: 99.7% of a budget is not reported as 100%', async () => {
+    await request(app).post('/api/budgets').set('x-test-uid', uid)
+      .send({ project: 'Almost Full Project', monthlyHours: 10 });
+    mockSupabaseQuery.data = [{
+      duration_minutes: 598, attendees: [{ name: 'A' }],
+      ai_project: 'Almost Full Project', start_time: new Date().toISOString(),
+    }];
+    mockSupabaseQuery.error = null;
+    const res = await request(app).get('/api/budgets/overview').set('x-test-uid', uid);
+    mockSupabaseQuery.data = null;
+    expect(res.status).toBe(200);
+    const row = res.body.rows.find((r) => r.project === 'Almost Full Project');
+    expect(row.usedHours).toBeCloseTo(9.97, 2);
+    expect(row.pct).toBe(99);
+  });
+
+  test('EX1: meetings export includes attendees and person-hours', async () => {
+    mockSupabaseQuery.data = [{
+      title: 'Export check', ai_project: 'P', ai_confidence: 90,
+      duration_minutes: 45, attendees: [{ name: 'A' }, { name: 'B' }, { name: 'C' }],
+      start_time: '2026-12-15T08:30:00Z',
+    }];
+    mockSupabaseQuery.error = null;
+    const res = await request(app).get('/api/export?scope=meetings&format=json').set('x-test-uid', uid);
+    mockSupabaseQuery.data = null;
+    expect(res.status).toBe(200);
+    expect(res.body.rows[0]).toMatchObject({ Attendees: 3, PersonHours: 2.25, DurationMinutes: 45 });
+  });
+
+  test('EX2: projects export uses the time budget, not the stale project field', async () => {
+    await request(app).post('/api/projects').set('x-test-uid', uid)
+      .send({ code: 'EX-02', name: 'Export Budget Project', monthlyHours: 12 });
+    await request(app).post('/api/budgets').set('x-test-uid', uid)
+      .send({ project: 'Export Budget Project', monthlyHours: 5 });
+    const res = await request(app).get('/api/export?scope=projects&format=json').set('x-test-uid', uid);
+    expect(res.status).toBe(200);
+    expect(res.body.rows.find((r) => r.Code === 'EX-02').MonthlyHoursBudget).toBe(5);
+  });
+
+  test('TB3: money endpoints are gone', async () => {
+    const rates = await request(app).get('/api/rates').set('x-test-uid', uid);
+    const cost = await request(app).post('/api/meetings/cost').set('x-test-uid', uid).send({ durationMinutes: 60 });
+    expect(rates.status).toBe(404);
+    expect(cost.status).toBe(404);
+  });
+});
+
+describe('Interviews API', () => {
+  test('I1: PATCH rejects a status outside scheduled/completed/cancelled', async () => {
+    const created = await request(app).post('/api/interviews').set('x-test-uid', 'test-user-uid')
+      .send({ candidateName: 'Ada', scheduledAt: '2026-12-24T04:30:00.000Z', sendInvite: false });
+    expect(created.status).toBe(201);
+    const id = created.body.interview._id;
+
+    const bad = await request(app).patch(`/api/interviews/${id}`).set('x-test-uid', 'test-user-uid').send({ status: 'bogus' });
+    expect(bad.status).toBe(400);
+
+    const ok = await request(app).patch(`/api/interviews/${id}`).set('x-test-uid', 'test-user-uid').send({ status: 'completed' });
+    expect(ok.status).toBe(200);
+    expect(ok.body.interview.status).toBe('completed');
+  });
+});
+
+describe('Knowledge Base upload errors', () => {
+  test('a file over 5 MB gets a readable message in `detail` (read by the KB page) and `error`', async () => {
+    const big = Buffer.alloc(5 * 1024 * 1024 + 1, 'a');
+    const res = await request(app)
+      .post('/api/kb/ingest/file')
+      .set('x-test-uid', 'kb-size-user')
+      .attach('file', big, 'big.txt');
+    expect(res.status).toBe(400);
+    expect(res.body.detail).toBe('File too large. Maximum size is 5MB.');
+    expect(res.body.error).toBe('File too large. Maximum size is 5MB.');
+  });
+
+  test('an unsupported type is rejected with a clear message', async () => {
+    const res = await request(app)
+      .post('/api/kb/ingest/file')
+      .set('x-test-uid', 'kb-size-user')
+      .attach('file', Buffer.from('not text'), 'photo.png');
+    expect(res.status).toBe(415);
+    expect(res.body.detail).toMatch(/Unsupported file type/);
+  });
+});
+
+describe('CORS rejection', () => {
+  let corsApp;
+  beforeAll(() => {
+    const prev = process.env.CORS_ORIGINS;
+    process.env.CORS_ORIGINS = 'http://allowed.test';
+    jest.isolateModules(() => { corsApp = require('../index.js'); });
+    if (prev === undefined) delete process.env.CORS_ORIGINS; else process.env.CORS_ORIGINS = prev;
+  });
+
+  test('a listed origin gets the CORS header', async () => {
+    const res = await request(corsApp).get('/api/collaborators').set('Origin', 'http://allowed.test');
+    expect(res.headers['access-control-allow-origin']).toBe('http://allowed.test');
+  });
+
+  test('another origin gets a JSON 403, not a 500', async () => {
+    const res = await request(corsApp).get('/api/collaborators').set('Origin', 'http://evil.example');
+    expect(res.status).toBe(403);
+    expect(res.body.error).toBe('Origin not allowed');
+    expect(res.headers['access-control-allow-origin']).toBeUndefined();
+  });
+});
+
+describe('Recruiter access codes (end-to-end encrypted applications)', () => {
+  const { webcrypto } = require('crypto');
+  const subtle = webcrypto.subtle;
+  const RSA = { name: 'RSA-OAEP', hash: 'SHA-256' };
+  const b64 = (buf) => Buffer.from(buf).toString('base64');
+  let pair; let publicJwk; let privateJwk; let code;
+
+  beforeAll(async () => {
+    pair = await subtle.generateKey({ ...RSA, modulusLength: 3072, publicExponent: new Uint8Array([1, 0, 1]) }, true, ['encrypt', 'decrypt']);
+    publicJwk = await subtle.exportKey('jwk', pair.publicKey);
+    privateJwk = await subtle.exportKey('jwk', pair.privateKey);
+  });
+
+  async function encryptFor(pub, data) {
+    const key = await subtle.importKey('jwk', pub, RSA, false, ['encrypt']);
+    const aes = await subtle.generateKey({ name: 'AES-GCM', length: 256 }, true, ['encrypt']);
+    const iv = webcrypto.getRandomValues(new Uint8Array(12));
+    const ct = await subtle.encrypt({ name: 'AES-GCM', iv }, aes, Buffer.from(JSON.stringify(data)));
+    const wrapped = await subtle.encrypt(RSA, key, await subtle.exportKey('raw', aes));
+    return { wrappedKey: b64(wrapped), iv: b64(iv), ciphertext: b64(ct) };
+  }
+
+  async function decryptWith(priv, s) {
+    const key = await subtle.importKey('jwk', priv, RSA, false, ['decrypt']);
+    const raw = await subtle.decrypt(RSA, key, Buffer.from(s.wrappedKey, 'base64'));
+    const aes = await subtle.importKey('raw', raw, 'AES-GCM', false, ['decrypt']);
+    const plain = await subtle.decrypt({ name: 'AES-GCM', iv: Buffer.from(s.iv, 'base64') }, aes, Buffer.from(s.ciphertext, 'base64'));
+    return JSON.parse(Buffer.from(plain).toString());
+  }
+
+  async function makeCode() {
+    const res = await request(app).post('/api/recruiter/codes').set('x-test-uid', 'rec-owner').send({ publicKey: publicJwk, formConfig: {} });
+    return res.body.code.code;
+  }
+  async function deliver(c, data, uid = 'rec-candidate') {
+    return request(app).post(`/api/recruiter/codes/${c}/submissions`).set('x-test-uid', uid).send(await encryptFor(publicJwk, data));
+  }
+
+  test('RC1: creating a code stores only a public key; a private key is refused', async () => {
+    const bad = await request(app).post('/api/recruiter/codes').set('x-test-uid', 'rec-owner').send({ publicKey: privateJwk });
+    expect(bad.status).toBe(400);
+
+    const res = await request(app).post('/api/recruiter/codes').set('x-test-uid', 'rec-owner')
+      .send({ publicKey: publicJwk, formConfig: { requestGithub: true, requestGithubPrivate: true, requestLinkedin: false, evil: 'x' } });
+    expect(res.status).toBe(201);
+    code = res.body.code.code;
+    expect(code).toMatch(/^REC-[A-Z2-9]{10}$/);
+    expect(res.body.code.formConfig).toMatchObject({ requestGithub: true, requestGithubPrivate: true, requestLinkedin: false });
+    expect(res.body.code.formConfig.evil).toBeUndefined();
+  });
+
+  test('RC2: a candidate can read the form and public key, but not the owner', async () => {
+    code = await makeCode();
+    const res = await request(app).get(`/api/recruiter/codes/${code.toLowerCase()}`).set('x-test-uid', 'rec-candidate');
+    expect(res.status).toBe(200);
+    expect(res.body.publicKey.n).toBe(publicJwk.n);
+    expect(res.body.publicKey.d).toBeUndefined();
+    expect(res.body.ownerUid).toBeUndefined();
+
+    expect((await request(app).get('/api/recruiter/codes/REC-ZZZZZZZZZZ').set('x-test-uid', 'rec-candidate')).status).toBe(404);
+    expect((await request(app).get('/api/recruiter/codes/nope').set('x-test-uid', 'rec-candidate')).status).toBe(400);
+  });
+
+  test('RC3: an application is delivered to the recruiter and only their private key opens it', async () => {
+    code = await makeCode();
+    const enc = await encryptFor(publicJwk, { idea: 'Offline-first ledger', experience: 2 });
+    const sent = await request(app).post(`/api/recruiter/codes/${code}/submissions`).set('x-test-uid', 'rec-candidate').send(enc);
+    expect(sent.status).toBe(201);
+    expect(sent.body.delivered).toBe(true);
+
+    const inbox = await request(app).get('/api/recruiter/submissions').set('x-test-uid', 'rec-owner');
+    expect(inbox.status).toBe(200);
+    expect(inbox.body.submissions).toHaveLength(1);
+    const s = inbox.body.submissions[0];
+    expect(s.code).toBe(code);
+    expect(JSON.stringify(s)).not.toMatch(/Offline-first/);
+    await expect(decryptWith(privateJwk, s)).resolves.toEqual({ idea: 'Offline-first ledger', experience: 2 });
+
+    const other = await request(app).get('/api/recruiter/submissions').set('x-test-uid', 'rec-candidate');
+    expect(other.body.submissions).toHaveLength(0);
+  });
+
+  test('RC4: resending replaces the application; malformed or unknown codes are refused', async () => {
+    code = await makeCode();
+    await deliver(code, { idea: 'First draft' });
+    const enc = await encryptFor(publicJwk, { idea: 'Second draft' });
+    expect((await request(app).post(`/api/recruiter/codes/${code}/submissions`).set('x-test-uid', 'rec-candidate').send(enc)).status).toBe(201);
+    const inbox = await request(app).get('/api/recruiter/submissions').set('x-test-uid', 'rec-owner');
+    expect(inbox.body.submissions).toHaveLength(1);
+    await expect(decryptWith(privateJwk, inbox.body.submissions[0])).resolves.toEqual({ idea: 'Second draft' });
+
+    const bad = await request(app).post(`/api/recruiter/codes/${code}/submissions`).set('x-test-uid', 'rec-candidate')
+      .send({ ...enc, ciphertext: 'not base64!' });
+    expect(bad.status).toBe(400);
+    expect((await request(app).post('/api/recruiter/codes/REC-ZZZZZZZZZZ/submissions').set('x-test-uid', 'rec-candidate').send(enc)).status).toBe(404);
+  });
+
+  test('RC5: only the owner can revoke a code, which removes its applications', async () => {
+    code = await makeCode();
+    await deliver(code, { idea: 'x' });
+    expect((await request(app).delete(`/api/recruiter/codes/${code}`).set('x-test-uid', 'rec-candidate')).status).toBe(404);
+    const list = await request(app).get('/api/recruiter/codes').set('x-test-uid', 'rec-owner');
+    expect(list.body.codes.find((c) => c.code === code).submissions).toBe(1);
+
+    const del = await request(app).delete(`/api/recruiter/codes/${code}`).set('x-test-uid', 'rec-owner');
+    expect(del.status).toBe(200);
+    expect(del.body.submissionsDeleted).toBe(1);
+    expect((await request(app).get('/api/recruiter/submissions').set('x-test-uid', 'rec-owner')).body.submissions).toHaveLength(0);
   });
 });
