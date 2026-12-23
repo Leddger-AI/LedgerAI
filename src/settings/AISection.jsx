@@ -1,17 +1,14 @@
 import { useState } from 'react';
 import { Shield, CheckCircle2 } from 'lucide-react';
 
-export default function AISection({ defaultRate = 75, confidenceThreshold = 60, onUpdateSettings }) {
-  const [rateInput, setRateInput] = useState(defaultRate);
+export default function AISection({ confidenceThreshold = 60, onUpdateSettings }) {
   const [sliderInput, setSliderInput] = useState(confidenceThreshold);
-  const [geminiApiKey, setGeminiApiKey] = useState(() => localStorage.getItem('GEMINI_API_KEY') || '');
-  const [selectedModel, setSelectedModel] = useState('gemini-2.5-flash');
+  const [geminiApiKey, setGeminiApiKey] = useState(() => { try { return localStorage.getItem('GEMINI_API_KEY') || ''; } catch { return ''; } });
   const [successMsg, setSuccessMsg] = useState('');
 
   const handleSave = (e) => {
     e.preventDefault();
     onUpdateSettings({
-      defaultRate: parseInt(rateInput),
       confidenceThreshold: parseInt(sliderInput),
     });
     localStorage.setItem('GEMINI_API_KEY', geminiApiKey);
@@ -39,31 +36,22 @@ export default function AISection({ defaultRate = 75, confidenceThreshold = 60, 
         <div className="settings-card">
           <div className="settings-card-title">
             <Shield size={18} style={{ color: 'var(--color-purple)' }} />
-            HR Financial & Burden Tuning
+            AI review threshold
           </div>
           <div className="settings-card-desc">
-            Adjust core hourly billing metrics and AI confidence filters.
+            Decide when a meeting's AI-suggested project needs your review.
           </div>
 
           <div className="settings-grid-2">
             <div className="settings-field">
-              <label className="settings-label">Default Hourly Rate per Attendee ($)</label>
-              <input
-                type="number"
-                className="settings-input"
-                value={rateInput}
-                onChange={(e) => setRateInput(e.target.value)}
-              />
-              <div className="settings-hint">Used as fallback when individual cost rates are unavailable.</div>
-            </div>
-
-            <div className="settings-field">
-              <label className="settings-label" style={{ display: 'flex', justifyContent: 'space-between' }}>
+              <label className="settings-label" htmlFor="ai-review-threshold" style={{ display: 'flex', justifyContent: 'space-between' }}>
                 <span>Human Review Trigger Threshold</span>
                 <strong style={{ color: 'var(--color-cyan)' }}>{sliderInput}%</strong>
               </label>
               <input
+                id="ai-review-threshold"
                 type="range"
+                aria-valuetext={`${sliderInput}%`}
                 min="30"
                 max="90"
                 value={sliderInput}
@@ -86,9 +74,10 @@ export default function AISection({ defaultRate = 75, confidenceThreshold = 60, 
           </div>
 
           <div className="settings-field">
-            <label className="settings-label">Gemini API Key</label>
+            <label className="settings-label" htmlFor="ai-gemini-key">Gemini API Key</label>
             <div style={{ display: 'flex', gap: '8px' }}>
               <input
+                id="ai-gemini-key"
                 type="password"
                 className="settings-input"
                 placeholder={geminiApiKey ? '••••••••••••••••••••' : 'Paste custom GEMINI_API_KEY...'}
@@ -105,21 +94,7 @@ export default function AISection({ defaultRate = 75, confidenceThreshold = 60, 
                 </button>
               )}
             </div>
-            <div className="settings-hint">Saved in local browser context. If empty, system defaults to keyword heuristic fallback.</div>
-          </div>
-
-          <div className="settings-grid-2">
-            <div className="settings-field">
-              <label className="settings-label">Active Model</label>
-              <select
-                className="settings-select"
-                value={selectedModel}
-                onChange={(e) => setSelectedModel(e.target.value)}
-              >
-                <option value="gemini-2.5-flash">Gemini 2.5 Flash (Default Speed)</option>
-                <option value="gemini-2.5-pro">Gemini 2.5 Pro (Max Accuracy)</option>
-              </select>
-            </div>
+            <div className="settings-hint">Optional. Stored only in this browser. Without a key, LedgerAI suggests projects with a built-in keyword matcher.</div>
           </div>
         </div>
 
