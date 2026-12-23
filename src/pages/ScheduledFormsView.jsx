@@ -92,7 +92,7 @@ export default function ScheduledFormsView() {
       <div className="drafts-main-panel">
         <div className="drafts-header">
           <h2 style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-            <Clock size={20} style={{ color: '#06B6D4' }} />
+            <Clock size={20} style={{ color: 'var(--teal-dark)' }} />
             Scheduled Form Links
           </h2>
           <p>Form links scheduled to go live at a future date and time.</p>
@@ -102,7 +102,7 @@ export default function ScheduledFormsView() {
           <button
             onClick={fetchScheduled}
             title="Refresh"
-            style={{ background: 'none', border: '1px solid #E2E8F0', borderRadius: '8px', padding: '8px 12px', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '6px', color: '#64748B', fontSize: '13px' }}
+            style={{ background: 'none', border: '1px solid var(--line)', borderRadius: '8px', padding: '8px 12px', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '6px', color: 'var(--ink-3)', fontSize: '13px' }}
           >
             <RefreshCw size={14} />
             Refresh
@@ -114,7 +114,7 @@ export default function ScheduledFormsView() {
             <Loader2 size={24} className="animate-spin" />
           </div>
         ) : error ? (
-          <div style={{ textAlign: 'center', padding: '40px', color: '#94A3B8' }}>
+          <div style={{ textAlign: 'center', padding: '40px', color: 'var(--ink-3)' }}>
             <p>{error}</p>
           </div>
         ) : drafts.length === 0 ? (
@@ -129,7 +129,7 @@ export default function ScheduledFormsView() {
               <div
                 key={draft.draftId}
                 className="draft-card"
-                style={{ cursor: 'default', border: '1px solid #E2E8F0', padding: '20px' }}
+                style={{ cursor: 'default', border: '1px solid var(--line)', padding: '20px' }}
               >
                 {/* Title row */}
                 <div className="draft-card-title-row" style={{ marginBottom: '14px' }}>
@@ -138,7 +138,7 @@ export default function ScheduledFormsView() {
                   <span style={{
                     marginLeft: 'auto', fontSize: '11px', padding: '3px 10px',
                     borderRadius: '12px', fontWeight: 600,
-                    background: 'rgba(6, 182, 212, 0.1)', color: '#06B6D4'
+                    background: 'rgba(6, 182, 212, 0.1)', color: 'var(--teal-dark)'
                   }}>
                     Scheduled
                   </span>
@@ -146,17 +146,17 @@ export default function ScheduledFormsView() {
 
                 {/* Times */}
                 <div style={{ display: 'flex', gap: '24px', marginBottom: '14px', flexWrap: 'wrap' }}>
-                  <div style={{ fontSize: '12px', color: '#475569' }}>
-                    <div style={{ fontWeight: 600, color: '#0F172A', marginBottom: '2px', display: 'flex', alignItems: 'center', gap: '4px' }}>
-                      <Send size={12} style={{ color: '#06B6D4' }} />
+                  <div style={{ fontSize: '12px', color: 'var(--ink-2)' }}>
+                    <div style={{ fontWeight: 600, color: 'var(--ink)', marginBottom: '2px', display: 'flex', alignItems: 'center', gap: '4px' }}>
+                      <Send size={12} style={{ color: 'var(--teal-dark)' }} />
                       Goes Live
                     </div>
                     {formatDateTime(draft.goesLiveAt)}
-                    <span style={{ color: '#94A3B8', marginLeft: '6px' }}>({timeUntil(draft.goesLiveAt)})</span>
+                    <span style={{ color: 'var(--ink-3)', marginLeft: '6px' }}>({timeUntil(draft.goesLiveAt)})</span>
                   </div>
-                  <div style={{ fontSize: '12px', color: '#475569' }}>
-                    <div style={{ fontWeight: 600, color: '#0F172A', marginBottom: '2px', display: 'flex', alignItems: 'center', gap: '4px' }}>
-                      <Clock size={12} style={{ color: '#EF4444' }} />
+                  <div style={{ fontSize: '12px', color: 'var(--ink-2)' }}>
+                    <div style={{ fontWeight: 600, color: 'var(--ink)', marginBottom: '2px', display: 'flex', alignItems: 'center', gap: '4px' }}>
+                      <Clock size={12} style={{ color: 'var(--bad)' }} />
                       Expires
                     </div>
                     {formatDateTime(draft.expiresAt)}
@@ -186,7 +186,7 @@ export default function ScheduledFormsView() {
                     onClick={() => handleCancel(draft.draftId)}
                     disabled={cancelling === draft.draftId}
                     style={{
-                      padding: '10px 16px', background: 'none', color: '#EF4444',
+                      padding: '10px 16px', background: 'none', color: 'var(--bad)',
                       border: '1px solid rgba(239, 68, 68, 0.3)', borderRadius: '8px',
                       fontSize: '13px', fontWeight: 600, cursor: cancelling === draft.draftId ? 'not-allowed' : 'pointer',
                       display: 'flex', alignItems: 'center', gap: '6px',

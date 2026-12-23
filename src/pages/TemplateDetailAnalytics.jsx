@@ -13,7 +13,7 @@ import './AnalyticsPage.css';
 
 const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000';
 
-const RATING_COLORS = ['#EF4444', '#F97316', '#F59E0B', '#84CC16', '#22C55E'];
+const RATING_COLORS = ['var(--bad-bright)', 'var(--orange)', 'var(--warn-bright)', 'var(--good-bright)', 'var(--good-bright)'];
 
 export default function TemplateDetailAnalytics({ draftId, onBack }) {
   const [detail, setDetail] = useState(null);
@@ -263,19 +263,19 @@ export default function TemplateDetailAnalytics({ draftId, onBack }) {
             <ResponsiveContainer width="100%" height="100%">
               <BarChart data={completionData} layout="vertical" margin={{ left: 20, right: 20 }}>
                 <CartesianGrid strokeDasharray="3 3" stroke="rgba(128,128,128,0.1)" horizontal={false} />
-                <XAxis type="number" domain={[0, 100]} stroke="var(--text-muted, #888)" fontSize={11} unit="%" />
+                <XAxis type="number" domain={[0, 100]} stroke="var(--text-muted)" fontSize={11} unit="%" />
                 <YAxis
                   type="category"
                   dataKey="field"
-                  stroke="var(--text-muted, #888)"
+                  stroke="var(--text-muted)"
                   fontSize={11}
                   width={120}
                 />
                 <Tooltip
                   contentStyle={{
-                    backgroundColor: 'var(--bg-card, #1a1d1d)',
-                    borderColor: 'var(--border-color, #333)',
-                    color: 'var(--text-primary, #fff)',
+                    backgroundColor: 'var(--bg-card)',
+                    borderColor: 'var(--border-color)',
+                    color: 'var(--text-primary)',
                     borderRadius: '8px',
                     fontSize: '12px',
                   }}
@@ -310,13 +310,13 @@ export default function TemplateDetailAnalytics({ draftId, onBack }) {
                   <ResponsiveContainer width="100%" height="100%">
                     <BarChart data={distData}>
                       <CartesianGrid strokeDasharray="3 3" stroke="rgba(128,128,128,0.1)" />
-                      <XAxis dataKey="rating" stroke="var(--text-muted, #888)" fontSize={11} />
-                      <YAxis stroke="var(--text-muted, #888)" fontSize={11} allowDecimals={false} />
+                      <XAxis dataKey="rating" stroke="var(--text-muted)" fontSize={11} />
+                      <YAxis stroke="var(--text-muted)" fontSize={11} allowDecimals={false} />
                       <Tooltip
                         contentStyle={{
-                          backgroundColor: 'var(--bg-card, #1a1d1d)',
-                          borderColor: 'var(--border-color, #333)',
-                          color: 'var(--text-primary, #fff)',
+                          backgroundColor: 'var(--bg-card)',
+                          borderColor: 'var(--border-color)',
+                          color: 'var(--text-primary)',
                           borderRadius: '8px',
                           fontSize: '12px',
                         }}

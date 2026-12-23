@@ -957,13 +957,13 @@ export default function App() {
             <nav className="secondary-nav-group">
               {SECONDARY_NAVS[activePrimaryNav].map((subItem) => {
                 if (subItem.isDivider) {
-                  return <hr key={subItem.id} style={{ border: 0, borderTop: '1px solid #F0F0F0', margin: '8px 0' }} />;
+                  return <hr key={subItem.id} style={{ border: 0, borderTop: '1px solid var(--line)', margin: '8px 0' }} />;
                 }
                 if (subItem.isHeader) {
                   return (
                     <div key={subItem.id} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '8px 12px 4px 12px', marginTop: '4px' }}>
-                      <span style={{ fontSize: '11px', fontWeight: '600', color: '#141414' }}>{subItem.label}</span>
-                      <ChevronUp size={14} style={{ color: '#141414' }} />
+                      <span style={{ fontSize: '11px', fontWeight: '600', color: 'var(--ink)' }}>{subItem.label}</span>
+                      <ChevronUp size={14} style={{ color: 'var(--ink)' }} />
                     </div>
                   );
                 }
@@ -985,11 +985,11 @@ export default function App() {
                     onClick={() => handleNavClick(subItem.id)}
                     aria-current={isActive ? 'page' : undefined}
                   >
-                    <SubIcon size={16} strokeWidth={1.5} style={{ color: isActive ? '#141414' : 'inherit' }} />
-                    <span style={{ color: isActive ? '#141414' : 'inherit' }}>{subItem.label}</span>
+                    <SubIcon size={16} strokeWidth={1.5} style={{ color: isActive ? 'var(--ink)' : 'inherit' }} />
+                    <span style={{ color: isActive ? 'var(--ink)' : 'inherit' }}>{subItem.label}</span>
                     
                     {displayCount !== undefined && (
-                      <span className="nav-count-badge" style={{ color: isActive ? '#141414' : 'inherit', marginLeft: 'auto', fontSize: '12px' }}>
+                      <span className="nav-count-badge" style={{ color: isActive ? 'var(--ink)' : 'inherit', marginLeft: 'auto', fontSize: '12px' }}>
                         {displayCount}
                       </span>
                     )}
@@ -1200,7 +1200,7 @@ export default function App() {
                   padding: '10px 18px', 
                   fontSize: '13px', 
                   backgroundColor: 'var(--color-cyan)', 
-                  color: '#FFFFFF', 
+                  color: 'var(--white)', 
                   fontWeight: '600',
                   boxShadow: '0 0 10px var(--color-cyan-glow)' 
                 }}

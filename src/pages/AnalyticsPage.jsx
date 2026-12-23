@@ -15,7 +15,7 @@ import './AnalyticsPage.css';
 
 const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000';
 
-const PIE_COLORS = ['#3B82F6', '#8B5CF6', '#EC4899', '#F59E0B', '#10B981', '#6366F1'];
+const PIE_COLORS = ['var(--blue)', 'var(--violet)', 'var(--pink)', 'var(--warn-bright)', 'var(--good-bright)', 'var(--indigo)'];
 
 export default function AnalyticsPage() {
   const [overview, setOverview] = useState(null);
@@ -282,23 +282,23 @@ export default function AnalyticsPage() {
                 <AreaChart data={trends}>
                   <defs>
                     <linearGradient id="trendGrad" x1="0" y1="0" x2="0" y2="1">
-                      <stop offset="5%" stopColor="#3B82F6" stopOpacity={0.3} />
-                      <stop offset="95%" stopColor="#3B82F6" stopOpacity={0} />
+                      <stop offset="5%" stopColor="var(--blue)" stopOpacity={0.3} />
+                      <stop offset="95%" stopColor="var(--blue)" stopOpacity={0} />
                     </linearGradient>
                   </defs>
                   <CartesianGrid strokeDasharray="3 3" stroke="rgba(128,128,128,0.1)" />
                   <XAxis
                     dataKey="date"
-                    stroke="var(--text-muted, #888)"
+                    stroke="var(--text-muted)"
                     fontSize={10}
                     tickFormatter={(d) => String(d ?? '').slice(5)}
                   />
-                  <YAxis stroke="var(--text-muted, #888)" fontSize={11} allowDecimals={false} />
+                  <YAxis stroke="var(--text-muted)" fontSize={11} allowDecimals={false} />
                   <Tooltip
                     contentStyle={{
-                      backgroundColor: 'var(--bg-card, #1a1d1d)',
-                      borderColor: 'var(--border-color, #333)',
-                      color: 'var(--text-primary, #fff)',
+                      backgroundColor: 'var(--bg-card)',
+                      borderColor: 'var(--border-color)',
+                      color: 'var(--text-primary)',
                       borderRadius: '8px',
                       fontSize: '12px',
                     }}
@@ -307,7 +307,7 @@ export default function AnalyticsPage() {
                     type="monotone"
                     dataKey="count"
                     name="Submissions"
-                    stroke="#3B82F6"
+                    stroke="var(--blue)"
                     fillOpacity={1}
                     fill="url(#trendGrad)"
                     strokeWidth={2}
@@ -346,9 +346,9 @@ export default function AnalyticsPage() {
                   </Pie>
                   <Tooltip
                     contentStyle={{
-                      backgroundColor: 'var(--bg-card, #1a1d1d)',
-                      borderColor: 'var(--border-color, #333)',
-                      color: 'var(--text-primary, #fff)',
+                      backgroundColor: 'var(--bg-card)',
+                      borderColor: 'var(--border-color)',
+                      color: 'var(--text-primary)',
                       borderRadius: '8px',
                       fontSize: '12px',
                     }}

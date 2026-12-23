@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 
-const COLORS = ['#0E9384', '#6366F1', '#F5B301', '#E4573D', '#DB2777', '#64748B'];
+const COLORS = ['var(--teal)', 'var(--indigo)', 'var(--warn-bright)', 'var(--accent)', 'var(--bad-bright)', 'var(--ink-3)'];
 
 /**
  * Public GitHub facts for a candidate: language mix and recent repositories,
@@ -46,8 +46,8 @@ export default function GithubAnalysis({ githubUsername }) {
     return () => controller.abort();
   }, [username]);
 
-  const box = { padding: '16px', border: '1px solid var(--border-color, #E2E8F0)', borderRadius: '12px', background: '#fff' };
-  const muted = { fontSize: '13px', color: 'var(--text-secondary, #475569)', margin: 0 };
+  const box = { padding: '16px', border: '1px solid var(--border-color)', borderRadius: '12px', background: 'var(--surface)' };
+  const muted = { fontSize: '13px', color: 'var(--text-secondary)', margin: 0 };
 
   const messages = {
     none: 'No GitHub username was provided.',
@@ -67,7 +67,7 @@ export default function GithubAnalysis({ githubUsername }) {
     <div style={{ ...box, display: 'flex', flexDirection: 'column', gap: '14px' }}>
       <div style={{ display: 'flex', justifyContent: 'space-between', gap: '8px', flexWrap: 'wrap' }}>
         <strong style={{ fontSize: '14px' }}>Public GitHub activity</strong>
-        <a href={`https://github.com/${username}`} target="_blank" rel="noopener noreferrer" style={{ fontSize: '13px', color: '#0E9384' }}>
+        <a href={`https://github.com/${username}`} target="_blank" rel="noopener noreferrer" style={{ fontSize: '13px', color: 'var(--teal-dark)' }}>
           @{username} ↗
         </a>
       </div>
@@ -79,7 +79,7 @@ export default function GithubAnalysis({ githubUsername }) {
           </div>
           <ul style={{ listStyle: 'none', padding: 0, margin: '8px 0 0', display: 'flex', flexWrap: 'wrap', gap: '6px 14px' }}>
             {state.languages.slice(0, 6).map((l) => (
-              <li key={l.name} style={{ fontSize: '12px', color: 'var(--text-secondary, #475569)', display: 'flex', alignItems: 'center', gap: '6px' }}>
+              <li key={l.name} style={{ fontSize: '12px', color: 'var(--text-secondary)', display: 'flex', alignItems: 'center', gap: '6px' }}>
                 <span style={{ width: 8, height: 8, borderRadius: '50%', background: l.color }} aria-hidden="true" />
                 {l.name} {l.percentage}%
               </li>
@@ -94,10 +94,10 @@ export default function GithubAnalysis({ githubUsername }) {
         <ul style={{ listStyle: 'none', padding: 0, margin: 0, display: 'flex', flexDirection: 'column', gap: '6px' }}>
           {state.repos.map((r) => (
             <li key={r.id} style={{ fontSize: '13px', display: 'flex', justifyContent: 'space-between', gap: '8px', minWidth: 0 }}>
-              <a href={r.html_url} target="_blank" rel="noopener noreferrer" style={{ color: 'var(--text-primary, #141414)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+              <a href={r.html_url} target="_blank" rel="noopener noreferrer" style={{ color: 'var(--text-primary)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                 {r.name}
               </a>
-              <span style={{ color: 'var(--text-muted, #64748B)', whiteSpace: 'nowrap', fontSize: '12px' }}>
+              <span style={{ color: 'var(--text-muted)', whiteSpace: 'nowrap', fontSize: '12px' }}>
                 {r.language || '—'} · ★ {r.stargazers_count} · {new Date(r.pushed_at || r.updated_at).toLocaleDateString()}
               </span>
             </li>

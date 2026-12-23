@@ -11,6 +11,9 @@ export function sanitizeCss(css) {
     .slice(0, 20000);
 }
 
+// Saved forms say 'Inter'; the copy we serve ourselves has another name.
+export const fontStack = (family) => (family === 'Inter' ? 'var(--font-body)' : family);
+
 // settings.styles shape -> CSS custom properties for .form-paper
 export function themeVars(theme = {}) {
   const colors = theme.colors || {};
@@ -22,7 +25,7 @@ export function themeVars(theme = {}) {
   if (colors.background) vars['--form-bg'] = colors.background;
   if (colors.text) vars['--form-text'] = colors.text;
   if (colors.error) vars['--form-error'] = colors.error;
-  if (fonts.family) vars['--form-font'] = fonts.family;
+  if (fonts.family) vars['--form-font'] = fontStack(fonts.family);
   if (spacing.fieldGap) vars['--form-gap'] = spacing.fieldGap;
   if (border.radius) vars['--form-radius'] = border.radius;
   return vars;

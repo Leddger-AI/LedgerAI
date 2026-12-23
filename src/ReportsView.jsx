@@ -3,7 +3,7 @@ import { FileText, Download, Printer } from 'lucide-react';
 import { ResponsiveContainer, BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, Cell, PieChart, Pie } from 'recharts';
 import './pages/HomePages.css';
 
-const COLORS = ['#0E9384', '#E4573D', '#F5B301', '#6366F1', '#64748B', '#DB2777'];
+const COLORS = ['var(--teal)', 'var(--accent)', 'var(--warn-bright)', 'var(--indigo)', 'var(--ink-3)', 'var(--bad-bright)'];
 const DAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 const fmtH = (h) => `${(Number(h) || 0).toLocaleString(undefined, { maximumFractionDigits: 1 })} h`;
 
@@ -86,7 +86,7 @@ export default function ReportsView({ meetings = [] }) {
         <div className="home-head"><h2>Reports</h2><p>Meeting-time reports across your projects.</p></div>
         <div className="home-card">
           <div className="home-empty">
-            <FileText size={28} style={{ color: '#94A3B8' }} aria-hidden="true" />
+            <FileText size={28} style={{ color: 'var(--ink-3)' }} aria-hidden="true" />
             <p>No meetings yet, so there&apos;s nothing to report. Add or time a meeting to see reports here.</p>
           </div>
         </div>
@@ -126,7 +126,7 @@ export default function ReportsView({ meetings = [] }) {
         </label>
         <label className="filter-label">
           Min AI confidence: {minConfidence}%
-          <input type="range" min="0" max="100" value={minConfidence} onChange={(e) => setMinConfidence(Number(e.target.value))} style={{ accentColor: '#0E9384' }} />
+          <input type="range" min="0" max="100" value={minConfidence} onChange={(e) => setMinConfidence(Number(e.target.value))} style={{ accentColor: 'var(--teal)' }} />
         </label>
       </div>
 
@@ -146,11 +146,11 @@ export default function ReportsView({ meetings = [] }) {
               <div style={{ height: 230 }}>
                 <ResponsiveContainer width="100%" height="100%">
                   <BarChart data={byWeekday} margin={{ top: 4, right: 4, left: -20, bottom: 0 }}>
-                    <CartesianGrid strokeDasharray="3 3" stroke="#F1F5F9" vertical={false} />
-                    <XAxis dataKey="day" fontSize={11} stroke="#94A3B8" tickLine={false} />
-                    <YAxis fontSize={11} stroke="#94A3B8" tickLine={false} allowDecimals />
+                    <CartesianGrid strokeDasharray="3 3" stroke="var(--line)" vertical={false} />
+                    <XAxis dataKey="day" fontSize={11} stroke="var(--ink-4)" tickLine={false} />
+                    <YAxis fontSize={11} stroke="var(--ink-4)" tickLine={false} allowDecimals />
                     <Tooltip formatter={(v) => [fmtH(v), 'Person-hours']} />
-                    <Bar dataKey="hours" fill="#0E9384" radius={[6, 6, 0, 0]} />
+                    <Bar dataKey="hours" fill="var(--teal)" radius={[6, 6, 0, 0]} />
                   </BarChart>
                 </ResponsiveContainer>
               </div>

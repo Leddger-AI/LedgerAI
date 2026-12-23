@@ -5,6 +5,7 @@ export const API_URL = `http://127.0.0.1:${API_PORT}`;
 export const OWNER = { email: 'owner@e2e.test', password: 'owner-pass' };
 export const OTHER = { email: 'other@e2e.test', password: 'other-pass' };
 export const PAGES = { email: 'pages@e2e.test', password: 'pages-pass' };
+export const FILLED = { email: 'filled@e2e.test', password: 'filled-pass' };
 
 export async function signIn(page, user = OWNER) {
   await page.goto('/login');
@@ -20,11 +21,15 @@ export function watchProblems(page) {
   const problems = [];
   page.on('pageerror', (e) => problems.push(`crash: ${e.message}`));
   page.on('console', (m) => {
-    // Third-party hosts (fonts, Lottie CDN, GitHub) may be unreachable in CI;
+    // Third-party hosts (Lottie CDN, GitHub) may be unreachable in CI;
     // failures of our own API are reported by the response listener below.
     if (m.type() === 'error' && !/Failed to load resource|net::ERR|dotlottie|wasm|Buffered fallback failed/i.test(m.text())) {
       problems.push(`console: ${m.text().slice(0, 300)}`);
     }
+  });
+  page.on('request', (r) => {
+    // Fonts come from our own site, so visitors are not reported to Google.
+    if (/fonts\.(googleapis|gstatic)\.com/.test(r.url())) problems.push(`outside font: ${r.url()}`);
   });
   page.on('response', (r) => {
     if (r.url().startsWith(API_URL) && r.status() >= 400) {

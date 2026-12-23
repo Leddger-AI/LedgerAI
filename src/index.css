@@ -1,57 +1,38 @@
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Outfit:wght@400;500;600;700;800&display=swap');
-
+/* Older names, kept while pages are redesigned one by one. They all point at
+   src/styles/tokens.css. Phase 13 removes them; do not use them in new code. */
 :root {
-  /* Logo-matched cream + monochrome palette */
-  --bg-main: #F2E8D5;
-  --bg-card: #FFFFFF;
-  --bg-card-hover: #FAFAFA;
-  --bg-sidebar: #141414;
-  --bg-sidebar-active: rgba(255, 255, 255, 0.08);
-  --border-color: rgba(20, 20, 20, 0.08);
-  --border-hover: rgba(20, 20, 20, 0.18);
-  --text-primary: #141414;
-  --text-secondary: rgba(20, 20, 20, 0.65);
-  --text-muted: #666666; /* readable (4.5:1) on every light surface */
+  --bg-main: var(--paper);
+  --bg-card: var(--surface);
+  --bg-card-hover: var(--wash);
+  --bg-secondary: var(--wash);
+  --border-color: var(--line);
+  --border-hover: var(--line-2);
+  --text-primary: var(--ink);
+  --text-secondary: var(--ink-2);
+  --text-muted: var(--ink-3);
 
-  /* Sidebar sits on a black surface (like the logo's "R"), needs light text */
-  --text-on-dark: #FFFFFF;
-  --text-on-dark-secondary: rgba(255, 255, 255, 0.7);
-  --text-on-dark-muted: rgba(255, 255, 255, 0.4);
-  --border-on-dark: rgba(255, 255, 255, 0.08);
-  --sidebar-accent: #FFFFFF;
-
-  /* Neutral UI accent scale, mapped from logo letters: R (black) > G (charcoal) > D (grey) > L (white) */
-  --color-cyan: #141414;
-  --color-cyan-dim: #4A4A4A;
+  --color-cyan: var(--ink);
+  --color-cyan-dim: var(--ink-2);
   --color-cyan-glow: rgba(20, 20, 20, 0.14);
-  --color-purple: #4A4A4A;
-  --color-purple-dim: #6E6E6E;
-  --color-purple-glow: rgba(74, 74, 74, 0.16);
-  --color-pink: #DC2626;
+  --color-blue: var(--ink);
+  --color-purple: var(--ink-2);
+  --color-pink: var(--bad-bright);
 
-  /* Functional status colors for charts, buttons & badges */
-  --color-success: #16A34A;
-  --color-success-glow: rgba(22, 163, 74, 0.15);
-  --color-warning: #F97316;
-  --color-warning-glow: rgba(249, 115, 22, 0.15);
-  --color-danger: #DC2626;
-  --color-danger-glow: rgba(220, 38, 38, 0.15);
+  --color-success: var(--good);
+  --color-success-glow: var(--good-wash);
+  --color-warning: var(--warn);
+  --color-warning-glow: var(--warn-wash);
+  --color-danger: var(--bad);
+  --color-danger-glow: var(--bad-wash);
 
-  /* Data-viz palette (chart series) */
-  --chart-green: #16A34A;
+  --chart-green: var(--good-bright);
   --chart-green-glow: rgba(22, 163, 74, 0.2);
-  --chart-orange: #F97316;
+  --chart-orange: var(--orange);
   --chart-orange-glow: rgba(249, 115, 22, 0.2);
-  --chart-red: #DC2626;
-  --chart-white: #FFFFFF;
-  
-  --font-display: 'Outfit', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
-  --font-body: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
-  
-  --transition-smooth: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+
+  --transition-smooth: all var(--motion-panel) var(--ease);
   --shadow-glow-cyan: 0 0 15px rgba(20, 20, 20, 0.14);
-  --shadow-glow-purple: 0 0 15px rgba(74, 74, 74, 0.16);
-  --shadow-card: 0 10px 25px -5px rgba(20, 20, 20, 0.12), 0 8px 10px -6px rgba(20, 20, 20, 0.08);
+  --shadow-card: var(--shadow-raised);
 }
 
 * {
@@ -71,12 +52,17 @@
 }
 
 body {
-  background-color: #F2E8D5;
+  background-color: var(--paper);
   color: var(--text-primary);
   font-family: var(--font-body);
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
   margin: 0;
+}
+
+/* Browsers give form controls their own font unless told otherwise. */
+button, input, select, textarea {
+  font-family: inherit;
 }
 
 @keyframes pulse-cyan {

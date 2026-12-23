@@ -37,7 +37,7 @@ export default function SiteIntro({ onDone }) {
         position: 'fixed',
         inset: 0,
         zIndex: 9999,
-        background: '#f3ebd8',
+        background: 'var(--paper)',
         display: 'flex',
         justifyContent: 'center',
         alignItems: 'center',
@@ -59,7 +59,7 @@ export default function SiteIntro({ onDone }) {
       <button
         type="button"
         onClick={(event) => { event.stopPropagation(); finish(); }}
-        style={{ position: 'absolute', right: 'max(20px, env(safe-area-inset-right))', bottom: 'max(20px, env(safe-area-inset-bottom))', minWidth: 72, minHeight: 44, border: '1px solid #141414', borderRadius: 6, background: '#f3ebd8', color: '#141414', cursor: 'pointer', fontSize: 14, fontWeight: 600 }}
+        style={{ position: 'absolute', right: 'max(20px, env(safe-area-inset-right))', bottom: 'max(20px, env(safe-area-inset-bottom))', minWidth: 72, minHeight: 44, border: '1px solid var(--ink)', borderRadius: 6, background: 'var(--paper)', color: 'var(--ink)', cursor: 'pointer', fontSize: 14, fontWeight: 600 }}
       >Skip</button>
     </div>
   );

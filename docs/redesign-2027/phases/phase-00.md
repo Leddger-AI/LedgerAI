@@ -2,7 +2,7 @@
 
 **Goal:** Everything the site says is true, and no work is lost.
 
-**Status:** built and tested on 23 December 2026; not live until its branch is merged
+**Status:** built and tested on 23 December 2026; live since the same day ([pull request 79](https://github.com/Leddger-AI/LedgerAI/pull/79))
 
 ## Research behind it
 
@@ -47,7 +47,7 @@ The sign-in listener is sensitive. Test email login, page reload, second tab, si
 
 - A second tab no longer interrupts the first. The new browser test fails on the old code and passes on the new.
 - All 11 "Must fix" items are done. Resume upload itself is still phase 11; until then the switch is gone.
-- `octocat` is removed by the server the first time it starts with this version, and can no longer be added (`server/utils/testContributor.js`). The live record stays until this is merged.
+- `octocat` is removed by the server the first time it starts with this version, and can no longer be added (`server/utils/testContributor.js`). The live record is gone: checked after the merge.
 - Alerts clear when the server has none. This test also fails on the old code.
 - `npm run lint` now also runs `scripts/check-real-content.mjs`, which stops removed claims from coming back.
 - The product is called LedgerAI everywhere people can read it. The web address keeps its spelling, because changing it would break links and sign-in.

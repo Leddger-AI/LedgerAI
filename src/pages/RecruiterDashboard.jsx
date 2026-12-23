@@ -234,18 +234,18 @@ export default function RecruiterDashboard() {
   const handleRunCampaign = () => setCampaignStatus('unavailable');
 
   return (
-    <div className="lp-wrapper" style={{ minHeight: '100vh', background: '#1A1D1D', color: '#fff' }}>
+    <div className="lp-wrapper" style={{ minHeight: '100vh', background: 'var(--night)', color: 'var(--white)' }}>
       <div style={{ maxWidth: '1200px', margin: '0 auto', padding: '120px clamp(16px, 4vw, 40px) 40px' }}>
         
         {/* Header Section */}
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '35px', flexWrap: 'wrap', gap: '20px' }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
-            <Shield size={32} color="#D7FEFA" />
+            <Shield size={32} color="var(--mint)" />
             <h1 style={{ fontSize: '32px', fontWeight: '700', letterSpacing: '-0.03em', margin: 0 }}>Recruiter Control Center</h1>
           </div>
           <button 
             className="cz-btn-tour" 
-            style={{ backgroundColor: '#D7FEFA', borderColor: '#D7FEFA', color: '#1A1D1D', padding: '10px 20px', borderRadius: '9999px', fontSize: '13px', fontWeight: '600' }} 
+            style={{ backgroundColor: 'var(--mint)', borderColor: 'var(--mint)', color: 'var(--night)', padding: '10px 20px', borderRadius: '9999px', fontSize: '13px', fontWeight: '600' }} 
             onClick={() => navigate('/analytics')}
           >
             Open Analytics Engine
@@ -257,8 +257,8 @@ export default function RecruiterDashboard() {
           <button 
             onClick={() => setActiveTab('form-creator')}
             style={{
-              backgroundColor: activeTab === 'form-creator' ? '#D7FEFA' : 'transparent',
-              color: activeTab === 'form-creator' ? '#1A1D1D' : 'rgba(255,255,255,0.6)',
+              backgroundColor: activeTab === 'form-creator' ? 'var(--mint)' : 'transparent',
+              color: activeTab === 'form-creator' ? 'var(--night)' : 'rgba(255,255,255,0.6)',
               border: 'none',
               padding: '8px 24px',
               borderRadius: '9999px',
@@ -277,8 +277,8 @@ export default function RecruiterDashboard() {
           <button 
             onClick={() => setActiveTab('submissions')}
             style={{
-              backgroundColor: activeTab === 'submissions' ? '#D7FEFA' : 'transparent',
-              color: activeTab === 'submissions' ? '#1A1D1D' : 'rgba(255,255,255,0.6)',
+              backgroundColor: activeTab === 'submissions' ? 'var(--mint)' : 'transparent',
+              color: activeTab === 'submissions' ? 'var(--night)' : 'rgba(255,255,255,0.6)',
               border: 'none',
               padding: '8px 24px',
               borderRadius: '9999px',
@@ -301,13 +301,13 @@ export default function RecruiterDashboard() {
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 340px), 1fr))', gap: 'clamp(20px, 4vw, 40px)', alignItems: 'start' }}>
             
             {/* Customizer Settings Card */}
-            <div style={{ backgroundColor: '#2B2E2E', padding: '30px', borderRadius: '16px', border: '1px solid rgba(255,255,255,0.05)', boxShadow: '0 8px 30px rgba(0,0,0,0.2)', display: 'flex', flexDirection: 'column', gap: '24px' }}>
+            <div style={{ backgroundColor: 'var(--night-2)', padding: '30px', borderRadius: '16px', border: '1px solid rgba(255,255,255,0.05)', boxShadow: '0 8px 30px rgba(0,0,0,0.2)', display: 'flex', flexDirection: 'column', gap: '24px' }}>
               <div>
                 <h2 style={{ fontSize: '18px', fontWeight: '700', marginBottom: '6px', display: 'flex', alignItems: 'center', gap: '10px' }}>
-                  <Settings size={18} color="#D7FEFA" />
+                  <Settings size={18} color="var(--mint)" />
                   Form Settings
                 </h2>
-                <p style={{ color: 'rgba(255, 255, 255, 0.5)', fontSize: '13px', lineHeight: '1.4' }}>
+                <p style={{ color: 'rgba(255, 255, 255, 0.65)', fontSize: '13px', lineHeight: '1.4' }}>
                   Customize the fields and instructions candidates will see in their application portal.
                 </p>
               </div>
@@ -325,10 +325,10 @@ export default function RecruiterDashboard() {
                   style={{
                     width: '100%',
                     padding: '12px 14px',
-                    backgroundColor: '#1A1D1D',
+                    backgroundColor: 'var(--night)',
                     border: '1px solid rgba(255,255,255,0.08)',
                     borderRadius: '12px',
-                    color: '#fff',
+                    color: 'var(--white)',
                     fontSize: '13px',
                     lineHeight: '1.5',
                     resize: 'vertical',
@@ -381,8 +381,8 @@ export default function RecruiterDashboard() {
                 style={{
                   width: '100%',
                   padding: '14px',
-                  backgroundColor: '#D7FEFA',
-                  color: '#1A1D1D',
+                  backgroundColor: 'var(--mint)',
+                  color: 'var(--night)',
                   border: 'none',
                   borderRadius: '9999px',
                   fontWeight: '700',
@@ -404,38 +404,38 @@ export default function RecruiterDashboard() {
 
             {/* Live Form Preview Panel */}
             <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: '8px', color: 'rgba(255,255,255,0.5)' }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '8px', color: 'rgba(255, 255, 255, 0.65)' }}>
                 <Eye size={16} />
                 <span style={{ fontSize: '13px', fontWeight: '500' }}>Live Candidate Portal Preview</span>
               </div>
 
               {/* Browser Shell Mockup */}
-              <div style={{ backgroundColor: '#FFFFFF', borderRadius: '16px', border: '1px solid rgba(255,255,255,0.08)', boxShadow: '0 20px 50px rgba(0,0,0,0.45)', overflow: 'hidden' }}>
+              <div style={{ backgroundColor: 'var(--surface)', borderRadius: '16px', border: '1px solid rgba(255,255,255,0.08)', boxShadow: '0 20px 50px rgba(0,0,0,0.45)', overflow: 'hidden' }}>
                 
                 {/* Browser Address Bar */}
-                <div style={{ backgroundColor: '#2B2E2E', height: '40px', display: 'flex', alignItems: 'center', padding: '0 16px', gap: '8px', borderBottom: '1px solid rgba(255,255,255,0.05)' }}>
+                <div style={{ backgroundColor: 'var(--night-2)', height: '40px', display: 'flex', alignItems: 'center', padding: '0 16px', gap: '8px', borderBottom: '1px solid rgba(255,255,255,0.05)' }}>
                   <div style={{ display: 'flex', gap: '6px' }}>
                     <div style={{ width: '10px', height: '10px', borderRadius: '50%', backgroundColor: 'rgba(255,255,255,0.2)' }} />
                     <div style={{ width: '10px', height: '10px', borderRadius: '50%', backgroundColor: 'rgba(255,255,255,0.2)' }} />
                     <div style={{ width: '10px', height: '10px', borderRadius: '50%', backgroundColor: 'rgba(255,255,255,0.2)' }} />
                   </div>
-                  <div style={{ flex: 1, backgroundColor: '#1A1D1D', height: '24px', borderRadius: '6px', fontSize: '10px', color: 'rgba(255,255,255,0.4)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontFamily: 'monospace' }}>
+                  <div style={{ flex: 1, backgroundColor: 'var(--night)', height: '24px', borderRadius: '6px', fontSize: '10px', color: 'rgba(255, 255, 255, 0.65)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontFamily: 'var(--font-mono)' }}>
                     {window.location.origin}/candidate-flow
                   </div>
                 </div>
 
                 {/* Candidate Portal Form content */}
-                <div style={{ padding: '30px', backgroundColor: '#FFFFFF', color: '#1A1D1D', display: 'flex', flexDirection: 'column', gap: '20px', maxHeight: '550px', overflowY: 'auto' }}>
+                <div style={{ padding: '30px', backgroundColor: 'var(--surface)', color: 'var(--night)', display: 'flex', flexDirection: 'column', gap: '20px', maxHeight: '550px', overflowY: 'auto' }}>
                   
                   {/* Portal Header */}
                   <div style={{ textAlign: 'center', borderBottom: '1px solid rgba(0,0,0,0.06)', paddingBottom: '20px' }}>
-                    <h3 style={{ fontSize: '22px', fontWeight: '700', color: '#1a1d1d', margin: '0 0 8px 0', letterSpacing: '-0.02em' }}>
+                    <h3 style={{ fontSize: '22px', fontWeight: '700', color: 'var(--night)', margin: '0 0 8px 0', letterSpacing: '-0.02em' }}>
                       Student Candidate Portal
                     </h3>
                     
                     {/* Live Recruiter Notes display */}
                     {recruiterNotes && (
-                      <div style={{ backgroundColor: '#D7FEFA', padding: '12px 16px', borderRadius: '12px', fontSize: '12px', color: '#1a1d1d', textAlign: 'left', lineHeight: '1.4', marginTop: '12px', borderLeft: '4px solid #2B2E2E' }}>
+                      <div style={{ backgroundColor: 'var(--mint)', padding: '12px 16px', borderRadius: '12px', fontSize: '12px', color: 'var(--night)', textAlign: 'left', lineHeight: '1.4', marginTop: '12px', borderLeft: '4px solid var(--night-2)' }}>
                         <strong>Recruiter Instructions:</strong><br/>
                         {recruiterNotes}
                       </div>
@@ -444,7 +444,7 @@ export default function RecruiterDashboard() {
 
                   {/* Core fields (Always enabled) */}
                   <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
-                    <label style={{ fontSize: '12px', fontWeight: '600', color: '#1a1d1d' }}>Project Idea *</label>
+                    <label style={{ fontSize: '12px', fontWeight: '600', color: 'var(--night)' }}>Project Idea *</label>
                     <textarea 
                       disabled
                       rows={2}
@@ -454,7 +454,7 @@ export default function RecruiterDashboard() {
                   </div>
 
                   <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
-                    <label style={{ fontSize: '12px', fontWeight: '600', color: '#1a1d1d' }}>Working Procedure *</label>
+                    <label style={{ fontSize: '12px', fontWeight: '600', color: 'var(--night)' }}>Working Procedure *</label>
                     <textarea 
                       disabled
                       rows={2}
@@ -466,13 +466,13 @@ export default function RecruiterDashboard() {
                   {/* Toggled Field 2: GitHub */}
                   {requestGithub && (
                     <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
-                      <label style={{ fontSize: '12px', fontWeight: '600', color: '#1a1d1d', display: 'flex', alignItems: 'center', gap: '6px' }}>
+                      <label style={{ fontSize: '12px', fontWeight: '600', color: 'var(--night)', display: 'flex', alignItems: 'center', gap: '6px' }}>
                         <GitBranch size={14} />
                         GitHub Username *
                       </label>
                       <PrefixedLinkInput prefix="github.com/" value={previewGithub} onChange={setPreviewGithub} placeholder="username" />
                       {requestGithubPrivate && (
-                        <div style={{ display: 'flex', alignItems: 'center', gap: '6px', marginTop: '4px', fontSize: '11px', color: 'rgba(0,0,0,0.55)' }}>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '6px', marginTop: '4px', fontSize: '11px', color: 'var(--ink-3)' }}>
                           <Lock size={11} />
                           You would also like to see private repositories. Candidates invite you on GitHub themselves.
                         </div>
@@ -483,7 +483,7 @@ export default function RecruiterDashboard() {
                   {/* Toggled Field: LinkedIn */}
                   {requestLinkedin && (
                     <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
-                      <label style={{ fontSize: '12px', fontWeight: '600', color: '#1a1d1d', display: 'flex', alignItems: 'center', gap: '6px' }}>
+                      <label style={{ fontSize: '12px', fontWeight: '600', color: 'var(--night)', display: 'flex', alignItems: 'center', gap: '6px' }}>
                         <Link2 size={14} />
                         LinkedIn Profile *
                       </label>
@@ -494,7 +494,7 @@ export default function RecruiterDashboard() {
                   {/* Toggled Field 3: Portfolio */}
                   {requestPortfolio && (
                     <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
-                      <label style={{ fontSize: '12px', fontWeight: '600', color: '#1a1d1d', display: 'flex', alignItems: 'center', gap: '6px' }}>
+                      <label style={{ fontSize: '12px', fontWeight: '600', color: 'var(--night)', display: 'flex', alignItems: 'center', gap: '6px' }}>
                         <Globe size={14} />
                         Portfolio URL *
                       </label>
@@ -513,8 +513,8 @@ export default function RecruiterDashboard() {
                     style={{ 
                       width: '100%', 
                       padding: '14px', 
-                      backgroundColor: '#D7FEFA', 
-                      color: '#1A1D1D', 
+                      backgroundColor: 'var(--mint)', 
+                      color: 'var(--night)', 
                       border: 'none', 
                       borderRadius: '9999px', 
                       fontWeight: '700', 
@@ -543,11 +543,11 @@ export default function RecruiterDashboard() {
           <div>
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 340px), 1fr))', gap: 'clamp(20px, 4vw, 40px)' }}>
               {/* LEFT COL: Key Generation */}
-              <div style={{ backgroundColor: '#2B2E2E', padding: '30px', borderRadius: '16px', border: '1px solid rgba(255,255,255,0.05)', boxShadow: '0 8px 30px rgba(0,0,0,0.2)' }}>
+              <div style={{ backgroundColor: 'var(--night-2)', padding: '30px', borderRadius: '16px', border: '1px solid rgba(255,255,255,0.05)', boxShadow: '0 8px 30px rgba(0,0,0,0.2)' }}>
                 <h2 style={{ fontSize: '18px', fontWeight: '700', marginBottom: '20px', display: 'flex', alignItems: 'center', gap: '8px' }}>
-                  <Key size={18} color="#f25530" /> Generate Access Key
+                  <Key size={18} color="var(--accent)" /> Generate Access Key
                 </h2>
-                <p style={{ color: 'rgba(255, 255, 255, 0.5)', fontSize: '13px', lineHeight: '1.4', marginBottom: '20px' }}>
+                <p style={{ color: 'rgba(255, 255, 255, 0.65)', fontSize: '13px', lineHeight: '1.4', marginBottom: '20px' }}>
                   Create a code to send to candidates. Each code gets its own key pair: candidates encrypt with the public key, and only the private key kept in this browser can read their applications.
                 </p>
                 <button className="cz-btn-hero-primary" style={{ width: '100%', borderRadius: '9999px', marginBottom: '20px' }} onClick={generateCode} disabled={codesBusy}>
@@ -555,9 +555,9 @@ export default function RecruiterDashboard() {
                 </button>
 
                 {uniqueCode && (
-                  <div style={{ backgroundColor: '#1A1D1D', padding: '15px', borderRadius: '12px', border: '1px dashed #D7FEFA', marginBottom: '16px' }}>
-                    <div style={{ fontSize: '12px', color: 'rgba(255, 255, 255, 0.5)', marginBottom: '4px' }}>Send this code to the candidate:</div>
-                    <div style={{ fontSize: '22px', fontWeight: 'bold', color: '#D7FEFA', fontFamily: 'monospace', wordBreak: 'break-all' }}>{uniqueCode}</div>
+                  <div style={{ backgroundColor: 'var(--night)', padding: '15px', borderRadius: '12px', border: '1px dashed var(--mint)', marginBottom: '16px' }}>
+                    <div style={{ fontSize: '12px', color: 'rgba(255, 255, 255, 0.65)', marginBottom: '4px' }}>Send this code to the candidate:</div>
+                    <div style={{ fontSize: '22px', fontWeight: 'bold', color: 'var(--mint)', fontFamily: 'var(--font-mono)', wordBreak: 'break-all' }}>{uniqueCode}</div>
                   </div>
                 )}
 
@@ -574,22 +574,22 @@ export default function RecruiterDashboard() {
                     <input type="file" accept="application/json,.json" onChange={importKeys} style={{ position: 'absolute', width: 1, height: 1, opacity: 0 }} />
                   </label>
                 </div>
-                {codesNote && <div role="status" style={{ color: '#D7FEFA', fontSize: '13px', marginBottom: '12px' }}>{codesNote}</div>}
-                {codesError && <div role="alert" style={{ color: '#ff8a65', fontSize: '13px', marginBottom: '12px' }}>{codesError}</div>}
+                {codesNote && <div role="status" style={{ color: 'var(--mint)', fontSize: '13px', marginBottom: '12px' }}>{codesNote}</div>}
+                {codesError && <div role="alert" style={{ color: 'var(--accent-bright)', fontSize: '13px', marginBottom: '12px' }}>{codesError}</div>}
 
                 <h3 style={{ fontSize: '14px', fontWeight: 700, margin: '8px 0 10px' }}>Your codes</h3>
                 {codes.length === 0 ? (
-                  <div style={{ color: 'rgba(255, 255, 255, 0.5)', fontSize: '13px' }}>You haven't created any codes yet.</div>
+                  <div style={{ color: 'rgba(255, 255, 255, 0.65)', fontSize: '13px' }}>You haven't created any codes yet.</div>
                 ) : (
                   <ul style={{ listStyle: 'none', padding: 0, margin: 0, display: 'flex', flexDirection: 'column', gap: '8px' }}>
                     {codes.map(c => (
-                      <li key={c.code} style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap', backgroundColor: '#1A1D1D', padding: '10px 12px', borderRadius: '10px' }}>
-                        <span style={{ fontFamily: 'monospace', fontWeight: 700, color: '#D7FEFA' }}>{c.code}</span>
+                      <li key={c.code} style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap', backgroundColor: 'var(--night)', padding: '10px 12px', borderRadius: '10px' }}>
+                        <span style={{ fontFamily: 'var(--font-mono)', fontWeight: 700, color: 'var(--mint)' }}>{c.code}</span>
                         <span style={{ fontSize: '12px', color: 'rgba(255,255,255,0.6)' }}>
                           {c.submissions} application{c.submissions === 1 ? '' : 's'} · {keyring[c.code] ? 'key in this browser' : 'key not in this browser'}
                         </span>
                         <button type="button" onClick={() => revokeCode(c.code)} aria-label={`Revoke ${c.code}`}
-                          style={{ marginLeft: 'auto', background: 'transparent', border: '1px solid rgba(255,138,101,0.5)', color: '#ff8a65', borderRadius: '9999px', padding: '4px 12px', fontSize: '12px', cursor: 'pointer' }}>
+                          style={{ marginLeft: 'auto', background: 'transparent', border: '1px solid rgba(255,138,101,0.5)', color: 'var(--accent-bright)', borderRadius: '9999px', padding: '4px 12px', fontSize: '12px', cursor: 'pointer' }}>
                           Revoke
                         </button>
                       </li>
@@ -599,22 +599,22 @@ export default function RecruiterDashboard() {
               </div>
 
               {/* RIGHT COL: Submissions */}
-              <div style={{ backgroundColor: '#2B2E2E', padding: '30px', borderRadius: '16px', border: '1px solid rgba(255,255,255,0.05)', boxShadow: '0 8px 30px rgba(0,0,0,0.2)' }}>
+              <div style={{ backgroundColor: 'var(--night-2)', padding: '30px', borderRadius: '16px', border: '1px solid rgba(255,255,255,0.05)', boxShadow: '0 8px 30px rgba(0,0,0,0.2)' }}>
                 <h2 style={{ fontSize: '18px', fontWeight: '700', marginBottom: '20px', display: 'flex', alignItems: 'center', gap: '8px' }}>
-                  <UserCheck size={18} color="#D7FEFA" /> Encrypted Submissions
+                  <UserCheck size={18} color="var(--mint)" /> Encrypted Submissions
                 </h2>
                 
                 <button type="button" className="cz-btn-tour" onClick={loadCodes} style={{ borderRadius: '9999px', marginBottom: '16px' }}>
                   Refresh
                 </button>
                 {candidates.length === 0 ? (
-                  <div style={{ color: 'rgba(255, 255, 255, 0.5)', textAlign: 'center', padding: '40px 0' }}>
+                  <div style={{ color: 'rgba(255, 255, 255, 0.65)', textAlign: 'center', padding: '40px 0' }}>
                     No applications yet. When a candidate applies with one of your codes, their encrypted application appears here.
                   </div>
                 ) : (
                   <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
                     {candidates.map(cand => (
-                      <div key={cand.id} style={{ backgroundColor: '#2B2E2E', padding: '20px', borderRadius: '12px', border: '1px solid rgba(255,255,255,0.05)' }}>
+                      <div key={cand.id} style={{ backgroundColor: 'var(--night-2)', padding: '20px', borderRadius: '12px', border: '1px solid rgba(255,255,255,0.05)' }}>
                         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '10px', flexWrap: 'wrap', marginBottom: '15px' }}>
                           <div style={{ display: 'flex', alignItems: 'center', gap: '12px', minWidth: 0 }}>
                             <CandidateAvatar 
@@ -625,33 +625,33 @@ export default function RecruiterDashboard() {
                               <div style={{ fontWeight: '600' }}>
                                 {decryptedData[cand.id]?.githubUsername ? `@${decryptedData[cand.id].githubUsername}` : 'Candidate application'}
                               </div>
-                              <div style={{ fontSize: '12px', color: 'rgba(255, 255, 255, 0.5)' }}>
+                              <div style={{ fontSize: '12px', color: 'rgba(255, 255, 255, 0.65)' }}>
                                 Code {cand.code} · {new Date(cand.submittedAt).toLocaleString()}
                               </div>
                             </div>
                           </div>
                           <div style={{ display: 'flex', gap: '8px' }}>
                             {!decryptedData[cand.id] && (
-                              <button className="cz-btn-tour" style={{ backgroundColor: '#D7FEFA', borderColor: '#D7FEFA', color: '#1A1D1D', borderRadius: '9999px' }} onClick={() => handleDecrypt(cand)}>
+                              <button className="cz-btn-tour" style={{ backgroundColor: 'var(--mint)', borderColor: 'var(--mint)', color: 'var(--night)', borderRadius: '9999px' }} onClick={() => handleDecrypt(cand)}>
                                 Decrypt
                               </button>
                             )}
                             <button type="button" onClick={() => deleteApplication(cand)} aria-label={`Delete application sent ${new Date(cand.submittedAt).toLocaleString()}`}
-                              style={{ background: 'transparent', border: '1px solid rgba(255,138,101,0.5)', color: '#ff8a65', borderRadius: '9999px', padding: '6px 14px', fontSize: '13px', cursor: 'pointer' }}>
+                              style={{ background: 'transparent', border: '1px solid rgba(255,138,101,0.5)', color: 'var(--accent-bright)', borderRadius: '9999px', padding: '6px 14px', fontSize: '13px', cursor: 'pointer' }}>
                               Delete
                             </button>
                           </div>
                         </div>
  
                         {decryptedData[cand.id] ? (
-                          <div style={{ borderTop: '1px solid rgba(255,255,255,0.08)', paddingTop: '15px', color: '#FFFFFF' }}>
+                          <div style={{ borderTop: '1px solid rgba(255,255,255,0.08)', paddingTop: '15px', color: 'var(--white)' }}>
                             <div style={{ marginBottom: '8px' }}><strong>Project Idea:</strong> {decryptedData[cand.id].idea}</div>
                             <div style={{ marginBottom: '8px' }}><strong>Working Procedure:</strong> {decryptedData[cand.id].workingProcedure}</div>
                             <div style={{ display: 'flex', gap: '20px', marginTop: '15px' }}>
-                              <span style={{ backgroundColor: '#f25530', padding: '4px 8px', borderRadius: '4px', fontSize: '12px', fontWeight: 'bold' }}>
+                              <span style={{ backgroundColor: 'var(--accent)', padding: '4px 8px', borderRadius: '4px', fontSize: '12px', fontWeight: 'bold' }}>
                                 Score: {decryptedData[cand.id].score ?? 'Pending evaluation'}
                               </span>
-                              <span style={{ backgroundColor: '#D7FEFA', color: '#1A1D1D', padding: '4px 8px', borderRadius: '4px', fontSize: '12px', fontWeight: 'bold' }}>
+                              <span style={{ backgroundColor: 'var(--mint)', color: 'var(--night)', padding: '4px 8px', borderRadius: '4px', fontSize: '12px', fontWeight: 'bold' }}>
                                 Experience: {decryptedData[cand.id].experience} yrs
                               </span>
                             </div>
@@ -662,7 +662,7 @@ export default function RecruiterDashboard() {
                             />
                           </div>
                         ) : (
-                          <div style={{ color: '#ff5722', fontSize: '12px', fontFamily: 'monospace', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                          <div style={{ color: 'var(--accent)', fontSize: '12px', fontFamily: 'var(--font-mono)', overflow: 'hidden', textOverflow: 'ellipsis' }}>
                             {keyring[cand.code] ? 'Encrypted. Select Decrypt to read it in this browser.' : 'Encrypted. Import the key backup for this code to read it.'}
                           </div>
                         )}
@@ -674,15 +674,15 @@ export default function RecruiterDashboard() {
             </div>
 
             {/* BULK UPLOAD */}
-            <div style={{ marginTop: '40px', backgroundColor: '#2B2E2E', padding: '30px', borderRadius: '16px', border: '1px solid rgba(255,255,255,0.05)', boxShadow: '0 8px 30px rgba(0,0,0,0.2)' }}>
+            <div style={{ marginTop: '40px', backgroundColor: 'var(--night-2)', padding: '30px', borderRadius: '16px', border: '1px solid rgba(255,255,255,0.05)', boxShadow: '0 8px 30px rgba(0,0,0,0.2)' }}>
               <h2 style={{ fontSize: '18px', fontWeight: '700', marginBottom: '20px', display: 'flex', alignItems: 'center', gap: '8px' }}>
-                <FileText size={18} color="#FFFFFF" /> Bulk Resume/Data Upload (CSV)
+                <FileText size={18} color="var(--white)" /> Bulk Resume/Data Upload (CSV)
               </h2>
-              <input type="file" accept=".csv" aria-label="Upload candidate CSV" onChange={handleFileUpload} style={{ marginBottom: '20px', color: '#fff' }} />
+              <input type="file" accept=".csv" aria-label="Upload candidate CSV" onChange={handleFileUpload} style={{ marginBottom: '20px', color: 'var(--white)' }} />
               
               {csvData.length > 0 && (
                 <div>
-                  <p style={{ color: '#D7FEFA', marginBottom: '10px' }}>Successfully parsed {csvData.length} records!</p>
+                  <p style={{ color: 'var(--mint)', marginBottom: '10px' }}>Successfully parsed {csvData.length} records!</p>
                   <button className="cz-btn-hero-primary" style={{ borderRadius: '9999px' }} onClick={() => navigate('/analytics', { state: { csvData } })}>
                     Run Analytics Engine <ArrowRight size={16} style={{display: 'inline', marginLeft: '8px', verticalAlign: 'middle'}}/>
                   </button>
@@ -717,7 +717,7 @@ export default function RecruiterDashboard() {
             style={{
               width: '460px',
               height: '100%',
-              backgroundColor: '#2B2E2E',
+              backgroundColor: 'var(--night-2)',
               borderLeft: '1px solid rgba(255, 255, 255, 0.08)',
               padding: '40px 30px',
               display: 'flex',
@@ -730,7 +730,7 @@ export default function RecruiterDashboard() {
             {/* Drawer Header */}
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-                <Mail size={20} color="#D7FEFA" />
+                <Mail size={20} color="var(--mint)" />
                 <h3 style={{ fontSize: '18px', fontWeight: '700', letterSpacing: '-0.02em', margin: 0 }}>
                   Share Form / Invite Candidates
                 </h3>
@@ -740,7 +740,7 @@ export default function RecruiterDashboard() {
                 style={{
                   background: 'transparent',
                   border: 'none',
-                  color: 'rgba(255,255,255,0.4)',
+                  color: 'rgba(255, 255, 255, 0.65)',
                   cursor: 'pointer',
                   padding: '4px',
                   display: 'flex',
@@ -751,7 +751,7 @@ export default function RecruiterDashboard() {
               </button>
             </div>
 
-            <p style={{ color: 'rgba(255, 255, 255, 0.5)', fontSize: '13px', lineHeight: '1.4', margin: 0 }}>
+            <p style={{ color: 'rgba(255, 255, 255, 0.65)', fontSize: '13px', lineHeight: '1.4', margin: 0 }}>
               Share your access code so that candidates can apply.
             </p>
 
@@ -760,8 +760,8 @@ export default function RecruiterDashboard() {
               <button 
                 onClick={() => setInviteTab('single')}
                 style={{
-                  backgroundColor: inviteTab === 'single' ? '#D7FEFA' : 'transparent',
-                  color: inviteTab === 'single' ? '#1A1D1D' : 'rgba(255,255,255,0.6)',
+                  backgroundColor: inviteTab === 'single' ? 'var(--mint)' : 'transparent',
+                  color: inviteTab === 'single' ? 'var(--night)' : 'rgba(255,255,255,0.6)',
                   border: 'none',
                   padding: '6px 18px',
                   borderRadius: '9999px',
@@ -776,8 +776,8 @@ export default function RecruiterDashboard() {
               <button 
                 onClick={() => setInviteTab('bulk')}
                 style={{
-                  backgroundColor: inviteTab === 'bulk' ? '#D7FEFA' : 'transparent',
-                  color: inviteTab === 'bulk' ? '#1A1D1D' : 'rgba(255,255,255,0.6)',
+                  backgroundColor: inviteTab === 'bulk' ? 'var(--mint)' : 'transparent',
+                  color: inviteTab === 'bulk' ? 'var(--night)' : 'rgba(255,255,255,0.6)',
                   border: 'none',
                   padding: '6px 18px',
                   borderRadius: '9999px',
@@ -806,10 +806,10 @@ export default function RecruiterDashboard() {
                     style={{
                       width: '100%',
                       padding: '12px 14px',
-                      backgroundColor: '#1A1D1D',
+                      backgroundColor: 'var(--night)',
                       border: '1px solid rgba(255,255,255,0.08)',
                       borderRadius: '12px',
-                      color: '#fff',
+                      color: 'var(--white)',
                       fontSize: '13px',
                       outline: 'none'
                     }}
@@ -822,8 +822,8 @@ export default function RecruiterDashboard() {
                   style={{
                     width: '100%',
                     padding: '14px',
-                    backgroundColor: '#D7FEFA',
-                    color: '#1A1D1D',
+                    backgroundColor: 'var(--mint)',
+                    color: 'var(--night)',
                     border: 'none',
                     borderRadius: '9999px',
                     fontWeight: '700',
@@ -857,7 +857,7 @@ export default function RecruiterDashboard() {
                   onDragLeave={() => setDragOver(false)}
                   onDrop={handleBulkDrop}
                   style={{
-                    border: '2px dashed ' + (dragOver ? '#D7FEFA' : 'rgba(255,255,255,0.15)'),
+                    border: '2px dashed ' + (dragOver ? 'var(--mint)' : 'rgba(255,255,255,0.15)'),
                     padding: '30px 20px',
                     borderRadius: '16px',
                     textAlign: 'center',
@@ -877,9 +877,9 @@ export default function RecruiterDashboard() {
                       opacity: 0, cursor: 'pointer'
                     }}
                   />
-                  <Upload size={24} color="#D7FEFA" style={{ margin: '0 auto 12px' }} />
-                  <div style={{ fontSize: '13px', fontWeight: '600', color: '#fff', marginBottom: '4px' }}>Drag & drop your CSV file here</div>
-                  <div style={{ fontSize: '11px', color: 'rgba(255,255,255,0.4)' }}>Supports .csv spreadsheets containing Candidate Name & Email</div>
+                  <Upload size={24} color="var(--mint)" style={{ margin: '0 auto 12px' }} />
+                  <div style={{ fontSize: '13px', fontWeight: '600', color: 'var(--white)', marginBottom: '4px' }}>Drag & drop your CSV file here</div>
+                  <div style={{ fontSize: '11px', color: 'rgba(255, 255, 255, 0.65)' }}>Supports .csv spreadsheets containing Candidate Name & Email</div>
                 </div>
 
                 {/* Parsed Layout Preview */}
@@ -887,23 +887,23 @@ export default function RecruiterDashboard() {
                   <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
                     <div style={{ fontSize: '11px', fontWeight: '700', textTransform: 'uppercase', letterSpacing: '0.08em', color: 'rgba(255,255,255,0.6)', display: 'flex', justifyContent: 'space-between' }}>
                       <span>Parsed Candidates ({bulkCandidates.length})</span>
-                      <span style={{ color: '#D7FEFA' }}>Auto-detected columns</span>
+                      <span style={{ color: 'var(--mint)' }}>Auto-detected columns</span>
                     </div>
                     
                     {/* Scrollable mini-table preview */}
-                    <div style={{ backgroundColor: '#1A1D1D', borderRadius: '12px', border: '1px solid rgba(255,255,255,0.05)', overflow: 'hidden', maxHeight: '180px', overflowY: 'auto' }}>
+                    <div style={{ backgroundColor: 'var(--night)', borderRadius: '12px', border: '1px solid rgba(255,255,255,0.05)', overflow: 'hidden', maxHeight: '180px', overflowY: 'auto' }}>
                       <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '12px', textAlign: 'left' }}>
                         <thead>
                           <tr style={{ borderBottom: '1px solid rgba(255,255,255,0.05)', backgroundColor: 'rgba(255,255,255,0.02)' }}>
-                            <th style={{ padding: '8px 12px', color: 'rgba(255,255,255,0.5)', fontWeight: '600' }}>Candidate Name</th>
-                            <th style={{ padding: '8px 12px', color: 'rgba(255,255,255,0.5)', fontWeight: '600' }}>Email Address</th>
+                            <th style={{ padding: '8px 12px', color: 'rgba(255, 255, 255, 0.65)', fontWeight: '600' }}>Candidate Name</th>
+                            <th style={{ padding: '8px 12px', color: 'rgba(255, 255, 255, 0.65)', fontWeight: '600' }}>Email Address</th>
                           </tr>
                         </thead>
                         <tbody>
                           {bulkCandidates.map((cand, idx) => (
                             <tr key={idx} style={{ borderBottom: idx === bulkCandidates.length - 1 ? 'none' : '1px solid rgba(255,255,255,0.02)' }}>
-                              <td style={{ padding: '8px 12px', color: '#fff' }}>{cand.name || 'Unknown'}</td>
-                              <td style={{ padding: '8px 12px', color: '#D7FEFA', fontFamily: 'monospace' }}>{cand.email || 'N/A'}</td>
+                              <td style={{ padding: '8px 12px', color: 'var(--white)' }}>{cand.name || 'Unknown'}</td>
+                              <td style={{ padding: '8px 12px', color: 'var(--mint)', fontFamily: 'var(--font-mono)' }}>{cand.email || 'N/A'}</td>
                             </tr>
                           ))}
                         </tbody>
@@ -919,8 +919,8 @@ export default function RecruiterDashboard() {
                   style={{
                     width: '100%',
                     padding: '14px',
-                    backgroundColor: '#D7FEFA',
-                    color: '#1A1D1D',
+                    backgroundColor: 'var(--mint)',
+                    color: 'var(--night)',
                     border: 'none',
                     borderRadius: '9999px',
                     fontWeight: '700',

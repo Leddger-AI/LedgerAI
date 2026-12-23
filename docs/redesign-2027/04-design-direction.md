@@ -14,7 +14,9 @@ This keeps the existing brand (cream, black, the LDGR logo) and builds on it. In
 4. **One way to do each thing.** One button style per role, one table, one side panel.
 5. **Fast is part of the design.** No loading screen before content.
 
-## Tokens (starting values, to be tuned in phase 1)
+## Tokens
+
+The full list is in `src/styles/tokens.css`, built in [phase 1](./phases/phase-01.md). These are the main ones.
 
 | Token | Value | Use |
 |:--|:--|:--|

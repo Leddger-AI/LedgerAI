@@ -11,7 +11,7 @@
     "dev:frontend": "vite",
     "dev:backend": "cd server && node index.js",
     "build": "vite build",
-    "lint": "eslint . && node scripts/check-real-content.mjs",
+    "lint": "eslint . && node scripts/check-real-content.mjs && node scripts/check-colors.mjs",
     "test": "cd server && npm test",
     "test:e2e": "playwright test",
     "preview": "vite preview"
@@ -20,6 +20,8 @@
     "@dnd-kit/core": "^6.3.1",
     "@dnd-kit/sortable": "^10.0.0",
     "@dnd-kit/utilities": "^3.2.2",
+    "@fontsource-variable/inter": "^5.3.2",
+    "@fontsource-variable/outfit": "^5.3.1",
     "@fortune-sheet/react": "^1.0.4",
     "@lottiefiles/dotlottie-react": "^0.19.13",
     "@supabase/supabase-js": "^2.112.2",

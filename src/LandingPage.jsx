@@ -76,7 +76,7 @@ export default function LandingPage({ onStartDashboard, loading, apiError, onCle
         <div style={{
           backgroundColor: 'rgba(215, 254, 250, 0.12)',
           border: '1px solid rgba(215, 254, 250, 0.25)',
-          color: '#D7FEFA',
+          color: 'var(--mint)',
           padding: '10px 20px',
           fontSize: '12px',
           fontWeight: '600',
@@ -95,7 +95,7 @@ export default function LandingPage({ onStartDashboard, loading, apiError, onCle
           <span>{apiError}</span>
           <button 
             onClick={onClearError} 
-            style={{ background: 'none', border: 'none', color: '#D7FEFA', cursor: 'pointer', fontWeight: '700', fontSize: '12px' }}
+            style={{ background: 'none', border: 'none', color: 'var(--mint)', cursor: 'pointer', fontWeight: '700', fontSize: '12px' }}
           >
             ✕
           </button>
@@ -310,13 +310,13 @@ export default function LandingPage({ onStartDashboard, loading, apiError, onCle
       {/* PHASE 5: THE OPEN-SOURCE COLLABORATOR NETWORK */}
       <CollaboratorNetwork />
 
-      <footer style={{ padding: '32px 24px', borderTop: '1px solid rgba(20,20,20,0.08)', display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'center', gap: '16px', maxWidth: '1200px', margin: '0 auto', fontSize: '13px', color: '#64748b' }}>
+      <footer style={{ padding: '32px 24px', borderTop: '1px solid rgba(20,20,20,0.08)', display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'center', gap: '16px', maxWidth: '1200px', margin: '0 auto', fontSize: '13px', color: 'var(--ink-3)' }}>
         <span>© {new Date().getFullYear()} LedgerAI. All rights reserved.</span>
         <div style={{ display: 'flex', gap: '20px' }}>
-          <a href="/privacy" style={{ color: '#475569', textDecoration: 'none' }}>Privacy Policy</a>
-          <a href="/terms" style={{ color: '#475569', textDecoration: 'none' }}>Terms of Service</a>
-          <a href="/security" style={{ color: '#475569', textDecoration: 'none' }}>Security</a>
-          <a href="/login" style={{ color: '#0d9488', textDecoration: 'none', fontWeight: 600 }}>Sign In</a>
+          <a href="/privacy" style={{ color: 'var(--ink-2)', textDecoration: 'none' }}>Privacy Policy</a>
+          <a href="/terms" style={{ color: 'var(--ink-2)', textDecoration: 'none' }}>Terms of Service</a>
+          <a href="/security" style={{ color: 'var(--ink-2)', textDecoration: 'none' }}>Security</a>
+          <a href="/login" style={{ color: 'var(--teal-dark)', textDecoration: 'none', fontWeight: 600 }}>Sign In</a>
         </div>
       </footer>
 

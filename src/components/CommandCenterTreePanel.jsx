@@ -102,7 +102,7 @@ export default function CommandCenterTreePanel() {
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '8px', fontSize: '11.5px' }}>
             {research.domains.map((d) => (
               <div key={d.domain} style={{ padding: '8px', borderRadius: '6px', backgroundColor: 'rgba(255,255,255,0.5)', border: '1px solid var(--border-color)' }}>
-                <strong>{d.domain}</strong>: <span style={{ color: d.status === 'healthy' ? '#059669' : '#d97706' }}>{d.status}</span>
+                <strong>{d.domain}</strong>: <span style={{ color: d.status === 'healthy' ? 'var(--good)' : 'var(--warn)' }}>{d.status}</span>
                 <div style={{ color: 'var(--text-muted)', marginTop: '2px', wordBreak: 'break-word' }}>
                   {Object.entries(d).filter(([k]) => k !== 'domain' && k !== 'status').map(([k, v]) => `${k}=${v}`).join(' · ')}
                 </div>
@@ -131,7 +131,7 @@ export default function CommandCenterTreePanel() {
               <tbody>
                 {recentTasks.slice(0, 6).map((t) => (
                   <tr key={t.taskId} style={{ borderBottom: '1px solid var(--border-color)' }}>
-                    <td style={{ padding: '6px 8px', fontFamily: 'monospace' }}>{t.taskId}</td>
+                    <td style={{ padding: '6px 8px', fontFamily: 'var(--font-mono)' }}>{t.taskId}</td>
                     <td style={{ padding: '6px 8px', fontWeight: 600 }}>{t.domain}</td>
                     <td style={{ padding: '6px 8px' }}>{t.method} {t.path}</td>
                     <td style={{ padding: '6px 8px' }}>{t.status} ({t.statusCode ?? '...'})</td>

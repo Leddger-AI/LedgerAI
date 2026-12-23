@@ -107,7 +107,7 @@ export default function Budgets() {
 
       <form className="home-card" onSubmit={save}>
         <div className="home-row home-row-wrap">
-          <Clock size={16} style={{ color: '#0E9384', flexShrink: 0 }} aria-hidden="true" />
+          <Clock size={16} style={{ color: 'var(--teal-dark)', flexShrink: 0 }} aria-hidden="true" />
           <label className="sr-only" htmlFor="budget-project">Project</label>
           <input
             id="budget-project"
@@ -153,7 +153,7 @@ export default function Budgets() {
           const pct = Number(r.pct) || 0;
           const tone = cap > 0 ? (pct >= 100 ? 'red' : pct >= 80 ? 'amber' : '') : '';
           return (
-            <div key={r.project} style={{ padding: '12px 0', borderTop: '1px solid #F1F5F9' }}>
+            <div key={r.project} style={{ padding: '12px 0', borderTop: '1px solid var(--line)' }}>
               <div className="home-row" style={{ borderTop: 'none', padding: '0 0 8px 0' }}>
                 <div style={{ minWidth: 0 }}>
                   <div className="home-title">{r.project}</div>

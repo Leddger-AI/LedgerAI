@@ -55,7 +55,7 @@ export default function InspectorField({ block, decl, update }) {
               type="color" aria-label={`${decl.label} swatch`}
               value={/^#[0-9a-f]{6}$/i.test(hex) ? hex : '#000000'}
               onChange={(e) => set(e.target.value)}
-              style={{ width: '38px', height: '38px', padding: '2px', border: '1px solid #E5E5E5', borderRadius: '50%', background: '#fff', cursor: 'pointer', flexShrink: 0 }}
+              style={{ width: '38px', height: '38px', padding: '2px', border: '1px solid var(--line)', borderRadius: '50%', background: 'var(--surface)', cursor: 'pointer', flexShrink: 0 }}
             />
           </div>
         </div>

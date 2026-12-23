@@ -21,12 +21,12 @@
   gap: 8px;
   font-size: 22px;
   font-weight: 700;
-  color: #0f172a;
+  color: var(--ink);
   margin: 0;
 }
 
 .files-view-subtitle {
-  color: #64748b;
+  color: var(--ink-3);
   font-size: 13.5px;
   margin: 6px 0 0 0;
 }
@@ -38,8 +38,8 @@
   padding: 8px 16px;
   border: none;
   border-radius: 8px;
-  background: #4f46e5;
-  color: #fff;
+  background: var(--indigo);
+  color: var(--white);
   font-size: 13px;
   font-weight: 600;
   cursor: pointer;
@@ -47,13 +47,13 @@
 }
 
 .files-new-btn:hover {
-  background: #4338ca;
+  background: var(--indigo);
 }
 
 /* Storage usage bar */
 .files-usage-bar-wrapper {
-  background: #f8fafc;
-  border: 1px solid #e2e8f0;
+  background: var(--wash);
+  border: 1px solid var(--line);
   border-radius: 10px;
   padding: 14px 18px;
   margin-bottom: 20px;
@@ -72,35 +72,35 @@
   gap: 6px;
   font-size: 12.5px;
   font-weight: 600;
-  color: #475569;
+  color: var(--ink-2);
 }
 
 .files-usage-count {
   font-size: 12.5px;
   font-weight: 600;
-  color: #64748b;
+  color: var(--ink-3);
 }
 
 .files-usage-bar-track {
   height: 8px;
-  background: #e2e8f0;
+  background: var(--line);
   border-radius: 4px;
   overflow: hidden;
 }
 
 .files-usage-bar-fill {
   height: 100%;
-  background: #4f46e5;
+  background: var(--indigo);
   border-radius: 4px;
   transition: width 0.4s ease;
 }
 
 .files-usage-bar-fill.warning {
-  background: #f59e0b;
+  background: var(--warn-bright);
 }
 
 .files-usage-bar-fill.danger {
-  background: #ef4444;
+  background: var(--bad-bright);
 }
 
 /* Controls */
@@ -120,24 +120,24 @@
 .files-search-icon {
   position: absolute;
   left: 12px;
-  color: #94a3b8;
+  color: var(--ink-3);
   pointer-events: none;
 }
 
 .files-search-input {
   width: 100%;
   padding: 9px 36px 9px 38px;
-  border: 1px solid #e2e8f0;
+  border: 1px solid var(--line);
   border-radius: 8px;
   font-size: 13px;
-  color: #1e293b;
-  background: #fff;
+  color: var(--ink);
+  background: var(--surface);
   outline: none;
   transition: border-color 0.2s;
 }
 
 .files-search-input:focus {
-  border-color: #4f46e5;
+  border-color: var(--indigo);
   box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.1);
 }
 
@@ -148,24 +148,24 @@
   padding: 0;
   border: none;
   background: none;
-  color: #94a3b8;
+  color: var(--ink-3);
   cursor: pointer;
 }
 
 .files-sort-select {
   padding: 9px 14px;
-  border: 1px solid #e2e8f0;
+  border: 1px solid var(--line);
   border-radius: 8px;
   font-size: 13px;
-  color: #1e293b;
-  background: #fff;
+  color: var(--ink);
+  background: var(--surface);
   cursor: pointer;
   outline: none;
   transition: border-color 0.2s;
 }
 
 .files-sort-select:focus {
-  border-color: #4f46e5;
+  border-color: var(--indigo);
 }
 
 /* Loading */
@@ -175,13 +175,13 @@
   align-items: center;
   justify-content: center;
   padding: 80px 20px;
-  color: #64748b;
+  color: var(--ink-3);
   gap: 12px;
 }
 
 .files-spinner {
   animation: files-spin 0.8s linear infinite;
-  color: #4f46e5;
+  color: var(--indigo);
 }
 
 @keyframes files-spin {
@@ -196,16 +196,16 @@
   align-items: center;
   justify-content: center;
   padding: 80px 20px;
-  color: #ef4444;
+  color: var(--bad);
   gap: 12px;
 }
 
 .files-retry-btn {
   padding: 8px 20px;
-  border: 1px solid #ef4444;
+  border: 1px solid var(--bad-bright);
   border-radius: 8px;
-  background: #fff;
-  color: #ef4444;
+  background: var(--surface);
+  color: var(--bad);
   font-size: 13px;
   font-weight: 600;
   cursor: pointer;
@@ -213,8 +213,8 @@
 }
 
 .files-retry-btn:hover {
-  background: #ef4444;
-  color: #fff;
+  background: var(--bad-bright);
+  color: var(--white);
 }
 
 /* Empty state */
@@ -224,20 +224,20 @@
   align-items: center;
   justify-content: center;
   padding: 80px 20px;
-  color: #94a3b8;
+  color: var(--ink-3);
   text-align: center;
 }
 
 .files-empty h3 {
   font-size: 17px;
   font-weight: 600;
-  color: #475569;
+  color: var(--ink-2);
   margin: 16px 0 6px 0;
 }
 
 .files-empty p {
   font-size: 13.5px;
-  color: #94a3b8;
+  color: var(--ink-3);
   margin: 0 0 20px 0;
 }
 
@@ -248,8 +248,8 @@
   padding: 10px 20px;
   border: none;
   border-radius: 8px;
-  background: #4f46e5;
-  color: #fff;
+  background: var(--indigo);
+  color: var(--white);
   font-size: 13.5px;
   font-weight: 600;
   cursor: pointer;
@@ -257,7 +257,7 @@
 }
 
 .files-empty-cta:hover {
-  background: #4338ca;
+  background: var(--indigo);
 }
 
 /* Grid */
@@ -269,8 +269,8 @@
 
 /* File card */
 .file-card {
-  background: #fff;
-  border: 1px solid #e2e8f0;
+  background: var(--surface);
+  border: 1px solid var(--line);
   border-radius: 12px;
   padding: 18px;
   transition: all 0.2s;
@@ -280,7 +280,7 @@
 }
 
 .file-card:hover {
-  border-color: #c7d2fe;
+  border-color: var(--line-2);
   box-shadow: 0 4px 12px rgba(79, 70, 229, 0.08);
   transform: translateY(-1px);
 }
@@ -296,8 +296,8 @@
   width: 40px;
   height: 40px;
   border-radius: 8px;
-  background: #eef2ff;
-  color: #4f46e5;
+  background: var(--wash-2);
+  color: var(--indigo);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -306,7 +306,7 @@
 .file-card-name {
   font-size: 14.5px;
   font-weight: 600;
-  color: #0f172a;
+  color: var(--ink);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -325,8 +325,8 @@
   align-items: center;
   gap: 5px;
   font-size: 12px;
-  color: #64748b;
-  background: #f8fafc;
+  color: var(--ink-3);
+  background: var(--wash);
   padding: 4px 10px;
   border-radius: 6px;
 }
@@ -337,7 +337,7 @@
   flex-direction: column;
   gap: 4px;
   padding-top: 12px;
-  border-top: 1px solid #f1f5f9;
+  border-top: 1px solid var(--line);
 }
 
 .file-date-row {
@@ -345,12 +345,12 @@
   align-items: center;
   gap: 6px;
   font-size: 11.5px;
-  color: #94a3b8;
+  color: var(--ink-3);
 }
 
 .file-date-relative {
   font-weight: 500;
-  color: #64748b;
+  color: var(--ink-3);
 }
 
 /* Actions */
@@ -364,10 +364,10 @@
   align-items: center;
   gap: 5px;
   padding: 7px 12px;
-  border: 1px solid #e2e8f0;
+  border: 1px solid var(--line);
   border-radius: 7px;
-  background: #fff;
-  color: #475569;
+  background: var(--surface);
+  color: var(--ink-2);
   font-size: 12px;
   font-weight: 500;
   cursor: pointer;
@@ -375,29 +375,29 @@
 }
 
 .file-action-btn:hover {
-  border-color: #cbd5e1;
-  background: #f8fafc;
+  border-color: var(--line-2);
+  background: var(--wash);
 }
 
 .file-action-btn.primary {
-  background: #4f46e5;
-  border-color: #4f46e5;
-  color: #fff;
+  background: var(--indigo);
+  border-color: var(--indigo);
+  color: var(--white);
 }
 
 .file-action-btn.primary:hover {
-  background: #4338ca;
-  border-color: #4338ca;
+  background: var(--indigo);
+  border-color: var(--indigo);
 }
 
 .file-action-btn.danger {
-  color: #ef4444;
-  border-color: #fecaca;
+  color: var(--bad);
+  border-color: var(--bad-line);
 }
 
 .file-action-btn.danger:hover {
-  background: #fef2f2;
-  border-color: #ef4444;
+  background: var(--bad-wash);
+  border-color: var(--bad-bright);
 }
 
 .file-action-btn:disabled {
@@ -423,7 +423,7 @@
 }
 
 .files-modal {
-  background: #fff;
+  background: var(--surface);
   border-radius: 14px;
   padding: 24px;
   max-width: 420px;
@@ -441,17 +441,17 @@
 .files-modal-header h3 {
   font-size: 17px;
   font-weight: 700;
-  color: #0f172a;
+  color: var(--ink);
   margin: 0;
 }
 
 .files-modal-close {
-  color: #94a3b8;
+  color: var(--ink-3);
   cursor: pointer;
 }
 
 .files-modal-close:hover {
-  color: #475569;
+  color: var(--ink-2);
 }
 
 .files-modal-body {
@@ -460,20 +460,20 @@
 }
 
 .files-modal-warning {
-  color: #f59e0b;
+  color: var(--warn);
   margin-bottom: 14px;
 }
 
 .files-modal-body p {
   font-size: 14px;
-  color: #334155;
+  color: var(--ink-2);
   margin: 0 0 8px 0;
   line-height: 1.5;
 }
 
 .files-modal-subtext {
   font-size: 12.5px !important;
-  color: #94a3b8 !important;
+  color: var(--ink-3) !important;
 }
 
 .files-modal-actions {
@@ -496,21 +496,21 @@
 }
 
 .files-modal-btn.cancel {
-  background: #f1f5f9;
-  color: #475569;
+  background: var(--wash-2);
+  color: var(--ink-2);
 }
 
 .files-modal-btn.cancel:hover {
-  background: #e2e8f0;
+  background: var(--line);
 }
 
 .files-modal-btn.delete {
-  background: #ef4444;
-  color: #fff;
+  background: var(--bad-bright);
+  color: var(--white);
 }
 
 .files-modal-btn.delete:hover {
-  background: #dc2626;
+  background: var(--bad-bright);
 }
 
 .files-modal-btn:disabled {

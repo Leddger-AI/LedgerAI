@@ -10,15 +10,15 @@ import {
 import './DashboardHome.css';
 import { getFirstName } from '../utils/greeting';
 
-const ACCENT = '#E4573D';
+const ACCENT = 'var(--accent)';
 
 /** 12.5 → "12.5 h"; 0 → "0 h" */
 function formatHours(h) {
   const n = Number(h) || 0;
   return `${n.toLocaleString(undefined, { maximumFractionDigits: 1 })} h`;
 }
-const TARGET_COLORS = [ACCENT, '#F5B301', '#DC2626'];
-const TRACK_TINTS = ['#FDE9E2', '#FDF3D7', '#FBE0D9'];
+const TARGET_COLORS = [ACCENT, 'var(--warn-bright)', 'var(--bad-bright)'];
+const TRACK_TINTS = ['var(--accent-wash)', 'var(--warn-wash)', 'var(--bad-wash)'];
 
 function HdIllustration() {
   return (
@@ -86,13 +86,13 @@ export default function DashboardHome({
       delta: Number(total) > 0 ? 'up' : 'clear', onClick: () => go('Command Center'),
     },
     {
-      icon: AlertTriangle, tint: '#DC2626', soft: 'rgba(220,38,38,0.12)',
+      icon: AlertTriangle, tint: 'var(--bad)', soft: 'rgba(220,38,38,0.12)',
       value: Number(needsReview).toLocaleString(),
       label: 'Needs review',
       delta: needsReview > 0 ? 'open' : 'clear', onClick: () => go('Attribution'),
     },
     {
-      icon: ShieldCheck, tint: '#B45309', soft: 'rgba(245,179,1,0.18)',
+      icon: ShieldCheck, tint: 'var(--warn)', soft: 'rgba(245,179,1,0.18)',
       value: accuracyLabel,
       label: 'AI confidence',
       delta: accuracy === null ? 'clear' : accuracy >= 70 ? 'up' : 'down', onClick: () => go('Command Center'),
@@ -146,7 +146,7 @@ export default function DashboardHome({
                 <k.icon size={18} />
               </span>
               <span className="hd-kpi-txt"><b>{k.value}</b><small>{k.label}</small></span>
-              <span className="hd-kpi-delta" style={{ color: k.delta === 'down' ? '#DC2626' : k.delta === 'open' ? '#64748B' : k.delta === 'clear' ? '#94A3B8' : '#16A34A' }}>
+              <span className="hd-kpi-delta" style={{ color: k.delta === 'down' ? 'var(--bad)' : k.delta === 'open' ? 'var(--ink-3)' : k.delta === 'clear' ? 'var(--ink-4)' : 'var(--good)' }}>
                 {k.delta === 'down' ? <ArrowDownRight size={16} /> : k.delta === 'open' ? <ChevronRight size={16} /> : k.delta === 'clear' ? <Minus size={16} /> : <ArrowUpRight size={16} />}
               </span>
             </button>
@@ -176,7 +176,7 @@ export default function DashboardHome({
                           <stop offset="95%" stopColor={ACCENT} stopOpacity={0} />
                         </linearGradient>
                       </defs>
-                      <XAxis dataKey="date" tick={{ fontSize: 10, fill: '#94A3B8' }} axisLine={false} tickLine={false} interval={tickInterval} />
+                      <XAxis dataKey="date" tick={{ fontSize: 10, fill: 'var(--ink-4)' }} axisLine={false} tickLine={false} interval={tickInterval} />
                       <YAxis hide domain={[0, 'auto']} />
                       <Tooltip formatter={(v) => [formatHours(v), 'Person-hours']} />
                       <Area type="monotone" dataKey="hours" stroke={ACCENT} strokeWidth={2.5} fill="url(#hdSpark)" />

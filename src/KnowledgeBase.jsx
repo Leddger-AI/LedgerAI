@@ -413,8 +413,8 @@ export default function KnowledgeBase() {
                   aria-label="Slack thread messages as JSON"
                   placeholder={'[\n  { "user_id": "U123", "text": "First message", "timestamp": "1718283600" },\n  { "user_id": "U456", "text": "A reply", "timestamp": "1718283720" }\n]'}
                   style={{
-                    width: '100%', padding: '12px', backgroundColor: '#1c1e20', border: '1px solid var(--border-color)',
-                    borderRadius: '6px', color: '#E2E8F0', fontFamily: 'monospace', fontSize: '12px', resize: 'vertical'
+                    width: '100%', padding: '12px', backgroundColor: 'var(--ink)', border: '1px solid var(--border-color)',
+                    borderRadius: '6px', color: 'var(--line)', fontFamily: 'var(--font-mono)', fontSize: '12px', resize: 'vertical'
                   }}
                 />
               </div>
@@ -616,7 +616,7 @@ export default function KnowledgeBase() {
 
                 {/* Chunk Text Content */}
                 <pre style={{
-                  padding: '12px', backgroundColor: '#1c1e20', borderRadius: '4px', fontSize: '12.5px', color: '#FFFFFF',
+                  padding: '12px', backgroundColor: 'var(--ink)', borderRadius: '4px', fontSize: '12.5px', color: 'var(--white)',
                   lineHeight: '1.6', overflowX: 'auto', border: '1px solid rgba(255,255,255,0.02)', whiteSpace: 'pre-wrap'
                 }}>
                   {chunk.content}
@@ -628,7 +628,7 @@ export default function KnowledgeBase() {
                     <summary style={{ cursor: 'pointer', color: 'var(--color-purple)', userSelect: 'none', display: 'flex', alignItems: 'center', gap: '4px' }}>
                       <Eye size={12} /> Inspect Metadata Schema JSON
                     </summary>
-                    <pre style={{ marginTop: '6px', padding: '8px', backgroundColor: '#1c1e20', borderRadius: '4px', color: 'var(--color-purple)', fontSize: '11px' }}>
+                    <pre style={{ marginTop: '6px', padding: '8px', backgroundColor: 'var(--ink)', borderRadius: '4px', color: 'var(--color-purple)', fontSize: '11px' }}>
                       {JSON.stringify(chunk.metadata, null, 2)}
                     </pre>
                   </details>

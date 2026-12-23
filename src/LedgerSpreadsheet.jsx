@@ -457,12 +457,12 @@ export default function LedgerSpreadsheet() {
       {/* --- SAVE TO CLOUD MODAL --- */}
       {showSaveModal && (
         <div className="modal-overlay" style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.5)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 9999 }}>
-          <div className="glass-panel" style={{ maxWidth: '400px', padding: '24px', borderRadius: '12px', background: 'var(--bg-secondary, #1a1d1d)', border: '1px solid var(--border-color, #333)' }}>
+          <div className="glass-panel" style={{ maxWidth: '400px', padding: '24px', borderRadius: '12px', background: 'var(--bg-secondary)', border: '1px solid var(--border-color)' }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '16px' }}>
-              <h3 style={{ fontSize: '16px', fontWeight: 700, color: 'var(--text-primary, #fff)', display: 'flex', alignItems: 'center', gap: '8px' }}>
+              <h3 style={{ fontSize: '16px', fontWeight: 700, color: 'var(--text-primary)', display: 'flex', alignItems: 'center', gap: '8px' }}>
                 <Cloud size={18} /> Save to Cloud
               </h3>
-              <button type="button" aria-label="Close" onClick={() => setShowSaveModal(false)} style={{ background: 'none', border: 'none', padding: 0, cursor: 'pointer', color: 'var(--text-secondary, #888)', display: 'flex' }}><X size={18} /></button>
+              <button type="button" aria-label="Close" onClick={() => setShowSaveModal(false)} style={{ background: 'none', border: 'none', padding: 0, cursor: 'pointer', color: 'var(--text-secondary)', display: 'flex' }}><X size={18} /></button>
             </div>
             <input
               type="text"
@@ -471,13 +471,13 @@ export default function LedgerSpreadsheet() {
               onChange={(e) => setSaveName(e.target.value)}
               autoFocus
               onKeyDown={(e) => e.key === 'Enter' && handleSaveToCloud()}
-              style={{ width: '100%', padding: '10px 12px', borderRadius: '8px', border: '1px solid var(--border-color, #444)', background: 'rgba(255,255,255,0.03)', color: 'var(--text-primary, #fff)', fontSize: '14px', marginBottom: '16px', outline: 'none' }}
+              style={{ width: '100%', padding: '10px 12px', borderRadius: '8px', border: '1px solid var(--border-color)', background: 'rgba(255,255,255,0.03)', color: 'var(--text-primary)', fontSize: '14px', marginBottom: '16px', outline: 'none' }}
             />
             <div style={{ display: 'flex', gap: '8px', justifyContent: 'flex-end' }}>
-              <button className="alert-btn secondary" style={{ padding: '8px 16px', fontSize: '13px', borderRadius: '8px', cursor: 'pointer', border: '1px solid var(--border-color, #444)', background: 'transparent', color: 'var(--text-primary, #fff)' }} onClick={() => setShowSaveModal(false)}>
+              <button className="alert-btn secondary" style={{ padding: '8px 16px', fontSize: '13px', borderRadius: '8px', cursor: 'pointer', border: '1px solid var(--border-color)', background: 'transparent', color: 'var(--text-primary)' }} onClick={() => setShowSaveModal(false)}>
                 Cancel
               </button>
-              <button className="alert-btn primary" style={{ padding: '8px 16px', fontSize: '13px', borderRadius: '8px', cursor: 'pointer', border: 'none', background: '#3B82F6', color: '#fff', fontWeight: 600 }} onClick={handleSaveToCloud} disabled={cloudLoading}>
+              <button className="alert-btn primary" style={{ padding: '8px 16px', fontSize: '13px', borderRadius: '8px', cursor: 'pointer', border: 'none', background: 'var(--blue)', color: 'var(--white)', fontWeight: 600 }} onClick={handleSaveToCloud} disabled={cloudLoading}>
                 {cloudLoading ? 'Saving...' : 'Save'}
               </button>
             </div>
@@ -488,33 +488,33 @@ export default function LedgerSpreadsheet() {
       {/* --- LOAD FROM CLOUD MODAL --- */}
       {showLoadModal && (
         <div className="modal-overlay" style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.5)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 9999 }}>
-          <div className="glass-panel" style={{ maxWidth: '500px', maxHeight: '70vh', padding: '24px', borderRadius: '12px', background: 'var(--bg-secondary, #1a1d1d)', border: '1px solid var(--border-color, #333)', display: 'flex', flexDirection: 'column' }}>
+          <div className="glass-panel" style={{ maxWidth: '500px', maxHeight: '70vh', padding: '24px', borderRadius: '12px', background: 'var(--bg-secondary)', border: '1px solid var(--border-color)', display: 'flex', flexDirection: 'column' }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '16px' }}>
-              <h3 style={{ fontSize: '16px', fontWeight: 700, color: 'var(--text-primary, #fff)', display: 'flex', alignItems: 'center', gap: '8px' }}>
+              <h3 style={{ fontSize: '16px', fontWeight: 700, color: 'var(--text-primary)', display: 'flex', alignItems: 'center', gap: '8px' }}>
                 <FolderOpen size={18} /> Cloud Files ({cloudFiles.length}/20)
               </h3>
-              <button type="button" aria-label="Close" onClick={() => setShowLoadModal(false)} style={{ background: 'none', border: 'none', padding: 0, cursor: 'pointer', color: 'var(--text-secondary, #888)', display: 'flex' }}><X size={18} /></button>
+              <button type="button" aria-label="Close" onClick={() => setShowLoadModal(false)} style={{ background: 'none', border: 'none', padding: 0, cursor: 'pointer', color: 'var(--text-secondary)', display: 'flex' }}><X size={18} /></button>
             </div>
             <div style={{ flex: 1, overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: '6px' }}>
               {cloudFiles.length === 0 ? (
-                <div style={{ textAlign: 'center', padding: '32px', color: 'var(--text-muted, #666)', fontSize: '14px' }}>
+                <div style={{ textAlign: 'center', padding: '32px', color: 'var(--text-muted)', fontSize: '14px' }}>
                   No saved files found.
                 </div>
               ) : (
                 cloudFiles.map((file) => (
-                  <div key={file._id} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '10px 12px', borderRadius: '8px', border: '1px solid var(--border-color, #333)', background: 'rgba(255,255,255,0.02)' }}>
+                  <div key={file._id} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '10px 12px', borderRadius: '8px', border: '1px solid var(--border-color)', background: 'rgba(255,255,255,0.02)' }}>
                     <div style={{ flex: 1, minWidth: 0 }}>
-                      <div style={{ fontSize: '14px', fontWeight: 600, color: 'var(--text-primary, #fff)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{file.name}</div>
-                      <div style={{ fontSize: '11px', color: 'var(--text-muted, #666)' }}>{new Date(file.updatedAt).toLocaleString()}</div>
+                      <div style={{ fontSize: '14px', fontWeight: 600, color: 'var(--text-primary)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{file.name}</div>
+                      <div style={{ fontSize: '11px', color: 'var(--text-muted)' }}>{new Date(file.updatedAt).toLocaleString()}</div>
                     </div>
                     <div style={{ display: 'flex', gap: '6px', marginLeft: '8px' }}>
-                      <button title="Load" onClick={() => handleLoadFile(file._id, file.name)} style={{ padding: '6px 10px', borderRadius: '6px', border: 'none', background: '#3B82F6', color: '#fff', cursor: 'pointer', fontSize: '12px', fontWeight: 600 }}>
+                      <button title="Load" onClick={() => handleLoadFile(file._id, file.name)} style={{ padding: '6px 10px', borderRadius: '6px', border: 'none', background: 'var(--blue)', color: 'var(--white)', cursor: 'pointer', fontSize: '12px', fontWeight: 600 }}>
                         Load
                       </button>
-                      <button title="Export & Delete" onClick={() => handleExportAndDelete(file._id, file.name)} style={{ padding: '6px 10px', borderRadius: '6px', border: 'none', background: '#F59E0B', color: '#fff', cursor: 'pointer', fontSize: '12px', fontWeight: 600 }}>
+                      <button title="Export & Delete" onClick={() => handleExportAndDelete(file._id, file.name)} style={{ padding: '6px 10px', borderRadius: '6px', border: 'none', background: 'var(--warn-bright)', color: 'var(--white)', cursor: 'pointer', fontSize: '12px', fontWeight: 600 }}>
                         <Download size={12} />
                       </button>
-                      <button title="Delete" onClick={() => setDeleteTarget(file)} style={{ padding: '6px 10px', borderRadius: '6px', border: 'none', background: '#EF4444', color: '#fff', cursor: 'pointer', fontSize: '12px', fontWeight: 600 }}>
+                      <button title="Delete" onClick={() => setDeleteTarget(file)} style={{ padding: '6px 10px', borderRadius: '6px', border: 'none', background: 'var(--bad-bright)', color: 'var(--white)', cursor: 'pointer', fontSize: '12px', fontWeight: 600 }}>
                         <Trash2 size={12} />
                       </button>
                     </div>
@@ -523,7 +523,7 @@ export default function LedgerSpreadsheet() {
               )}
             </div>
             <div style={{ marginTop: '12px', display: 'flex', justifyContent: 'flex-end' }}>
-              <button className="alert-btn secondary" style={{ padding: '8px 16px', fontSize: '13px', borderRadius: '8px', cursor: 'pointer', border: '1px solid var(--border-color, #444)', background: 'transparent', color: 'var(--text-primary, #fff)' }} onClick={() => setShowLoadModal(false)}>
+              <button className="alert-btn secondary" style={{ padding: '8px 16px', fontSize: '13px', borderRadius: '8px', cursor: 'pointer', border: '1px solid var(--border-color)', background: 'transparent', color: 'var(--text-primary)' }} onClick={() => setShowLoadModal(false)}>
                 Close
               </button>
             </div>
@@ -534,23 +534,23 @@ export default function LedgerSpreadsheet() {
       {/* --- LIMIT REACHED MODAL --- */}
       {showLimitModal && (
         <div className="modal-overlay" style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.5)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 9999 }}>
-          <div className="glass-panel" style={{ maxWidth: '450px', padding: '24px', borderRadius: '12px', background: 'var(--bg-secondary, #1a1d1d)', border: '1px solid rgba(245, 158, 11, 0.3)' }}>
+          <div className="glass-panel" style={{ maxWidth: '450px', padding: '24px', borderRadius: '12px', background: 'var(--bg-secondary)', border: '1px solid rgba(245, 158, 11, 0.3)' }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '16px' }}>
-              <h3 style={{ fontSize: '16px', fontWeight: 700, color: '#F59E0B', display: 'flex', alignItems: 'center', gap: '8px' }}>
+              <h3 style={{ fontSize: '16px', fontWeight: 700, color: 'var(--warn)', display: 'flex', alignItems: 'center', gap: '8px' }}>
                 <AlertTriangle size={18} /> Storage Limit Reached
               </h3>
-              <button type="button" aria-label="Close" onClick={() => setShowLimitModal(false)} style={{ background: 'none', border: 'none', padding: 0, cursor: 'pointer', color: 'var(--text-secondary, #888)', display: 'flex' }}><X size={18} /></button>
+              <button type="button" aria-label="Close" onClick={() => setShowLimitModal(false)} style={{ background: 'none', border: 'none', padding: 0, cursor: 'pointer', color: 'var(--text-secondary)', display: 'flex' }}><X size={18} /></button>
             </div>
-            <div style={{ fontSize: '14px', color: 'var(--text-secondary, #aaa)', lineHeight: '1.6', marginBottom: '16px' }}>
-              You have reached the maximum of <strong style={{ color: '#F59E0B' }}>{limitInfo.limit} spreadsheets</strong> stored in the cloud.
+            <div style={{ fontSize: '14px', color: 'var(--text-secondary)', lineHeight: '1.6', marginBottom: '16px' }}>
+              You have reached the maximum of <strong style={{ color: 'var(--warn)' }}>{limitInfo.limit} spreadsheets</strong> stored in the cloud.
               <br /><br />
               To save new files, please <strong>export</strong> existing files to your computer and <strong>delete</strong> them from LedgerAI to free up space.
             </div>
             <div style={{ display: 'flex', gap: '8px', justifyContent: 'flex-end' }}>
-              <button className="alert-btn primary" style={{ padding: '8px 16px', fontSize: '13px', borderRadius: '8px', cursor: 'pointer', border: 'none', background: '#3B82F6', color: '#fff', fontWeight: 600 }} onClick={() => { setShowLimitModal(false); handleLoadList(); }}>
+              <button className="alert-btn primary" style={{ padding: '8px 16px', fontSize: '13px', borderRadius: '8px', cursor: 'pointer', border: 'none', background: 'var(--blue)', color: 'var(--white)', fontWeight: 600 }} onClick={() => { setShowLimitModal(false); handleLoadList(); }}>
                 Manage Files
               </button>
-              <button className="alert-btn secondary" style={{ padding: '8px 16px', fontSize: '13px', borderRadius: '8px', cursor: 'pointer', border: '1px solid var(--border-color, #444)', background: 'transparent', color: 'var(--text-primary, #fff)' }} onClick={() => setShowLimitModal(false)}>
+              <button className="alert-btn secondary" style={{ padding: '8px 16px', fontSize: '13px', borderRadius: '8px', cursor: 'pointer', border: '1px solid var(--border-color)', background: 'transparent', color: 'var(--text-primary)' }} onClick={() => setShowLimitModal(false)}>
                 Close
               </button>
             </div>
@@ -561,21 +561,21 @@ export default function LedgerSpreadsheet() {
       {/* --- DELETE CONFIRMATION MODAL --- */}
       {deleteTarget && (
         <div className="modal-overlay" style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.5)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 9999 }}>
-          <div className="glass-panel" style={{ maxWidth: '400px', padding: '24px', borderRadius: '12px', background: 'var(--bg-secondary, #1a1d1d)', border: '1px solid rgba(239, 68, 68, 0.3)' }}>
-            <h3 style={{ fontSize: '16px', fontWeight: 700, color: '#EF4444', marginBottom: '12px', display: 'flex', alignItems: 'center', gap: '8px' }}>
+          <div className="glass-panel" style={{ maxWidth: '400px', padding: '24px', borderRadius: '12px', background: 'var(--bg-secondary)', border: '1px solid rgba(239, 68, 68, 0.3)' }}>
+            <h3 style={{ fontSize: '16px', fontWeight: 700, color: 'var(--bad)', marginBottom: '12px', display: 'flex', alignItems: 'center', gap: '8px' }}>
               <Trash2 size={18} /> Delete File
             </h3>
-            <p style={{ fontSize: '14px', color: 'var(--text-secondary, #aaa)', marginBottom: '8px' }}>
-              Are you sure you want to delete <strong style={{ color: 'var(--text-primary, #fff)' }}>"{deleteTarget.name}"</strong>?
+            <p style={{ fontSize: '14px', color: 'var(--text-secondary)', marginBottom: '8px' }}>
+              Are you sure you want to delete <strong style={{ color: 'var(--text-primary)' }}>"{deleteTarget.name}"</strong>?
             </p>
-            <p style={{ fontSize: '12px', color: '#F59E0B', marginBottom: '16px' }}>
+            <p style={{ fontSize: '12px', color: 'var(--warn)', marginBottom: '16px' }}>
               ⚠️ This will permanently remove it from MongoDB. Make sure you have exported a copy if needed.
             </p>
             <div style={{ display: 'flex', gap: '8px', justifyContent: 'flex-end' }}>
-              <button className="alert-btn secondary" style={{ padding: '8px 16px', fontSize: '13px', borderRadius: '8px', cursor: 'pointer', border: '1px solid var(--border-color, #444)', background: 'transparent', color: 'var(--text-primary, #fff)' }} onClick={() => setDeleteTarget(null)}>
+              <button className="alert-btn secondary" style={{ padding: '8px 16px', fontSize: '13px', borderRadius: '8px', cursor: 'pointer', border: '1px solid var(--border-color)', background: 'transparent', color: 'var(--text-primary)' }} onClick={() => setDeleteTarget(null)}>
                 Cancel
               </button>
-              <button style={{ padding: '8px 16px', fontSize: '13px', borderRadius: '8px', cursor: 'pointer', border: 'none', background: '#EF4444', color: '#fff', fontWeight: 600 }} onClick={() => { handleDeleteDirect(deleteTarget._id, deleteTarget.name); setDeleteTarget(null); }}>
+              <button style={{ padding: '8px 16px', fontSize: '13px', borderRadius: '8px', cursor: 'pointer', border: 'none', background: 'var(--bad-bright)', color: 'var(--white)', fontWeight: 600 }} onClick={() => { handleDeleteDirect(deleteTarget._id, deleteTarget.name); setDeleteTarget(null); }}>
                 Delete Permanently
               </button>
             </div>
@@ -586,20 +586,20 @@ export default function LedgerSpreadsheet() {
       {/* --- EXPORT BEFORE DELETE CONFIRMATION --- */}
       {showExportConfirm && (
         <div className="modal-overlay" style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.5)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 9999 }}>
-          <div className="glass-panel" style={{ maxWidth: '400px', padding: '24px', borderRadius: '12px', background: 'var(--bg-secondary, #1a1d1d)', border: '1px solid rgba(245, 158, 11, 0.3)' }}>
-            <h3 style={{ fontSize: '16px', fontWeight: 700, color: '#F59E0B', marginBottom: '12px', display: 'flex', alignItems: 'center', gap: '8px' }}>
+          <div className="glass-panel" style={{ maxWidth: '400px', padding: '24px', borderRadius: '12px', background: 'var(--bg-secondary)', border: '1px solid rgba(245, 158, 11, 0.3)' }}>
+            <h3 style={{ fontSize: '16px', fontWeight: 700, color: 'var(--warn)', marginBottom: '12px', display: 'flex', alignItems: 'center', gap: '8px' }}>
               <Download size={18} /> Export & Delete
             </h3>
-            <p style={{ fontSize: '14px', color: 'var(--text-secondary, #aaa)', marginBottom: '16px' }}>
-              This will export <strong style={{ color: 'var(--text-primary, #fff)' }}>"{showExportConfirm.name}"</strong> as an .xlsx file to your computer and then delete it from the cloud.
+            <p style={{ fontSize: '14px', color: 'var(--text-secondary)', marginBottom: '16px' }}>
+              This will export <strong style={{ color: 'var(--text-primary)' }}>"{showExportConfirm.name}"</strong> as an .xlsx file to your computer and then delete it from the cloud.
               <br /><br />
               Continue?
             </p>
             <div style={{ display: 'flex', gap: '8px', justifyContent: 'flex-end' }}>
-              <button className="alert-btn secondary" style={{ padding: '8px 16px', fontSize: '13px', borderRadius: '8px', cursor: 'pointer', border: '1px solid var(--border-color, #444)', background: 'transparent', color: 'var(--text-primary, #fff)' }} onClick={() => setShowExportConfirm(null)}>
+              <button className="alert-btn secondary" style={{ padding: '8px 16px', fontSize: '13px', borderRadius: '8px', cursor: 'pointer', border: '1px solid var(--border-color)', background: 'transparent', color: 'var(--text-primary)' }} onClick={() => setShowExportConfirm(null)}>
                 Cancel
               </button>
-              <button style={{ padding: '8px 16px', fontSize: '13px', borderRadius: '8px', cursor: 'pointer', border: 'none', background: '#F59E0B', color: '#fff', fontWeight: 600 }} onClick={handleConfirmExportDelete} disabled={cloudLoading}>
+              <button style={{ padding: '8px 16px', fontSize: '13px', borderRadius: '8px', cursor: 'pointer', border: 'none', background: 'var(--warn-bright)', color: 'var(--white)', fontWeight: 600 }} onClick={handleConfirmExportDelete} disabled={cloudLoading}>
                 {cloudLoading ? 'Processing...' : 'Export & Delete'}
               </button>
             </div>

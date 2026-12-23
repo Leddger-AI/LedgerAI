@@ -14,8 +14,8 @@ export default function ToggleField({ title, description, checked, onChange, ind
       opacity: disabled ? 0.5 : 1
     }}>
       <div>
-        <div style={{ fontWeight: '600', fontSize: '13.5px', color: '#fff' }}>{title}</div>
-        <div style={{ fontSize: '12px', color: 'rgba(255,255,255,0.4)', marginTop: '2px' }}>{description}</div>
+        <div style={{ fontWeight: '600', fontSize: '13.5px', color: 'var(--white)' }}>{title}</div>
+        <div style={{ fontSize: '12px', color: 'rgba(255, 255, 255, 0.65)', marginTop: '2px' }}>{description}</div>
       </div>
       <ToggleSwitch checked={checked} onChange={onChange} disabled={disabled} label={title} />
     </div>

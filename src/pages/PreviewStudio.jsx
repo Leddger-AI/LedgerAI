@@ -36,10 +36,10 @@ const ACCENTS = ['#0E9384', '#E4573D', '#2563EB', '#7C3AED', '#141414', '#DB2777
 const FONTS = ['Inter', 'Roboto', 'Open Sans', 'Lato', 'Georgia', 'monospace'];
 
 const DEFAULT_THEME = {
-  colors: { background: '#ffffff', text: '#37352f', accent: '#0E9384', buttonBackground: '#0E9384', buttonText: '#ffffff', error: '#DC2626' },
+  colors: { background: 'var(--surface)', text: 'var(--ink-hover)', accent: 'var(--teal)', buttonBackground: 'var(--teal)', buttonText: 'var(--surface)', error: 'var(--bad-bright)' },
   fonts: { family: 'Inter', sizes: { label: '14px', input: '16px', heading: '24px' } },
   spacing: { fieldGap: '16px', sectionGap: '32px', padding: '24px' },
-  border: { radius: '8px', width: '1px', color: '#E5E5E5' },
+  border: { radius: '8px', width: '1px', color: 'var(--line)' },
   customCSS: '',
 };
 
@@ -546,7 +546,7 @@ export default function PreviewStudio() {
                       onClick={() => updateColors({ accent: c, buttonBackground: c })}
                       aria-label={`Accent ${c}`}
                       className={`studio-accent-dot${theme.colors?.accent === c ? ' active' : ''}`}
-                      style={{ width: '28px', height: '28px', borderRadius: '50%', background: c, border: theme.colors?.accent === c ? '3px solid #141414' : '1px solid #E5E5E5', cursor: 'pointer' }}
+                      style={{ width: '28px', height: '28px', borderRadius: '50%', background: c, border: theme.colors?.accent === c ? '3px solid var(--ink)' : '1px solid var(--line)', cursor: 'pointer' }}
                     />
                   ))}
                 </div>
@@ -576,7 +576,7 @@ export default function PreviewStudio() {
               <label className="inspector-row">
                 <span className="inspector-label">Custom CSS</span>
                 <textarea
-                  className="form-textarea" style={{ minHeight: '60px', fontFamily: 'monospace', fontSize: '12px' }}
+                  className="form-textarea" style={{ minHeight: '60px', fontFamily: 'var(--font-mono)', fontSize: '12px' }}
                   value={theme.customCSS || ''}
                   onChange={(e) => updateTheme({ customCSS: e.target.value })}
                   placeholder=".form-input { border-width: 2px; }"
@@ -598,7 +598,7 @@ export default function PreviewStudio() {
             <button className="form-btn" onClick={() => doAction('schedule')} disabled={!draft || acting}><Clock size={14} /> Live tomorrow</button>
           </div>
           {msg && (
-            <div style={{ display: 'flex', gap: '8px', alignItems: 'center', fontSize: '13px', color: msg.type === 'success' ? '#059669' : '#DC2626', marginTop: '8px' }}>
+            <div style={{ display: 'flex', gap: '8px', alignItems: 'center', fontSize: '13px', color: msg.type === 'success' ? 'var(--good)' : 'var(--bad)', marginTop: '8px' }}>
               {msg.type === 'success' ? <CheckCircle2 size={14} /> : <AlertTriangle size={14} />}{msg.text}
             </div>
           )}

@@ -7,7 +7,7 @@ import './CalendarView.css';
 
 const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000';
 const WEEKDAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
-const PALETTE = ['#0E9384', '#E4573D', '#6366F1', '#F5B301', '#DB2777', '#64748B'];
+const PALETTE = ['var(--teal)', 'var(--accent)', 'var(--indigo)', 'var(--warn-bright)', 'var(--bad-bright)', 'var(--ink-3)'];
 
 const pad = (n) => String(n).padStart(2, '0');
 const toDateInput = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
@@ -210,7 +210,7 @@ export default function CalendarView({ meetings = [], onAddMeeting, onMeetingsCh
         <div className="home-card" style={{ minWidth: 0 }}>
           {!selectedDay ? (
             <div className="home-empty">
-              <CalendarIcon size={28} style={{ color: '#94A3B8' }} aria-hidden="true" />
+              <CalendarIcon size={28} style={{ color: 'var(--ink-3)' }} aria-hidden="true" />
               <p>{meetings.length === 0 ? 'No meetings yet. Add your first meeting to start tracking time.' : 'Pick a day to see its meetings.'}</p>
             </div>
           ) : (

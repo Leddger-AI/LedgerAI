@@ -209,7 +209,7 @@ export default function TeamTemplateBuilder() {
     <div className="template-builder-container">
       {showSuccess && (
         <div className="success-overlay">
-          <CheckCircle2 size={72} color="#0E9384" aria-hidden="true" />
+          <CheckCircle2 size={72} color="var(--teal)" aria-hidden="true" />
           <p className="success-text">{saveMsg}</p>
         </div>
       )}
@@ -226,14 +226,14 @@ export default function TeamTemplateBuilder() {
               id="tb-form-title"
               type="text" 
               className="form-input" 
-              style={{ width: '100%', backgroundColor: '#FFFFFF', border: '1px solid #E5E5E5' }}
+              style={{ width: '100%', backgroundColor: 'var(--surface)', border: '1px solid var(--line)' }}
               value={formTitle}
               onChange={(e) => setFormTitle(e.target.value)}
             />
           </div>
 
-          <div style={{ marginTop: '24px', padding: '16px', backgroundColor: '#F8FAFC', borderRadius: '8px', border: '1px solid #E2E8F0' }}>
-            <h4 style={{ fontSize: '13px', fontWeight: 600, color: '#1E293B', marginBottom: '12px' }}>Save Form</h4>
+          <div style={{ marginTop: '24px', padding: '16px', backgroundColor: 'var(--wash)', borderRadius: '8px', border: '1px solid var(--line)' }}>
+            <h4 style={{ fontSize: '13px', fontWeight: 600, color: 'var(--ink)', marginBottom: '12px' }}>Save Form</h4>
             <div style={{ display: 'flex', gap: '8px' }}>
               <button 
                 className="form-btn primary" 
@@ -280,8 +280,8 @@ export default function TeamTemplateBuilder() {
             </div>
 
             {deptInputMode === 'dropdown' && (
-              <div style={{ border: '1px solid #E5E7EB', borderRadius: '8px', backgroundColor: '#FFFFFF', overflow: 'hidden' }}>
-                <div style={{ padding: '12px', borderBottom: '1px solid #E5E7EB', backgroundColor: '#FFFFFF' }}>
+              <div style={{ border: '1px solid var(--line)', borderRadius: '8px', backgroundColor: 'var(--surface)', overflow: 'hidden' }}>
+                <div style={{ padding: '12px', borderBottom: '1px solid var(--line)', backgroundColor: 'var(--surface)' }}>
                   <label style={{ display: 'block', fontSize: '11px', fontWeight: 600, color: 'var(--text-muted)', marginBottom: '8px' }}>Add Department Option</label>
                   <div style={{ display: 'flex', gap: '8px' }}>
                     <input 
@@ -305,7 +305,7 @@ export default function TeamTemplateBuilder() {
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '12px' }}>
                     <span style={{ fontSize: '11px', fontWeight: 600, color: 'var(--text-muted)' }}>Saved Options ({savedDepartments.length})</span>
                     <button 
-                      style={{ background: 'none', border: 'none', color: '#3B82F6', fontSize: '11px', fontWeight: 600, cursor: 'pointer' }}
+                      style={{ background: 'none', border: 'none', color: 'var(--blue)', fontSize: '11px', fontWeight: 600, cursor: 'pointer' }}
                       onClick={toggleAllDepts}
                     >
                       {selectedDepartments.length === savedDepartments.length ? 'Deselect All' : 'Select All'}
@@ -313,14 +313,14 @@ export default function TeamTemplateBuilder() {
                   </div>
 
                   {savedDepartments.length === 0 ? (
-                    <div style={{ padding: '16px', textAlign: 'center', color: '#9CA3AF', fontSize: '11px', fontStyle: 'italic' }}>
+                    <div style={{ padding: '16px', textAlign: 'center', color: 'var(--ink-3)', fontSize: '11px', fontStyle: 'italic' }}>
                       No departments added yet. Add one above.
                     </div>
                   ) : (
                     <div style={{ display: 'flex', flexDirection: 'column', gap: '2px', maxHeight: '180px', overflowY: 'auto' }}>
                       {savedDepartments.map(dept => (
-                        <div key={dept} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '12px 8px', borderBottom: '1px solid #E5E5E5', backgroundColor: '#FFFFFF', cursor: 'pointer' }} onClick={() => toggleDeptSelection(dept)}>
-                          <label style={{ display: 'flex', alignItems: 'center', gap: '10px', fontSize: '12px', color: '#374151', cursor: 'pointer', flex: 1 }}>
+                        <div key={dept} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '12px 8px', borderBottom: '1px solid var(--line)', backgroundColor: 'var(--surface)', cursor: 'pointer' }} onClick={() => toggleDeptSelection(dept)}>
+                          <label style={{ display: 'flex', alignItems: 'center', gap: '10px', fontSize: '12px', color: 'var(--ink-2)', cursor: 'pointer', flex: 1 }}>
                             <input 
                               type="checkbox" 
                               checked={selectedDepartments.includes(dept)}
@@ -330,10 +330,10 @@ export default function TeamTemplateBuilder() {
                             {dept}
                           </label>
                           <button type="button" aria-label={`Remove department ${dept}`} title={`Remove ${dept}`}
-                            style={{ background: 'none', border: 'none', color: '#D1D5DB', cursor: 'pointer', padding: '4px', display: 'flex', alignItems: 'center', justifyContent: 'center' }}
+                            style={{ background: 'none', border: 'none', color: 'var(--line-2)', cursor: 'pointer', padding: '4px', display: 'flex', alignItems: 'center', justifyContent: 'center' }}
                             onClick={(e) => { e.stopPropagation(); handleRemoveDept(dept); }}
-                            onMouseEnter={e => e.currentTarget.style.color = '#EF4444'}
-                            onMouseLeave={e => e.currentTarget.style.color = '#D1D5DB'}
+                            onMouseEnter={e => e.currentTarget.style.color = 'var(--bad)'}
+                            onMouseLeave={e => e.currentTarget.style.color = 'var(--line-2)'}
                           >
                             <Trash2 size={14} />
                           </button>
@@ -476,7 +476,7 @@ export default function TeamTemplateBuilder() {
                     <div className="form-field full">
                       <label className="form-label">Team Name</label>
                       <div className="compound-input-group">
-                        {titlePrefix && <div className="compound-input-addon" style={{ backgroundColor: '#F1F5F9', fontWeight: 'bold' }}>{titlePrefix}</div>}
+                        {titlePrefix && <div className="compound-input-addon" style={{ backgroundColor: 'var(--wash-2)', fontWeight: 'bold' }}>{titlePrefix}</div>}
                         <input type="text" className="compound-input-field" placeholder="Enter team name..." style={{ flex: 1 }} disabled />
                       </div>
                     </div>
@@ -510,10 +510,10 @@ export default function TeamTemplateBuilder() {
                   <div className="form-field full" style={{ marginBottom: '20px' }}>
                     <label className="form-label">
                       Team Lead
-                      {leadRestriction === 'managers' && <span style={{ marginLeft: '8px', fontSize: '10px', color: '#16A34A', backgroundColor: '#DCFCE7', padding: '2px 6px', borderRadius: '4px' }}>Managers Only</span>}
+                      {leadRestriction === 'managers' && <span style={{ marginLeft: '8px', fontSize: '10px', color: 'var(--good)', backgroundColor: 'var(--good-wash)', padding: '2px 6px', borderRadius: '4px' }}>Managers Only</span>}
                     </label>
                     <div style={{ position: 'relative' }}>
-                      <Search size={16} style={{ position: 'absolute', left: '12px', top: '12px', color: '#9CA3AF' }} />
+                      <Search size={16} style={{ position: 'absolute', left: '12px', top: '12px', color: 'var(--ink-3)' }} />
                       <input 
                         type="text" 
                         className="form-input" 
@@ -531,13 +531,13 @@ export default function TeamTemplateBuilder() {
                       <span>Team Members</span>
                       <span style={{ fontWeight: 'normal', color: 'var(--text-muted)' }}>{minMembers} - {maxMembers} required</span>
                     </label>
-                    <div style={{ border: '1px dashed #D1D5DB', borderRadius: '8px', padding: '16px', display: 'flex', flexWrap: 'wrap', gap: '8px', backgroundColor: '#F9FAFB' }}>
-                      <button style={{ display: 'flex', alignItems: 'center', gap: '4px', padding: '6px 12px', backgroundColor: 'transparent', border: '1px dashed #9CA3AF', borderRadius: '16px', fontSize: '12px', color: '#6B7280', cursor: 'not-allowed' }}>
+                    <div style={{ border: '1px dashed var(--line-2)', borderRadius: '8px', padding: '16px', display: 'flex', flexWrap: 'wrap', gap: '8px', backgroundColor: 'var(--wash)' }}>
+                      <button style={{ display: 'flex', alignItems: 'center', gap: '4px', padding: '6px 12px', backgroundColor: 'transparent', border: '1px dashed var(--ink-4)', borderRadius: '16px', fontSize: '12px', color: 'var(--ink-3)', cursor: 'not-allowed' }}>
                         <Plus size={14} /> Add Member
                       </button>
                     </div>
                     {crossFunctional && (
-                      <p style={{ fontSize: '11px', color: '#6B7280', marginTop: '8px', display: 'flex', alignItems: 'center', gap: '4px' }}>
+                      <p style={{ fontSize: '11px', color: 'var(--ink-3)', marginTop: '8px', display: 'flex', alignItems: 'center', gap: '4px' }}>
                         <Building size={12} /> Cross-functional members are allowed.
                       </p>
                     )}
