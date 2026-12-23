@@ -1,0 +1,35 @@
+import { expect } from '@playwright/test';
+import { API_PORT } from './ports.mjs';
+
+export const API_URL = `http://127.0.0.1:${API_PORT}`;
+export const OWNER = { email: 'owner@e2e.test', password: 'owner-pass' };
+export const OTHER = { email: 'other@e2e.test', password: 'other-pass' };
+export const PAGES = { email: 'pages@e2e.test', password: 'pages-pass' };
+
+export async function signIn(page, user = OWNER) {
+  await page.goto('/login');
+  await page.getByLabel('Email').fill(user.email);
+  await page.getByLabel('Password').fill(user.password);
+  await page.getByRole('button', { name: 'Sign In with Email' }).click();
+  await expect(page).toHaveURL(/\/dashboard$/);
+  await expect(page.locator('main.dashboard-viewport')).toBeVisible();
+}
+
+/** Collects crashes, console errors and failed API calls while a page is used. */
+export function watchProblems(page) {
+  const problems = [];
+  page.on('pageerror', (e) => problems.push(`crash: ${e.message}`));
+  page.on('console', (m) => {
+    // Third-party hosts (fonts, Lottie CDN, GitHub) may be unreachable in CI;
+    // failures of our own API are reported by the response listener below.
+    if (m.type() === 'error' && !/Failed to load resource|net::ERR|dotlottie|wasm/i.test(m.text())) {
+      problems.push(`console: ${m.text().slice(0, 300)}`);
+    }
+  });
+  page.on('response', (r) => {
+    if (r.url().startsWith(API_URL) && r.status() >= 400) {
+      problems.push(`api ${r.status()}: ${r.request().method()} ${r.url().replace(API_URL, '')}`);
+    }
+  });
+  return problems;
+}
