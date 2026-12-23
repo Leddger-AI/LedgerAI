@@ -166,6 +166,7 @@ export default function OverviewDashboard({ dynamicData, projectHoursShare = [],
     return Math.round(vals.reduce((a, v) => a + v, 0) / vals.length);
   }, [rangedMeetings, meetings, dynamicData.accuracy]);
   const shownAccuracy = model === 'approval' ? approvalRate : avgConf;
+  const accuracyName = model === 'approval' ? 'Reviewed' : 'AI confidence';
   const accuracyLabel = shownAccuracy === null || shownAccuracy === undefined ? '—' : `${shownAccuracy}%`;
   const needsReview = useMemo(
     () => (meetings || []).filter((m) => m.status === 'needs_review' || Number(m.confidence ?? m.ai_confidence ?? 100) < 70).slice(0, 4),
@@ -207,7 +208,7 @@ export default function OverviewDashboard({ dynamicData, projectHoursShare = [],
             <button type="button" className="ov-pill" onClick={() => go('Budgets')}>Time budgets</button>
           </div>
           <div className="ov-feerow">
-            <span className="ov-sub">Accuracy <b>{accuracyLabel}</b></span>
+            <span className="ov-sub">{accuracyName} <b>{accuracyLabel}</b></span>
           </div>
         </div>
 
@@ -218,9 +219,9 @@ export default function OverviewDashboard({ dynamicData, projectHoursShare = [],
             </select>
           </div>
           <div className="ov-big">{fmtH(rangedHours)}</div>
-          <div className="ov-kv" style={{ marginTop: '10px' }}><span className="ov-label">Accuracy</span>
-            <select className="ov-mini" value={model} onChange={(e) => setModel(e.target.value)} aria-label="Model" title={model === 'approval' ? 'Share of approved meetings' : 'Average AI confidence'}>
-              <option value="approval">Approvals</option>
+          <div className="ov-kv" style={{ marginTop: '10px' }}><span className="ov-label">{accuracyName}</span>
+            <select className="ov-mini" value={model} onChange={(e) => setModel(e.target.value)} aria-label="Model" title={model === 'approval' ? 'Share of meetings that need no review' : 'Average AI confidence'}>
+              <option value="approval">Reviewed</option>
               <option value="confidence">AI confidence</option>
             </select>
           </div>
@@ -246,10 +247,10 @@ export default function OverviewDashboard({ dynamicData, projectHoursShare = [],
           </div>
         </div>
 
-        <div className="ov-card b-lock ov-center" role="button" tabIndex={0} title="Row-level security — open Security settings" onClick={() => go('SettingsSecurity')} onKeyDown={(e) => { if (e.key === 'Enter') go('SettingsSecurity'); }} style={{ cursor: 'pointer' }}>
+        <div className="ov-card b-lock ov-center" role="button" tabIndex={0} title="Open Security settings" onClick={() => go('SettingsSecurity')} onKeyDown={(e) => { if (e.key === 'Enter') go('SettingsSecurity'); }} style={{ cursor: 'pointer' }}>
           <Lock size={15} />
-          <div className="ov-label">Data Lock</div>
-          <div className="ov-ring"><span>RLS<br />ON</span></div>
+          <div className="ov-label">Security</div>
+          <span className="ov-sub">Review your settings</span>
         </div>
 
         <div className="ov-card b-days">

@@ -62,13 +62,13 @@ export default function LoginDashboard({
 
       <div className="login-container">
         <div className="login-logo">
-          <img src="/logo.webp" alt="Leddger Logo" style={{ width: '96px', height: '96px' }} />
+          <img src="/logo.webp" alt="LedgerAI Logo" style={{ width: '96px', height: '96px' }} />
         </div>
 
         <p className="login-subtitle">
           {isSignUp
-            ? 'Create your Leddger AI account to get started.'
-            : 'Sign in to Leddger AI to access your workspace.'}
+            ? 'Create your LedgerAI account to get started.'
+            : 'Sign in to LedgerAI to access your workspace.'}
         </p>
 
         {displayError && (

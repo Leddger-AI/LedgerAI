@@ -118,7 +118,7 @@ const sendOtpEmail = async (toEmail, otpCode, actionLabel) => {
   await transporter.sendMail({
     from: process.env.GOOGLE_EMAIL,
     to: toEmail,
-    subject: `Leddger-AI Security Verification — ${actionLabel}`,
+    subject: `LedgerAI Security Verification — ${actionLabel}`,
     html,
   });
 };

@@ -2,7 +2,7 @@
 
 Research, audit and plan for redesigning every page, inspired by award-winning sites and using only real data.
 
-**Status: plan ready for review. No redesign code has been written.**
+**Status: phase 0 is built and tested. Phases 1 to 14 have not been started.**
 
 | File | What it answers |
 |:--|:--|

@@ -1,9 +1,9 @@
-import React, { useState, useRef, useCallback, useEffect } from 'react';
+import React, { useState, useRef, useCallback, useEffect, useMemo } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { Workbook } from '@fortune-sheet/react';
 import '@fortune-sheet/react/dist/index.css';
 import LuckyExcel from 'luckyexcel';
-import { Upload, Plus, Sparkles, Save, FolderOpen, Trash2, Cloud, AlertTriangle, X, Download } from 'lucide-react';
+import { Upload, Plus, Save, FolderOpen, Trash2, Cloud, AlertTriangle, X, Download } from 'lucide-react';
 import * as XLSX from 'xlsx';
 import { downloadSheets } from './utils/sheetExport';
 import { getAuthToken } from './supabaseAuth';
@@ -45,6 +45,13 @@ const DEFAULT_SHEET = [
 ];
 
 
+// Start on cell A1. Without this the grid picks a selection with no end cell
+// and its address box reads "A1:NaN".
+const FIRST_CELL = [{ row: [0, 0], column: [0, 0], row_focus: 0, column_focus: 0 }];
+const withSelection = (sheets) => sheets.map((sheet) => (
+  sheet.luckysheet_select_save?.length ? sheet : { ...sheet, luckysheet_select_save: FIRST_CELL }
+));
+
 // Reads a cell's display value from either the dense `data` matrix or the
 // sparse `celldata` array, whichever the active sheet happens to have.
 const getCellText = (sheet, r, c) => {
@@ -68,7 +75,7 @@ export default function LedgerSpreadsheet() {
   const [importVersion, setImportVersion] = useState(0);
   const [importError, setImportError] = useState(null);
   const [queueToast, setQueueToast] = useState(null);
-  const [aiToast, setAiToast] = useState(null);
+  const workbookData = useMemo(() => withSelection(data), [data]);
   const fileInputRef = useRef(null);
   const workbookRef = useRef(null);
   const gridContainerRef = useRef(null);
@@ -141,19 +148,9 @@ export default function LedgerSpreadsheet() {
     return () => container.removeEventListener('wheel', onWheel, { capture: true });
   }, [importVersion]);
 
-  const handleAskAI = useCallback(() => {
-    setAiToast('AI assistance is coming soon.');
-  }, []);
-
   const handleAddSheet = useCallback(() => {
     workbookRef.current?.addSheet?.();
   }, []);
-
-  React.useEffect(() => {
-    if (!aiToast) return;
-    const timer = setTimeout(() => setAiToast(null), 3000);
-    return () => clearTimeout(timer);
-  }, [aiToast]);
 
   const handleUploadClick = useCallback(() => {
     fileInputRef.current?.click();
@@ -391,7 +388,7 @@ export default function LedgerSpreadsheet() {
 
   return (
     <div className="roster-window">
-      {/* Toolbar: Import + Add Sheet + Ask AI */}
+      {/* Toolbar: Import + Add Sheet */}
       <div className="roster-toolbar">
         <div className="roster-toolbar-left">
           <button type="button" className="roster-btn" onClick={handleUploadClick}>
@@ -409,13 +406,7 @@ export default function LedgerSpreadsheet() {
             style={{ display: 'none' }}
             onChange={handleFileChange}
           />
-          {aiToast && <span className="roster-toast" style={{ color: '#64748B' }}>{aiToast}</span>}
         </div>
-
-        <button type="button" className="roster-ask-ai-btn" onClick={handleAskAI}>
-          <Sparkles size={14} />
-          Ask AI
-        </button>
       </div>
 
       {importError && (
@@ -428,7 +419,7 @@ export default function LedgerSpreadsheet() {
           <Workbook
             ref={workbookRef}
             key={importVersion}
-            data={data}
+            data={workbookData}
             showToolbar
             showFormulaBar
             showSheetTabs

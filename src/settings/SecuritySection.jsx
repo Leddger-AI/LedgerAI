@@ -173,7 +173,7 @@ export default function SecuritySection({ onLogout, onResetData, user }) {
                 Sign Out
               </div>
               <div className="settings-hint" style={{ marginTop: '2px' }}>
-                Log out of your Leddger-AI account. You will be returned to the login page.
+                Log out of your LedgerAI account. You will be returned to the login page.
               </div>
             </div>
             <button type="button" className="settings-btn settings-btn-danger" onClick={onLogout}>

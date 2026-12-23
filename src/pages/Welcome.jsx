@@ -13,7 +13,7 @@ export default function Welcome({ onStartDashboard }) {
       <div className="welcome-content">
         <div className="welcome-left">
           <h1 className="welcome-title fade-in-up">
-            Welcome to <span className="highlight-text">Ledger AI</span>
+            Welcome to <span className="highlight-text">LedgerAI</span>
           </h1>
           <p className="welcome-desc fade-in-up delay-1">
             Your command center for transparent hiring. Uncover insights, track metrics, and manage your pipeline with unprecedented clarity.
@@ -33,7 +33,7 @@ export default function Welcome({ onStartDashboard }) {
               </div>
               <div className="feature-text">
                 <h3>AI-Powered Attribution</h3>
-                <p>Automatically tags meetings to the right projects with high confidence.</p>
+                <p>Suggests a project for each meeting. You confirm or change it.</p>
               </div>
             </div>
             
@@ -53,7 +53,7 @@ export default function Welcome({ onStartDashboard }) {
               </div>
               <div className="feature-text">
                 <h3>Secure & Transparent</h3>
-                <p>Full visibility into resource allocation without compromising privacy.</p>
+                <p>Only your account can see your meetings, forms and candidates.</p>
               </div>
             </div>
           </div>

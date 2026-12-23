@@ -8,7 +8,6 @@ const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000';
 
 // Field template until the recruiter's own settings for the code are loaded.
 const DEFAULT_FORM_CONFIG = {
-  requestResume: true,
   requestGithub: true,
   requestGithubPrivate: false,
   requestLinkedin: true,

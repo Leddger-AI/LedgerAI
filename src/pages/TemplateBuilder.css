@@ -439,6 +439,29 @@
   background-color: #F8FAFC;
 }
 
+/* The one action on the public form and the unsubscribe page */
+.form-btn.submit {
+  grid-column: 1 / -1;
+  width: 100%;
+  min-height: 48px;
+  margin-top: 16px;
+  border: 1px solid #141414;
+  background-color: #141414;
+  color: #FFFFFF;
+  font-family: inherit;
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.form-btn.submit:hover:not(:disabled) {
+  background-color: #333333;
+}
+
+.form-btn.submit:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
 .form-btn.outline {
   background-color: #FFFFFF;
   border: 1px solid #E5E5E5;

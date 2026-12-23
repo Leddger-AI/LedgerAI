@@ -32,7 +32,7 @@ const SCRIPT = [
 ];
 
 const CAPTIONS = {
-  toggle: 'Flip on the fields mentors must fill',
+  toggle: 'Flip on the fields people must fill',
   mobile: 'Mobile view — thumb-ready',
   desktop: 'Desktop view — full width',
   save: 'Save as Draft',
@@ -133,7 +133,7 @@ export default function TemplateFlowTour() {
     <div ref={wrapRef} className="tft-wrap split-right">
       <aside className="eft-copy">
         <h2 className="tour-section-title">6. Template Forms, <span className="cz-fw-highlight">Scheduled</span></h2>
-        <p className="tour-section-desc">Flip on the fields mentors must fill, check desktop and mobile views, then drum-pick the exact minute it goes live. One link collects every reply.</p>
+        <p className="tour-section-desc">Choose the fields, check the desktop and phone views, then pick when the form opens and closes. One link collects every reply. The form shown here is an example.</p>
         <p className="eft-caption live">{CAPTIONS[step.beat]}</p>
       </aside>
 
@@ -185,12 +185,12 @@ export default function TemplateFlowTour() {
                 <div className="tft-month">
                   <b>Your schedule</b>
                   <span>A few upcoming events</span>
-                  <div className="tft-monthnav"><span>‹</span><span>SEPTEMBER 2020</span><span>›</span></div>
+                  <div className="tft-monthnav"><span>‹</span><span>SEPTEMBER 2026</span><span>›</span></div>
                   <div className="tft-week">
                     {['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].map(d => <span key={d}>{d}</span>)}
                   </div>
                   <div className="tft-days">
-                    {[['31', ''], ['2', ''], ['2', ''], ['3', ''], ['4', ''], ['5', ''], ['6', ''],
+                    {[['31', ''], ['1', ''], ['2', ''], ['3', ''], ['4', ''], ['5', ''], ['6', ''],
                       ['7', ''], ['8', ''], ['9', has('datefrom') || has('dateto') || has('hour') || has('minute') || has('done') ? 'sel-blue' : ''], ['10', has('dateto') || has('hour') || has('minute') || has('done') ? 'sel-red' : ''], ['11', ''], ['12', ''], ['13', ''],
                       ['14', 'sel-yellow'], ['15', ''], ['16', ''], ['17', ''], ['18', ''], ['19', ''], ['20', ''],
                       ['21', ''], ['22', ''], ['23', ''], ['24', ''], ['25', 'sel-blue'], ['26', ''], ['27', ''],
@@ -223,7 +223,7 @@ export default function TemplateFlowTour() {
               </div>
               <div className={`tft-activate ${has('done') ? 'done' : ''}`}>
                 {has('done')
-                  ? <><CheckCircle2 size={15} /> Live Sep 9–10, 10:30 · leddger.ai/form/abc123</>
+                  ? <><CheckCircle2 size={15} /> Live Sep 9–10, 10:30 · link ready to share</>
                   : 'Activate'}
               </div>
             </>

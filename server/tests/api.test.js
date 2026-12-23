@@ -100,16 +100,24 @@ jest.mock('nodemailer', () => ({
 
 let mongoServer;
 let app;
+let contributorsAfterStart;
 
 beforeAll(async () => {
   mongoServer = await MongoMemoryServer.create();
   const mongoUri = mongoServer.getUri();
   await mongoose.connect(mongoUri);
 
-  // Load the app after mocks are set up
+  const Collaborator = require('../models/Collaborator');
+  await Collaborator.create(['octocat', 'a-real-person'].map((username) => ({
+    username, avatarUrl: 'https://example.com/a.png', profileUrl: `https://example.com/${username}`,
+  })));
+
+  // Load the app after mocks are set up, on this test's own database
+  process.env.MONGODB_URI = mongoUri;
   app = require('../index.js');
   // Wait for mongoose connection promise in index.js
   await new Promise(resolve => setTimeout(resolve, 500));
+  contributorsAfterStart = (await Collaborator.find({}).lean()).map((c) => c.username);
 });
 
 afterAll(async () => {
@@ -1600,6 +1608,18 @@ describe('Knowledge Base upload errors', () => {
       .attach('file', Buffer.from('not text'), 'photo.png');
     expect(res.status).toBe(415);
     expect(res.body.detail).toMatch(/Unsupported file type/);
+  });
+});
+
+describe('Contributor wall', () => {
+  test("GitHub's test account cannot be added", async () => {
+    const res = await request(app).post('/api/collaborators').send({ username: '@OctoCat' });
+    expect(res.status).toBe(400);
+    expect(res.body.error).toMatch(/test account/);
+  });
+
+  test('starting the server removed the test record and nothing else', () => {
+    expect(contributorsAfterStart).toEqual(['a-real-person']);
   });
 });
 

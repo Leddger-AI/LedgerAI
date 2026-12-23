@@ -94,7 +94,7 @@ export default function DashboardHome({
     {
       icon: ShieldCheck, tint: '#B45309', soft: 'rgba(245,179,1,0.18)',
       value: accuracyLabel,
-      label: 'Accuracy',
+      label: 'AI confidence',
       delta: accuracy === null ? 'clear' : accuracy >= 70 ? 'up' : 'down', onClick: () => go('Command Center'),
     },
   ];

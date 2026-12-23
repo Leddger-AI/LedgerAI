@@ -39,6 +39,9 @@ const SignalBars = ({ level }) => {
   );
 };
 
+// Words that mail filters often react to. A hint for the writer, not a score.
+const SPAM_WORDS = /\b(act now|buy now|cash bonus|click here|free money|guaranteed?|limited time|no risk|urgent|winner|100% free)\b/gi;
+
 export default function EmailBodyEditor() {
   const subjectRef = useRef(null);
   const bodyRef = useRef(null);
@@ -137,7 +140,10 @@ export default function EmailBodyEditor() {
     subjectLength: 0,
     wordCount: 0,
     readingTime: 0,
-    personalization: 0,
+    links: 0,
+    questions: 0,
+    spamWords: 0,
+    variables: 0,
   });
 
   const calculateMetrics = useCallback(() => {
@@ -147,15 +153,21 @@ export default function EmailBodyEditor() {
     }
     
     let words = 0;
-    let personalCount = 0;
+    let links = 0;
+    let questions = 0;
+    let spamWords = 0;
+    let variables = 0;
     if (bodyRef.current) {
       const text = bodyRef.current.innerText.trim();
       words = text ? text.split(/\s+/).length : 0;
       
-      // Count pills for personalization score
-      const pills = bodyRef.current.querySelectorAll('.variable-pill');
-      personalCount = pills.length * 15; // mock calculation
-      if (personalCount > 99) personalCount = 99;
+      const typedLinks = (text.match(/https?:\/\/\S+/gi) || []).length;
+      const anchors = [...bodyRef.current.querySelectorAll('a[href]')];
+      // A pasted address inside a link is one link, not two.
+      links = typedLinks + anchors.filter((a) => !/https?:\/\//i.test(a.innerText)).length;
+      questions = (text.replace(/https?:\/\/\S+/gi, '').match(/\?+/g) || []).length;
+      spamWords = (text.match(SPAM_WORDS) || []).length;
+      variables = bodyRef.current.querySelectorAll('.variable-pill').length;
     }
     
     const readTimeSeconds = Math.ceil((words / 240) * 60);
@@ -164,7 +176,10 @@ export default function EmailBodyEditor() {
       subjectLength: subLen,
       wordCount: words,
       readingTime: readTimeSeconds,
-      personalization: personalCount
+      links,
+      questions,
+      spamWords,
+      variables
     });
 
     // Mismatch strip: pills used in body/subject with no matching variable
@@ -437,7 +452,7 @@ export default function EmailBodyEditor() {
   const getSubjectLevel = (len) => len > 0 && len < 60 ? 'high' : len > 60 ? 'med' : 'none';
   const getWordLevel = (words) => words > 100 && words < 400 ? 'med' : words > 0 ? 'high' : 'none';
   const getReadTimeLevel = (sec) => sec < 30 ? 'low' : sec < 90 ? 'med' : sec > 0 ? 'high' : 'none';
-  const getPersonalLevel = (score) => score > 60 ? 'high' : score > 20 ? 'med' : 'none';
+  const getCountLevel = (n) => n === 0 ? 'none' : n < 3 ? 'low' : n < 6 ? 'med' : 'high';
 
   return (
     <div className="email-editor-container">
@@ -629,32 +644,32 @@ export default function EmailBodyEditor() {
           <div className="metric-row">
             <span className="metric-label">Number of Links</span>
             <div className="metric-value-container">
-              <span className="metric-value">: 0</span>
-              <SignalBars level="none" />
+              <span className="metric-value">: {metrics.links}</span>
+              <SignalBars level={getCountLevel(metrics.links)} />
             </div>
           </div>
 
           <div className="metric-row">
             <span className="metric-label">Question Count</span>
             <div className="metric-value-container">
-              <span className="metric-value">: 0</span>
-              <SignalBars level="none" />
+              <span className="metric-value">: {metrics.questions}</span>
+              <SignalBars level={getCountLevel(metrics.questions)} />
             </div>
           </div>
 
           <div className="metric-row">
             <span className="metric-label">Spammy Word Count</span>
             <div className="metric-value-container">
-              <span className="metric-value">: 0</span>
-              <SignalBars level="none" />
+              <span className="metric-value">: {metrics.spamWords}</span>
+              <SignalBars level={getCountLevel(metrics.spamWords)} />
             </div>
           </div>
 
           <div className="metric-row" style={{ marginBottom: 0 }}>
-            <span className="metric-label">Personalization</span>
+            <span className="metric-label">Variables Used</span>
             <div className="metric-value-container">
-              <span className="metric-value">: {metrics.personalization}</span>
-              <SignalBars level={getPersonalLevel(metrics.personalization)} />
+              <span className="metric-value">: {metrics.variables}</span>
+              <SignalBars level={getCountLevel(metrics.variables)} />
             </div>
           </div>
         </div>

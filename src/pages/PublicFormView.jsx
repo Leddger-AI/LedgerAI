@@ -108,7 +108,7 @@ export default function PublicFormView() {
     {unsupported && <p role="alert">This form contains an upload field that is not available yet. Please contact the form owner.</p>}
     <form onSubmit={handleSubmit} className="form-grid-2">
       {fields.map(renderField)}
-      <button type="submit" className="form-btn primary" disabled={submitting || !!unsupported}>
+      <button type="submit" className="form-btn submit" disabled={submitting || !!unsupported}>
         {submitting ? 'Submitting…' : 'Submit form'}
       </button>
     </form>

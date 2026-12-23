@@ -1,5 +1,5 @@
 import { useState, useEffect, useCallback } from 'react';
-import { Shield, Key, FileText, ArrowRight, UserCheck, Eye, Settings, FileUp, GitBranch, Globe, Mail, Upload, X, Link2, Lock } from 'lucide-react';
+import { Shield, Key, FileText, ArrowRight, UserCheck, Eye, Settings, GitBranch, Globe, Mail, Upload, X, Link2, Lock } from 'lucide-react';
 import Papa from 'papaparse';
 import { useNavigate } from 'react-router-dom';
 import ToggleField from '../components/ToggleField';
@@ -31,7 +31,6 @@ export default function RecruiterDashboard() {
   const [activeTab, setActiveTab] = useState('form-creator');
 
   // Form customizer states
-  const [requestResume, setRequestResume] = useState(true);
   const [requestGithub, setRequestGithub] = useState(true);
   const [requestGithubPrivate, setRequestGithubPrivate] = useState(false);
   const [requestLinkedin, setRequestLinkedin] = useState(true);
@@ -40,7 +39,7 @@ export default function RecruiterDashboard() {
   const [previewLinkedin, setPreviewLinkedin] = useState('');
   const [requestPortfolio, setRequestPortfolio] = useState(true);
   const [recruiterNotes, setRecruiterNotes] = useState(
-    'Please provide detailed descriptions of your past engineering projects and experience. Upload your verified code repositories for cryptographic validation.'
+    'Please describe a project you have built, how you approached it, and what you would do differently.'
   );
 
   // Phase 2 Drawer & Invite states
@@ -82,7 +81,7 @@ export default function RecruiterDashboard() {
     // A fresh key pair per code: the public half goes to the server with the
     // code, the private half stays in this browser to decrypt applications.
     const formConfig = {
-      requestResume,
+      requestResume: false, // candidates have no upload field yet
       requestGithub,
       requestGithubPrivate: requestGithub && requestGithubPrivate,
       requestLinkedin,
@@ -346,22 +345,15 @@ export default function RecruiterDashboard() {
                 </span>
 
                 <ToggleField
-                  title="Request Resume"
-                  description="Let freshers upload their PDF resume."
-                  checked={requestResume}
-                  onChange={() => setRequestResume(!requestResume)}
-                />
-
-                <ToggleField
                   title="Request GitHub Username"
-                  description="Ask for the candidate's GitHub handle for code analysis."
+                  description="Shows their public languages and recent repositories."
                   checked={requestGithub}
                   onChange={() => setRequestGithub(!requestGithub)}
                 />
 
                 <ToggleField
-                  title="Request Private Repository Access"
-                  description="Securely connect and analyze private repositories."
+                  title="Mention Private Repositories"
+                  description="Adds a note asking candidates to invite you on GitHub. Nothing is shared automatically."
                   checked={requestGithubPrivate}
                   onChange={() => setRequestGithubPrivate(!requestGithubPrivate)}
                   disabled={!requestGithub}
@@ -376,7 +368,7 @@ export default function RecruiterDashboard() {
                 />
 
                 <ToggleField
-                  title="Require Portfolio Link"
+                  title="Request Portfolio Link"
                   description="Ask for candidate portfolio URL."
                   checked={requestPortfolio}
                   onChange={() => setRequestPortfolio(!requestPortfolio)}
@@ -428,7 +420,7 @@ export default function RecruiterDashboard() {
                     <div style={{ width: '10px', height: '10px', borderRadius: '50%', backgroundColor: 'rgba(255,255,255,0.2)' }} />
                   </div>
                   <div style={{ flex: 1, backgroundColor: '#1A1D1D', height: '24px', borderRadius: '6px', fontSize: '10px', color: 'rgba(255,255,255,0.4)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontFamily: 'monospace' }}>
-                    https://ledgerai.co/apply/REC-MOCK-CODE
+                    {window.location.origin}/candidate-flow
                   </div>
                 </div>
 
@@ -471,19 +463,6 @@ export default function RecruiterDashboard() {
                     />
                   </div>
 
-                  {/* Toggled Field 1: Resume */}
-                  {requestResume && (
-                    <div style={{ display: 'flex', flexDirection: 'column', gap: '6px', padding: '12px', border: '1px dashed rgba(0,0,0,0.15)', borderRadius: '8px', backgroundColor: 'rgba(0,0,0,0.01)' }}>
-                      <label style={{ fontSize: '12px', fontWeight: '600', color: '#1a1d1d', display: 'flex', alignItems: 'center', gap: '6px' }}>
-                        <FileUp size={14} />
-                        Upload PDF Resume *
-                      </label>
-                      <div style={{ border: '1px dashed rgba(0,0,0,0.15)', padding: '16px', borderRadius: '6px', textAlign: 'center', color: 'rgba(0,0,0,0.5)', fontSize: '11px', cursor: 'default' }}>
-                        Drag & Drop or click to browse files
-                      </div>
-                    </div>
-                  )}
-
                   {/* Toggled Field 2: GitHub */}
                   {requestGithub && (
                     <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
@@ -495,7 +474,7 @@ export default function RecruiterDashboard() {
                       {requestGithubPrivate && (
                         <div style={{ display: 'flex', alignItems: 'center', gap: '6px', marginTop: '4px', fontSize: '11px', color: 'rgba(0,0,0,0.55)' }}>
                           <Lock size={11} />
-                          Candidate will be asked to grant private repository access
+                          You would also like to see private repositories. Candidates invite you on GitHub themselves.
                         </div>
                       )}
                     </div>
@@ -773,7 +752,7 @@ export default function RecruiterDashboard() {
             </div>
 
             <p style={{ color: 'rgba(255, 255, 255, 0.5)', fontSize: '13px', lineHeight: '1.4', margin: 0 }}>
-              Send invitations to freshers with cryptographic instructions to submit their projects securely.
+              Share your access code so that candidates can apply.
             </p>
 
             {/* Drawer Tab Switcher (Pill style) */}

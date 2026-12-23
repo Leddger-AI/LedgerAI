@@ -71,7 +71,7 @@ async function checkBudgetAlerts(ownerUid, project, userEmail = null) {
           await transporter.sendMail({
             from: account.email,
             to: userEmail,
-            subject: `[Leddger AI] ${alertTitle}`,
+            subject: `[LedgerAI] ${alertTitle}`,
             text: description,
           });
         }

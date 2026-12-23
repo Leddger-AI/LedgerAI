@@ -129,7 +129,7 @@ export default function TeamsView() {
       <div className="home-head home-head-actions">
         <div>
           <h2>Team</h2>
-          <p>People you work with and the meeting hours they log.</p>
+          <p>People you work with. Hours are the numbers you type here; they are not calculated from meetings.</p>
         </div>
         <button type="button" className="home-btn primary" onClick={() => setShowForm((v) => !v)} aria-expanded={showForm}>
           {showForm ? <><X size={14} /> Cancel</> : <><Plus size={14} /> Add member</>}
@@ -172,7 +172,7 @@ export default function TeamsView() {
         <>
           <div className="home-stat-grid">
             <div className="home-card home-stat"><span className="home-meta">Members</span><b>{filtered.length}</b></div>
-            <div className="home-card home-stat"><span className="home-meta">Meeting hours</span><b>{fmtH(totalHours)}</b></div>
+            <div className="home-card home-stat"><span className="home-meta">Meeting hours (entered by you)</span><b>{fmtH(totalHours)}</b></div>
             <div className="home-card home-stat"><span className="home-meta">Departments</span><b>{departments.length}</b></div>
           </div>
 
@@ -188,7 +188,7 @@ export default function TeamsView() {
             <div className="table-scroll">
               <table className="simple-table">
                 <thead>
-                  <tr><th>Member</th><th>Role</th><th>Department</th><th>Meeting hours</th><th><span className="sr-only">Actions</span></th></tr>
+                  <tr><th>Member</th><th>Role</th><th>Department</th><th>Meeting hours (entered by you)</th><th><span className="sr-only">Actions</span></th></tr>
                 </thead>
                 <tbody>
                   {filtered.map((m) => (
