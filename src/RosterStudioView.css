@@ -90,7 +90,7 @@
   padding: 7px 16px;
   border-radius: 999px;
   border: none;
-  background-color: #10B981;
+  background-color: #047857;
   color: #FFFFFF;
   font-size: 13px;
   font-weight: 600;
@@ -98,7 +98,7 @@
   transition: all 0.2s ease;
 }
 .roster-ask-ai-btn:hover {
-  background-color: #0EA371;
+  background-color: #065F46;
 }
 
 /* Grid area */

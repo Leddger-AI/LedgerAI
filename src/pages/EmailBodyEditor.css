@@ -46,7 +46,7 @@
 }
 .subject-input:empty:before {
   content: attr(placeholder);
-  color: #94A3B8;
+  color: #64748B;
   pointer-events: none;
   display: block; /* For Firefox */
 }
@@ -74,7 +74,7 @@
 }
 .body-input:empty:before {
   content: attr(placeholder);
-  color: #94A3B8;
+  color: #64748B;
   pointer-events: none;
   display: block; /* For Firefox */
 }
@@ -615,7 +615,7 @@
 
 .ds-cloud-empty span {
   font-size: 12px;
-  color: #94A3B8;
+  color: #64748B;
 }
 
 .ds-retry-btn {
@@ -683,7 +683,7 @@
 
 .ds-cloud-item-meta {
   font-size: 11px;
-  color: #94A3B8;
+  color: #64748B;
 }
 
 .ds-spinner {
@@ -799,13 +799,13 @@
   white-space: nowrap;
 }
 
-.insight-chip.ok { background: #ECFDF5; color: #059669; }
+.insight-chip.ok { background: #ECFDF5; color: #047857; }
 .insight-chip.warn { background: #FEF3C7; color: #B45309; }
 .insight-chip.bad { background: #FEE2E2; color: #B91C1C; }
 
 .insight-hint {
   font-size: 11px;
-  color: #94A3B8;
+  color: #64748B;
   margin: 8px 0 0 0;
   line-height: 1.5;
 }

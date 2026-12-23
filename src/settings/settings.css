@@ -147,7 +147,7 @@
 .settings-btn-danger {
   background: var(--color-danger-glow);
   border-color: rgba(220, 38, 38, 0.2);
-  color: var(--color-danger);
+  color: #B91C1C;
 }
 
 .settings-btn-danger:hover {

@@ -1,6 +1,7 @@
 import { useState, useEffect, useMemo } from 'react';
 import { Calendar as CalendarIcon, Clock, Plus, X, ChevronLeft, ChevronRight, Users, Loader2, AlertTriangle } from 'lucide-react';
 import { getAuthToken } from './supabaseAuth';
+import CalendarConnection from './components/CalendarConnection.jsx';
 import './pages/HomePages.css';
 import './CalendarView.css';
 
@@ -23,7 +24,7 @@ const colorFor = (name = '') => {
  * Month calendar of the user's own meetings. New meetings are saved to the
  * user's account (not just shown on screen) and measured in person-hours.
  */
-export default function CalendarView({ meetings = [], onAddMeeting }) {
+export default function CalendarView({ meetings = [], onAddMeeting, onMeetingsChanged }) {
   const today = new Date();
   const [viewDate, setViewDate] = useState(() => new Date(today.getFullYear(), today.getMonth(), 1));
   const [selectedDay, setSelectedDay] = useState(null);
@@ -134,6 +135,8 @@ export default function CalendarView({ meetings = [], onAddMeeting }) {
           <button type="button" className="home-btn primary" onClick={() => openFormFor(selectedDay)}><Plus size={14} /> Add meeting</button>
         </div>
       </div>
+
+      <div className="home-card"><CalendarConnection onChanged={onMeetingsChanged} /></div>
 
       {error && <div className="ea-test-status error"><AlertTriangle size={14} />{error}</div>}
 

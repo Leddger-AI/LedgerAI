@@ -516,7 +516,7 @@ export default function DraftsView() {
                 <Copy size={16} />
               </button>
             </div>
-            <p style={{ fontSize: '11px', color: '#94A3B8', marginTop: '8px', marginBottom: '12px' }}>
+            <p style={{ fontSize: '11px', color: '#64748B', marginTop: '8px', marginBottom: '12px' }}>
               Link will be accessible to applicants at the scheduled go-live time.
             </p>
             <button
@@ -630,14 +630,14 @@ export default function DraftsView() {
             {submissionsLoading ? (
               <p style={{ color: '#64748B', fontSize: '13px', textAlign: 'center', padding: '20px' }}>Loading submissions...</p>
             ) : submissions.length === 0 ? (
-              <p style={{ color: '#94A3B8', fontSize: '13px', textAlign: 'center', padding: '40px 0' }}>No submissions yet for this form.</p>
+              <p style={{ color: '#64748B', fontSize: '13px', textAlign: 'center', padding: '40px 0' }}>No submissions yet for this form.</p>
             ) : (
               <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
                 {submissions.map((sub, idx) => (
                   <div key={sub.submissionId} style={{ border: '1px solid #E2E8F0', borderRadius: '8px', padding: '14px' }}>
                     <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '8px' }}>
                       <span style={{ fontSize: '13px', fontWeight: 600, color: '#0F172A' }}>Submission #{idx + 1}</span>
-                      <span style={{ fontSize: '11px', color: '#94A3B8' }}>{new Date(sub.submittedAt).toLocaleString()}</span>
+                      <span style={{ fontSize: '11px', color: '#64748B' }}>{new Date(sub.submittedAt).toLocaleString()}</span>
                     </div>
                     <div style={{ fontSize: '12px', color: '#475569', lineHeight: '1.5' }}>
                       {Object.entries(sub.submittedData || {}).map(([key, value]) => (

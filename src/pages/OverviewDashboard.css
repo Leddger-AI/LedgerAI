@@ -36,7 +36,7 @@
   display: inline-flex;
   align-items: center;
   gap: 10px;
-  background: #E4573D;
+  background: #C63F28;
   color: #fff;
   border: none;
   border-radius: 999px;
@@ -48,7 +48,7 @@
 
 .ov-countbadge {
   background: #fff;
-  color: #E4573D;
+  color: #C63F28;
   border-radius: 999px;
   font-size: 11px;
   font-weight: 800;
@@ -94,7 +94,7 @@
   width: 7px;
   height: 7px;
   border-radius: 50%;
-  background: #E4573D;
+  background: #C63F28;
 }
 
 .ov-ask {
@@ -184,20 +184,20 @@
   font-size: 11px;
   font-weight: 600;
   color: var(--text-muted, #64748B);
-}
+ min-height: 24px; }
 
 .ov-kv { display: flex; align-items: center; justify-content: space-between; }
 
 .ov-link {
   background: none;
   border: none;
-  color: #E4573D;
+  color: #C63F28;
   font-size: 12px;
   font-weight: 700;
   cursor: pointer;
   padding: 0;
   margin-top: 8px;
-}
+ min-height: 24px; }
 
 .ov-center { text-align: center; display: flex; flex-direction: column; align-items: center; gap: 6px; }
 

@@ -17,7 +17,7 @@ const TABLES = {
   profiles: { defaults: () => ({ departments: [], timezone: null }), required: ['id'] },
   form_drafts: { defaults: () => ({ status: 'draft', updated_at: now() }), required: ['draft_id', 'user_id'] },
   form_submissions: { defaults: () => ({ submitted_at: now() }), required: ['submission_id'] },
-  meetings: { defaults: () => ({ attendees: [], requires_human_review: false }), required: ['user_id', 'title'] },
+  meetings: { defaults: () => ({ attendees: [], requires_human_review: false, source: 'manual' }), required: ['user_id', 'title'] },
   alerts: { defaults: () => ({ resolved: false }), required: ['user_id'] },
   candidates: { defaults: () => ({ status: 'new', updated_at: now() }), required: ['user_id'] },
   email_send_log: { defaults: () => ({ status: 'sent', sent_at: now() }), required: ['user_id'] },
@@ -55,6 +55,7 @@ const OPS = {
   lt: (a, b) => a != null && a < b,
   lte: (a, b) => a != null && a <= b,
   is: (a, b) => (b === 'null' ? a == null : String(a) === b),
+  like: (a, b) => new RegExp(`^${b.replace(/\\?[%_]|[.*+?^${}()|[\]]/g, (c) => ({ '%': '.*', _: '.' }[c] || `\\${c.at(-1)}`))}$`, 's').test(String(a)),
   in: (a, b) => b.slice(1, -1).split(',').map((v) => v.replace(/^"|"$/g, '')).includes(String(a)),
 };
 const comparable = (v) => (typeof v === 'string' && !Number.isNaN(Date.parse(v)) ? Date.parse(v) : v);
@@ -63,12 +64,11 @@ function matcher(params) {
   const tests = [];
   for (const [col, expr] of params) {
     if (RESERVED.has(col)) continue;
-    const dot = expr.indexOf('.');
-    const op = expr.slice(0, dot);
-    const value = expr.slice(dot + 1);
+    const negated = expr.startsWith('not.');
+    const [, op, value] = /^([a-z]+)\.(.*)$/s.exec(negated ? expr.slice(4) : expr) || [];
     if (!OPS[op]) throw Object.assign(new Error(`Unsupported filter ${col}=${expr}`), { status: 501 });
     const ranged = ['gt', 'gte', 'lt', 'lte'].includes(op);
-    tests.push((row) => (ranged ? OPS[op](comparable(row[col]), comparable(value)) : OPS[op](row[col], value)));
+    tests.push((row) => negated !== (ranged ? OPS[op](comparable(row[col]), comparable(value)) : OPS[op](row[col], value)));
   }
   return (row) => tests.every((t) => t(row));
 }
@@ -149,7 +149,9 @@ function handleRest(req, url, body) {
     rows = [...rows].sort((a, b) => (a[col] > b[col] ? 1 : a[col] < b[col] ? -1 : 0) * (dir === 'desc' ? -1 : 1));
   }
   const limit = url.searchParams.get('limit');
-  if (limit) rows = rows.slice(0, Number(limit));
+  const offset = Number(url.searchParams.get('offset')) || 0;
+  // Like the real service, never more than 1,000 rows at once.
+  rows = rows.slice(offset, offset + Math.min(Number(limit) || 1000, 1000));
 
   const headers = { 'content-range': `${total ? `0-${total - 1}` : '*'}/${prefer.includes('count=exact') ? total : '*'}` };
   if (req.method !== 'GET' && req.method !== 'HEAD' && !prefer.includes('return=representation')) return [204, null, headers];

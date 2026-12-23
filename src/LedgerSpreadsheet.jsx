@@ -5,6 +5,7 @@ import '@fortune-sheet/react/dist/index.css';
 import LuckyExcel from 'luckyexcel';
 import { Upload, Plus, Sparkles, Save, FolderOpen, Trash2, Cloud, AlertTriangle, X, Download } from 'lucide-react';
 import * as XLSX from 'xlsx';
+import { downloadSheets } from './utils/sheetExport';
 import { getAuthToken } from './supabaseAuth';
 import './RosterStudioView.css';
 
@@ -329,31 +330,15 @@ export default function LedgerSpreadsheet() {
     if (!showExportConfirm) return;
     const { id, name } = showExportConfirm;
 
-    // Export first
-    const sheets = workbookRef.current?.getAllSheets?.();
-    if (sheets && sheets.length > 0) {
-      const wb = XLSX.utils.book_new();
-      sheets.forEach((sheet) => {
-        const rowCount = getSheetRowCount(sheet);
-        const colCount = sheet.column || 26;
-        const aoa = [];
-        for (let r = 0; r < rowCount; r++) {
-          const row = [];
-          for (let c = 0; c < colCount; c++) {
-            row.push(getCellText(sheet, r, c) || '');
-          }
-          aoa.push(row);
-        }
-        const ws = XLSX.utils.aoa_to_sheet(aoa);
-        XLSX.utils.book_append_sheet(wb, ws, sheet.name || `Sheet${sheet.order + 1}`);
-      });
-      XLSX.writeFile(wb, `${name}.xlsx`);
-    }
-
-    // Then delete from cloud
     try {
       const token = await getAuthToken();
-      if (!token) return;
+      if (!token) throw new Error('Please sign in again.');
+
+      // The saved copy of the chosen file, not whatever is open now. If it
+      // cannot be exported, nothing is deleted.
+      const saved = await fetch(`${API_BASE}/api/spreadsheets/${id}`, { headers: { 'Authorization': `Bearer ${token}` } });
+      if (!saved.ok) throw new Error('The file could not be exported, so it was kept.');
+      downloadSheets((await saved.json()).spreadsheet.sheets, name);
 
       const response = await fetch(`${API_BASE}/api/spreadsheets/${id}`, {
         method: 'DELETE',
@@ -368,8 +353,8 @@ export default function LedgerSpreadsheet() {
         throw new Error(result.error || 'Delete failed');
       }
     } catch (err) {
-      console.error('Delete error:', err);
-      setQueueToast({ type: 'error', message: 'Delete failed: ' + err.message });
+      console.error('Export and delete error:', err);
+      setQueueToast({ type: 'error', message: 'Not deleted: ' + err.message });
     } finally {
       setShowExportConfirm(null);
     }

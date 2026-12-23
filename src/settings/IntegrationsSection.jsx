@@ -1,10 +1,11 @@
 import { useState, useEffect } from 'react';
-import { Cloud, CheckCircle2, Loader2, RefreshCw, AlertCircle, GitBranch, Plug, HardDrive } from 'lucide-react';
-import { getUserIdentities, unlinkProvider, loginWithGitHub, loginWithGoogleAndCalendar, getAuthToken } from '../supabaseAuth';
+import { CalendarDays, Cloud, CheckCircle2, Loader2, RefreshCw, AlertCircle, GitBranch, Plug, HardDrive } from 'lucide-react';
+import { getUserIdentities, unlinkProvider, linkProvider, getAuthToken } from '../supabaseAuth';
+import CalendarConnection from '../components/CalendarConnection.jsx';
 
 const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000';
 
-export default function IntegrationsSection() {
+export default function IntegrationsSection({ onMeetingsChanged }) {
   const [identities, setIdentities] = useState([]);
   const [loading, setLoading] = useState(true);
   const [actionLoading, setActionLoading] = useState(null);
@@ -141,34 +142,30 @@ export default function IntegrationsSection() {
     }
   }, []);
 
+  // Removing the last sign-in method would lock the user out; Supabase refuses it too.
+  const isOnlySignIn = identities.length < 2;
   const hasProvider = (provider) => identities.some((id) => id.provider === provider);
 
-  const handleConnectGitHub = async () => {
-    setActionLoading('github-connect');
+  const handleConnect = async (provider, providerName) => {
+    setActionLoading(`${provider}-connect`);
     try {
-      await loginWithGitHub();
+      await linkProvider(provider);
     } catch (err) {
-      showError('Failed to connect GitHub. Please try again.');
+      console.error(`Failed to link ${provider}:`, err);
+      showError(err.code === 'manual_linking_disabled'
+        ? 'Connecting another account is turned off for this site. An administrator can allow manual linking in Supabase.'
+        : `Failed to connect ${providerName}: ${err.message}`);
       setActionLoading(null);
     }
   };
 
-  const handleConnectGoogle = async () => {
-    setActionLoading('google-connect');
-    try {
-      await loginWithGoogleAndCalendar();
-    } catch (err) {
-      showError('Failed to connect Google. Please try again.');
-      setActionLoading(null);
-    }
-  };
-
-  const handleDisconnect = async (provider) => {
-    const providerName = provider === 'github' ? 'GitHub' : 'Google Calendar';
-    if (!confirm(`Disconnect ${providerName}? You can reconnect anytime.`)) return;
+  const handleDisconnect = async (provider, providerName) => {
+    const identity = identities.find((id) => id.provider === provider);
+    if (!identity) return;
+    if (!confirm(`Disconnect ${providerName}? You will no longer be able to sign in with it.`)) return;
     setActionLoading(`${provider}-disconnect`);
     try {
-      const { error } = await unlinkProvider(provider);
+      const { error } = await unlinkProvider(identity);
       if (error) {
         showError(`Failed to disconnect: ${error}`);
       } else {
@@ -207,7 +204,7 @@ export default function IntegrationsSection() {
         </div>
       )}
 
-      {/* GitHub Integration */}
+      {/* GitHub sign-in */}
       <div className="settings-card">
         <div className="settings-card-title" style={{ justifyContent: 'space-between', display: 'flex' }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
@@ -223,15 +220,16 @@ export default function IntegrationsSection() {
           </span>
         </div>
         <div className="settings-card-desc">
-          Connect GitHub to enable repository access, branch creation, and pull request tracking for project tasks.
+          Sign in to this account with GitHub as well.
         </div>
         <div style={{ marginTop: '12px' }}>
           {hasProvider('github') ? (
             <button
               type="button"
               className="settings-btn settings-btn-danger"
-              onClick={() => handleDisconnect('github')}
-              disabled={actionLoading === 'github-disconnect'}
+              onClick={() => handleDisconnect('github', 'GitHub')}
+              disabled={isOnlySignIn || actionLoading === 'github-disconnect'}
+              title={isOnlySignIn ? 'This is your only way to sign in, so it cannot be removed.' : undefined}
             >
               {actionLoading === 'github-disconnect' ? <><Loader2 size={14} className="spin" /> Disconnecting...</> : 'Disconnect GitHub'}
             </button>
@@ -239,7 +237,7 @@ export default function IntegrationsSection() {
             <button
               type="button"
               className="settings-btn settings-btn-primary"
-              onClick={handleConnectGitHub}
+              onClick={() => handleConnect('github', 'GitHub')}
               disabled={actionLoading === 'github-connect'}
             >
               {actionLoading === 'github-connect' ? <><Loader2 size={14} className="spin" /> Connecting...</> : 'Connect GitHub'}
@@ -248,12 +246,12 @@ export default function IntegrationsSection() {
         </div>
       </div>
 
-      {/* Google Calendar Integration */}
+      {/* Google sign-in */}
       <div className="settings-card">
         <div className="settings-card-title" style={{ justifyContent: 'space-between', display: 'flex' }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
             <Cloud size={18} style={{ color: 'var(--color-cyan)' }} />
-            Google Calendar
+            Google sign-in
           </div>
           <span className={`settings-status-badge ${hasProvider('google') ? 'connected' : 'disconnected'}`}>
             {hasProvider('google') ? (
@@ -264,15 +262,16 @@ export default function IntegrationsSection() {
           </span>
         </div>
         <div className="settings-card-desc">
-          Connect Google Calendar to sync meetings, schedule interviews, and automate calendar-based workflows.
+          Sign in to this account with Google as well. Importing meetings is separate, below.
         </div>
         <div style={{ marginTop: '12px' }}>
           {hasProvider('google') ? (
             <button
               type="button"
               className="settings-btn settings-btn-danger"
-              onClick={() => handleDisconnect('google')}
-              disabled={actionLoading === 'google-disconnect'}
+              onClick={() => handleDisconnect('google', 'Google')}
+              disabled={isOnlySignIn || actionLoading === 'google-disconnect'}
+              title={isOnlySignIn ? 'This is your only way to sign in, so it cannot be removed.' : undefined}
             >
               {actionLoading === 'google-disconnect' ? <><Loader2 size={14} className="spin" /> Disconnecting...</> : 'Disconnect Google'}
             </button>
@@ -280,13 +279,22 @@ export default function IntegrationsSection() {
             <button
               type="button"
               className="settings-btn settings-btn-primary"
-              onClick={handleConnectGoogle}
+              onClick={() => handleConnect('google', 'Google')}
               disabled={actionLoading === 'google-connect'}
             >
               {actionLoading === 'google-connect' ? <><Loader2 size={14} className="spin" /> Connecting...</> : 'Connect Google'}
             </button>
           )}
         </div>
+      </div>
+
+      {/* Google Calendar */}
+      <div className="settings-card">
+        <div className="settings-card-title">
+          <CalendarDays size={18} style={{ color: 'var(--color-cyan)' }} />
+          Google Calendar
+        </div>
+        <CalendarConnection onChanged={onMeetingsChanged} canDisconnect />
       </div>
 
       {/* Google Drive Integration */}

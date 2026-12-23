@@ -623,7 +623,7 @@ export default function App() {
       }
       if (response.ok) {
         const data = await response.json();
-        if (data.meetings && data.meetings.length > 0) {
+        if (data.meetings) { // none is an answer too: a calendar update can remove the last one
           const mapped = data.meetings.map((m, idx) => ({
             id: m.id || idx,
             start_time: m.start_time || null,
@@ -669,6 +669,13 @@ export default function App() {
     } catch {
       console.warn('Failed to fetch alerts from Supabase, using mock data.');
     }
+  };
+
+  const handleMeetingsChanged = async () => {
+    const token = await getAuthToken();
+    if (!token) return;
+    fetchMeetings(token);
+    fetchAlerts(token);
   };
 
   // --- DYNAMIC DATA PRESETS BASED ON DATE ---
@@ -1070,7 +1077,7 @@ export default function App() {
           ) : activeTab === 'Teams' ? (
             <TeamsView />
           ) : activeTab === 'Calendar' ? (
-            <CalendarView meetings={meetings} onAddMeeting={handleAddMeeting} />
+            <CalendarView meetings={meetings} onAddMeeting={handleAddMeeting} onMeetingsChanged={handleMeetingsChanged} />
           ) : activeTab === 'Reports' ? (
             <ReportsView meetings={meetings} />
           ) : activeTab === 'Sourcing' ? (
@@ -1112,7 +1119,7 @@ export default function App() {
           ) : activeTab === 'SettingsAI' ? (
             <SettingsView section="ai" user={user} confidenceThreshold={confidenceThreshold} onUpdateSettings={handleUpdateSettings} onResetData={handleResetData} onToggleDemo={handleToggleDemo} demoActive={!!(user && user.displayName && user.displayName.includes("Demo Mode"))} onLogout={handleLogout} />
           ) : activeTab === 'SettingsIntegrations' ? (
-            <SettingsView section="integrations" user={user} confidenceThreshold={confidenceThreshold} onUpdateSettings={handleUpdateSettings} onResetData={handleResetData} onToggleDemo={handleToggleDemo} demoActive={!!(user && user.displayName && user.displayName.includes("Demo Mode"))} onLogout={handleLogout} />
+            <SettingsView section="integrations" onMeetingsChanged={handleMeetingsChanged} user={user} confidenceThreshold={confidenceThreshold} onUpdateSettings={handleUpdateSettings} onResetData={handleResetData} onToggleDemo={handleToggleDemo} demoActive={!!(user && user.displayName && user.displayName.includes("Demo Mode"))} onLogout={handleLogout} />
           ) : activeTab === 'SettingsAppearance' ? (
             <SettingsView section="appearance" user={user} confidenceThreshold={confidenceThreshold} onUpdateSettings={handleUpdateSettings} onResetData={handleResetData} onToggleDemo={handleToggleDemo} demoActive={!!(user && user.displayName && user.displayName.includes("Demo Mode"))} onLogout={handleLogout} />
           ) : activeTab === 'SettingsSecurity' ? (

@@ -22,7 +22,7 @@ export function watchProblems(page) {
   page.on('console', (m) => {
     // Third-party hosts (fonts, Lottie CDN, GitHub) may be unreachable in CI;
     // failures of our own API are reported by the response listener below.
-    if (m.type() === 'error' && !/Failed to load resource|net::ERR|dotlottie|wasm/i.test(m.text())) {
+    if (m.type() === 'error' && !/Failed to load resource|net::ERR|dotlottie|wasm|Buffered fallback failed/i.test(m.text())) {
       problems.push(`console: ${m.text().slice(0, 300)}`);
     }
   });

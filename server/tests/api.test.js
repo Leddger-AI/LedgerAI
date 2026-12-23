@@ -27,6 +27,7 @@ function createChain() {
     gte: jest.fn().mockReturnThis(),
     lt: jest.fn().mockReturnThis(),
     order: jest.fn().mockReturnThis(),
+    range: jest.fn().mockReturnThis(),
     limit: jest.fn().mockReturnThis(),
     single: jest.fn().mockResolvedValue(mockSupabaseQuery),
     maybeSingle: jest.fn().mockResolvedValue(mockSupabaseQuery),
@@ -42,6 +43,8 @@ const mockSupabase = {
   rpc: jest.fn().mockResolvedValue({ data: [{ saved_submission_id: 'test', saved_candidate_id: null }], error: null }),
 };
 
+// The SMTP host is resolved before connecting; tests have no real DNS.
+jest.mock('node:dns/promises', () => ({ lookup: async () => [{ address: '142.250.102.108', family: 4 }] }));
 jest.mock('../supabaseClient', () => mockSupabase);
 
 const mockCloudinaryUpload = jest.fn((options, done) => {

@@ -386,7 +386,7 @@ export default function StudentTemplateBuilder() {
           </button>
         </div>
 
-        <div className={`device-frame ${previewMode}`}>
+        <div className={`device-frame ${previewMode}`} tabIndex={0} role="region" aria-label="Form preview">
           <div className="form-paper canvas-guide-wrap">
             {isDragging && <div className="canvas-guide" />}
             <div className="form-paper-header">

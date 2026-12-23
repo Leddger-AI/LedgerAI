@@ -201,7 +201,7 @@
 }
 .activate-btn:disabled {
   background-color: #F1F5F9;
-  color: #94A3B8;
+  color: #64748B;
   cursor: not-allowed;
   box-shadow: none;
   border-color: #E2E8F0;
@@ -223,7 +223,7 @@
   align-items: center;
   justify-content: center;
   height: 100%;
-  color: #94A3B8;
+  color: #64748B;
   text-align: center;
 }
 .empty-state h3 {
@@ -402,7 +402,7 @@
 .draft-delete-icon {
   background: none;
   border: none;
-  color: #94A3B8;
+  color: #64748B;
   cursor: pointer;
   padding: 4px;
   border-radius: 4px;

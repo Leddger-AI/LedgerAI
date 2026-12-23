@@ -90,6 +90,7 @@ export default function SortableBlock({ block, selected, onSelect, onDelete, onD
     attributes, listeners, setNodeRef, transform, transition, isDragging,
   } = useSortable({ id: block.uuid });
   const hidden = !!block.style?.hidden;
+  const name = block.payload?.label || block.payload?.text || block.type;
 
   return (
     <div
@@ -98,11 +99,14 @@ export default function SortableBlock({ block, selected, onSelect, onDelete, onD
       className={`canvas-block ${selected ? 'selected' : ''} ${hidden ? 'is-hidden' : ''}`}
       onClick={() => onSelect(block.uuid)}
     >
-      <div className="canvas-block-handle" {...attributes} {...listeners} title="Drag to reorder">
+      <div className="canvas-block-handle" {...attributes} {...listeners} title="Drag to reorder" aria-label={`Move ${name}`}>
         <GripVertical size={14} />
       </div>
-      <div className="canvas-block-body">
-        <MiniPreview block={block} emailFormat={emailFormat} />
+      <div
+        className="canvas-block-body" role="button" tabIndex={0} aria-label={`Edit ${name}`}
+        onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onSelect(block.uuid); } }}
+      >
+        <div inert><MiniPreview block={block} emailFormat={emailFormat} /></div>
       </div>
       <div className="canvas-block-actions">
         <span className="canvas-block-type">{hidden ? 'hidden' : block.type}</span>

@@ -265,7 +265,7 @@ export default function EmployeeTemplateBuilder() {
           </button>
         </div>
 
-        <div className={`device-frame ${previewMode}`}>
+        <div className={`device-frame ${previewMode}`} tabIndex={0} role="region" aria-label="Form preview">
           <div className="form-paper">
             
             <div className="form-paper-header">
@@ -409,14 +409,14 @@ function RatingField({ label }) {
     <div className="form-field full">
       <label className="form-label">{label}</label>
       <div className="form-rating-container">
-        <span style={{ fontSize: '12px', color: '#888' }}>Needs Work</span>
+        <span style={{ fontSize: '12px', color: '#666' }}>Needs Work</span>
         <div className="form-rating-scale">
           <div className="form-rating-line"></div>
           {[1, 2, 3, 4, 5].map(num => (
             <div key={num} className={`form-rating-dot ${num === 4 ? 'active' : ''}`}>{num}</div>
           ))}
         </div>
-        <span style={{ fontSize: '12px', color: '#888' }}>Excellent</span>
+        <span style={{ fontSize: '12px', color: '#666' }}>Excellent</span>
       </div>
     </div>
   );

@@ -61,7 +61,7 @@ async function main() {
   async function startApi() {
     const env = {
       ...process.env, MONGODB_URI: memory.getUri(), PORT: String(apiPort), NODE_ENV: 'development',
-      ENCRYPTION_KEY: '00'.repeat(32), AGENDA_PROCESS_EVERY: '1 second',
+      ENCRYPTION_KEY: '00'.repeat(32), AGENDA_PROCESS_EVERY: '1 second', ALLOW_PRIVATE_SMTP: 'true',
       SUPABASE_URL: '', SUPABASE_SERVICE_ROLE_KEY: '', REDIS_URL: '',
       CLOUDINARY_CLOUD_NAME: '', CLOUDINARY_API_KEY: '', CLOUDINARY_API_SECRET: '',
       GOOGLE_EMAIL: '', GOOGLE_CLIENT_ID: '', GOOGLE_CLIENT_SECRET: '', GOOGLE_REFRESH_TOKEN: '',

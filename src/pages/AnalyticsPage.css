@@ -43,7 +43,7 @@
   padding: 8px 12px;
   border-radius: 8px;
   border: 1px solid var(--border-color, #333);
-  background: var(--bg-secondary, #1a1d1d);
+  background: #FFFFFF;
   color: var(--text-primary, #fff);
   font-size: 13px;
   cursor: pointer;
@@ -61,7 +61,7 @@
   padding: 8px 14px;
   border-radius: 8px;
   border: none;
-  background: #3B82F6;
+  background: #2563EB;
   color: #fff;
   font-size: 13px;
   font-weight: 600;

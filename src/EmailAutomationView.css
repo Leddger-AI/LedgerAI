@@ -111,7 +111,7 @@
   align-items: center;
   gap: 8px;
   padding: 60px 20px;
-  color: #94A3B8;
+  color: #64748B;
   text-align: center;
 }
 
@@ -124,7 +124,7 @@
 
 .ea-empty p {
   font-size: 13px;
-  color: #94A3B8;
+  color: #64748B;
   margin: 0;
 }
 
@@ -195,7 +195,7 @@
   align-items: center;
   gap: 10px;
   font-size: 11px;
-  color: #94A3B8;
+  color: #64748B;
 }
 
 .ea-draft-file {
@@ -253,7 +253,7 @@
   background: none;
   border: none;
   cursor: pointer;
-  color: #94A3B8;
+  color: #64748B;
   padding: 4px;
   border-radius: 4px;
 }
@@ -464,7 +464,7 @@
 /* Campaigns */
 .ea-no-campaigns p {
   font-size: 13px;
-  color: #94A3B8;
+  color: #64748B;
   text-align: center;
   margin: 0;
   padding: 8px 0;
@@ -500,7 +500,7 @@
 
 .ea-campaign-stats {
   font-size: 11px;
-  color: #94A3B8;
+  color: #64748B;
 }
 
 .ea-campaign-badge {
@@ -611,7 +611,7 @@
   background: none;
   border: none;
   cursor: pointer;
-  color: #94A3B8;
+  color: #64748B;
   padding: 4px;
   border-radius: 4px;
 }
@@ -655,7 +655,7 @@
 
 .ea-form-hint {
   font-size: 11px;
-  color: #94A3B8;
+  color: #64748B;
 }
 
 .ea-form-row {
@@ -972,7 +972,7 @@
 
 .ea-recipient-more {
   font-size: 12px;
-  color: #94A3B8;
+  color: #64748B;
   text-align: center;
   padding: 4px 0;
 }

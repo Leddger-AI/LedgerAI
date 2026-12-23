@@ -17,7 +17,12 @@ export default function LayersPanel({ blocks, selectedUuid, onSelect, onToggleHi
               onClick={() => onSelect(b.uuid)}
             >
               <span className="layers-index">{i + 1}</span>
-              <span className="layers-name">{b.payload?.label || b.type}</span>
+              <span
+                className="layers-name" role="button" tabIndex={0}
+                onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onSelect(b.uuid); } }}
+              >
+                {b.payload?.label || b.type}
+              </span>
               <span className="canvas-block-type">{b.type}</span>
               <button
                 type="button" className="canvas-block-delete" title={hidden ? 'Show' : 'Hide'}

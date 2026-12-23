@@ -46,6 +46,11 @@ Run once in the Supabase SQL editor (already in `server/supabase_schema.sql`):
 ALTER TABLE profiles ADD COLUMN IF NOT EXISTS timezone TEXT;
 ```
 
+Better, run the whole of `server/supabase_schema.sql`: it is safe to run again on an existing
+database. It also adds the two columns Google Calendar import needs and stops signed-in
+users from changing their own security-code records. In Supabase, turn on **Authentication →
+Allow manual linking** so people can add GitHub or Google sign-in from Settings.
+
 Without it, profile saves still succeed but the timezone isn't stored and the page shows a
 warning.
 

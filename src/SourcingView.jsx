@@ -48,18 +48,14 @@ export default function SourcingView() {
         fetch(`${API_BASE_URL}/api/submissions`, { headers: { Authorization: `Bearer ${token}` } }),
         fetch(`${API_BASE_URL}/api/candidates`, { headers: { Authorization: `Bearer ${token}` } }),
       ]);
-      if (draftsRes.ok) {
-        const data = await draftsRes.json();
-        setDrafts(data.drafts || []);
-      }
-      if (subsRes.ok) {
-        const data = await subsRes.json();
-        setSubmissions(data.submissions || []);
-      }
-      if (candidatesRes.ok) {
-        const data = await candidatesRes.json();
-        setCandidates(data.candidates || []);
-      } else setCandidateError('Could not load candidates. Refresh to try again.');
+      // Shown together: a name that appears in one list before the other moves
+      // under the pointer, and a click lands on the wrong row.
+      const [draftsData, subsData, candidatesData] = await Promise.all(
+        [draftsRes, subsRes, candidatesRes].map(res => (res.ok ? res.json() : null)));
+      if (draftsData) setDrafts(draftsData.drafts || []);
+      if (subsData) setSubmissions(subsData.submissions || []);
+      if (candidatesData) setCandidates(candidatesData.candidates || []);
+      setCandidateError(candidatesData ? '' : 'Could not load candidates. Refresh to try again.');
     } catch (err) {
       console.error('Error fetching sourcing data:', err);
     } finally {

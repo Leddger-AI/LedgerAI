@@ -47,27 +47,18 @@ const {
   getDriveStatus,
 } = require('./utils/googleDriveOAuth');
 
-// FRONTEND_URL allowlist for OAuth redirects — a poisoned env value must not
-// turn the Drive callback into an open redirect to an attacker site.
-function safeFrontendUrl() {
-  const fallback = 'http://localhost:5173';
-  const raw = process.env.FRONTEND_URL || fallback;
-  try {
-    const u = new URL(raw);
-    if (u.protocol !== 'http:' && u.protocol !== 'https:') return fallback;
-    return raw.replace(/\/$/, '');
-  } catch {
-    return fallback;
-  }
-}
+const { safeFrontendUrl } = require('./utils/frontendUrl');
 const { uploadCSVToDrive, uploadJSONToDrive } = require('./utils/googleDriveUpload');
 const { encrypt } = require('./utils/crypto');
 const { buildTransporterFromAccount, resolveEmailAccount } = require('./utils/emailAccount');
+const { validateSmtpSettings } = require('./utils/smtpHost');
 const { canonicalizeTemplate, isValidEmail } = require('./utils/emailTemplate');
 const EmailSuppression = require('./models/EmailSuppression');
 const MeetingRate = require('./models/MeetingRate');
 const MeetingSplit = require('./models/MeetingSplit');
 const ProjectBudget = require('./models/ProjectBudget');
+const CalendarConnection = require('./models/CalendarConnection');
+const RemovedCalendarEvent = require('./models/RemovedCalendarEvent');
 const { logAudit } = require('./utils/audit');
 const { sendFormSubmissionEmail, buildSubmissionEmailHtml, sendOtpEmail } = require('./utils/emailService');
 const { createOtpChallenge, verifyOtpChallenge } = require('./utils/otp');
@@ -96,6 +87,13 @@ app.use(cors({
   allowedHeaders: ['Content-Type', 'Authorization', 'X-Gemini-Api-Key'],
   exposedHeaders: ['X-Command-Center', 'X-Task-Id'],
 }));
+// Spreadsheets and campaigns can be large. Sign-in is checked before the larger
+// body is read, so anonymous requests can never use the higher limit.
+app.use(
+  ['/api/spreadsheets', '/api/email/drafts', '/api/email/send', '/api/email/schedule'],
+  verifyToken,
+  express.json({ limit: '10mb' })
+);
 app.use(express.json({ limit: '100kb' }));
 
 // ==========================================
@@ -120,6 +118,7 @@ const mainCommandCenter = new MainCommandCenter()
 app.commandCenter = mainCommandCenter;
 app.use(mainCommandCenter.dispatchMiddleware());
 mainCommandCenter.mountAll(app, verifyToken);
+app.use('/api', require('./routes/googleCalendar'));
 
 // Minimal in-memory rate limiter (no extra dependency) for unauthenticated
 // public endpoints. Not distributed-safe, but stops single-source floods.
@@ -280,7 +279,8 @@ app.get('/api/user/export', verifyToken, async (req, res) => {
     const AuditLog = require('./models/AuditLog');
     const GoogleDriveToken = require('./models/GoogleDriveToken');
     const [emailDrafts, emailCampaigns, suppressions, rates, audits,
-      templates, submissions, splits, budgets, sheets, reports, accounts, driveTokens] = await Promise.all([
+      templates, submissions, splits, budgets, sheets, reports, accounts, driveTokens,
+      projects, teamMembers, interviews, knowledgeDocuments, calendarConnections] = await Promise.all([
       EmailDraft.find({ ownerUid: uid }).lean().catch(() => []),
       EmailCampaign.find({ ownerUid: uid }).lean().catch(() => []),
       EmailSuppression.find({ ownerUid: uid }).lean().catch(() => []),
@@ -292,8 +292,14 @@ app.get('/api/user/export', verifyToken, async (req, res) => {
       ProjectBudget.find({ ownerUid: uid }).lean().catch(() => []),
       Spreadsheet.find({ ownerUid: uid }).lean().catch(() => []),
       AnalyticsReport.find({ ownerUid: uid }).lean().catch(() => []),
-      EmailAccount.find({ ownerUid: uid }).lean().catch(() => []),
-      GoogleDriveToken.find({ ownerUid: uid }).lean().catch(() => []),
+      // Credentials are left out: the file is downloaded and may be shared.
+      EmailAccount.find({ ownerUid: uid }).select('-appPassword -refreshToken -clientSecret').lean().catch(() => []),
+      GoogleDriveToken.find({ ownerUid: uid }).select('-accessToken -refreshToken').lean().catch(() => []),
+      Project.find({ ownerUid: uid }).lean().catch(() => []),
+      TeamMember.find({ ownerUid: uid }).lean().catch(() => []),
+      Interview.find({ ownerUid: uid }).lean().catch(() => []),
+      KnowledgeDocument.find({ ownerUid: uid }).lean().catch(() => []),
+      CalendarConnection.find({ ownerUid: uid }).select('-accessToken -refreshToken -syncToken').lean().catch(() => []),
     ]);
     dump.emailDrafts = emailDrafts;
     dump.emailCampaigns = emailCampaigns;
@@ -308,6 +314,7 @@ app.get('/api/user/export', verifyToken, async (req, res) => {
     dump.analyticsReports = reports;
     dump.emailAccounts = accounts;
     dump.googleDriveTokens = driveTokens;
+    Object.assign(dump, { projects, teamMembers, interviews, knowledgeDocuments, calendarConnections });
     logAudit(uid, 'dsr.export', 'user', uid, { tables: Object.keys(dump) });
     res.json({ user_id: uid, exported_at: new Date().toISOString(), data: dump });
   } catch (error) {
@@ -1355,15 +1362,23 @@ app.get('/api/spreadsheets/:id/headers', verifyToken, async (req, res) => {
 
 app.get('/api/meetings', verifyToken, async (req, res) => {
   try {
-    const { data, error } = await supabase
-      .from('meetings')
-      .select('*')
-      .eq('user_id', req.user.uid)
-      .order('created_at', { ascending: false });
-    if (error) throw error;
+    // Supabase returns at most 1,000 rows per request.
+    const data = [];
+    for (let page; !page || page.length === 1000;) {
+      const { data: rows, error } = await supabase
+        .from('meetings')
+        .select('*')
+        .eq('user_id', req.user.uid)
+        .order('created_at', { ascending: false })
+        .order('id')
+        .range(data.length, data.length + 999);
+      if (error) throw error;
+      page = rows || [];
+      data.push(...page);
+    }
     // Attach computed time so the dashboard shows the same numbers the
     // time-budget overview and alerts use. LedgerAI tracks time, not money.
-    const meetings = (data || []).map((m) => ({
+    const meetings = data.map((m) => ({
       ...m,
       hours: meetingHours(m),
       personHours: computePersonHours(m),
@@ -1476,12 +1491,16 @@ app.post('/api/meetings/classify', verifyToken, async (req, res) => {
 
 app.delete('/api/meetings/:id', verifyToken, async (req, res) => {
   try {
-    const { error } = await supabase
+    const { data: removed, error } = await supabase
       .from('meetings')
       .delete()
       .eq('id', req.params.id)
-      .eq('user_id', req.user.uid);
+      .eq('user_id', req.user.uid)
+      .select('*');
     if (error) throw error;
+    // Remembered, or the next calendar sync would add the meeting again.
+    const eventId = removed?.[0]?.calendar_event_id;
+    if (eventId) await RemovedCalendarEvent.updateOne({ ownerUid: req.user.uid, eventId }, {}, { upsert: true });
     // Delete orphaned cost splits or budget/attribution reads join ghost rows
     await MeetingSplit.deleteMany({ ownerUid: req.user.uid, meetingId: req.params.id })
       .catch(err => console.error('MongoDB sync error (delete splits):', err));
@@ -1949,6 +1968,7 @@ app.post('/api/email/accounts', verifyToken, async (req, res) => {
     };
 
     if (authMethod === 'app_password') {
+      validateSmtpSettings(accountData.smtpHost, accountData.smtpPort);
       if (!appPassword) return res.status(400).json({ error: 'appPassword is required for app_password auth' });
       accountData.appPassword = encrypt(appPassword);
     } else if (authMethod === 'oauth2') {
@@ -1964,7 +1984,7 @@ app.post('/api/email/accounts', verifyToken, async (req, res) => {
     res.status(201).json({ account: formatAccountResponse(account) });
   } catch (error) {
     console.error('Error creating email account:', error);
-    res.status(500).json({ error: 'Failed to create email account' });
+    res.status(error.status || 500).json({ error: error.status ? error.message : 'Failed to create email account' });
   }
 });
 
@@ -1983,6 +2003,7 @@ app.put('/api/email/accounts/:id', verifyToken, async (req, res) => {
     if (label !== undefined) account.label = label;
     if (smtpHost) account.smtpHost = smtpHost;
     if (smtpPort) account.smtpPort = smtpPort;
+    if (account.authMethod === 'app_password') validateSmtpSettings(account.smtpHost, account.smtpPort);
     if (appPassword) account.appPassword = encrypt(appPassword);
     if (refreshToken) account.refreshToken = encrypt(refreshToken);
     if (clientId) account.clientId = clientId;
@@ -1993,7 +2014,7 @@ app.put('/api/email/accounts/:id', verifyToken, async (req, res) => {
     res.json({ account: formatAccountResponse(account) });
   } catch (error) {
     console.error('Error updating email account:', error);
-    res.status(500).json({ error: 'Failed to update email account' });
+    res.status(error.status || 500).json({ error: error.status ? error.message : 'Failed to update email account' });
   }
 });
 
@@ -2725,6 +2746,54 @@ app.post('/api/user/send-otp', verifyToken, async (req, res) => {
   }
 });
 
+// Deletes everything a person saved, for both endpoints below. Their profile and
+// sign-in are handled there.
+async function wipeUserData(userId) {
+  const deleted = { supabase: [], mongodb: [], cloudinary: [] };
+
+  // First, while the saved tokens still exist: withdraw access at Google.
+  try { await revokeTokens(userId); } catch { /* non-fatal */ }
+  try { await require('./utils/googleCalendar').disconnect(userId); } catch { /* non-fatal */ }
+
+  for (const table of ['form_drafts', 'form_submissions', 'meetings', 'alerts', 'candidates', 'email_send_log']) {
+    const { error } = await supabase.from(table).delete().eq('user_id', userId);
+    if (!error) deleted.supabase.push(table);
+  }
+
+  // Every collection that belongs to a person. A failure is reported per
+  // collection, so a partial wipe is visible.
+  const RecruiterSubmission = require('./models/RecruiterSubmission');
+  const owned = [
+    EmailAccount, EmailConfig, EmailDraft, EmailCampaign, EmailSuppression,
+    MeetingRate, MeetingSplit, ProjectBudget, CalendarConnection, RemovedCalendarEvent,
+    Project, TeamMember, Interview, KnowledgeDocument,
+    require('./models/AuditLog'), Spreadsheet, AnalyticsReport, TemplateData, TemplateSubmission,
+    require('./models/GoogleDriveToken'), require('./models/RecruiterCode'), RecruiterSubmission,
+  ].map(model => [model.modelName, model, { ownerUid: userId }]);
+  for (const [name, model, filter] of [
+    ...owned,
+    // Applications this user sent to other recruiters as a candidate.
+    ['RecruiterSubmission sent', RecruiterSubmission, { submitterUid: userId }],
+    ['User', require('./models/User'), { firebaseUid: userId }],
+  ]) {
+    try {
+      const result = await model.deleteMany(filter);
+      deleted.mongodb.push(`${name} (${result.deletedCount})`);
+    } catch (e) {
+      deleted.mongodb.push(`${name} (ERROR: ${e.message})`);
+    }
+  }
+
+  try {
+    const cloudinary = configureCloudinary();
+    if (cloudinary) {
+      await cloudinary.uploader.destroy(`avatars/${userId}`);
+      deleted.cloudinary.push('avatars/' + userId);
+    }
+  } catch { /* non-fatal */ }
+  return deleted;
+}
+
 // DELETE /api/user/data — wipe all user data from Supabase + MongoDB + Cloudinary (keeps auth account)
 app.delete('/api/user/data', verifyToken, async (req, res) => {
   try {
@@ -2744,14 +2813,7 @@ app.delete('/api/user/data', verifyToken, async (req, res) => {
       return res.status(status).json({ error });
     }
 
-    const deleted = { supabase: [], mongodb: [], cloudinary: [] };
-
-    // --- Supabase deletions ---
-    const supabaseTables = ['form_drafts', 'form_submissions', 'meetings', 'alerts', 'candidates', 'email_send_log'];
-    for (const table of supabaseTables) {
-      const { error } = await supabase.from(table).delete().eq('user_id', userId);
-      if (!error) deleted.supabase.push(table);
-    }
+    const deleted = await wipeUserData(userId);
 
     // Reset profile (keep row, clear data)
     await supabase.from('profiles').update({
@@ -2761,60 +2823,6 @@ app.delete('/api/user/data', verifyToken, async (req, res) => {
       updated_at: new Date().toISOString(),
     }).eq('id', userId);
     deleted.supabase.push('profiles (reset)');
-
-    // --- MongoDB deletions (fail loudly per collection so partial wipes surface) ---
-    const mongoModels = [
-      { name: 'EmailAccount', model: EmailAccount },
-      { name: 'EmailConfig', model: EmailConfig },
-      { name: 'EmailDraft', model: EmailDraft },
-      { name: 'EmailCampaign', model: EmailCampaign },
-      { name: 'EmailSuppression', model: EmailSuppression },
-      { name: 'MeetingRate', model: MeetingRate },
-      { name: 'MeetingSplit', model: MeetingSplit },
-      { name: 'ProjectBudget', model: ProjectBudget },
-      { name: 'AuditLog', model: require('./models/AuditLog') },
-      { name: 'Spreadsheet', model: Spreadsheet },
-      { name: 'AnalyticsReport', model: AnalyticsReport },
-      { name: 'TemplateData', model: TemplateData },
-      { name: 'TemplateSubmission', model: TemplateSubmission },
-      { name: 'GoogleDriveToken', model: require('./models/GoogleDriveToken') },
-      { name: 'RecruiterCode', model: require('./models/RecruiterCode') },
-      { name: 'RecruiterSubmission', model: require('./models/RecruiterSubmission') },
-    ];
-    for (const { name, model } of mongoModels) {
-      try {
-        const result = await model.deleteMany({ ownerUid: userId });
-        deleted.mongodb.push(`${name} (${result.deletedCount})`);
-      } catch (e) {
-        deleted.mongodb.push(`${name} (ERROR: ${e.message})`);
-      }
-    }
-
-    // User model uses firebaseUid
-    // Applications this user sent to other recruiters as a candidate.
-    try {
-      const sent = await require('./models/RecruiterSubmission').deleteMany({ submitterUid: userId });
-      deleted.mongodb.push(`RecruiterSubmission sent (${sent.deletedCount})`);
-    } catch (e) {
-      deleted.mongodb.push(`RecruiterSubmission sent (ERROR: ${e.message})`);
-    }
-    const User = require('./models/User');
-    const userResult = await User.deleteMany({ firebaseUid: userId });
-    deleted.mongodb.push(`User (${userResult.deletedCount})`);
-
-    // --- Google Drive token cleanup (revoke at Google, doc already wiped above) ---
-    try { await revokeTokens(userId); } catch (e) { /* non-fatal */ }
-
-    // --- Cloudinary avatar deletion ---
-    try {
-      const cloudinary = configureCloudinary();
-      if (cloudinary) {
-        await cloudinary.uploader.destroy(`avatars/${userId}`);
-        deleted.cloudinary.push('avatars/' + userId);
-      }
-    } catch (cloudinaryErr) {
-      // Non-fatal if Cloudinary fails
-    }
 
     res.json({ success: true, deleted });
   } catch (error) {
@@ -2842,68 +2850,10 @@ app.delete('/api/user/account', verifyToken, async (req, res) => {
       return res.status(status).json({ error });
     }
 
-    // First, wipe all user data (same as DELETE /api/user/data)
-    const deleted = { supabase: [], mongodb: [], cloudinary: [] };
-
-    const supabaseTables = ['form_drafts', 'form_submissions', 'meetings', 'alerts', 'candidates', 'email_send_log'];
-    for (const table of supabaseTables) {
-      const { error } = await supabase.from(table).delete().eq('user_id', userId);
-      if (!error) deleted.supabase.push(table);
-    }
+    const deleted = await wipeUserData(userId);
 
     await supabase.from('profiles').delete().eq('id', userId);
     deleted.supabase.push('profiles (deleted)');
-
-    const mongoModels = [
-      { name: 'EmailAccount', model: EmailAccount },
-      { name: 'EmailConfig', model: EmailConfig },
-      { name: 'EmailDraft', model: EmailDraft },
-      { name: 'EmailCampaign', model: EmailCampaign },
-      { name: 'EmailSuppression', model: EmailSuppression },
-      { name: 'MeetingRate', model: MeetingRate },
-      { name: 'MeetingSplit', model: MeetingSplit },
-      { name: 'ProjectBudget', model: ProjectBudget },
-      { name: 'AuditLog', model: require('./models/AuditLog') },
-      { name: 'Spreadsheet', model: Spreadsheet },
-      { name: 'AnalyticsReport', model: AnalyticsReport },
-      { name: 'TemplateData', model: TemplateData },
-      { name: 'TemplateSubmission', model: TemplateSubmission },
-      { name: 'GoogleDriveToken', model: require('./models/GoogleDriveToken') },
-      { name: 'RecruiterCode', model: require('./models/RecruiterCode') },
-      { name: 'RecruiterSubmission', model: require('./models/RecruiterSubmission') },
-    ];
-    for (const { name, model } of mongoModels) {
-      try {
-        const result = await model.deleteMany({ ownerUid: userId });
-        deleted.mongodb.push(`${name} (${result.deletedCount})`);
-      } catch (e) {
-        deleted.mongodb.push(`${name} (ERROR: ${e.message})`);
-      }
-    }
-
-    // Applications this user sent to other recruiters as a candidate.
-    try {
-      const sent = await require('./models/RecruiterSubmission').deleteMany({ submitterUid: userId });
-      deleted.mongodb.push(`RecruiterSubmission sent (${sent.deletedCount})`);
-    } catch (e) {
-      deleted.mongodb.push(`RecruiterSubmission sent (ERROR: ${e.message})`);
-    }
-    const User = require('./models/User');
-    const userResult = await User.deleteMany({ firebaseUid: userId });
-    deleted.mongodb.push(`User (${userResult.deletedCount})`);
-
-    // --- Google Drive token cleanup (revoke at Google, doc already wiped above) ---
-    try { await revokeTokens(userId); } catch (e) { /* non-fatal */ }
-
-    try {
-      const cloudinary = configureCloudinary();
-      if (cloudinary) {
-        await cloudinary.uploader.destroy(`avatars/${userId}`);
-        deleted.cloudinary.push('avatars/' + userId);
-      }
-    } catch (cloudinaryErr) {
-      // Non-fatal
-    }
 
     // Delete the auth account from Supabase
     const { error: authDeleteError } = await supabase.auth.admin.deleteUser(userId);
@@ -4346,6 +4296,12 @@ app.use((err, req, res, next) => {
   }
   if (/invalid file type/i.test(err.message || '')) {
     return res.status(400).json({ error: err.message, detail: err.message });
+  }
+  if (err.type === 'entity.too.large') {
+    return res.status(413).json({ error: 'This is too large to save. Split it into smaller parts and try again.' });
+  }
+  if (err.type === 'entity.parse.failed') {
+    return res.status(400).json({ error: 'The request was not valid JSON.' });
   }
   // The CORS origin check rejects other websites; that is a client error.
   if (err.message === 'Not allowed by CORS') {

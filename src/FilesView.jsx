@@ -5,7 +5,7 @@ import {
   Plus, Calendar, Table2, Columns3, HardDrive, X, AlertTriangle, Loader2,
 } from 'lucide-react';
 import { getAuthToken } from './supabaseAuth';
-import * as XLSX from 'xlsx';
+import { downloadSheets } from './utils/sheetExport';
 import './FilesView.css';
 
 const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000';
@@ -103,29 +103,7 @@ export default function FilesView() {
       });
       if (!res.ok) throw new Error('Failed to load file');
       const data = await res.json();
-      const sheets = data.spreadsheet.sheets || [];
-
-      const wb = XLSX.utils.book_new();
-      for (const sheet of sheets) {
-        let aoa = [];
-        if (sheet.data && Array.isArray(sheet.data)) {
-          aoa = sheet.data.map((row) =>
-            (row || []).map((cell) => (cell ? (cell.v ?? cell.m ?? '') : ''))
-          );
-        } else if (sheet.celldata && Array.isArray(sheet.celldata)) {
-          const maxR = Math.max(...sheet.celldata.map((cd) => cd.r));
-          const maxC = Math.max(...sheet.celldata.map((cd) => cd.c));
-          aoa = Array.from({ length: maxR + 1 }, () =>
-            Array.from({ length: maxC + 1 }, () => '')
-          );
-          for (const cd of sheet.celldata) {
-            aoa[cd.r][cd.c] = cd.v?.v ?? cd.v?.m ?? '';
-          }
-        }
-        const ws = XLSX.utils.aoa_to_sheet(aoa);
-        XLSX.utils.book_append_sheet(wb, ws, sheet.name || `Sheet${sheet.index + 1}`);
-      }
-      XLSX.writeFile(wb, `${file.name}.xlsx`);
+      downloadSheets(data.spreadsheet.sheets, file.name);
     } catch (err) {
       console.error('Export failed:', err);
       alert('Failed to export file. Please try again.');

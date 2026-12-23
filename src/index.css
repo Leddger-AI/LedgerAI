@@ -11,7 +11,7 @@
   --border-hover: rgba(20, 20, 20, 0.18);
   --text-primary: #141414;
   --text-secondary: rgba(20, 20, 20, 0.65);
-  --text-muted: rgba(20, 20, 20, 0.42);
+  --text-muted: #666666; /* readable (4.5:1) on every light surface */
 
   /* Sidebar sits on a black surface (like the logo's "R"), needs light text */
   --text-on-dark: #FFFFFF;
@@ -185,4 +185,10 @@ body {
   clip: rect(0, 0, 0, 0);
   white-space: nowrap;
   border: 0;
+}
+
+/* These draw no box of their own, so show where the keyboard is. */
+:is(.form-input, .form-textarea, .form-select, .analytics-date-select, .ov-search input, .subject-input, .body-input, .settings-range, .canvas-block-body, .layers-name, .collapsible-toggle):focus-visible {
+  outline: 2px solid var(--color-cyan);
+  outline-offset: 2px;
 }

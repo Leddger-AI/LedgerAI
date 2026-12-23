@@ -1,11 +1,12 @@
 // Starts everything the browser tests need: MongoDB in memory, the Supabase
-// stand-in, the real API, and a production build of the frontend.
+// and Google stand-ins, the real API, and a production build of the frontend.
 import { spawn } from 'node:child_process';
 import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
 import { startFakeSupabase } from './fakeSupabase.mjs';
-import { SUPABASE_PORT, API_PORT, WEB_PORT } from './ports.mjs';
+import fakeGoogle from './fakeGoogle.cjs';
+import { SUPABASE_PORT, API_PORT, WEB_PORT, GOOGLE_PORT } from './ports.mjs';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const { MongoMemoryServer } = createRequire(path.join(root, 'server/package.json'))('mongodb-memory-server');
@@ -31,6 +32,7 @@ process.on('SIGINT', () => shutdown());
 
 mongo = await MongoMemoryServer.create();
 await startFakeSupabase(SUPABASE_PORT);
+await fakeGoogle.startFakeGoogle(GOOGLE_PORT);
 
 run(process.execPath, ['index.js'], {
   cwd: path.join(root, 'server'),
@@ -45,9 +47,12 @@ run(process.execPath, ['index.js'], {
     FRONTEND_URL: webUrl,
     CORS_ORIGINS: webUrl,
     PUBLIC_API_URL: apiUrl,
+    // Only used by the calendar connection; ignored in production.
+    GOOGLE_CLIENT_ID: 'e2e-client', GOOGLE_CLIENT_SECRET: 'e2e-secret', TEST_GOOGLE_URL: `http://127.0.0.1:${GOOGLE_PORT}`,
+    GOOGLE_CALENDAR_REDIRECT_URI: `${apiUrl}/api/google-calendar/callback`,
     // Blank on purpose: dotenv keeps values that are already set, so a
     // developer's server/.env can never leak real services into a test run.
-    GOOGLE_CLIENT_ID: '', GOOGLE_CLIENT_SECRET: '', GOOGLE_EMAIL: '', GOOGLE_REFRESH_TOKEN: '',
+    GOOGLE_EMAIL: '', GOOGLE_REFRESH_TOKEN: '',
     GEMINI_API_KEY: '', GITHUB_TOKEN: '',
     CLOUDINARY_CLOUD_NAME: '', CLOUDINARY_API_KEY: '', CLOUDINARY_API_SECRET: '',
   },

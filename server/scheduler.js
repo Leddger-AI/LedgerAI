@@ -134,8 +134,13 @@ async function initAgenda() {
     }
   }, { priority: 'low', concurrency: 1 });
 
+  agenda.define('sync calendars', async () => {
+    await require('./utils/calendarSync').syncAllCalendars();
+  }, { priority: 'normal', concurrency: 1 });
+
   await agenda.start();
   if (typeof agenda.every === 'function') {
+    await agenda.every(process.env.CALENDAR_SYNC_EVERY || '15 minutes', 'sync calendars');
     await agenda.every(process.env.SUPABASE_KEEPALIVE_INTERVAL || '12 hours', 'supabase keep-alive');
   }
   initialized = true;

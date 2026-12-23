@@ -12,7 +12,7 @@ These docs serve as a **living architectural reference** so any developer can tr
 |---|------|---------|----------|
 | 01 | [auth-login-flow.md](./01-auth-login-flow.md) | Authentication & Login | Login → Supabase OAuth → JWT → session → route guard |
 | 02 | [github-oauth-connect.md](./02-github-oauth-connect.md) | GitHub Integration | Settings → Supabase OAuth → GitHub identity link |
-| 03 | [google-calendar-connect.md](./03-google-calendar-connect.md) | Google Calendar Integration | Settings → Supabase OAuth → Google identity link |
+| 03 | [google-calendar-connect.md](./03-google-calendar-connect.md) | Google Calendar Integration | Calendar or Settings → Google permission → import, then an update every 15 minutes |
 | 04 | [google-drive-oauth-connect.md](./04-google-drive-oauth-connect.md) | Google Drive Integration (Phase 7) | Settings → Backend OAuth → token storage → connect/disconnect |
 | 05 | [analytics-overview-load.md](./05-analytics-overview-load.md) | Analytics Overview Page | Page load → 4 API calls → MongoDB aggregation → charts |
 | 06 | [analytics-detail-load.md](./06-analytics-detail-load.md) | Template Detail Analytics | Click template → detail + submissions + GitHub analysis |

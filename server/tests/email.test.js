@@ -8,6 +8,9 @@ const mongoose = require('mongoose');
 const { MongoMemoryServer } = require('mongodb-memory-server');
 const request = require('supertest');
 
+// The SMTP host is resolved before connecting; tests have no real DNS.
+jest.mock('node:dns/promises', () => ({ lookup: async () => [{ address: '142.250.102.108', family: 4 }] }));
+
 // Mock supabase client
 const mockSupabaseQuery = { data: null, error: null, count: null };
 

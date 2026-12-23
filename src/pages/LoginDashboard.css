@@ -137,7 +137,7 @@
   display: flex;
   align-items: center;
   margin: 24px 0;
-  color: #94A3B8;
+  color: #64748B;
   font-size: 13px;
   font-weight: 500;
 }
@@ -161,7 +161,7 @@
 .login-footer {
   margin-top: 32px;
   font-size: 13px;
-  color: #94A3B8;
+  color: #64748B;
   text-align: center;
 }
 
@@ -216,7 +216,7 @@
 }
 
 .login-input::placeholder {
-  color: #94A3B8;
+  color: #64748B;
 }
 
 .login-btn-primary {

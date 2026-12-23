@@ -61,6 +61,13 @@ CREATE TABLE IF NOT EXISTS meetings (
   created_at TIMESTAMPTZ DEFAULT NOW()
 );
 
+-- Meetings imported from Google Calendar. source: 'manual', 'google', or
+-- 'imported' once that calendar is disconnected.
+ALTER TABLE meetings ADD COLUMN IF NOT EXISTS source TEXT NOT NULL DEFAULT 'manual';
+ALTER TABLE meetings ADD COLUMN IF NOT EXISTS calendar_event_id TEXT;
+-- One row per calendar event. Meetings without one are not affected.
+CREATE UNIQUE INDEX IF NOT EXISTS idx_meetings_user_event ON meetings(user_id, calendar_event_id);
+
 -- Alerts table
 CREATE TABLE IF NOT EXISTS alerts (
   id UUID DEFAULT gen_random_uuid() PRIMARY KEY,
@@ -180,12 +187,11 @@ DROP POLICY IF EXISTS "Users view own email send log" ON email_send_log;
 CREATE POLICY "Users view own email send log" ON email_send_log
   FOR ALL USING (auth.uid() = user_id);
 
--- OTP Challenges: users manage their own (backend uses the service role
--- key and bypasses this anyway — kept for defense-in-depth consistency
--- with every other per-user table)
+-- OTP Challenges: server only. RLS is on with no policy, so signed-in users
+-- cannot read a code hash or reset their own attempt counter and lockout.
+-- The backend uses the service role key, which bypasses RLS.
 DROP POLICY IF EXISTS "Users manage own otp challenges" ON otp_challenges;
-CREATE POLICY "Users manage own otp challenges" ON otp_challenges
-  FOR ALL USING (auth.uid() = user_id);
+REVOKE ALL ON otp_challenges FROM anon, authenticated;
 
 -- ============================================
 -- Indexes

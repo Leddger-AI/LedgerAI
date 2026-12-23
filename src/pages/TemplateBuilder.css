@@ -56,7 +56,19 @@
   text-transform: uppercase;
   letter-spacing: 0.5px;
   margin-bottom: 6px;
-  grid-column: span 2;
+  grid-column: 1 / -1;
+}
+.collapsible-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  background: none;
+  border: none;
+  font: inherit;
+  color: inherit;
+  letter-spacing: inherit;
+  text-transform: inherit;
+  cursor: pointer;
 }
 
 .tb-toggle-row {
@@ -709,7 +721,7 @@
 .canvas-block-handle {
   display: flex;
   align-items: center;
-  padding: 6px 2px;
+  padding: 6px 5px;
   color: #CBD5E1;
   cursor: grab;
   touch-action: none;
@@ -718,7 +730,7 @@
   cursor: grabbing;
 }
 .canvas-block:hover .canvas-block-handle {
-  color: #94A3B8;
+  color: #64748B;
 }
 .canvas-block-body {
   flex: 1;
@@ -738,7 +750,7 @@
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.5px;
-  color: #94A3B8;
+  color: #526072;
   background: #F1F5F9;
   padding: 2px 6px;
   border-radius: 4px;
@@ -752,7 +764,7 @@
   border: 1px solid #E5E5E5;
   background: #FFFFFF;
   border-radius: 6px;
-  color: #94A3B8;
+  color: #64748B;
   cursor: pointer;
 }
 .canvas-block-delete:hover {
@@ -1222,7 +1234,7 @@ input[type="range"].mw-range {
 .tb-palette-acc-count {
   font-size: 11px;
   font-weight: 600;
-  color: #94A3B8;
+  color: #64748B;
   background: #F1F5F9;
   border-radius: 10px;
   padding: 1px 8px;
@@ -1232,6 +1244,8 @@ input[type="range"].mw-range {
 
 /* Layers list */
 .layers-list {
+  grid-column: 1 / -1; /* the category around it has two columns */
+  min-width: 0;
   display: flex;
   flex-direction: column;
   gap: 4px;
@@ -1261,7 +1275,7 @@ input[type="range"].mw-range {
 .layers-index {
   font-size: 11px;
   font-weight: 800;
-  color: #94A3B8;
+  color: #64748B;
   min-width: 16px;
 }
 .layers-name {

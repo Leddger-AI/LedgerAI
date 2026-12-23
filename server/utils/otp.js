@@ -1,3 +1,4 @@
+const { randomInt } = require('node:crypto');
 const supabase = require('../supabaseClient');
 const { hmacHash } = require('./crypto');
 
@@ -7,7 +8,7 @@ const MAX_ATTEMPTS = 5;
 const LOCKOUT_MS = 15 * 60 * 1000;
 
 function generateOtp() {
-  return String(Math.floor(100000 + Math.random() * 900000));
+  return String(randomInt(100000, 1000000));
 }
 
 async function getChallenge(ownerUid, action) {

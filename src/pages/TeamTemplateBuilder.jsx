@@ -451,7 +451,7 @@ export default function TeamTemplateBuilder() {
           </button>
         </div>
 
-        <div className={`device-frame ${previewMode}`}>
+        <div className={`device-frame ${previewMode}`} tabIndex={0} role="region" aria-label="Form preview">
           <div className="form-paper">
             
             <div className="form-paper-header">

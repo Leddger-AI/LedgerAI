@@ -36,7 +36,7 @@
 .cal-cell:focus-visible { outline: 2px solid #0E9384; outline-offset: 2px; }
 
 .cal-daynum { font-size: 12px; font-weight: 700; color: var(--text-secondary, #475569); }
-.cal-cell.today .cal-daynum { color: #0E9384; }
+.cal-cell.today .cal-daynum { color: #0B7368; }
 
 .cal-chips { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
 .cal-chip {

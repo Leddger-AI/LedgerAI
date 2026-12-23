@@ -5,7 +5,7 @@ import {
   Zap, Users, Upload, Eye, FileUp, Save
 } from 'lucide-react';
 import Papa from 'papaparse';
-import * as XLSX from 'xlsx';
+import { readWorkbook } from './utils/readWorkbook';
 import DOMPurify from 'dompurify';
 import { getAuthToken } from './supabaseAuth';
 import {
@@ -489,18 +489,10 @@ export default function EmailAutomationView() {
         error: reject,
       });
     } else if (name.endsWith('.xlsx') || name.endsWith('.xls')) {
-      const reader = new FileReader();
-      reader.onload = (ev) => {
-        try {
-          const wb = XLSX.read(new Uint8Array(ev.target.result), { type: 'array' });
-          const ws = wb.Sheets[wb.SheetNames[0]];
-          const json = XLSX.utils.sheet_to_json(ws, { defval: '' });
-          if (!json.length) return reject(new Error('No rows found'));
-          resolve({ headers: Object.keys(json[0]), rows: json });
-        } catch (err) { reject(err); }
-      };
-      reader.onerror = reject;
-      reader.readAsArrayBuffer(file);
+      readWorkbook(file).then(({ rows }) => {
+        if (!rows.length) throw new Error('No rows found');
+        resolve({ headers: Object.keys(rows[0]), rows });
+      }).catch(reject);
     } else {
       reject(new Error('Use .csv, .xlsx or .xls'));
     }

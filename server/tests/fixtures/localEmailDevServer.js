@@ -9,6 +9,7 @@ async function main() {
     PORT: '5000',
     ENCRYPTION_KEY: '00'.repeat(32),
     AGENDA_PROCESS_EVERY: '1 second',
+    ALLOW_PRIVATE_SMTP: 'true',
     FRONTEND_URL: 'http://127.0.0.1:5173',
     SUPABASE_URL: '',
     SUPABASE_SERVICE_ROLE_KEY: '',

@@ -195,14 +195,28 @@ export const getUserIdentities = async () => {
 };
 
 /**
+ * Add an OAuth provider to the account that is signed in now. Unlike signing in
+ * again, this can never switch the user to a different account.
+ * Needs "Allow manual linking" turned on in Supabase > Authentication.
+ * @param {'github'|'google'} provider
+ */
+export const linkProvider = async (provider) => {
+  const { error } = await supabase.auth.linkIdentity({
+    provider,
+    options: { redirectTo: `${window.location.origin}/dashboard` },
+  });
+  if (error) throw error;
+};
+
+/**
  * Unlink an OAuth provider from the current user.
- * @param {string} provider - e.g. 'github', 'google'
+ * @param {object} identity - one entry from getUserIdentities()
  * @returns {Promise<{error: string|null}>}
  */
-export const unlinkProvider = async (provider) => {
-  const { error } = await supabase.auth.unlinkIdentity({ provider });
+export const unlinkProvider = async (identity) => {
+  const { error } = await supabase.auth.unlinkIdentity(identity);
   if (error) {
-    console.error(`Failed to unlink ${provider}:`, error);
+    console.error(`Failed to unlink ${identity.provider}:`, error);
     return { error: error.message };
   }
   return { error: null };

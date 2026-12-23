@@ -53,12 +53,12 @@ const FormPreviewCard = ({ draft }) => {
           </div>
         ))}
         {fields.length > 3 && (
-          <div style={{ fontSize: '11px', color: '#94A3B8', textAlign: 'center', marginTop: '4px' }}>
+          <div style={{ fontSize: '11px', color: '#64748B', textAlign: 'center', marginTop: '4px' }}>
             + {fields.length - 3} more fields
           </div>
         )}
         {fields.length === 0 && (
-          <div style={{ fontSize: '11px', color: '#94A3B8', textAlign: 'center' }}>No fields defined</div>
+          <div style={{ fontSize: '11px', color: '#64748B', textAlign: 'center' }}>No fields defined</div>
         )}
       </div>
       

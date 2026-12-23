@@ -34,6 +34,7 @@
   "devDependencies": {
     "@babel/core": "^7.28.4",
     "@babel/preset-env": "^7.28.4",
+    "@electric-sql/pglite": "^0.6.4",
     "babel-jest": "^30.0.5",
     "jest": "^30.0.5",
     "mongodb-memory-server": "^10.2.3",

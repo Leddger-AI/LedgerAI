@@ -484,7 +484,7 @@
 }
 
 .kpi-trend.positive {
-  color: var(--color-success);
+  color: #166534;
   background-color: var(--color-success-glow);
 }
 
@@ -717,19 +717,19 @@
 
 .confidence-badge.high {
   background-color: var(--color-success-glow);
-  color: var(--color-success);
+  color: #166534;
   border-color: rgba(20, 20, 20, 0.15);
 }
 
 .confidence-badge.medium {
   background-color: var(--color-warning-glow);
-  color: var(--color-warning);
+  color: #9A3412;
   border-color: rgba(20, 20, 20, 0.15);
 }
 
 .confidence-badge.low {
   background-color: var(--color-danger-glow);
-  color: var(--color-pink);
+  color: #B91C1C;
   border-color: rgba(20, 20, 20, 0.15);
 }
 

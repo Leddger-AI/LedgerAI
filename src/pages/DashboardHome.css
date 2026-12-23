@@ -4,7 +4,7 @@
    column, bell floats top-right of the page. */
 
 .hd-wrap {
-  --home-accent: #E4573D;
+  --home-accent: #C63F28;
   position: relative;
   margin: 0 auto;
   max-width: 1500px;
@@ -302,7 +302,7 @@
 .hd-meet-txt { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
 .hd-meet-txt b { font-size: 13px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .hd-meet-txt small { font-size: 12px; color: #64748B; }
-.hd-chev { margin-left: auto; color: #94A3B8; flex-shrink: 0; }
+.hd-chev { margin-left: auto; color: #64748B; flex-shrink: 0; }
 
 .hd-add {
   cursor: pointer;

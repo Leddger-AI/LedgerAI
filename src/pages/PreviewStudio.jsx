@@ -106,6 +106,7 @@ export default function PreviewStudio() {
   const [msg, setMsg] = useState(null);
   const [layersOpen, setLayersOpen] = useState(true);
   const themeDirty = useRef(false);
+  const lastSave = useRef(Promise.resolve());
   const blocksDirty = useRef(false);
 
   const fetchDrafts = useCallback(async () => {
@@ -157,36 +158,47 @@ export default function PreviewStudio() {
     if ((!themeDirty.current && !blocksDirty.current) || !draft || draft.status !== 'draft') return;
     const id = draft.draftId || draft.draft_id;
     const t = setTimeout(async () => {
+      // Taken now, so an edit made while this save is running is saved next.
+      const saveBlocks = blocksDirty.current;
+      const saveTheme = themeDirty.current;
+      blocksDirty.current = false;
+      themeDirty.current = false;
+      const patch = { ...(draft.config || {}) };
+      if (saveBlocks) {
+        patch.blocks = blocks;
+        patch.fields = blocks.map(blockToField);
+      }
+      if (saveTheme) {
+        patch.settings = { ...(patch.settings || {}), styles: theme };
+        patch.theme = {
+          accent: theme.colors?.accent,
+          font: theme.fonts?.family,
+          radius: parseInt(theme.border?.radius, 10) || 8,
+          spacing: parseInt(theme.spacing?.fieldGap, 10) || 16,
+        };
+      }
+      // Kept before the request finishes, so a later save never sends older data.
+      setDrafts((list) => list.map((d) => ((d.draftId || d.draft_id) === id ? { ...d, config: patch } : d)));
       try {
         const token = await getAuthToken();
-        if (!token) return;
-        const patch = { ...(draft.config || {}) };
-        if (blocksDirty.current) {
-          patch.blocks = blocks;
-          patch.fields = blocks.map(blockToField);
-        }
-        if (themeDirty.current) {
-          patch.settings = { styles: theme };
-          patch.theme = {
-            accent: theme.colors?.accent,
-            font: theme.fonts?.family,
-            radius: parseInt(theme.border?.radius, 10) || 8,
-            spacing: parseInt(theme.spacing?.fieldGap, 10) || 16,
-          };
-        }
-        const res = await fetch(`${API_BASE_URL}/api/drafts/${id}`, {
+        if (!token) throw new Error('Please sign in again.');
+        // One at a time, or a slow older save could land after a newer one.
+        const send = () => fetch(`${API_BASE_URL}/api/drafts/${id}`, {
           method: 'PATCH',
           headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
           body: JSON.stringify({ config: patch }),
         });
-        themeDirty.current = false;
-        blocksDirty.current = false;
-        // Keep the local copy in step with what was saved; otherwise the next
-        // autosave spreads the stale config and undoes this edit.
-        if (res.ok) {
-          setDrafts((prev) => prev.map((d) => ((d.draftId || d.draft_id) === id ? { ...d, config: patch } : d)));
-        }
-      } catch { /* autosave is best-effort */ }
+        const saving = lastSave.current.then(send, send);
+        lastSave.current = saving;
+        const res = await saving;
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) throw new Error(data.error || 'The server refused the change.');
+        setMsg((current) => (current?.autosave ? null : current));
+      } catch (err) {
+        blocksDirty.current ||= saveBlocks;
+        themeDirty.current ||= saveTheme;
+        setMsg({ type: 'error', text: `Changes not saved: ${err.message}`, autosave: true });
+      }
     }, 900);
     return () => clearTimeout(t);
   }, [blocks, theme, draft]);
@@ -502,9 +514,9 @@ export default function PreviewStudio() {
         {/* Layers: always show when classic + blocks present */}
         {format === 'classic' && blocks.length > 0 && !selectedBlock && (
           <div className="studio-rail-section">
-            <h3 className="tb-category-title collapsible" onClick={() => setLayersOpen((v) => !v)}>
+            <h3 className="tb-category-title"><button type="button" className="collapsible-toggle" aria-expanded={layersOpen} onClick={() => setLayersOpen((v) => !v)}>
               Layers ({blocks.length}) {layersOpen ? <ChevronUp size={15} /> : <ChevronDown size={15} />}
-            </h3>
+            </button></h3>
             {layersOpen && (
               <LayersPanel
                 blocks={blocks}
@@ -519,10 +531,10 @@ export default function PreviewStudio() {
 
         {/* Theme — always visible */}
         <div className="studio-rail-section">
-          <h3 className="tb-category-title collapsible" onClick={() => setThemeOpen((v) => !v)}>
+          <h3 className="tb-category-title"><button type="button" className="collapsible-toggle" aria-expanded={themeOpen} onClick={() => setThemeOpen((v) => !v)}>
             Theme {draft && draft.status !== 'draft' && <span style={{ fontWeight: 400, textTransform: 'none' }}>(locked)</span>}
             {themeOpen ? <ChevronUp size={15} /> : <ChevronDown size={15} />}
-          </h3>
+          </button></h3>
           {themeOpen && (
             <div className="studio-theme-grid">
               <div>

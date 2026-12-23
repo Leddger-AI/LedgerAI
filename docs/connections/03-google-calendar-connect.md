@@ -1,90 +1,35 @@
 # 03: Google Calendar Connect
 
-## Feature Summary
+Imports a person's meetings, read-only, so their time can be counted in person-hours. It is separate from signing in with Google and from Google Drive: each has its own permission and its own disconnect button.
 
-User connects Google Calendar from Settings → Integrations. This uses Supabase's `signInWithOAuth` with the Google provider, which links a Google identity (including calendar scope) to the existing Supabase user. Like GitHub, this goes through Supabase's identity linking system — no separate backend OAuth.
+## Setup, once
 
-## ASCII Flow Diagram
+1. In Google Cloud, on the project that owns `GOOGLE_CLIENT_ID`: enable the **Google Calendar API**.
+2. On the consent screen, add the scope `https://www.googleapis.com/auth/calendar.events.readonly`. Google must review it before the public can use it. Until then only listed test users can connect.
+3. On the OAuth client, add the redirect address `<SERVER_URL>/api/google-calendar/callback`.
+4. Run `server/supabase_schema.sql` in Supabase **before** deploying the server. It is safe to run again on an existing database.
 
-```
-┌─────────────────────────────────────────────────────────────────┐
-│  FRONTEND (IntegrationsSection.jsx)                              │
-│                                                                   │
-│  Page loads → fetchIdentities()                                   │
-│  └─ hasProvider('google') checks if Google identity exists       │
-│                                                                   │
-│  User clicks "Connect Google"                                     │
-│  └─ handleConnectGoogle()                                        │
-│     └─ loginWithGoogleAndCalendar()                              │
-│        └─ supabase.auth.signInWithOAuth({                        │
-│             provider: 'google',                                  │
-│             options: { redirectTo: /dashboard }                  │
-│           })                                                     │
-│        └─ Browser redirects to Google consent screen             │
-│           └─ Google asks for calendar + profile permissions      │
-└─────────────────────────────────────────────────────────────────┘
-         │
-         ▼
-┌─────────────────────────────────────────────────────────────────┐
-│  GOOGLE CONSENT SCREEN (external)                                │
-│                                                                   │
-│  User authorizes Leddger-AI app                                   │
-│  └─ Google redirects back to Supabase callback URL               │
-│     └─ Supabase links Google identity to existing user           │
-│        └─ provider_token available in session (for Calendar API) │
-│        └─ Redirects to /dashboard                                 │
-└─────────────────────────────────────────────────────────────────┘
-         │
-         ▼
-┌─────────────────────────────────────────────────────────────────┐
-│  DISCONNECT FLOW                                                 │
-│                                                                   │
-│  User clicks "Disconnect Google"                                 │
-│  └─ handleDisconnect('google')                                   │
-│     ├─ confirm("Disconnect Google Calendar?")                    │
-│     └─ unlinkProvider('google')                                  │
-│        └─ supabase.auth.unlinkIdentity({ provider: 'google' })   │
-│     └─ fetchIdentities() → refreshes UI                          │
-└─────────────────────────────────────────────────────────────────┘
-```
+Optional server settings: `GOOGLE_CALENDAR_REDIRECT_URI` (if the address above is not right) and `CALENDAR_SYNC_EVERY` (default `15 minutes`).
 
-## File-by-File Trace
+## Connecting
 
-| Step | File | Lines | What Happens |
-|------|------|-------|--------------|
-| 1. Check status | `src/settings/IntegrationsSection.jsx` | 28-38 | `getUserIdentities()` on mount |
-| 2. Has provider | `src/settings/IntegrationsSection.jsx` | 122 | `hasProvider('google')` |
-| 3. Connect | `src/settings/IntegrationsSection.jsx` | 133-141 | `loginWithGoogleAndCalendar()` |
-| 4. OAuth call | `src/supabaseAuth.js` | 7-21 | `signInWithOAuth({ provider: 'google' })` |
-| 5. Get provider token | `src/supabaseAuth.js` | 100-109 | `getCurrentSession()` includes `providerToken` |
-| 6. Disconnect | `src/settings/IntegrationsSection.jsx` | 80-97 | `unlinkProvider('google')` |
-| 7. Unlink | `src/supabaseAuth.js` | 155-161 | `unlinkIdentity({ provider })` |
+| Step | Where | What happens |
+|---|---|---|
+| 1 | `src/components/CalendarConnection.jsx` | "Connect Google Calendar" asks `GET /api/google-calendar/auth` for Google's permission page |
+| 2 | `server/routes/googleCalendar.js` `/callback` | Google returns a one-time code. The server only passes it back to the site, after the `#` in the address |
+| 3 | `CalendarConnection.jsx` | The signed-in page removes the code from the address and sends it to `POST /api/google-calendar/connect` |
+| 4 | `server/utils/googleCalendar.js` | The server checks that the request was started by the same person less than 10 minutes ago, then stores the token encrypted in MongoDB |
+| 5 | `server/utils/calendarSync.js` | First import |
 
-## Shared Dependencies
+Step 3 is why nobody can attach their calendar to another person's account by sending them a link.
 
-- **Supabase Auth** — handles OAuth flow and identity linking
-- **Supabase session** — stores `provider_token` for Google Calendar API access
+## Importing
 
-## Error Paths
-
-| Scenario | What Happens |
-|----------|-------------|
-| OAuth redirect fails | `loginWithGoogleAndCalendar()` throws, `showError()` toast |
-| Already linked | Supabase handles gracefully |
-| Unlink fails | `unlinkProvider()` returns error, toast shown |
-
-## Environment Variables
-
-| Variable | Where | Purpose |
-|----------|-------|---------|
-| `VITE_SUPABASE_URL` | Frontend | Supabase project URL |
-| `VITE_SUPABASE_ANON_KEY` | Frontend | Supabase anon key |
-
-## Key Difference from Google Drive
-
-Google Calendar uses **Supabase identity linking** (same as GitHub). The `provider_token` in the Supabase session can be used for Calendar API calls. Google Drive uses a **separate backend OAuth flow** because:
-1. It needs `drive.file` scope (not included in default Google login scope)
-2. It needs server-side refresh token handling for background uploads
-3. It should be connectable/disconnectable independently from Google login
-
-See [04-google-drive-oauth-connect.md](./04-google-drive-oauth-connect.md) for the Drive-specific flow.
+- **Range:** 90 days back, 60 days ahead. Then only changes, using Google's sync token. Everything is read again every 7 days, or when Google says the token has expired.
+- **Not imported:** all-day events, events of 24 hours or more, events the person declined, and events with nobody else. Rooms and guests who declined do not count toward the hours.
+- **No duplicates:** one row per event, enforced by a unique index on `(user_id, calendar_event_id)`.
+- **Cancelled events** are removed. A meeting removed in the app is deleted; only its event ID is kept (`RemovedCalendarEvent`), so it is not imported again.
+- **Project:** the project already chosen for a meeting with the same title, otherwise one whose name or keywords match. Unclear ones wait in the Attribution Queue. Nothing is sent to an AI service.
+- **Hour budgets** are checked after each import, for the projects it touched.
+- **Disconnecting** withdraws the permission at Google and keeps the imported meetings.
+- **Problems** create an alert: at once when the person must reconnect, or after three failed updates.

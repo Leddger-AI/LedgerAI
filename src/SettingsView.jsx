@@ -11,6 +11,7 @@ export default function SettingsView({
   section = 'profile',
   user,
   onResetData,
+  onMeetingsChanged,
   onToggleDemo,
   demoActive,
   confidenceThreshold = 60,
@@ -33,7 +34,7 @@ export default function SettingsView({
         />
       );
     case 'integrations':
-      return <IntegrationsSection />;
+      return <IntegrationsSection onMeetingsChanged={onMeetingsChanged} />;
     case 'appearance':
       return (
         <AppearanceSection
