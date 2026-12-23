@@ -143,14 +143,17 @@ ALTER TABLE candidates ENABLE ROW LEVEL SECURITY;
 ALTER TABLE otp_challenges ENABLE ROW LEVEL SECURITY;
 
 -- Profiles: users can manage their own profile
+DROP POLICY IF EXISTS "Users manage own profile" ON profiles;
 CREATE POLICY "Users manage own profile" ON profiles
   FOR ALL USING (auth.uid() = id);
 
 -- Form Drafts: users can manage their own drafts
+DROP POLICY IF EXISTS "Users manage own drafts" ON form_drafts;
 CREATE POLICY "Users manage own drafts" ON form_drafts
   FOR ALL USING (auth.uid() = user_id);
 
 -- Form Submissions: public can submit (no auth), users can view their own
+DROP POLICY IF EXISTS "Users view own submissions" ON form_submissions;
 CREATE POLICY "Users view own submissions" ON form_submissions
   FOR SELECT USING (
     user_id = auth.uid()
@@ -158,24 +161,29 @@ CREATE POLICY "Users view own submissions" ON form_submissions
   );
 
 -- Meetings: users manage their own
+DROP POLICY IF EXISTS "Users manage own meetings" ON meetings;
 CREATE POLICY "Users manage own meetings" ON meetings
   FOR ALL USING (auth.uid() = user_id);
 
 -- Alerts: users manage their own
+DROP POLICY IF EXISTS "Users manage own alerts" ON alerts;
 CREATE POLICY "Users manage own alerts" ON alerts
   FOR ALL USING (auth.uid() = user_id);
 
 -- Candidates: users manage their own
+DROP POLICY IF EXISTS "Users manage own candidates" ON candidates;
 CREATE POLICY "Users manage own candidates" ON candidates
   FOR ALL USING (auth.uid() = user_id);
 
 -- Email Send Log: users view their own send history
+DROP POLICY IF EXISTS "Users view own email send log" ON email_send_log;
 CREATE POLICY "Users view own email send log" ON email_send_log
   FOR ALL USING (auth.uid() = user_id);
 
 -- OTP Challenges: users manage their own (backend uses the service role
 -- key and bypasses this anyway — kept for defense-in-depth consistency
 -- with every other per-user table)
+DROP POLICY IF EXISTS "Users manage own otp challenges" ON otp_challenges;
 CREATE POLICY "Users manage own otp challenges" ON otp_challenges
   FOR ALL USING (auth.uid() = user_id);
 
