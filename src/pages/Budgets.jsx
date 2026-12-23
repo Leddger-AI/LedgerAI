@@ -1,7 +1,8 @@
 import { useState, useEffect, useCallback } from 'react';
-import { Clock, Plus, Trash2, Loader2, AlertTriangle } from 'lucide-react';
+import { Clock, Plus, Trash2, AlertTriangle } from 'lucide-react';
 import { getAuthToken } from '../supabaseAuth';
 import './HomePages.css';
+import { PageHeader, Skeleton } from '../ui';
 
 const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000';
 
@@ -92,17 +93,16 @@ export default function Budgets() {
     }
   };
 
-  if (loading) return <div className="home-empty"><Loader2 size={20} className="spin" /> Loading time budgets…</div>;
+  if (loading) {
+    return <div className="home-page"><PageHeader title="Time budgets" /><Skeleton label="Loading time budgets" /></div>;
+  }
 
   return (
     <div className="home-page">
-      <div className="home-head">
-        <h2>Time budgets</h2>
-        <p>
-          Set how many meeting hours each project may use per month.
-          Time is counted in person-hours (meeting length × attendees){month ? ` · ${month} (UTC)` : ''}.
-        </p>
-      </div>
+      <PageHeader
+        title="Time budgets"
+        description={`Set how many meeting hours each project may use per month, in person-hours (meeting length × attendees).${month ? ` This month: ${month} (UTC).` : ''}`}
+      />
       {error && <div className="ea-test-status error"><AlertTriangle size={14} />{error}</div>}
 
       <form className="home-card" onSubmit={save}>

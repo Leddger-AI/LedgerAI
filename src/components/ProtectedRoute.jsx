@@ -1,18 +1,13 @@
 import { Navigate, useLocation } from 'react-router-dom';
-import WelcomeLoader from './WelcomeLoader.jsx';
+import { Skeleton } from '../ui';
 
+/** Shows its page to signed-in people and sends everyone else to the landing page. */
 export default function ProtectedRoute({ user, authReady, children }) {
   const location = useLocation();
-
-  // Supabase hasn't finished checking auth yet — show welcome animation
+  // Still finding out who this is: show the shape of the page, never its data.
   if (!authReady) {
-    return <WelcomeLoader subtitle="Verifying your session..." />;
+    return <main style={{ padding: 'var(--space-6)' }}><Skeleton label="Opening LedgerAI" lines={6} /></main>;
   }
-
-  // Auth is ready but user is not logged in — redirect to landing
-  if (!user) {
-    return <Navigate to="/" state={{ from: location }} replace />;
-  }
-
+  if (!user) return <Navigate to="/" state={{ from: location }} replace />;
   return children;
 }

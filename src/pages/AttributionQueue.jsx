@@ -1,7 +1,8 @@
 import { useState, useEffect, useCallback } from 'react';
-import { CheckCircle2, Loader2, AlertTriangle, GitBranch, Scale } from 'lucide-react';
+import { CheckCircle2, AlertTriangle, GitBranch, Scale } from 'lucide-react';
 import { getAuthToken } from '../supabaseAuth';
 import './HomePages.css';
+import { PageHeader, Skeleton } from '../ui';
 
 const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000';
 // Only the user's own projects are offered — no built-in sample projects.
@@ -110,14 +111,13 @@ export default function AttributionQueue({ onMeetingsChanged }) {
     }
   };
 
-  if (loading) return <div className="home-empty"><Loader2 size={20} className="spin" /> Loading review queue…</div>;
+  if (loading) {
+    return <div className="home-page"><PageHeader title="Attribution queue" /><Skeleton label="Loading meetings to review" /></div>;
+  }
 
   return (
     <div className="home-page">
-      <div className="home-head">
-        <h2>Attribution Queue</h2>
-        <p>Accept, change, or split ambiguous meetings. Every decision is audit-logged.</p>
-      </div>
+      <PageHeader title="Attribution queue" description="Accept, change, or split ambiguous meetings. Every decision is audit-logged." />
       {error && <div className="ea-test-status error"><AlertTriangle size={14} />{error}</div>}
       {queue.length > 0 && projectOptions.length === 0 && (
         <div className="ea-test-status error" role="note">

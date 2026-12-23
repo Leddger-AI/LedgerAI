@@ -382,13 +382,13 @@ export default function ProfileSection({ user, onAvatarChange }) {
 
       {/* Personal info */}
       <form onSubmit={handleSave}>
-        <div style={rowStyle}>
+        <div style={rowStyle} aria-busy={loading}>
           <div>
             <div style={labelStyle}>Personal info</div>
             <div style={hintStyle}>Your name, contact email and role.</div>
           </div>
           <div style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
-            {loading && <div className="settings-hint">Loading saved profile details...</div>}
+            
             <div className="settings-grid-2">
               <div className="settings-field">
                 <label className="settings-label" htmlFor="profile-first-name">First name</label>

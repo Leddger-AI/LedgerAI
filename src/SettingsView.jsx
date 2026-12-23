@@ -5,9 +5,20 @@ import AISection from './settings/AISection.jsx';
 import IntegrationsSection from './settings/IntegrationsSection.jsx';
 import AppearanceSection from './settings/AppearanceSection.jsx';
 import SecuritySection from './settings/SecuritySection.jsx';
+import { PageHeader } from './ui';
 import './settings/settings.css';
 
-export default function SettingsView({
+const TITLES = {
+  profile: 'Profile',
+  departments: 'Departments',
+  email: 'Email accounts',
+  ai: 'AI settings',
+  integrations: 'Integrations',
+  appearance: 'Appearance',
+  security: 'Security',
+};
+
+function Section({
   section = 'profile',
   user,
   onResetData,
@@ -53,4 +64,13 @@ export default function SettingsView({
     default:
       return <ProfileSection user={user} onAvatarChange={onAvatarChange} />;
   }
+}
+
+export default function SettingsView(props) {
+  return (
+    <div className="ui-stack">
+      <PageHeader title={TITLES[props.section]} />
+      <div><Section {...props} /></div>
+    </div>
+  );
 }

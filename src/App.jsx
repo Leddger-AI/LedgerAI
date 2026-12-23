@@ -7,7 +7,6 @@ import useSession from './app/useSession.js';
 import Navbar from './Navbar.jsx';
 import ToastHost from './ui/ToastHost.jsx';
 import ProtectedRoute from './components/ProtectedRoute.jsx';
-import WelcomeLoader from './components/WelcomeLoader.jsx';
 import SiteIntro from './components/SiteIntro.jsx';
 import LoginDashboard from './pages/LoginDashboard.jsx';
 import GitHubAuthRedirect from './pages/GitHubAuthRedirect.jsx';
@@ -58,27 +57,7 @@ export default function App() {
         }} />
       )}
       {!noNavbar.includes(pathname) && !noNavbarUnder.some((p) => pathname.startsWith(p)) && <Navbar />}
-      <Suspense fallback={
-        <div style={{
-          display: 'flex',
-          justifyContent: 'center',
-          alignItems: 'center',
-          minHeight: '80vh',
-          color: 'var(--color-cyan)',
-          fontFamily: 'var(--font-display)',
-          fontSize: '18px'
-        }}>
-          <div className="animate-spin" style={{
-            marginRight: '12px',
-            width: '24px',
-            height: '24px',
-            border: '3px solid rgba(215, 254, 250, 0.1)',
-            borderTopColor: 'var(--color-cyan)',
-            borderRadius: '50%'
-          }} />
-          Loading LedgerAI Portal...
-        </div>
-      }>
+      <Suspense fallback={<div role="status" style={{ minHeight: '100vh' }}><span className="ui-hidden">Opening the page</span></div>}>
         <Routes>
           <Route path="/" element={signedIn ? <Navigate to="/dashboard" replace /> : landing} />
           <Route path="/security" element={landing} />
@@ -88,7 +67,7 @@ export default function App() {
               onEmailLogin={session.loginEmail}
               onEmailSignUp={session.signUpEmail}
               onDemoMode={session.enterDemoMode}
-              error={apiError || session.authErrorModal?.message}
+              error={apiError}
               loading={loading}
             />
           )} />
@@ -103,11 +82,10 @@ export default function App() {
           <Route path="/form/:title/:draftId" element={<PublicFormView />} />
           <Route path="/unsubscribe" element={<UnsubscribeView />} />
           {DevUi && <Route path="/dev/ui" element={<DevUi />} />}
-          <Route path="/dashboard/*" element={guarded(
-            loading && !showIntro && !apiError
-              ? <WelcomeLoader subtitle="Syncing your calendar and workspace data..." />
-              : <Frame session={session} data={data} />,
-          )} />
+          {/* The frame waits for the sign-in check itself, so it is there from the first moment. */}
+          <Route path="/dashboard/*" element={authReady && !user
+            ? <Navigate to="/" state={{ from: pathname }} replace />
+            : <Frame session={session} data={data} />} />
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
       </Suspense>

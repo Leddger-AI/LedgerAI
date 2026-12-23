@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
-import { Building2, Plus, X, CheckCircle2, AlertTriangle, Loader2 } from 'lucide-react';
+import { Building2, Plus, X, CheckCircle2, AlertTriangle } from 'lucide-react';
 import { getAuthToken } from '../supabaseAuth';
+import { Skeleton } from '../ui';
 
 const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000';
 
@@ -112,10 +113,7 @@ export default function DepartmentsSection() {
         </div>
 
         {loading ? (
-          <div style={{ display: 'flex', alignItems: 'center', gap: '8px', color: 'var(--text-muted)', fontSize: '13px' }}>
-            <Loader2 size={16} className="spin" />
-            Loading departments...
-          </div>
+          <Skeleton label="Loading departments" lines={3} />
         ) : (
           <>
             <form onSubmit={handleAdd} style={{ display: 'flex', gap: '8px', marginBottom: '20px' }}>

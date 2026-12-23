@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import { Mail, CheckCircle2, Loader2, Send, AlertCircle, Plus, Trash2, Star, Edit2, X } from 'lucide-react';
 import { getCurrentSession } from '../supabaseAuth';
+import { Skeleton } from '../ui';
 
 const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000';
 
@@ -185,14 +186,7 @@ export default function EmailSection() {
     }
   };
 
-  if (loading) {
-    return (
-      <div style={{ display: 'flex', alignItems: 'center', gap: '8px', color: 'var(--text-muted)', fontSize: '13px' }}>
-        <Loader2 size={16} className="spin" />
-        Loading email accounts...
-      </div>
-    );
-  }
+  if (loading) return <Skeleton label="Loading email accounts" lines={6} />;
 
   return (
     <div>

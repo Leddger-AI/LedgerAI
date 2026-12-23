@@ -1,5 +1,7 @@
 # Authentication Flow & Supabase Integration
 
+> Since 23 December 2026 the sign-in code that was in `src/App.jsx` is in `src/app/useSession.js`, and the full-screen loader is gone ([phase 3](redesign-2027/phases/phase-03.md)).
+
 This document details the authentication architecture in the Leddger-AI application after the migration from Firebase to Supabase.
 
 > **Migration Note:** This document was originally written for Firebase Auth. It has been completely rewritten to reflect the Supabase Auth architecture. For migration details, see [Supabase Auth — Frontend](./migration/supabase-auth-frontend.md).

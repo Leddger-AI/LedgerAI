@@ -1,5 +1,5 @@
 import { useState, useEffect, useCallback, useMemo, useRef } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import {
   DndContext, closestCenter, PointerSensor, useSensor, useSensors,
 } from '@dnd-kit/core';
@@ -92,7 +92,14 @@ export default function PreviewStudio() {
   const navigate = useNavigate();
   const [drafts, setDrafts] = useState([]);
   const [loading, setLoading] = useState(true);
-  const [draftId, setDraftId] = useState('');
+  // The search box links here with the form to open.
+  const wanted = useSearchParams()[0].get('draft') || '';
+  const [draftId, setDraftId] = useState(wanted);
+  const [seenWanted, setSeenWanted] = useState(wanted);
+  if (wanted !== seenWanted) {
+    setSeenWanted(wanted);
+    if (wanted) setDraftId(wanted);
+  }
   const [device, setDevice] = useState('desktop');
   const [format, setFormat] = useState('classic');
   const [hidden, setHidden] = useState([]);
@@ -119,7 +126,7 @@ export default function PreviewStudio() {
         const d = await res.json();
         const list = d.drafts || [];
         setDrafts(list);
-        if (list.length && !draftId) setDraftId(list[0].draftId || list[0].draft_id);
+        if (list.length && !list.some((x) => (x.draftId || x.draft_id) === draftId)) setDraftId(list[0].draftId || list[0].draft_id);
       }
     } catch { /* ignore */ }
     finally { setLoading(false); }
@@ -384,7 +391,7 @@ export default function PreviewStudio() {
             <div className="form-paper canvas-guide-wrap" style={themeVars(theme)}>
               {isDragging && <div className="canvas-guide" />}
               <div className="form-paper-header">
-                <h1 className="form-paper-title">{draft?.title || 'Preview Studio'}</h1>
+                <h2 className="form-paper-title">{draft?.title || 'Preview Studio'}</h2>
                 <p className="form-paper-subtitle">
                   {blocks.length > 0
                     ? `${templateType} \u00B7 click a block to edit, drag to reorder`
@@ -419,7 +426,7 @@ export default function PreviewStudio() {
           {format === 'conversational' && (
             <div className="form-paper" style={themeVars(theme)}>
               <div className="form-paper-header">
-                <h1 className="form-paper-title">{draft?.title || 'Preview Studio'}</h1>
+                <h2 className="form-paper-title">{draft?.title || 'Preview Studio'}</h2>
                 <p className="form-paper-subtitle">{flat.length ? `Question ${Math.min(step + 1, flat.length)} of ${flat.length}` : ''}</p>
               </div>
               {current ? (
@@ -444,7 +451,7 @@ export default function PreviewStudio() {
           {format === 'scorecard' && (
             <div className="form-paper" style={themeVars(theme)}>
               <div className="form-paper-header">
-                <h1 className="form-paper-title">{draft?.title || 'Preview Studio'}</h1>
+                <h2 className="form-paper-title">{draft?.title || 'Preview Studio'}</h2>
                 <p className="form-paper-subtitle">Score Card</p>
               </div>
               <div className="form-section">

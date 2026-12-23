@@ -3,6 +3,7 @@ import { Clock, Copy, ExternalLink, Link2, AlertCircle } from 'lucide-react';
 import { getAuthToken } from '../supabaseAuth';
 import { migrateToBlocks, blockToField } from '../utils/formSchema';
 import './ActiveLinksView.css';
+import { PageHeader, Skeleton } from '../ui';
 
 const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000';
 
@@ -132,15 +133,10 @@ export default function ActiveLinksView() {
   return (
     <div className="active-links-container">
       <div className="active-links-main">
-        <div className="active-links-header">
-          <h2>Active Forms</h2>
-          <p>Monitor your active forms, grab their live links, and check their expiration status.</p>
-        </div>
+        <PageHeader title="Active forms" description="Forms people can fill in now: copy their links and see when they end." />
 
         {loading ? (
-          <div className="empty-state">
-            <p>Loading your active links...</p>
-          </div>
+          <Skeleton label="Loading active forms" lines={3} />
         ) : activeDrafts.length > 0 ? (
           <div className="active-links-grid">
             {activeDrafts.map(draft => (

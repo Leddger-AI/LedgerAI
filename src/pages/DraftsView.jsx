@@ -12,6 +12,7 @@ const localYmd = (d) => {
 };
 import CustomTimePicker from '../components/CustomTimePicker';
 import './DraftsView.css';
+import { PageHeader, Skeleton } from '../ui';
 
 // Links stay open for a week unless the user picks another date.
 const WEEK_MS = 7 * 24 * 60 * 60 * 1000;
@@ -293,10 +294,7 @@ export default function DraftsView() {
     <div className="drafts-container">
       {/* MAIN PANEL - Drafts List */}
       <div className="drafts-main-panel">
-        <div className="drafts-header">
-          <h2>Your Saved Drafts</h2>
-          <p>Select a draft to schedule its expiration and generate a public link.</p>
-        </div>
+        <PageHeader title="Drafts" description="Select a form to set when it ends and get its public link." />
         
         <div className="drafts-filter-toggle">
           <button type="button" aria-label="Show Student drafts" aria-pressed={typeFilter === 'student'}
@@ -314,7 +312,7 @@ export default function DraftsView() {
         </div>
 
         {loading ? (
-          <p style={{ color: 'var(--ink-3)', fontSize: '13px' }}>Loading drafts...</p>
+          <Skeleton label="Loading drafts" lines={5} />
         ) : drafts.length === 0 ? (
           <div className="empty-state">
             <File size={48} />

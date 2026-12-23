@@ -12,6 +12,7 @@ import TemplateDetailAnalytics from './TemplateDetailAnalytics';
 import AnalyticsExportMenu from '../components/AnalyticsExportMenu';
 import ScheduledReportsPanel from '../components/ScheduledReportsPanel';
 import './AnalyticsPage.css';
+import { PageHeader, Skeleton } from '../ui';
 
 const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000';
 
@@ -150,29 +151,18 @@ export default function AnalyticsPage() {
   if (loading) {
     return (
       <div className="analytics-page">
-        <div className="analytics-loading">
-          <Loader2 size={24} className="spin" />
-          <span>Loading analytics...</span>
-        </div>
+        <PageHeader title="Form analytics" />
+        <Skeleton label="Loading form analytics" lines={6} />
       </div>
     );
   }
 
   return (
     <div className="analytics-page">
-      {/* Header */}
-      <div className="analytics-header">
-        <div>
-          <h2 className="section-title">
-            <BarChart3 size={20} style={{ color: 'var(--color-cyan)' }} />
-            Template Analytics
-          </h2>
-          <p className="section-subtitle">
-            Submission trends, field analysis, and template performance across your forms
-          </p>
-        </div>
-        <div className="analytics-header-actions">
-          <select
+      <PageHeader
+        title="Form analytics"
+        description="Submissions over time, answers per field, and how each form performs."
+        actions={<><select
             className="analytics-date-select"
             aria-label="Date range"
             value={dateRange}
@@ -198,9 +188,8 @@ export default function AnalyticsPage() {
             {driveLoading ? <Loader2 size={14} className="spin" /> : <HardDrive size={14} />}
             {driveLoading ? 'Saving...' : 'Save to Drive'}
           </button>
-          <AnalyticsExportMenu endpoint="/api/analytics/export/overview" />
-        </div>
-      </div>
+          <AnalyticsExportMenu endpoint="/api/analytics/export/overview" /></>}
+      />
 
       {error && (
         <div className="analytics-error-banner">

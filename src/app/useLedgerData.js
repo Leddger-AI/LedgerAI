@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useState } from 'react';
+import { useCallback, useMemo, useRef, useState } from 'react';
 import { getAuthToken, refreshAuthToken } from '../supabaseAuth';
 import { shareByProject, summarize } from './summary.js';
 
@@ -26,7 +26,7 @@ const toAlert = (a) => ({
 
 const get = (path, token) => fetch(`${API_BASE_URL}${path}`, { headers: { Authorization: `Bearer ${token}` } });
 
-/** Reads one list. `expired` means the session has ended; no `list` means keep what is on screen. */
+/** Reads one list. `expired`: the session has ended. `failed`: keep what is on screen. */
 async function readList(name, token) {
   try {
     let response = await get(`/api/${name}`, token);
@@ -36,10 +36,9 @@ async function readList(name, token) {
     }
     if (response.status === 401) return { expired: true };
     // An empty list is an answer too: it clears what is on screen.
-    return response.ok ? { list: (await response.json())[name] } : {};
+    return response.ok ? { list: (await response.json())[name] } : { failed: true };
   } catch {
-    console.warn(`Could not refresh ${name}; showing the last loaded list.`);
-    return {};
+    return { failed: true };
   }
 }
 
@@ -59,25 +58,41 @@ export default function useLedgerData() {
   const [alerts, setAlerts] = useState([]);
   const [confidenceThreshold, setConfidenceThreshold] = useState(60);
 
+  const [ready, setReady] = useState(false); // both lists have loaded once
+  const [failed, setFailed] = useState(false); // the last load did not work
+  const owner = useRef(0); // changes on sign-out, so a late answer is dropped
+
   const clear = useCallback(() => {
+    owner.current += 1;
     setMeetings([]);
     setAlerts([]);
+    setReady(false);
+    setFailed(false);
   }, []);
 
   /** Loads both lists. Resolves to false when the session has ended. */
   const load = useCallback(async (token) => {
-    if (token === DEMO_TOKEN) return true;
-    const show = async (name, toItem, set) => {
-      const { list, expired } = await readList(name, token);
-      if (list) set(list.map(toItem));
-      return !expired;
-    };
-    const answers = await Promise.all([
-      show('meetings', toMeeting, setMeetings),
-      show('alerts', toAlert, setAlerts),
-    ]);
-    return answers.every(Boolean);
+    if (token === DEMO_TOKEN) {
+      setReady(true);
+      return true;
+    }
+    const mine = owner.current;
+    const [m, a] = await Promise.all([readList('meetings', token), readList('alerts', token)]);
+    if (mine !== owner.current) return true;
+    if (m.expired || a.expired) return false;
+    if (m.list) setMeetings(m.list.map(toMeeting));
+    if (a.list) setAlerts(a.list.map(toAlert));
+    const worked = !m.failed && !a.failed;
+    setFailed(!worked);
+    if (worked) setReady(true);
+    return true;
   }, []);
+
+  /** Empties the lists on screen; nothing is being loaded. */
+  const showEmpty = useCallback(() => {
+    clear();
+    setReady(true);
+  }, [clear]);
 
   const saveMeeting = async ({ title, startTime, endTime, durationMinutes, attendeesCount, project }) => {
     const res = await send('/api/meetings', 'POST', {
@@ -115,7 +130,7 @@ export default function useLedgerData() {
   const activeAlerts = alerts.filter((a) => !a.resolved).length;
 
   return {
-    meetings, alerts, summary, projectShare, activeAlerts, confidenceThreshold,
-    clear, load, saveMeeting, setMeetingProject, resolveAlert, updateSettings,
+    meetings, alerts, summary, projectShare, activeAlerts, confidenceThreshold, ready, failed,
+    clear, showEmpty, load, saveMeeting, setMeetingProject, resolveAlert, updateSettings,
   };
 }

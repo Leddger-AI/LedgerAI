@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import { Sparkles, Upload, FileText, Send, Trash2, Layers, CheckCircle2, Eye } from 'lucide-react';
 import { getAuthToken } from './supabaseAuth';
+import { PageHeader } from './ui';
 
 const API_BASE_URL = import.meta.env.VITE_API_URL || "http://localhost:5000";
 
@@ -234,16 +235,7 @@ export default function KnowledgeBase() {
 
   return (
     <div className="kb-dashboard-container">
-      {/* Header title */}
-      <div className="section-header">
-        <div>
-          <h2 className="section-title">
-            <Sparkles size={20} style={{ color: 'var(--color-cyan)' }} />
-            Knowledge Base
-          </h2>
-          <p className="section-subtitle">Upload documents or paste Slack threads, then ask questions about them.</p>
-        </div>
-      </div>
+      <PageHeader title="Knowledge base" description="Upload documents or paste Slack threads, then ask questions about them." />
 
       {/* Main Grid */}
       <div className="kb-grid" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 260px), 1fr))', gap: '20px', alignItems: 'start', marginBottom: '24px' }}>

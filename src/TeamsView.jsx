@@ -2,6 +2,7 @@ import { useState, useMemo, useEffect, useCallback } from 'react';
 import { Users, Plus, Trash2, Check, X, Loader2, AlertTriangle, Edit2 } from 'lucide-react';
 import { getAuthToken } from './supabaseAuth';
 import './pages/HomePages.css';
+import { PageHeader, Skeleton } from './ui';
 
 const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000';
 
@@ -122,19 +123,21 @@ export default function TeamsView() {
 
   const set = (k) => (e) => setForm((f) => ({ ...f, [k]: e.target.value }));
 
-  if (loading) return <div className="home-empty"><Loader2 size={20} className="spin" /> Loading team…</div>;
+  if (loading) {
+    return <div className="home-page"><PageHeader title="Team" /><Skeleton label="Loading your team" /></div>;
+  }
 
   return (
     <div className="home-page">
-      <div className="home-head home-head-actions">
-        <div>
-          <h2>Team</h2>
-          <p>People you work with. Hours are the numbers you type here; they are not calculated from meetings.</p>
-        </div>
-        <button type="button" className="home-btn primary" onClick={() => setShowForm((v) => !v)} aria-expanded={showForm}>
+      <PageHeader
+        title="Team"
+        description="People you work with. Hours are the numbers you type here; they are not calculated from meetings."
+        actions={(
+          <button type="button" className="home-btn primary" onClick={() => setShowForm((v) => !v)} aria-expanded={showForm}>
           {showForm ? <><X size={14} /> Cancel</> : <><Plus size={14} /> Add member</>}
         </button>
-      </div>
+        )}
+      />
 
       {error && <div className="ea-test-status error"><AlertTriangle size={14} />{error}</div>}
 

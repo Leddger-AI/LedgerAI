@@ -100,9 +100,10 @@ export default function CalendarConnection({ onChanged, canDisconnect = false })
   };
 
   const answer = message && <p className="home-meta" role={message.error ? 'alert' : 'status'}>{message.error && <AlertTriangle size={14} aria-hidden="true" />} {message.text}</p>;
-  if (!status) return <p className="home-meta" role="status"><Loader2 size={14} className="spin" /> Checking your calendar…</p>;
-  if (status.failed) return <p className="home-meta">{status.failed}</p>;
-  if (!status.available) return <p className="home-meta">Google Calendar is not set up on this server yet. You can still add meetings by hand.</p>;
+  // The same height before and after the answer, so the page below stays still.
+  if (!status) return <p className="home-meta calendar-connection" role="status"><Loader2 size={14} className="spin" /> Checking your calendar…</p>;
+  if (status.failed) return <p className="home-meta calendar-connection">{status.failed}</p>;
+  if (!status.available) return <p className="home-meta calendar-connection">Google Calendar is not set up on this server yet. You can still add meetings by hand.</p>;
 
   const mustConnect = !status.connected || status.needsReconnect;
   return (

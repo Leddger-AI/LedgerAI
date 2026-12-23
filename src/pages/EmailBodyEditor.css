@@ -3,8 +3,6 @@
   flex-direction: column;
   height: 100%;
   width: 100%;
-  padding: 16px;
-  background-color: var(--wash);
   box-sizing: border-box;
   font-family: inherit;
   overflow-y: auto;

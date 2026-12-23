@@ -38,75 +38,12 @@ export default function useSession(data) {
 
   const [user, setUser] = useState(null);
   const [authReady, setAuthReady] = useState(false);
-  // Starts false: only an explicit login turns it on. Reloads stay silent.
+  // True while a sign-in is being started; it keeps the sign-in buttons off.
   const [loading, setLoading] = useState(false);
   const [apiError, setApiError] = useState(null);
-  const [authErrorModal, setAuthErrorModal] = useState(null);
 
-  // Short minimum for the sign-in loader: long enough to avoid a flash,
-  // short enough that the dashboard opens without a noticeable wait.
-  const MIN_LOADING_MS = 600;
-  const MAX_LOADING_MS = 15000;
-  const LOGIN_ANIM_KEY = 'led_login_anim_done';
-  const loadingStartRef = useRef(Date.now());
-  const hasShownLoginLoaderRef = useRef(
-    typeof sessionStorage !== 'undefined' && sessionStorage.getItem(LOGIN_ANIM_KEY) === '1'
-  );
-  const expectFreshLoginRef = useRef(false);
   const lastSignedInUidRef = useRef(null);
-  const stopTimeoutRef = useRef(null);
-  const failsafeRef = useRef(null);
   const avatarChangeGenerationRef = useRef(0);
-
-  const clearLoginAnimFlag = useCallback(() => {
-    hasShownLoginLoaderRef.current = false;
-    try { sessionStorage.removeItem(LOGIN_ANIM_KEY); } catch (_) { /* ignore */ }
-  }, []);
-  
-  const startLoading = useCallback((force = false) => {
-    // Only show fullscreen welcome animation on actual login, once per tab session.
-    // Persisted in sessionStorage so Vite HMR remounts / tab restores can't retrigger it.
-    // Route changes / refetches must not retrigger it.
-    if (!force && hasShownLoginLoaderRef.current) return;
-    hasShownLoginLoaderRef.current = true;
-    try { sessionStorage.setItem(LOGIN_ANIM_KEY, '1'); } catch (_) { /* ignore */ }
-    if (stopTimeoutRef.current) {
-      clearTimeout(stopTimeoutRef.current);
-      stopTimeoutRef.current = null;
-    }
-    if (failsafeRef.current) {
-      clearTimeout(failsafeRef.current);
-      failsafeRef.current = null;
-    }
-    loadingStartRef.current = Date.now();
-    setLoading(true);
-    // Failsafe: never hang on fullscreen loader (e.g. fetch hangs, lottie CDN down)
-    failsafeRef.current = setTimeout(() => {
-      failsafeRef.current = null;
-      setLoading(false);
-    }, MAX_LOADING_MS);
-  }, []);
-  
-  const stopLoading = useCallback(() => {
-    const elapsed = Date.now() - loadingStartRef.current;
-    if (stopTimeoutRef.current) {
-      clearTimeout(stopTimeoutRef.current);
-      stopTimeoutRef.current = null;
-    }
-    const finish = () => {
-      stopTimeoutRef.current = null;
-      if (failsafeRef.current) {
-        clearTimeout(failsafeRef.current);
-        failsafeRef.current = null;
-      }
-      setLoading(false);
-    };
-    if (elapsed < MIN_LOADING_MS) {
-      stopTimeoutRef.current = setTimeout(finish, MIN_LOADING_MS - elapsed);
-    } else {
-      finish();
-    }
-  }, []);
 
   // The one way state is cleared on sign-out, so no message or personal data
   // reaches the next person who signs in.
@@ -116,13 +53,11 @@ export default function useSession(data) {
     setUser(null);
     clearData();
     setApiError(null);
-    setAuthErrorModal(null);
     localStorage.removeItem('authUser');
   }, [clearData]);
 
   const logout = async () => {
     try { await supabaseSignOut(); } catch (e) { console.warn('Supabase signOut error:', e); }
-    clearLoginAnimFlag();
     resetAuthState();
     navigate('/');
   };
@@ -145,7 +80,7 @@ export default function useSession(data) {
 
   // Merge Supabase profiles.avatar_url (Cloudinary) into session user.
   // Auth metadata alone never carries the uploaded avatar, so without this
-  // the header falls back to dicebear after every refresh.
+  // the menu falls back to initials after every refresh.
   const mergeProfileAvatar = useCallback(async (accessToken, userId) => {
     const generation = avatarChangeGenerationRef.current;
     try {
@@ -165,94 +100,54 @@ export default function useSession(data) {
     setUser((prev) => (prev ? { ...prev, photoURL: url || null } : prev));
   }, []);
 
-  // Auth persistence listener (Supabase)
+  // The dashboard opens at once; meetings and the photo arrive when they arrive.
+  // Pages that show meetings wait for `data.ready`.
+  const enter = (authUser, token) => {
+    const uid = authUser.id || authUser.email;
+    if (lastSignedInUidRef.current && lastSignedInUidRef.current !== uid) clearData();
+    lastSignedInUidRef.current = uid;
+    setUser((previous) => keepCurrentAvatar(previous, authUser));
+    setAuthReady(true);
+    loadData(token);
+    mergeProfileAvatar(token, authUser.id);
+  };
+
   useEffect(() => {
-    // Check existing session on mount — silent refresh, no fullscreen animation
-    getCurrentSession().then(async (session) => {
-      if (session) {
-        // Remember who is already signed in. Opening LedgerAI in another tab
-        // re-sends SIGNED_IN here; without this it looked like a new login and
-        // the full-screen loader threw away whatever was being typed.
-        lastSignedInUidRef.current = session.user.id || session.user.email;
-        setUser((previous) => keepCurrentAvatar(previous, session.user));
-        await Promise.allSettled([
-          loadData(session.accessToken),
-          mergeProfileAvatar(session.accessToken, session.user.id),
-        ]);
-        setLoading(false);
-        setAuthReady(true);
-      }
-      // If no session, don't set authReady yet — wait for onAuthChange
-      // to fire (handles OAuth redirect where session isn't available immediately)
+    // No session here is not an answer yet: after Google or GitHub sign-in it
+    // comes through onAuthChange a moment later.
+    getCurrentSession().then((session) => {
+      if (session && !lastSignedInUidRef.current) enter(session.user, session.accessToken);
     });
 
-    // Subscribe to auth state changes
-    const subscription = onAuthChange(async (event, session) => {
+    const subscription = onAuthChange((event, session) => {
       if (event === 'SIGNED_OUT') {
-        clearLoginAnimFlag();
         lastSignedInUidRef.current = null;
-        expectFreshLoginRef.current = false;
-        if (stopTimeoutRef.current) {
-          clearTimeout(stopTimeoutRef.current);
-          stopTimeoutRef.current = null;
-        }
         resetAuthState();
         setAuthReady(true);
         return;
       }
-
-      // Supabase re-emits SIGNED_IN on tab/window focus when it recovers the
-      // stored session — that is NOT a fresh login. Only animate when:
-      // (a) explicit login gesture set expectFreshLoginRef, or
-      // (b) OAuth redirect just landed (URL hash has tokens), or
-      // (c) a DIFFERENT user signed in.
+      // Also sent when a tab gets focus or LedgerAI opens in a second tab. That
+      // only refreshes the data; the page and anything typed in it stay.
       if (event === 'SIGNED_IN' && session?.user) {
-        const uid = session.user.id || session.user.email;
-        const isOAuthRedirect = typeof window !== 'undefined' &&
-          (window.location.hash.includes('access_token') ||
-           window.location.hash.includes('code=') ||
-           window.location.search.includes('code='));
-        const isFresh = expectFreshLoginRef.current || isOAuthRedirect ||
-          lastSignedInUidRef.current === null || lastSignedInUidRef.current !== uid;
-        expectFreshLoginRef.current = false;
-        lastSignedInUidRef.current = uid;
-        // Clean OAuth hash/code so a later tab switch can't look like a fresh redirect
-        if (isOAuthRedirect && typeof window !== 'undefined' && window.history?.replaceState) {
-          window.history.replaceState({}, document.title, window.location.pathname);
+        // Take the sign-in code out of the address after a Google or GitHub sign-in
+        const { hash, search, pathname } = window.location;
+        if (hash.includes('access_token') || hash.includes('code=') || search.includes('code=')) {
+          window.history.replaceState({}, document.title, pathname);
         }
-        setUser((previous) => keepCurrentAvatar(previous, session.user));
-        if (isFresh) {
-          startLoading(true);
-          await Promise.allSettled([
-            loadData(session.access_token),
-            mergeProfileAvatar(session.access_token, session.user.id),
-          ]);
-          stopLoading();
-        } else {
-          await Promise.allSettled([
-            loadData(session.access_token),
-            mergeProfileAvatar(session.access_token, session.user.id),
-          ]);
-          setLoading(false);
-        }
-        setAuthReady(true);
+        enter(session.user, session.access_token);
         return;
       }
-
-      // For TOKEN_REFRESHED: silently update tokens without loading animation
       if (event === 'TOKEN_REFRESHED' && session?.user) {
         setUser((previous) => keepCurrentAvatar(previous, session.user));
         setAuthReady(true);
         return;
       }
-
-      // For INITIAL_SESSION and other events with no session
       if (!session) {
-        setLoading(false);
         const localUser = localStorage.getItem('authUser');
-        if (localUser && localUser.includes("Demo Mode")) {
+        if (localUser && localUser.includes('Demo Mode')) {
           try {
             setUser(JSON.parse(localUser));
+            data.showEmpty();
           } catch {
             localStorage.removeItem('authUser');
           }
@@ -265,9 +160,7 @@ export default function useSession(data) {
   }, []);
 
   const loginEmail = async (email, password) => {
-    expectFreshLoginRef.current = true;
     setApiError(null);
-    setAuthErrorModal(null);
     const result = await loginWithEmail(email, password);
     if (result?.accessToken) {
       navigate('/dashboard');
@@ -276,9 +169,7 @@ export default function useSession(data) {
   };
 
   const signUpEmail = async (email, password) => {
-    expectFreshLoginRef.current = true;
     setApiError(null);
-    setAuthErrorModal(null);
     const result = await signUpWithEmail(email, password);
     if (result?.accessToken) {
       navigate('/dashboard');
@@ -288,10 +179,8 @@ export default function useSession(data) {
   };
 
   const loginWith = async (provider, start) => {
-    expectFreshLoginRef.current = true;
-    startLoading(true);
+    setLoading(true);
     setApiError(null);
-    setAuthErrorModal(null);
     try {
       // Supabase OAuth redirects — this call returns after redirect
       // The actual session is picked up by onAuthChange listener
@@ -303,17 +192,13 @@ export default function useSession(data) {
       if (err.message?.includes('popup') || err.message?.includes('cancelled')) {
         return false;
       } else if (err.message?.includes('provider') || err.message?.includes('not enabled')) {
-        setAuthErrorModal({
-          type: 'operation-not-allowed',
-          message: `${provider} Sign-In is not enabled in your Supabase project.`,
-          detail: err.message
-        });
+        setApiError(`${provider} Sign-In is not enabled in your Supabase project.`);
       } else {
         setApiError("Authentication failed: " + err.message);
       }
       return false;
     } finally {
-      stopLoading();
+      setLoading(false);
     }
   };
 
@@ -328,8 +213,7 @@ export default function useSession(data) {
     };
     setUser(demoUser);
     localStorage.setItem('authUser', JSON.stringify(demoUser));
-    clearData();
-    setAuthErrorModal(null);
+    data.showEmpty();
   };
 
   const toggleDemo = () => {
@@ -338,9 +222,8 @@ export default function useSession(data) {
   };
 
   return {
-    user, authReady, loading, apiError, authErrorModal,
+    user, authReady, loading, apiError,
     clearError: () => setApiError(null),
-    clearAuthError: () => setAuthErrorModal(null),
     loginEmail, signUpEmail, loginGoogle, loginGitHub, logout, enterDemoMode, toggleDemo,
     changeAvatar, refresh, addMeeting,
   };

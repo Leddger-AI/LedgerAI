@@ -1,7 +1,9 @@
-import { useState, useMemo, useEffect, useCallback } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { Briefcase, Clock, Plus, Edit2, Check, X, Loader2, AlertTriangle } from 'lucide-react';
 import { getAuthToken } from './supabaseAuth';
 import './pages/HomePages.css';
+import { PageHeader, Skeleton } from './ui';
 
 const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000';
 
@@ -21,6 +23,13 @@ export default function ProjectsView({ meetings = [], onUpdateMeetingProject }) 
   const [editingId, setEditingId] = useState(null);
   const [editHours, setEditHours] = useState('');
   const [form, setForm] = useState({ name: '', code: '', lead: '', hours: '', description: '' });
+
+  // The search box links here with the project to show.
+  const wanted = useSearchParams()[0].get('project');
+  const wantedRef = useRef(null);
+  useEffect(() => {
+    if (!loading) wantedRef.current?.scrollIntoView({ block: 'center' });
+  }, [wanted, loading]);
 
   const load = useCallback(async () => {
     try {
@@ -113,19 +122,21 @@ export default function ProjectsView({ meetings = [], onUpdateMeetingProject }) 
 
   const set = (k) => (e) => setForm((f) => ({ ...f, [k]: e.target.value }));
 
-  if (loading) return <div className="home-empty"><Loader2 size={20} className="spin" /> Loading projects…</div>;
+  if (loading) {
+    return <div className="home-page"><PageHeader title="Projects" /><Skeleton label="Loading projects" /></div>;
+  }
 
   return (
     <div className="home-page">
-      <div className="home-head home-head-actions">
-        <div>
-          <h2>Projects</h2>
-          <p>Your project codes and how much meeting time each one uses.</p>
-        </div>
-        <button type="button" className="home-btn primary" onClick={() => setShowForm((v) => !v)} aria-expanded={showForm}>
+      <PageHeader
+        title="Projects"
+        description="Your project codes and how much meeting time each one uses."
+        actions={(
+          <button type="button" className="home-btn primary" onClick={() => setShowForm((v) => !v)} aria-expanded={showForm}>
           {showForm ? <><X size={14} /> Cancel</> : <><Plus size={14} /> New project</>}
         </button>
-      </div>
+        )}
+      />
 
       {error && <div className="ea-test-status error"><AlertTriangle size={14} />{error}</div>}
 
@@ -174,7 +185,13 @@ export default function ProjectsView({ meetings = [], onUpdateMeetingProject }) 
             const pct = budget > 0 ? Math.floor((s.monthHours / budget) * 100) : 0;
             const tone = budget > 0 ? (pct >= 100 ? 'red' : pct >= 80 ? 'amber' : '') : '';
             return (
-              <article key={p.id} className="home-card" style={{ minWidth: 0 }}>
+              <article
+                key={p.id}
+                ref={p.id === wanted ? wantedRef : undefined}
+                className="home-card"
+                aria-current={p.id === wanted ? 'true' : undefined}
+                style={{ minWidth: 0, ...(p.id === wanted && { borderColor: 'var(--accent)' }) }}
+              >
                 <div className="home-row" style={{ borderTop: 'none', padding: 0 }}>
                   <div style={{ minWidth: 0 }}>
                     <div className="home-title" style={{ overflowWrap: 'anywhere' }}>{p.name}</div>

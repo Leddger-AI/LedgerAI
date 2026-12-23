@@ -1,5 +1,6 @@
 import { lazy } from 'react';
-import { Sparkles } from 'lucide-react';
+import { Compass } from 'lucide-react';
+import { Button, EmptyState } from '../ui';
 
 // Pages load on demand, so the first screen downloads less code.
 const ProjectsView = lazy(() => import('../ProjectsView.jsx'));
@@ -42,114 +43,107 @@ export default function DashboardPage({ page, session, data, onNavigate }) {
     user,
     confidenceThreshold: data.confidenceThreshold,
     onUpdateSettings: data.updateSettings,
-    onResetData: data.clear,
+    onResetData: data.showEmpty,
     onToggleDemo: session.toggleDemo,
     demoActive: Boolean(user?.displayName?.includes('Demo Mode')),
     onLogout: session.logout,
   };
   return (
-      page?.id === 'Home' ? (
-        <DashboardHome
-          user={user}
-          meetings={meetings}
-          dynamicData={summary}
-          projectHoursShare={projectShare}
-          alertsCount={activeAlerts}
-          onNavigate={onNavigate}
-        />
-      ) : page?.id === 'Command Center' ? (
-        <OverviewDashboard
-          dynamicData={summary}
-          projectHoursShare={projectShare}
-          meetings={meetings}
-          onNavigate={onNavigate}
-        />
-      ) : page?.id === 'Knowledge Base' ? (
-        <KnowledgeBase />
-      ) : page?.id === 'Student Template' ? (
-        <StudentTemplateBuilder />
-      ) : page?.id === 'Employee Template' ? (
-        <EmployeeTemplateBuilder />
-      ) : page?.id === 'Team Template' ? (
-        <TeamTemplateBuilder />
-      ) : page?.id === 'Email Body' ? (
-        <EmailBodyEditor />
-      ) : page?.id === 'Drafts' ? (
-        <DraftsView />
-      ) : page?.id === 'Active Links' ? (
-        <ActiveLinksView />
-      ) : page?.id === 'Scheduled Forms' ? (
-        <ScheduledFormsView />
-      ) : page?.id === 'Preview Studio' ? (
-        <PreviewStudio />
-      ) : page?.id === 'Projects' ? (
-        <ProjectsView meetings={meetings} onUpdateMeetingProject={data.setMeetingProject} />
-      ) : page?.id === 'Teams' ? (
-        <TeamsView />
-      ) : page?.id === 'Calendar' ? (
-        <CalendarView meetings={meetings} onAddMeeting={session.addMeeting} onMeetingsChanged={session.refresh} />
-      ) : page?.id === 'Reports' ? (
-        <ReportsView meetings={meetings} />
-      ) : page?.id === 'Sourcing' ? (
-        <SourcingView />
-      ) : page?.id === 'Bulk Campaign' ? (
-        <BulkCampaignView />
-      ) : page?.id === 'Roster Studio' ? (
-        <RosterStudioView />
-      ) : page?.id === 'Files' ? (
-        <FilesView />
-      ) : page?.id === 'Meet' ? (
-        <MeetView meetings={meetings} onNavigate={onNavigate} />
-      ) : page?.id === 'Export' ? (
-        <ExportView meetings={meetings} />
-      ) : page?.id === 'Email Automation' ? (
-        <EmailAutomationView />
-      ) : page?.id === 'Sent' ? (
-        <SentView />
-      ) : page?.id === 'Schedule' ? (
-        <ScheduleView />
-      ) : page?.id === 'Template Analytics' ? (
-        <AnalyticsPage user={user} />
-      ) : page?.id === 'Analysis' ? (
-        <AnalysisView meetings={meetings} />
-      ) : page?.id === 'Alerts' ? (
-        <AlertsView alerts={alerts} onResolveAlert={data.resolveAlert} />
-      ) : page?.id === 'Attribution' ? (
-        <AttributionQueue onMeetingsChanged={session.refresh} />
-      ) : page?.id === 'Live Ticker' ? (
-        <LiveTicker onMeetingSaved={session.refresh} />
-      ) : page?.id === 'Budgets' ? (
-        <Budgets />
-      ) : page?.id === 'SettingsProfile' ? (
-        <SettingsView section="profile" {...settings} onAvatarChange={session.changeAvatar} />
-      ) : page?.id === 'SettingsDepartments' ? (
-        <SettingsView section="departments" {...settings} />
-      ) : page?.id === 'SettingsEmail' ? (
-        <SettingsView section="email" {...settings} />
-      ) : page?.id === 'SettingsAI' ? (
-        <SettingsView section="ai" {...settings} />
-      ) : page?.id === 'SettingsIntegrations' ? (
-        <SettingsView section="integrations" {...settings} onMeetingsChanged={session.refresh} />
-      ) : page?.id === 'SettingsAppearance' ? (
-        <SettingsView section="appearance" {...settings} />
-      ) : page?.id === 'SettingsSecurity' ? (
-        <SettingsView section="security" {...settings} />
-      ) : (
-        // Unknown route inside the dashboard
-        <div style={{ textAlign: 'center', padding: '80px 20px' }} className="glass-panel">
-          <Sparkles size={48} style={{ color: 'var(--color-cyan)', marginBottom: '16px' }} />
-          <h2 style={{ fontFamily: 'var(--font-display)', marginBottom: '8px' }}>Page not found</h2>
-          <p style={{ color: 'var(--text-secondary)', maxWidth: '400px', margin: '0 auto 24px auto', fontSize: '14px' }}>
-            This page doesn&apos;t exist. Use the menu to pick a section.
-          </p>
-          <button
-            className="table-action-btn"
-            style={{ padding: '8px 20px', fontSize: '13px' }}
-            onClick={() => onNavigate('Home')}
-          >
-            Return to Home
-          </button>
-        </div>
-      )
+    page?.id === 'Home' ? (
+      <DashboardHome
+        user={user}
+        meetings={meetings}
+        dynamicData={summary}
+        projectHoursShare={projectShare}
+        alertsCount={activeAlerts}
+        onNavigate={onNavigate}
+      />
+    ) : page?.id === 'Command Center' ? (
+      <OverviewDashboard
+        dynamicData={summary}
+        projectHoursShare={projectShare}
+        meetings={meetings}
+        onNavigate={onNavigate}
+      />
+    ) : page?.id === 'Knowledge Base' ? (
+      <KnowledgeBase />
+    ) : page?.id === 'Student Template' ? (
+      <StudentTemplateBuilder />
+    ) : page?.id === 'Employee Template' ? (
+      <EmployeeTemplateBuilder />
+    ) : page?.id === 'Team Template' ? (
+      <TeamTemplateBuilder />
+    ) : page?.id === 'Email Body' ? (
+      <EmailBodyEditor />
+    ) : page?.id === 'Drafts' ? (
+      <DraftsView />
+    ) : page?.id === 'Active Links' ? (
+      <ActiveLinksView />
+    ) : page?.id === 'Scheduled Forms' ? (
+      <ScheduledFormsView />
+    ) : page?.id === 'Preview Studio' ? (
+      <PreviewStudio />
+    ) : page?.id === 'Projects' ? (
+      <ProjectsView meetings={meetings} onUpdateMeetingProject={data.setMeetingProject} />
+    ) : page?.id === 'Teams' ? (
+      <TeamsView />
+    ) : page?.id === 'Calendar' ? (
+      <CalendarView meetings={meetings} onAddMeeting={session.addMeeting} onMeetingsChanged={session.refresh} />
+    ) : page?.id === 'Reports' ? (
+      <ReportsView meetings={meetings} />
+    ) : page?.id === 'Sourcing' ? (
+      <SourcingView />
+    ) : page?.id === 'Bulk Campaign' ? (
+      <BulkCampaignView />
+    ) : page?.id === 'Roster Studio' ? (
+      <RosterStudioView />
+    ) : page?.id === 'Files' ? (
+      <FilesView />
+    ) : page?.id === 'Meet' ? (
+      <MeetView meetings={meetings} onNavigate={onNavigate} />
+    ) : page?.id === 'Export' ? (
+      <ExportView meetings={meetings} />
+    ) : page?.id === 'Email Automation' ? (
+      <EmailAutomationView />
+    ) : page?.id === 'Sent' ? (
+      <SentView />
+    ) : page?.id === 'Schedule' ? (
+      <ScheduleView />
+    ) : page?.id === 'Template Analytics' ? (
+      <AnalyticsPage user={user} />
+    ) : page?.id === 'Analysis' ? (
+      <AnalysisView meetings={meetings} />
+    ) : page?.id === 'Alerts' ? (
+      <AlertsView alerts={alerts} onResolveAlert={data.resolveAlert} />
+    ) : page?.id === 'Attribution' ? (
+      <AttributionQueue onMeetingsChanged={session.refresh} />
+    ) : page?.id === 'Live Ticker' ? (
+      <LiveTicker onMeetingSaved={session.refresh} />
+    ) : page?.id === 'Budgets' ? (
+      <Budgets />
+    ) : page?.id === 'SettingsProfile' ? (
+      <SettingsView section="profile" {...settings} onAvatarChange={session.changeAvatar} />
+    ) : page?.id === 'SettingsDepartments' ? (
+      <SettingsView section="departments" {...settings} />
+    ) : page?.id === 'SettingsEmail' ? (
+      <SettingsView section="email" {...settings} />
+    ) : page?.id === 'SettingsAI' ? (
+      <SettingsView section="ai" {...settings} />
+    ) : page?.id === 'SettingsIntegrations' ? (
+      <SettingsView section="integrations" {...settings} onMeetingsChanged={session.refresh} />
+    ) : page?.id === 'SettingsAppearance' ? (
+      <SettingsView section="appearance" {...settings} />
+    ) : page?.id === 'SettingsSecurity' ? (
+      <SettingsView section="security" {...settings} />
+    ) : (
+      <EmptyState
+        icon={Compass}
+        level={1}
+        title="Page not found"
+        action={<Button kind="primary" to="/dashboard">Return to Today</Button>}
+      >
+        This page doesn&apos;t exist. Use the menu or search to find what you need.
+      </EmptyState>
+    )
   );
 }

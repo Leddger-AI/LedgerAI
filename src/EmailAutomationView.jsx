@@ -12,6 +12,7 @@ import {
   extractVars, normHeader, canonicalizeTemplate, autoMapVariables, substitutePreview as substitutePreviewShared,
 } from './utils/templateBind';
 import './EmailAutomationView.css';
+import { PageHeader } from './ui';
 
 const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000';
 
@@ -687,25 +688,18 @@ export default function EmailAutomationView() {
   return (
     <div className="ea-container">
       <div className="ea-main">
-        <div className="ea-header">
-          <div>
-            <h2 className="ea-title">
-              <Send size={20} />
-              Email Automation
-            </h2>
-            <p className="ea-subtitle">Create templates, attach Excel, preview and send — Body page stays optional</p>
-          </div>
-          <div style={{ display: 'flex', gap: '8px' }}>
-            <button className="ea-refresh-btn" onClick={() => setShowComposer(v => !v)}>
+      <PageHeader
+        title="Email automation"
+        description="Create templates, attach a spreadsheet, preview and send."
+        actions={<><button className="ea-refresh-btn" onClick={() => setShowComposer(v => !v)}>
               <Plus size={16} />
               {showComposer ? 'Close composer' : 'New template'}
             </button>
             <button className="ea-refresh-btn" onClick={fetchDrafts} disabled={draftsLoading}>
               <RefreshCw size={16} className={draftsLoading ? 'spin' : ''} />
               Refresh
-            </button>
-          </div>
-        </div>
+            </button></>}
+      />
 
         {showComposer && (
           <div className="ea-draft-detail" style={{ marginBottom: '16px' }}>

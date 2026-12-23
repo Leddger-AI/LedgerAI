@@ -7,7 +7,7 @@
 
 .drafts-main-panel {
   flex: 1;
-  padding: 40px;
+  padding-right: var(--space-5);
   background-color: var(--surface);
   display: flex;
   flex-direction: column;
@@ -506,6 +506,6 @@
 .drafts-sidebar-panel { box-sizing: border-box; }
 @media (max-width: 1023px) {
   .drafts-container { flex-direction: column; height: auto; }
-  .drafts-main-panel { padding: 20px; overflow: visible; }
+  .drafts-main-panel { padding: 0; overflow: visible; }
   .drafts-sidebar-panel { width: 100%; border-left: 0; border-top: 1px solid var(--line); padding: 20px; }
 }

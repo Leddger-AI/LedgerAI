@@ -1,6 +1,7 @@
 import { useState, useEffect, useCallback } from 'react';
 import { Clock, Copy, Loader2, RefreshCw, Send, GraduationCap, Briefcase, Users, File, XCircle } from 'lucide-react';
 import { getAuthToken } from '../supabaseAuth';
+import { PageHeader, Skeleton } from '../ui';
 
 const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000';
 
@@ -90,13 +91,7 @@ export default function ScheduledFormsView() {
   return (
     <div className="drafts-container">
       <div className="drafts-main-panel">
-        <div className="drafts-header">
-          <h2 style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-            <Clock size={20} style={{ color: 'var(--teal-dark)' }} />
-            Scheduled Form Links
-          </h2>
-          <p>Form links scheduled to go live at a future date and time.</p>
-        </div>
+        <PageHeader title="Scheduled forms" description="Forms that open at a date and time you chose." />
 
         <div style={{ display: 'flex', justifyContent: 'flex-end', marginBottom: '16px' }}>
           <button
@@ -110,9 +105,7 @@ export default function ScheduledFormsView() {
         </div>
 
         {loading ? (
-          <div style={{ display: 'flex', justifyContent: 'center', padding: '40px' }}>
-            <Loader2 size={24} className="animate-spin" />
-          </div>
+          <Skeleton label="Loading scheduled forms" lines={3} />
         ) : error ? (
           <div style={{ textAlign: 'center', padding: '40px', color: 'var(--ink-3)' }}>
             <p>{error}</p>

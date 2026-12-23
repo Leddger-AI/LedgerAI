@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Download, FileSpreadsheet, FileText, File, Clock, Check, Loader2, AlertTriangle } from 'lucide-react';
 import { getAuthToken } from './supabaseAuth';
 import './pages/HomePages.css';
+import { PageHeader } from './ui';
 
 const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000';
 
@@ -78,10 +79,7 @@ export default function ExportView() {
 
   return (
     <div className="home-page">
-      <div className="home-head">
-        <h2>Export</h2>
-        <p>Download your meetings, projects, candidates or team as a file.</p>
-      </div>
+      <PageHeader title="Export" description="Download your meetings, projects, candidates or team as a file." />
 
       {error && <div className="ea-test-status error"><AlertTriangle size={14} />{error}</div>}
 

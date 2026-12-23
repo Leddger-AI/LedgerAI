@@ -1,8 +1,9 @@
 import { useState, useEffect, useCallback, useRef } from 'react';
-import { UserSearch, Plus, Copy, Check, ExternalLink, FileText, Users, Loader2 } from 'lucide-react';
-import { useNavigate } from 'react-router-dom';
+import { UserSearch, Plus, Copy, Check, ExternalLink, FileText, Users } from 'lucide-react';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { getAuthToken } from './supabaseAuth';
 import { migrateToBlocks, blockToField } from './utils/formSchema';
+import { PageHeader, Skeleton } from './ui';
 
 const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000';
 
@@ -109,6 +110,18 @@ export default function SourcingView() {
   const filteredCandidates = candidates.filter(c => `${c.name || ''} ${c.email || ''}`.toLowerCase().includes(candidateSearch.toLowerCase()));
   const activeCount = drafts.filter(d => d.status === 'active').length;
 
+  // The search box links here with the person to open.
+  const wanted = useSearchParams()[0].get('candidate');
+  useEffect(() => {
+    if (wanted) openCandidate(wanted);
+  }, [wanted]);
+  const detailRef = useRef(null);
+  const shownId = selectedCandidate?.candidate.id;
+  useEffect(() => {
+    // Again when the lists above have loaded, because they push it down.
+    if (wanted && shownId === wanted && !loading) detailRef.current?.scrollIntoView({ block: 'start' });
+  }, [wanted, shownId, loading]);
+
   const openCandidate = async id => {
     try {
       const token = await getAuthToken();
@@ -134,18 +147,22 @@ export default function SourcingView() {
     } catch (err) { setCandidateError(err.message); }
   };
 
+  if (loading) {
+    return (
+      <div className="ui-stack">
+        <PageHeader title="Sourcing" />
+        <Skeleton label="Loading forms and candidates" lines={6} />
+      </div>
+    );
+  }
+
   return (
     <div className="sourcing-container">
-      {/* Header */}
-      <div className="section-header">
-        <div>
-          <h2 className="section-title">
-            <UserSearch size={20} style={{ color: 'var(--color-cyan)' }} />
-            Sourcing & Application Templates
-          </h2>
-          <p className="section-subtitle">Build shareable candidate application forms and manage your incoming talent pool</p>
-        </div>
-        <button type="button"
+      <PageHeader
+        title="Sourcing"
+        description="Build application forms to share, and manage the people who apply."
+        actions={(
+          <button type="button"
           className="table-action-btn"
           style={{ display: 'flex', alignItems: 'center', gap: '6px', padding: '8px 16px', backgroundColor: 'rgba(20, 20, 20, 0.06)', borderColor: 'var(--border-color)' }}
           onClick={() => navigate('/recruiter')}
@@ -153,7 +170,8 @@ export default function SourcingView() {
           <Plus size={16} />
           <span>New Template</span>
         </button>
-      </div>
+        )}
+      />
 
       {/* KPI stats */}
       <div className="kpi-grid" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '20px', marginBottom: '24px' }}>
@@ -190,11 +208,7 @@ export default function SourcingView() {
       </div>
 
       {/* Template Cards */}
-      {loading ? (
-        <div style={{ display: 'flex', justifyContent: 'center', padding: '40px' }}>
-          <Loader2 size={24} className="animate-spin" />
-        </div>
-      ) : drafts.length === 0 ? (
+      {drafts.length === 0 ? (
         <div className="glass-panel" style={{ padding: '40px', textAlign: 'center', color: 'var(--text-muted)' }}>
           <FileText size={40} style={{ marginBottom: '12px' }} />
           <h3 style={{ fontSize: '16px', fontWeight: 600, color: 'var(--text-secondary)', marginBottom: '4px' }}>No Templates Yet</h3>
@@ -267,7 +281,7 @@ export default function SourcingView() {
           </button>)}
         </div>}
       </div>
-      {selectedCandidate && <section className="glass-panel" style={{ padding: 24, marginBottom: 24 }} aria-label="Candidate detail">
+      {selectedCandidate && <section ref={detailRef} className="glass-panel" style={{ padding: 24, marginBottom: 24 }} aria-label="Candidate detail">
         <button type="button" onClick={() => setSelectedCandidate(null)}>Close</button>
         <h3>{selectedCandidate.candidate.name || 'Name needs review'}</h3>
         <p>{selectedCandidate.candidate.email || 'Email needs review'}</p>

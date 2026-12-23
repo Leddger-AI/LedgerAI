@@ -1,5 +1,4 @@
 .analytics-page {
-  padding: 24px;
   max-width: 1400px;
   margin: 0 auto;
 }
@@ -592,8 +591,8 @@
   border-radius: 8px;
   font-size: 13px;
   font-weight: 500;
-  border: 1px solid rgba(16, 185, 129, 0.3);
-  background: rgba(16, 185, 129, 0.1);
+  border: 1px solid var(--good-line);
+  background: var(--good-wash);
   color: var(--good);
   cursor: pointer;
   transition: all 0.2s ease;
