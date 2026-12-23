@@ -164,16 +164,18 @@ export default function ScheduledFormsView() {
                 </div>
 
                 {/* Link + Cancel */}
-                <div style={{ display: 'flex', gap: '10px', alignItems: 'center' }}>
-                  <div className="live-link-box" style={{ flex: 1 }}>
+                <div style={{ display: 'flex', gap: '10px', alignItems: 'center', flexWrap: 'wrap' }}>
+                  <div className="live-link-box" style={{ flex: '1 1 220px', minWidth: 0 }}>
                     <input
                       type="text"
                       className="live-link-input"
                       value={`${window.location.origin}/form/${encodeURIComponent(draft.title)}/${draft.draftId}`}
+                      aria-label={`Public link for ${draft.title}`}
                       readOnly
                     />
                     <button
                       type="button"
+                      title="Copy link" aria-label={`Copy link for ${draft.title}`}
                       className="copy-btn"
                       onClick={() => navigator.clipboard?.writeText(`${window.location.origin}/form/${encodeURIComponent(draft.title)}/${draft.draftId}`)?.catch(() => {})}
                     >
