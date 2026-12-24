@@ -1,5 +1,7 @@
 # Email Automation Feature — Complete Implementation
 
+> **Kept for history.** The pages described here were replaced on 24 December 2026. See [phase 8 of the redesign](./redesign-2027/phases/phase-08.md) and [the API list](./backend/api_specs.md).
+
 ## Overview
 
 This document covers the full implementation of the Email Automation feature for LedgerAI. It enables users to save email drafts from the Email Body Editor, view them in a dashboard grid, configure SMTP settings (App Password or OAuth2), send test emails, and run email campaigns with variable substitution from linked spreadsheet data.

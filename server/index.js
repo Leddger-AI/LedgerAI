@@ -51,7 +51,7 @@ const {
 const { safeFrontendUrl } = require('./utils/frontendUrl');
 const { uploadCSVToDrive, uploadJSONToDrive } = require('./utils/googleDriveUpload');
 const { encrypt } = require('./utils/crypto');
-const { buildTransporterFromAccount, resolveEmailAccount } = require('./utils/emailAccount');
+const { APP_PASSWORD_REFUSED, canSend, buildTransporterFromAccount, resolveEmailAccount } = require('./utils/emailAccount');
 const { validateSmtpSettings } = require('./utils/smtpHost');
 const { canonicalizeTemplate, isValidEmail } = require('./utils/emailTemplate');
 const EmailSuppression = require('./models/EmailSuppression');
@@ -91,7 +91,7 @@ app.use(cors({
 // Spreadsheets and campaigns can be large. Sign-in is checked before the larger
 // body is read, so anonymous requests can never use the higher limit.
 app.use(
-  ['/api/spreadsheets', '/api/email/drafts', '/api/email/send', '/api/email/schedule'],
+  ['/api/spreadsheets', '/api/email/drafts', '/api/email/send', '/api/email/schedule', '/api/email/preview', '/api/email/test'],
   verifyToken,
   express.json({ limit: '10mb' })
 );
@@ -1299,27 +1299,28 @@ app.get('/api/spreadsheets/:id', verifyToken, async (req, res) => {
  */
 app.post('/api/spreadsheets', verifyToken, async (req, res) => {
   try {
-    const { name, sheets } = req.body;
+    const { sheets, replace } = req.body;
+    const name = typeof req.body.name === 'string' ? req.body.name.trim().slice(0, 120) : '';
 
     if (!name) {
       return res.status(400).json({ error: 'Spreadsheet name is required' });
     }
 
-    const count = await Spreadsheet.countDocuments({ ownerUid: req.user.uid });
-    if (count >= SPREADSHEET_LIMIT) {
-      return res.status(409).json({
-        error: 'Spreadsheet limit reached',
-        limit: SPREADSHEET_LIMIT,
-        message: `You have reached the maximum of ${SPREADSHEET_LIMIT} saved spreadsheets. Please export and delete existing ones before saving new files.`,
-      });
-    }
-
     const existing = await Spreadsheet.findOne({ ownerUid: req.user.uid, name });
     if (existing) {
+      if (replace !== true) return res.status(409).json({ error: `You already have a file named "${name}". Choose another name.` });
       existing.sheets = sheets;
       existing.updatedAt = new Date();
       await existing.save();
       return res.json({ message: 'Spreadsheet updated', spreadsheet: existing });
+    }
+
+    const count = await Spreadsheet.countDocuments({ ownerUid: req.user.uid });
+    if (count >= SPREADSHEET_LIMIT) {
+      return res.status(409).json({
+        error: `You can keep ${SPREADSHEET_LIMIT} files. Delete one in Files to save another.`,
+        limit: SPREADSHEET_LIMIT,
+      });
     }
 
     const newDoc = await Spreadsheet.create({
@@ -1330,6 +1331,7 @@ app.post('/api/spreadsheets', verifyToken, async (req, res) => {
 
     res.json({ message: 'Spreadsheet saved', spreadsheet: newDoc });
   } catch (error) {
+    if (error.code === 11000) return res.status(409).json({ error: 'You already have a file with this name. Choose another name.' });
     console.error('Error saving spreadsheet:', error);
     res.status(500).json({ error: 'Failed to save spreadsheet' });
   }
@@ -1358,6 +1360,7 @@ app.put('/api/spreadsheets/:id', verifyToken, async (req, res) => {
 
     res.json({ message: 'Spreadsheet updated', spreadsheet: doc });
   } catch (error) {
+    if (error.code === 11000) return res.status(409).json({ error: 'You already have a file with this name. Choose another name.' });
     console.error('Error updating spreadsheet:', error);
     res.status(500).json({ error: 'Failed to update spreadsheet' });
   }
@@ -1873,6 +1876,17 @@ function sanitizeBodyHtml(html) {
     .slice(0, 500000);
 }
 
+/** The composer's choices, when they are of the right kind. */
+function draftChoices({ accountId, mapping }) {
+  const choices = {};
+  if (accountId === null || (typeof accountId === 'string' && /^[a-f\d]{24}$/i.test(accountId))) choices.accountId = accountId;
+  if (mapping && typeof mapping === 'object' && !Array.isArray(mapping)) {
+    choices.mapping = Object.fromEntries(Object.entries(mapping).slice(0, 100)
+      .filter(([key, value]) => /^[a-z0-9_]+$/.test(key) && typeof value === 'string'));
+  }
+  return choices;
+}
+
 app.post('/api/email/drafts', verifyToken, async (req, res) => {
   try {
     const { subject, bodyHtml, variables, dataSourceType, dataSourceFile, dataSourceSheetId } = req.body;
@@ -1889,6 +1903,7 @@ app.post('/api/email/drafts', verifyToken, async (req, res) => {
       dataSourceType: dataSourceType || 'none',
       dataSourceFile: dataSourceFile || null,
       dataSourceSheetId: dataSourceSheetId || null,
+      ...draftChoices(req.body),
     });
 
     res.json({ message: 'Draft saved', draft });
@@ -1910,7 +1925,12 @@ app.get('/api/email/drafts', verifyToken, async (req, res) => {
         bodyPreview: { $substrCP: [{ $ifNull: ['$bodyHtml', ''] }, 0, 2000] },
       } },
     ]);
-    res.json({ drafts });
+    const used = await EmailCampaign.aggregate([
+      { $match: { ownerUid: req.user.uid, draftId: { $in: drafts.map((d) => d._id) }, status: { $nin: ['cancelled', 'draft', 'scheduled'] } } },
+      { $group: { _id: '$draftId', lastSentAt: { $max: { $ifNull: ['$startedAt', '$createdAt'] } } } },
+    ]);
+    const last = new Map(used.map((u) => [String(u._id), u.lastSentAt]));
+    res.json({ drafts: drafts.map((d) => ({ ...d, lastSentAt: last.get(String(d._id)) || null })) });
   } catch (error) {
     console.error('Error fetching email drafts:', error);
     res.status(500).json({ error: 'Failed to fetch drafts' });
@@ -1950,6 +1970,7 @@ app.put('/api/email/drafts/:id', verifyToken, async (req, res) => {
     if (dataSourceType !== undefined) draft.dataSourceType = dataSourceType;
     if (dataSourceFile !== undefined) draft.dataSourceFile = dataSourceFile;
     if (dataSourceSheetId !== undefined) draft.dataSourceSheetId = dataSourceSheetId;
+    Object.assign(draft, draftChoices(req.body));
     draft.updatedAt = new Date();
     await draft.save();
 
@@ -2014,6 +2035,7 @@ function formatAccountResponse(account) {
     clientId: account.clientId || '',
     isDefault: account.isDefault,
     isActive: account.isActive,
+    canSend: canSend(account),
     hasAppPassword: !!account.appPassword,
     hasRefreshToken: !!account.refreshToken,
     hasClientSecret: !!account.clientSecret,
@@ -2024,7 +2046,7 @@ app.get('/api/email/accounts', verifyToken, async (req, res) => {
   try {
     await migrateLegacyEmailConfig(req.user.uid);
     const accounts = await EmailAccount.find({ ownerUid: req.user.uid }).sort({ isDefault: -1, createdAt: 1 });
-    res.json({ accounts: accounts.map(formatAccountResponse) });
+    res.json({ accounts: accounts.map(formatAccountResponse), appPasswords: canSend({ authMethod: 'app_password' }) });
   } catch (error) {
     console.error('Error fetching email accounts:', error);
     res.status(500).json({ error: 'Failed to fetch email accounts' });
@@ -2056,6 +2078,7 @@ app.post('/api/email/accounts', verifyToken, async (req, res) => {
       isDefault: count === 0,
     };
 
+    if (!canSend({ authMethod })) return res.status(400).json({ error: APP_PASSWORD_REFUSED });
     if (authMethod === 'app_password') {
       validateSmtpSettings(accountData.smtpHost, accountData.smtpPort);
       if (!appPassword) return res.status(400).json({ error: 'appPassword is required for app_password auth' });
@@ -2183,6 +2206,10 @@ app.post('/api/email/accounts/:id/test', verifyToken, async (req, res) => {
 app.post('/api/email/test', verifyToken, async (req, res) => {
   try {
     await migrateLegacyEmailConfig(req.user.uid);
+    if (req.body?.draftId) {
+      const to = await require('./utils/emailCampaignFlow').sendTest(req.user.uid, req.body);
+      return res.json({ message: 'Test email sent successfully', to });
+    }
     const { accountId } = req.body || {};
     const account = await resolveEmailAccount(EmailAccount, req.user.uid, accountId);
     if (!account) {
@@ -2200,11 +2227,23 @@ app.post('/api/email/test', verifyToken, async (req, res) => {
     res.json({ message: 'Test email sent successfully' });
   } catch (error) {
     console.error('Error sending test email:', error);
-    res.status(500).json({ error: 'Failed to send test email: ' + error.message });
+    res.status(error.status || 500).json({ error: error.status ? error.message : 'Failed to send test email: ' + error.message });
   }
 });
 
 // --- Email Send (Campaign) ---
+
+// What sending would do. Its `review` value has to come back with the send
+// request, so nothing can be sent that was not looked at first.
+app.post('/api/email/preview', verifyToken, async (req, res) => {
+  try {
+    await migrateLegacyEmailConfig(req.user.uid);
+    res.json(await require('./utils/emailCampaignFlow').previewCampaign(req.user.uid, req.body));
+  } catch (err) {
+    if (!err.status) console.error('Error previewing emails:', err);
+    res.status(err.status || 500).json({ error: err.status ? err.message : 'The emails could not be prepared. Try again.' });
+  }
+});
 
 app.post('/api/email/send', verifyToken, async (req, res) => {
   try {
@@ -2212,7 +2251,7 @@ app.post('/api/email/send', verifyToken, async (req, res) => {
     const { campaign, existing } = await require('./utils/emailCampaignFlow').createCampaign(req.user.uid, req.body, false);
     res.status(202).json({ message: existing ? 'Campaign already queued' : 'Campaign queued', campaignId: campaign._id, status: campaign.status, totalRecipients: campaign.recipients.length });
   } catch (err) {
-    console.error('Error queueing email campaign:', err);
+    if (!err.status) console.error('Error queueing email campaign:', err);
     res.status(err.status || 500).json({ error: err.message });
   }
 });
@@ -2221,7 +2260,7 @@ app.post('/api/email/send', verifyToken, async (req, res) => {
 
 app.get('/api/email/suppressions', verifyToken, async (req, res) => {
   try {
-    const list = await EmailSuppression.find({ ownerUid: req.user.uid }).sort({ createdAt: -1 }).limit(500);
+    const list = await EmailSuppression.find({ ownerUid: req.user.uid }).sort({ createdAt: -1 }).limit(5000).select('email reason createdAt').lean();
     res.json({ suppressions: list });
   } catch (error) {
     console.error('Error fetching suppressions:', error);
@@ -2232,10 +2271,12 @@ app.get('/api/email/suppressions', verifyToken, async (req, res) => {
 app.post('/api/email/suppressions', verifyToken, async (req, res) => {
   try {
     const { email, reason } = req.body || {};
+    if (reason && !['unsubscribed', 'bounced', 'complained', 'manual'].includes(reason)) return res.status(400).json({ error: 'Invalid reason' });
     if (!isValidEmail(email)) return res.status(400).json({ error: 'Valid email is required' });
     const doc = await EmailSuppression.findOneAndUpdate(
       { ownerUid: req.user.uid, email: String(email).toLowerCase().trim() },
-      { reason: reason || 'manual' },
+      // Someone who unsubscribed stays unsubscribed.
+      { $setOnInsert: { reason: reason || 'manual' } },
       { upsert: true, new: true, setDefaultsOnInsert: true }
     );
     res.status(201).json({ suppression: doc });
@@ -2247,7 +2288,10 @@ app.post('/api/email/suppressions', verifyToken, async (req, res) => {
 
 app.delete('/api/email/suppressions/:email', verifyToken, async (req, res) => {
   try {
-    await EmailSuppression.deleteOne({ ownerUid: req.user.uid, email: String(req.params.email).toLowerCase() });
+    const which = { ownerUid: req.user.uid, email: String(req.params.email).toLowerCase() };
+    const found = await EmailSuppression.findOne(which);
+    if (found && found.reason !== 'manual') return res.status(409).json({ error: 'This person asked not to be emailed, so the address stays on the list.' });
+    await EmailSuppression.deleteOne(which);
     res.json({ message: 'Removed from suppression list' });
   } catch (error) {
     console.error('Error removing suppression:', error);
@@ -2342,6 +2386,21 @@ app.get('/api/email/send-log/:campaignId', verifyToken, async (req, res) => {
   }
 });
 
+// A list needs numbers, not up to 500 people per row.
+const countOf = (...statuses) => ({ $size: { $filter: { input: '$recipients', cond: { $in: ['$$this.status', statuses] } } } });
+const campaignRows = (match, sort, skipped = countOf('suppressed')) => EmailCampaign.aggregate([
+  { $match: match }, { $sort: sort }, { $limit: 200 },
+  // Campaigns from before messages were frozen take the subject of their draft.
+  { $lookup: { from: EmailDraft.collection.name, localField: 'draftId', foreignField: '_id', as: 'draft' } },
+  { $project: {
+    name: 1, status: 1, draftId: 1, parentCampaignId: 1, scheduledAt: 1, startedAt: 1, sentAt: 1, createdAt: 1, lastError: 1,
+    senderEmail: '$snapshot.senderEmail',
+    subject: { $ifNull: ['$snapshot.subject', { $first: '$draft.subject' }] },
+    total: { $size: '$recipients' }, sent: countOf('sent', 'opened'), failed: countOf('failed'), skipped,
+    unclear: countOf('unknown'), waiting: countOf('pending', 'sending'), firstPeople: { $slice: ['$recipients.email', 3] },
+  } },
+]);
+
 app.get('/api/email/campaigns', verifyToken, async (req, res) => {
   try {
     const allowed = new Set(['queued', 'scheduled', 'sending', 'sent', 'partial', 'failed', 'needs_review', 'cancelled']);
@@ -2349,10 +2408,7 @@ app.get('/api/email/campaigns', verifyToken, async (req, res) => {
     if (statuses.some(status => !allowed.has(status))) return res.status(400).json({ error: 'Invalid status filter' });
     const filter = { ownerUid: req.user.uid };
     if (statuses.length) filter.status = { $in: statuses };
-    const campaigns = await EmailCampaign.find(filter)
-      .populate('draftId', 'subject dataSourceFile')
-      .sort({ createdAt: -1 }).limit(100);
-    res.json({ campaigns });
+    res.json({ campaigns: await campaignRows(filter, { createdAt: -1 }) });
   } catch (error) {
     console.error('Error fetching campaigns:', error);
     res.status(500).json({ error: 'Failed to fetch campaigns' });
@@ -2369,10 +2425,31 @@ app.get('/api/email/campaigns/:id', verifyToken, async (req, res) => {
     if (!campaign) {
       return res.status(404).json({ error: 'Campaign not found' });
     }
-    res.json({ campaign });
+    // Who was already tried again, so nobody gets the same email a third time by mistake.
+    const retries = await EmailCampaign.find({ ownerUid: req.user.uid, parentCampaignId: campaign._id })
+      .select('createdAt recipients.email').sort({ createdAt: 1 }).lean();
+    res.json({ campaign, retries: retries.map((r) => ({ _id: r._id, createdAt: r.createdAt, people: r.recipients.map((p) => p.email) })) });
   } catch (error) {
     console.error('Error fetching campaign:', error);
     res.status(500).json({ error: 'Failed to fetch campaign' });
+  }
+});
+
+// The email one person got, or will get, made from the message as it was kept.
+app.get('/api/email/campaigns/:id/recipients/:recipientId', verifyToken, async (req, res) => {
+  try {
+    if (!isValidObjectId(req.params.id) || !isValidObjectId(req.params.recipientId)) return res.status(400).json({ error: 'Invalid id format' });
+    const campaign = await EmailCampaign.findOne({ _id: req.params.id, ownerUid: req.user.uid }).lean();
+    const recipient = campaign?.recipients.find((r) => String(r._id) === req.params.recipientId);
+    if (!recipient) return res.status(404).json({ error: 'Email not found' });
+    if (!campaign.snapshot?.subject && !campaign.snapshot?.bodyHtml) return res.status(404).json({ error: 'The text of this older email was not kept.' });
+    let email;
+    try { email = require('./utils/emailCampaignFlow').composeMessage({ message: campaign.snapshot, from: campaign.snapshot.senderEmail, recipient }); }
+    catch (err) { return res.status(422).json({ error: `This email could not be made: ${err.message}` }); }
+    res.json({ email });
+  } catch (error) {
+    console.error('Error showing a sent email:', error);
+    res.status(500).json({ error: 'The email could not be shown' });
   }
 });
 
@@ -2433,23 +2510,66 @@ app.post('/api/email/schedule', verifyToken, async (req, res) => {
     const { campaign, existing } = await require('./utils/emailCampaignFlow').createCampaign(req.user.uid, req.body, true);
     res.json({ message: existing ? 'Campaign already scheduled' : 'Campaign scheduled successfully', campaignId: campaign._id, status: campaign.status, scheduledAt: campaign.scheduledAt });
   } catch (err) {
-    console.error('Error scheduling campaign:', err);
+    if (!err.status) console.error('Error scheduling campaign:', err);
     res.status(err.status || 500).json({ error: err.message });
   }
 });
 
 app.get('/api/email/scheduled', verifyToken, async (req, res) => {
   try {
-    const campaigns = await EmailCampaign.find({
-      ownerUid: req.user.uid,
-      status: 'scheduled',
-    })
-      .populate('draftId', 'subject')
-      .sort({ scheduledAt: 1 });
-    res.json({ campaigns });
+    // Nothing is marked before it is sent, so those who will be skipped are counted now.
+    const stopped = (await EmailSuppression.find({ ownerUid: req.user.uid }).select('email').lean()).map((s) => s.email);
+    const willSkip = { $size: { $filter: { input: '$recipients', cond: { $in: [{ $toLower: '$$this.email' }, stopped] } } } };
+    res.json({ campaigns: await campaignRows({ ownerUid: req.user.uid, status: 'scheduled' }, { scheduledAt: 1 }, willSkip) });
   } catch (error) {
     console.error('Error fetching scheduled campaigns:', error);
     res.status(500).json({ error: 'Failed to fetch scheduled campaigns' });
+  }
+});
+
+app.put('/api/email/schedule/:campaignId', verifyToken, async (req, res) => {
+  try {
+    if (!isValidObjectId(req.params.campaignId)) return res.status(400).json({ error: 'Invalid campaign id format' });
+    const scheduledAt = new Date(req.body?.scheduledAt || NaN);
+    if (!Number.isFinite(scheduledAt.getTime())) return res.status(400).json({ error: 'Choose a date and a time.' });
+    if (scheduledAt <= new Date()) return res.status(400).json({ error: 'That time has passed. Choose a later one.' });
+    const which = { _id: req.params.campaignId, ownerUid: req.user.uid };
+    // The worker only takes a campaign whose time has come, so moving the time first is safe.
+    const campaign = await EmailCampaign.findOneAndUpdate({ ...which, status: 'scheduled' }, { $set: { scheduledAt } }, { returnDocument: 'after' });
+    if (!campaign) {
+      const exists = await EmailCampaign.exists(which);
+      return res.status(exists ? 409 : 404).json({ error: exists ? 'These emails are no longer waiting to be sent.' : 'Campaign not found' });
+    }
+    await scheduleCampaign(String(campaign._id), scheduledAt);
+    res.json({ scheduledAt: campaign.scheduledAt });
+  } catch (error) {
+    console.error('Error moving scheduled campaign:', error);
+    res.status(500).json({ error: 'The time could not be changed. Try again.' });
+  }
+});
+
+// Takes a scheduled mailing back to the composer: nothing is sent, and the
+// message is a draft again exactly as it was scheduled.
+app.post('/api/email/schedule/:campaignId/edit', verifyToken, async (req, res) => {
+  try {
+    if (!isValidObjectId(req.params.campaignId)) return res.status(400).json({ error: 'Invalid campaign id format' });
+    const which = { _id: req.params.campaignId, ownerUid: req.user.uid };
+    const campaign = await EmailCampaign.findOneAndUpdate({ ...which, status: 'scheduled' }, { $set: { status: 'cancelled' } }, { returnDocument: 'after' });
+    if (!campaign) {
+      const exists = await EmailCampaign.exists(which);
+      return res.status(exists ? 409 : 404).json({ error: exists ? 'These emails are no longer waiting to be sent.' : 'Campaign not found' });
+    }
+    await cancelScheduledCampaign(String(campaign._id)).catch((err) => console.error('Could not remove cancelled Agenda job:', err));
+    let draft = await EmailDraft.findOne({ _id: campaign.draftId, ownerUid: req.user.uid });
+    const { subject, bodyHtml } = campaign.snapshot || {};
+    if ((subject || bodyHtml) && (!draft || draft.subject !== subject || draft.bodyHtml !== bodyHtml)) {
+      draft = await EmailDraft.create({ ownerUid: req.user.uid, subject, bodyHtml, accountId: campaign.accountId });
+    }
+    if (!draft) return res.status(404).json({ error: 'The message of this older email no longer exists. The schedule was cancelled.' });
+    res.json({ draftId: draft._id });
+  } catch (error) {
+    console.error('Error reopening scheduled campaign:', error);
+    res.status(500).json({ error: 'The emails could not be opened. Try again.' });
   }
 });
 

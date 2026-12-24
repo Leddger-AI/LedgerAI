@@ -1,6 +1,6 @@
 # 07 — Roster Studio & Cloud Spreadsheet Storage
 
-> **Status:** Production-Ready | **Files:** [`src/LedgerSpreadsheet.jsx`](../../src/LedgerSpreadsheet.jsx), [`src/RosterStudioView.jsx`](../../src/RosterStudioView.jsx), [`src/FilesView.jsx`](../../src/FilesView.jsx), [`server/models/Spreadsheet.js`](../../server/models/Spreadsheet.js)
+> **Status:** Production-Ready | **Files:** [`src/pages/RosterPage.jsx`](../../src/pages/RosterPage.jsx), [`src/FilesView.jsx`](../../src/FilesView.jsx), [`server/models/Spreadsheet.js`](../../server/models/Spreadsheet.js)
 
 ---
 
@@ -11,11 +11,11 @@
 
 ## 2. Architecture & Implementation
 - **In-Browser Engine:** Powered by **`@fortune-sheet/react`**, **`luckyexcel`** (`.xlsx` import), and **`xlsx`** (SheetJS `.xlsx` export).
-- **Document Storage (`server/models/Spreadsheet.js`):** Stores `{ ownerUid, name, sheets, timestamps }` in MongoDB, handling both dense `data` matrices and sparse `celldata` arrays.
+- **Document Storage (`server/models/Spreadsheet.js`):** Stores `{ ownerUid, name, sheets, timestamps }` in MongoDB, handling both dense `data` matrices and sparse `celldata` arrays. The grid opens from `celldata` only, so `RosterPage.jsx` always makes it from `data`.
 - **20-File Quota & Export-Before-Delete:**
   - `POST /api/spreadsheets` enforces a hard **20-workbook limit** per `ownerUid` via `countDocuments()`, returning HTTP `409 Conflict` when exceeded.
-  - `LedgerSpreadsheet.jsx` provides an Export-before-Delete modal that exports `.xlsx` locally via SheetJS before deleting from MongoDB.
-- **Campaign Header Extraction:** `GET /api/spreadsheets/:id/headers` extracts normalized column headers from either dense `data` or sparse `celldata` for `EmailAutomationView`.
+  - Files downloads a file as `.xlsx` and deletes it after a question.
+- **Campaign Header Extraction:** `GET /api/spreadsheets/:id/headers` extracts normalized column headers from either dense `data` or sparse `celldata`.
 
 ---
 

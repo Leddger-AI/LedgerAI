@@ -6,7 +6,6 @@ import { join } from 'node:path';
 // Colours that are data or pictures, not our interface. The number is how
 // many lines each file may have: lower it when some go, never raise it.
 const ALLOWED = {
-  'src/ExcelCampaignGrid.jsx': 9, // theme values the grid library calculates with
   'src/pages/DashboardHome.jsx': 14, // the illustration; phase 4 removes it
   'src/pages/LoginDashboard.jsx': 4, // Google's logo
 };

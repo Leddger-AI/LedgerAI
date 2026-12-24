@@ -112,10 +112,10 @@ Below are the HTTP endpoints exposed by the Leddger AI backend server (default: 
 * **Response**: `{ "spreadsheet": { "_id": "...", "name": "...", "sheets": [...], ... } }`
 
 ### `POST /api/spreadsheets`
-* **Description**: Saves a new spreadsheet. Enforces 20-file limit.
+* **Description**: Saves a new spreadsheet. Enforces 20-file limit. A name that is in use answers `409`, unless `"replace": true` is sent.
 * **Request Body**: `{ "name": "Q4 Team Roster", "sheets": [...] }`
 * **Response (success)**: `{ "message": "Spreadsheet saved", "spreadsheet": { ... } }`
-* **Response (limit reached — 409)**: `{ "error": "Spreadsheet limit reached", "limit": 20, "message": "..." }`
+* **Response (limit reached — 409)**: `{ "error": "You can keep 20 files. Delete one in Files to save another.", "limit": 20 }`
 
 ### `PUT /api/spreadsheets/:id`
 * **Description**: Updates an existing spreadsheet by ID.
@@ -224,3 +224,43 @@ Send `{ "resolved": false }` to open the alert again.
 
 ### `PATCH /api/interviews/:id`, `GET /api/interviews/:id/ics`
 * `status` is `scheduled`, `completed` or `cancelled`. The second one downloads the calendar file.
+
+---
+
+## ✉️ 9. Email (all Protected)
+
+> Drafts, senders and mailings are stored in MongoDB. Nothing is sent without a review.
+
+### `GET /api/email/drafts`, `POST /api/email/drafts`, `PUT /api/email/drafts/:id`
+* A draft holds `subject`, `bodyHtml`, `accountId`, `dataSourceSheetId` and `mapping` (`{ variable: column }`, with `_email` for the column of addresses). The list adds `lastSentAt`, which ignores scheduled mailings.
+
+### `GET /api/email/accounts`
+* **Response**: `{ accounts: [{ id, email, isDefault, canSend, ... }], appPasswords }`. `appPasswords` is `false` where `EMAIL_TRANSPORT=gmail_api`; there only senders connected with Google can send, and `POST` refuses app passwords with `400`.
+
+### `POST /api/email/preview`
+* **Request Body**: `{ draftId, accountId, recipients: [{ email, name, variables }] }`, 500 people at most.
+* **Response**: `{ review, from, subject, total, willSend, skipped: [{ email, reason }], missing, blank, emails, leftToday }`. `emails` holds the first three real emails, `missing` the variables nobody has a value for, `blank` those that are empty for some people.
+
+### `POST /api/email/test`
+* The same body. Sends one filled-in email to the sender's own address and answers `{ to }`.
+
+### `POST /api/email/send`, `POST /api/email/schedule`
+* The body of the preview plus its `review`, a `requestId` (a repeated one sends nothing twice), and `scheduledAt` for the second one. Without `review` the answer is `400`. When the message, the sender or the people changed since, it is `409`.
+
+### `GET /api/email/scheduled`, `PUT /api/email/schedule/:campaignId`, `DELETE /api/email/schedule/:campaignId`
+* Lists mailings that wait, changes the time (`{ scheduledAt }`), or cancels one. `skipped` counts people who would be skipped now.
+
+### `POST /api/email/schedule/:campaignId/edit`
+* Takes the mailing off the schedule and answers `{ draftId }` with the message to edit.
+
+### `GET /api/email/campaigns`, `GET /api/email/campaigns/:id`
+* The list has counts per mailing, not the people. One mailing has `recipients` with a status each, and `retries: [{ _id, createdAt, people }]`.
+
+### `GET /api/email/campaigns/:id/recipients/:recipientId`
+* The email this person got or will get, `{ email: { from, to, subject, html } }`.
+
+### `POST /api/email/campaigns/:id/retry`
+* **Request Body**: `{ recipientIds, includeUnknown, requestId }`. Only people who did not get the email. Those without a clear answer from the mail server need `includeUnknown: true`.
+
+### `GET /api/email/suppressions`, `POST /api/email/suppressions`, `DELETE /api/email/suppressions/:email`
+* People who get no emails. Only entries with the reason `manual` can be removed; others answer `409`.

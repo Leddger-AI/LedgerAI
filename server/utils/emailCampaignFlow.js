@@ -4,10 +4,11 @@ const EmailDraft = require('../models/EmailDraft');
 const EmailAccount = require('../models/EmailAccount');
 const EmailSuppression = require('../models/EmailSuppression');
 const supabase = require('../supabaseClient');
-const { resolveEmailAccount, buildTransporterFromAccount } = require('./emailAccount');
-const { substituteTemplateVars, isValidEmail } = require('./emailTemplate');
+const { APP_PASSWORD_REFUSED, canSend, resolveEmailAccount, buildTransporterFromAccount } = require('./emailAccount');
+const { normalizeVariableKey, substituteTemplateVars, isValidEmail } = require('./emailTemplate');
 
 const error = (status, message) => Object.assign(new Error(message), { status });
+const DAILY_LIMIT = 2000;
 const terminal = ['sent', 'partial', 'failed', 'needs_review', 'cancelled'];
 const escapeHtml = value => String(value ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
 
@@ -61,6 +62,61 @@ function validateInput(body, scheduled) {
   return date;
 }
 
+/** The message, the sender and the people of one mailing, read once and checked. */
+async function prepare(ownerUid, body) {
+  const draft = await EmailDraft.findOne({ _id: body.draftId, ownerUid });
+  if (!draft) throw error(404, 'Draft not found');
+  if (!/\S/.test(String(draft.bodyHtml).replace(/<(?!img)[^>]*>|&nbsp;/gi, ''))) throw error(400, 'The message is still empty.');
+  const account = await resolveEmailAccount(EmailAccount, ownerUid, body.accountId);
+  if (!account) throw error(400, 'No email account configured. Please add an email account first.');
+  if (!canSend(account)) throw error(400, `${APP_PASSWORD_REFUSED} (${account.email})`);
+  const recipients = body.recipients.map(r => ({ email: r.email.trim(), name: r.name || '', variables: r.variables || {}, status: 'pending' }));
+  const seen = new Set();
+  for (const { email } of recipients) {
+    if (seen.has(email.toLowerCase())) throw error(400, `${email} is on the list more than once`);
+    seen.add(email.toLowerCase());
+  }
+  const message = { subject: draft.subject, bodyHtml: draft.bodyHtml, senderEmail: account.email };
+  // Stands for exactly what was reviewed: change one word, the sender or one
+  // person, and it is a different value.
+  const content = [message, String(account._id), recipients.map(r => [r.email, Object.entries(r.variables).sort(([a], [b]) => (a < b ? -1 : 1))])];
+  const review = crypto.createHash('sha256').update(JSON.stringify(content)).digest('hex');
+  return { draft, account, recipients, message, review };
+}
+
+/** What sending would do, without sending: who gets what, who is skipped and why. */
+async function previewCampaign(ownerUid, body) {
+  validateInput(body, false);
+  const { account, recipients, message, review } = await prepare(ownerUid, body);
+  const stopped = await EmailSuppression.find({ ownerUid, email: { $in: recipients.map(r => r.email.toLowerCase()) } }).lean();
+  const reasons = new Map(stopped.map(s => [s.email, s.reason]));
+  const going = recipients.filter(r => !reasons.has(r.email.toLowerCase()));
+  const used = variablesIn(message);
+  const lacking = test => used.flatMap(variable => {
+    const people = going.filter(r => test(valueOf(r, variable))).map(r => r.email);
+    return people.length ? [{ variable, count: people.length, people: people.slice(0, 5) }] : [];
+  });
+  const missing = lacking(value => value === undefined);
+  return {
+    review, from: account.email, subject: message.subject, total: recipients.length, willSend: going.length,
+    skipped: recipients.filter(r => reasons.has(r.email.toLowerCase())).map(r => ({ email: r.email, reason: reasons.get(r.email.toLowerCase()) })),
+    missing, blank: lacking(value => value !== undefined && !String(value ?? '').trim()),
+    emails: missing.length ? [] : going.slice(0, 3).map(r => composeMessage({ message, from: account.email, recipient: r })),
+    leftToday: Math.max(0, DAILY_LIMIT - await sentInLastDay(ownerUid)),
+  };
+}
+
+/** One person's email, sent to the sender instead. */
+async function sendTest(ownerUid, body) {
+  validateInput(body, false);
+  const { account, recipients, message } = await prepare(ownerUid, body);
+  const { subject, html } = composeMessage({ message, from: account.email, recipient: recipients[0] });
+  const transporter = await buildTransporterFromAccount(account);
+  try { await transporter.sendMail({ from: account.email, to: account.email, subject, html }); }
+  catch (err) { throw error(502, explain(err, account)); }
+  return account.email;
+}
+
 async function createCampaign(ownerUid, body, scheduled) {
   if (body?.requestId && (typeof body.requestId !== 'string' || body.requestId.length > 100)) throw error(400, 'Invalid requestId');
   if (body?.requestId) {
@@ -68,18 +124,16 @@ async function createCampaign(ownerUid, body, scheduled) {
     if (existing) return { campaign: existing, existing: true };
   }
   const sendAt = validateInput(body, scheduled);
-  const draft = await EmailDraft.findOne({ _id: body.draftId, ownerUid });
-  if (!draft) throw error(404, 'Draft not found');
-  const account = await resolveEmailAccount(EmailAccount, ownerUid, body.accountId);
-  if (!account) throw error(400, 'No email account configured. Please add an email account first.');
-  const recipients = body.recipients.map(r => ({ email: r.email.trim(), name: r.name || '', variables: r.variables || {}, status: 'pending' }));
+  const { draft, account, recipients, message, review } = await prepare(ownerUid, body);
+  if (!body.review) throw error(400, 'Review the emails before sending them.');
+  if (body.review !== review) throw error(409, 'The message, the sender or the people changed after your review. Look at the emails again.');
   let campaign;
   try {
     campaign = await EmailCampaign.create({
-      ownerUid, name: body.campaignName || `Campaign ${new Date().toLocaleDateString()}`,
+      ownerUid, name: body.campaignName || draft.subject || 'Untitled email',
       draftId: draft._id, accountId: account._id, requestId: body.requestId || undefined,
       status: scheduled ? 'scheduled' : 'queued', scheduledAt: sendAt,
-      snapshot: { subject: draft.subject, bodyHtml: draft.bodyHtml, senderEmail: account.email }, recipients,
+      snapshot: message, recipients,
     });
   } catch (err) {
     if (err.code === 11000 && body.requestId) {
@@ -100,12 +154,47 @@ async function createCampaign(ownerUid, body, scheduled) {
   return { campaign, existing: false };
 }
 
+function variablesIn({ subject, bodyHtml }) {
+  return [...new Set([...`${subject} ${bodyHtml}`.matchAll(/{{\s*([^{}]*?)\s*}}/g)].map(([, name]) => normalizeVariableKey(name) || name))];
+}
+const valueOf = (recipient, variable) => {
+  const found = Object.entries(recipient.variables || {}).find(([key]) => normalizeVariableKey(key) === variable);
+  return found && (found[1] ?? '');
+};
+
 function renderMessage(snapshot, recipient) {
   const subject = substituteTemplateVars(snapshot.subject, recipient.variables);
   const html = substituteTemplateVars(snapshot.bodyHtml, Object.fromEntries(Object.entries(recipient.variables || {}).map(([key, value]) => [key, escapeHtml(value)])));
   const leftover = /{{[^{}]*}}/.exec(`${subject} ${html}`);
   if (leftover) throw new Error(`Unmapped variable ${leftover[0]}`);
   return { subject, html };
+}
+
+/**
+ * The email one person gets. Sending, the review and the test all use this, so
+ * what is shown is what is sent. Only a sent email has a token: without one
+ * the unsubscribe link opens the page but cannot unsubscribe anybody.
+ */
+function composeMessage({ message, from, recipient, token }) {
+  const { subject, html } = renderMessage(message, recipient);
+  const url = `${(process.env.FRONTEND_URL || 'http://localhost:5173').replace(/\/$/, '')}/unsubscribe${token ? `?token=${encodeURIComponent(token)}` : ''}`;
+  return { from, to: recipient.email, subject, html: `<div style="font-family:Arial,Helvetica,sans-serif;font-size:15px;line-height:1.5;color:#222;">${html}</div><br><p style="font-family:Arial,Helvetica,sans-serif;font-size:12px;color:#666;">Don't want these emails? <a href="${url}">Unsubscribe</a></p>` };
+}
+
+async function sentInLastDay(ownerUid) {
+  const since = { $gte: new Date(Date.now() - 86400000) };
+  const recent = await EmailCampaign.aggregate([
+    { $match: { ownerUid, $or: [{ startedAt: since }, { startedAt: null, createdAt: since }] } },
+    { $group: { _id: null, total: { $sum: '$sentCount' } } },
+  ]);
+  return recent[0]?.total || 0;
+}
+
+/** What went wrong, in words that say what to do. */
+function explain(err, account) {
+  if (err.code === 'EAUTH') return `The mail server refused the sign-in of ${account.email}. Check its app password in Settings, Email accounts.`;
+  if (['ENOTFOUND', 'EDNS', 'ECONNREFUSED', 'ESOCKET'].includes(err.code)) return `The mail server of ${account.email} could not be reached.`;
+  return err.message;
 }
 
 async function updateRecipient(campaignId, recipientId, status, fields = {}) {
@@ -162,6 +251,7 @@ async function processCampaign(campaignId) {
     if (campaign.snapshot?.senderEmail !== account.email) {
       await EmailCampaign.updateOne({ _id: campaign._id }, { $set: { 'snapshot.senderEmail': account.email } });
     }
+    let refused = null;
     for (const recipient of campaign.recipients) {
       if (recipient.status !== 'pending') continue;
       const claimed = await EmailCampaign.updateOne(
@@ -173,20 +263,11 @@ async function processCampaign(campaignId) {
       try {
         const suppressed = await EmailSuppression.exists({ ownerUid: campaign.ownerUid, email: recipient.email.toLowerCase() });
         if (suppressed) { await updateRecipient(campaign._id, recipient._id, 'suppressed'); continue; }
-        const recent = await EmailCampaign.aggregate([
-          { $match: { ownerUid: campaign.ownerUid, $or: [
-            { startedAt: { $gte: new Date(Date.now() - 86400000) } },
-            { startedAt: null, createdAt: { $gte: new Date(Date.now() - 86400000) } },
-          ] } },
-          { $group: { _id: null, total: { $sum: '$sentCount' } } },
-        ]);
-        if ((recent[0]?.total || 0) >= 2000) throw new Error('Daily send limit reached');
-        const { subject, html } = renderMessage(draft, recipient);
+        if (await sentInLastDay(campaign.ownerUid) >= DAILY_LIMIT) throw new Error('Daily send limit reached');
+        if (refused) throw refused;
         const token = unsubscribeToken(campaign._id, recipient.email);
-        const url = `${(process.env.FRONTEND_URL || 'http://localhost:5173').replace(/\/$/, '')}/unsubscribe?token=${encodeURIComponent(token)}`;
         const oneClickUrl = `${publicApiBaseUrl()}/api/email/unsubscribe/one-click?token=${encodeURIComponent(token)}`;
-        const bodyHtml = `${html}<br><br><p style="font-size:12px;color:#888;">Don't want these emails? <a href="${url}">Unsubscribe</a></p>`;
-        await transporter.sendMail({ from: account.email, to: recipient.email, subject, html: bodyHtml,
+        await transporter.sendMail({ ...composeMessage({ message: draft, from: account.email, recipient, token }),
           headers: { 'List-Unsubscribe': `<${oneClickUrl}>`, 'List-Unsubscribe-Post': 'List-Unsubscribe=One-Click' } });
         smtpAccepted = true;
         await updateRecipient(campaign._id, recipient._id, 'sent', { sentAt: new Date(), error: null });
@@ -197,7 +278,9 @@ async function processCampaign(campaignId) {
         if (smtpAccepted || ['ETIMEDOUT', 'ECONNRESET', 'ECONNABORTED', 'EDELIVERYUNKNOWN'].includes(err.code)) {
           await updateRecipient(campaign._id, recipient._id, 'unknown', { error: `Delivery result uncertain: ${err.message}` });
         } else {
-          await updateRecipient(campaign._id, recipient._id, 'failed', { error: err.message });
+          // Trying a refused sign-in once per person could lock the mailbox.
+          if (err.code === 'EAUTH') refused = err;
+          await updateRecipient(campaign._id, recipient._id, 'failed', { error: explain(err, account) });
         }
       }
     }
@@ -229,4 +312,4 @@ async function reconcileCampaigns() {
   await requeueWaitingCampaigns();
 }
 
-module.exports = { createCampaign, processCampaign, recoverInterruptedCampaigns, requeueWaitingCampaigns, reconcileCampaigns, unsubscribeToken, parseUnsubscribeToken, terminal, error };
+module.exports = { createCampaign, prepare, previewCampaign, sendTest, composeMessage, processCampaign, recoverInterruptedCampaigns, requeueWaitingCampaigns, reconcileCampaigns, unsubscribeToken, parseUnsubscribeToken, terminal, error };

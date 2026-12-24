@@ -158,6 +158,9 @@ const createConfig = async (ownerUid = 'test-user-uid', overrides = {}) => {
   });
 };
 
+// What the review step hands to the send request.
+const reviewed = async (body, uid = 'test-user-uid') => ({ ...body, review: (await require('../utils/emailCampaignFlow').prepare(uid, body)).review });
+
 // ==========================================
 // EMAIL DRAFTS CRUD
 // ==========================================
@@ -393,14 +396,14 @@ describe('Email Campaign Send', () => {
     const res = await request(app)
       .post('/api/email/send')
       .set('x-test-uid', 'test-user-uid')
-      .send({
+      .send(await reviewed({
         draftId: draft._id.toString(),
         recipients: [
           { email: 'alice@test.com', name: 'Alice', variables: { name: 'Alice' } },
           { email: 'bob@test.com', name: 'Bob', variables: { name: 'Bob' } },
         ],
         campaignName: 'Test Campaign',
-      });
+      }));
 
     expect(res.status).toBe(202);
     expect(res.body.totalRecipients).toBe(2);
@@ -469,13 +472,13 @@ describe('Email Campaign Send', () => {
     const res = await request(app)
       .post('/api/email/send')
       .set('x-test-uid', 'test-user-uid')
-      .send({
+      .send(await reviewed({
         draftId: draft._id.toString(),
         recipients: [
           { email: 'good@test.com', variables: { name: 'Good' } },
           { email: 'bad@test.com', variables: { name: 'Bad' } },
         ],
-      });
+      }));
 
     expect(res.status).toBe(202);
     await require('../utils/emailCampaignFlow').processCampaign(res.body.campaignId);
@@ -492,13 +495,13 @@ describe('Email Campaign Send', () => {
     const res = await request(app)
       .post('/api/email/send')
       .set('x-test-uid', 'test-user-uid')
-      .send({
+      .send(await reviewed({
         draftId: draft._id.toString(),
         recipients: [
           { email: 'mapped@test.com', variables: { name: 'Mapped' } },
           { email: 'unmapped@test.com', variables: {} },
         ],
-      });
+      }));
 
     expect(res.status).toBe(202);
     await require('../utils/emailCampaignFlow').processCampaign(res.body.campaignId);
@@ -515,10 +518,10 @@ describe('Email Campaign Send', () => {
     const res = await request(app)
       .post('/api/email/send')
       .set('x-test-uid', 'test-user-uid')
-      .send({
+      .send(await reviewed({
         draftId: draft._id.toString(),
         recipients: [{ email: 'a@b.com', variables: {} }],
-      });
+      }));
 
     await require('../utils/emailCampaignFlow').processCampaign(res.body.campaignId);
     expect(mockSupabase.from).toHaveBeenCalledWith('email_send_log');
@@ -527,7 +530,7 @@ describe('Email Campaign Send', () => {
   test('E42: duplicate requestId queues only one campaign', async () => {
     const draft = await createDraft();
     await createAccount();
-    const body = { draftId: draft._id.toString(), requestId: 'same-click', recipients: [{ email: 'a@b.com', variables: { name: 'A' } }] };
+    const body = await reviewed({ draftId: draft._id.toString(), requestId: 'same-click', recipients: [{ email: 'a@b.com', variables: { name: 'A' } }] });
     const first = await request(app).post('/api/email/send').send(body);
     const second = await request(app).post('/api/email/send').send(body);
     expect(first.status).toBe(202);
@@ -540,11 +543,11 @@ describe('Email Campaign Send', () => {
   test('duplicate schedule request returns its campaign even after the submitted time passes', async () => {
     const draft = await createDraft();
     await createAccount();
-    const body = {
+    const body = await reviewed({
       draftId: draft._id.toString(), requestId: 'schedule-same-click',
       scheduledAt: new Date(Date.now() + 60000).toISOString(),
       recipients: [{ email: 'a@b.com', variables: {} }],
-    };
+    });
     const first = await request(app).post('/api/email/schedule').send(body);
     const second = await request(app).post('/api/email/schedule').send({ ...body, scheduledAt: new Date(Date.now() - 60000).toISOString() });
     expect(first.status).toBe(200);
@@ -556,7 +559,7 @@ describe('Email Campaign Send', () => {
   test('E43: queued campaign sends the previewed snapshot after draft edits', async () => {
     const draft = await createDraft();
     await createAccount();
-    const res = await request(app).post('/api/email/send').send({ draftId: draft._id.toString(), recipients: [{ email: 'a@b.com', variables: { name: 'Original' } }] });
+    const res = await request(app).post('/api/email/send').send(await reviewed({ draftId: draft._id.toString(), recipients: [{ email: 'a@b.com', variables: { name: 'Original' } }] }));
     await EmailDraft.updateOne({ _id: draft._id }, { subject: 'Changed', bodyHtml: '<p>Changed</p>' });
     await require('../utils/emailCampaignFlow').processCampaign(res.body.campaignId);
     expect(mockSendMail.mock.calls[0][0].subject).toBe('Test Subject');
@@ -566,9 +569,9 @@ describe('Email Campaign Send', () => {
   test('unbound legacy placeholders never reach SMTP', async () => {
     const draft = await createDraft('test-user-uid', { bodyHtml: '<p>{{E-mail}}</p>' });
     await createAccount();
-    const res = await request(app).post('/api/email/send').send({
+    const res = await request(app).post('/api/email/send').send(await reviewed({
       draftId: draft._id.toString(), recipients: [{ email: 'a@b.com', variables: {} }],
-    });
+    }));
     await require('../utils/emailCampaignFlow').processCampaign(res.body.campaignId);
     const campaign = await EmailCampaign.findById(res.body.campaignId);
     expect(campaign.status).toBe('failed');
@@ -580,10 +583,10 @@ describe('Email Campaign Send', () => {
     const draft = await createDraft();
     await createAccount();
     await require('../models/EmailSuppression').create({ ownerUid: 'test-user-uid', email: 'a@b.com' });
-    const res = await request(app).post('/api/email/send').send({ draftId: draft._id.toString(), recipients: [
+    const res = await request(app).post('/api/email/send').send(await reviewed({ draftId: draft._id.toString(), recipients: [
       { email: 'a@b.com', variables: { name: 'A' } },
       { email: 'b@b.com', variables: { name: 'B' } },
-    ] });
+    ] }));
     await require('../utils/emailCampaignFlow').processCampaign(res.body.campaignId);
     const campaign = await EmailCampaign.findById(res.body.campaignId);
     expect(campaign.suppressedCount).toBe(1);
@@ -648,7 +651,7 @@ describe('Email Campaign Send', () => {
   test('delivered mail advertises a direct one-click POST and keeps the human link', async () => {
     const draft = await createDraft();
     await createAccount();
-    const res = await request(app).post('/api/email/send').send({ draftId: draft._id.toString(), recipients: [{ email: 'a@b.com', variables: { name: 'A' } }] });
+    const res = await request(app).post('/api/email/send').send(await reviewed({ draftId: draft._id.toString(), recipients: [{ email: 'a@b.com', variables: { name: 'A' } }] }));
     await require('../utils/emailCampaignFlow').processCampaign(res.body.campaignId);
     const message = mockSendMail.mock.calls[0][0];
     expect(message.headers['List-Unsubscribe']).toMatch(/^<http:\/\/localhost:5000\/api\/email\/unsubscribe\/one-click\?token=/);
@@ -659,7 +662,7 @@ describe('Email Campaign Send', () => {
   test('E48: worker claim prevents duplicate delivery', async () => {
     const draft = await createDraft();
     await createAccount();
-    const res = await request(app).post('/api/email/send').send({ draftId: draft._id.toString(), recipients: [{ email: 'a@b.com', variables: { name: 'A' } }] });
+    const res = await request(app).post('/api/email/send').send(await reviewed({ draftId: draft._id.toString(), recipients: [{ email: 'a@b.com', variables: { name: 'A' } }] }));
     const { processCampaign } = require('../utils/emailCampaignFlow');
     await processCampaign(res.body.campaignId);
     await processCampaign(res.body.campaignId);
@@ -670,7 +673,7 @@ describe('Email Campaign Send', () => {
     const draft = await createDraft();
     await createAccount();
     mockSendMail.mockRejectedValueOnce(Object.assign(new Error('timeout'), { code: 'ETIMEDOUT' }));
-    const res = await request(app).post('/api/email/send').send({ draftId: draft._id.toString(), recipients: [{ email: 'a@b.com', variables: { name: 'A' } }] });
+    const res = await request(app).post('/api/email/send').send(await reviewed({ draftId: draft._id.toString(), recipients: [{ email: 'a@b.com', variables: { name: 'A' } }] }));
     await require('../utils/emailCampaignFlow').processCampaign(res.body.campaignId);
     const campaign = await EmailCampaign.findById(res.body.campaignId);
     expect(campaign.status).toBe('needs_review');
@@ -693,12 +696,12 @@ describe('Email Scheduling', () => {
     const res = await request(app)
       .post('/api/email/schedule')
       .set('x-test-uid', 'test-user-uid')
-      .send({
+      .send(await reviewed({
         draftId: draft._id.toString(),
         recipients: [{ email: 'a@b.com', variables: {} }],
         scheduledAt: futureDate,
         campaignName: 'Scheduled Test',
-      });
+      }));
 
     expect(res.status).toBe(200);
     expect(res.body.campaignId).toBeDefined();
@@ -834,6 +837,216 @@ describe('Email Scheduling', () => {
     claim.mockRestore();
     expect(res.status).toBe(409);
     expect(mockScheduler.cancelScheduledCampaign).not.toHaveBeenCalled();
+  });
+});
+
+// ==========================================
+// REVIEW, TEST AND CHANGES BEFORE SENDING
+// ==========================================
+
+describe('Email review', () => {
+  const { processCampaign } = require('../utils/emailCampaignFlow');
+  const EmailSuppression = require('../models/EmailSuppression');
+  const person = (n, variables = {}) => ({ email: `p${n}@test.com`, variables: { name: `Person ${n}`, ...variables } });
+  const post = (url, body) => request(app).post(`/api/email/${url}`).send(body);
+
+  test('nothing is sent or scheduled without a review, or when something changed after it', async () => {
+    const draft = await createDraft();
+    await createAccount();
+    const body = { draftId: String(draft._id), recipients: [person(1)] };
+    expect((await post('send', body)).body.error).toBe('Review the emails before sending them.');
+    expect((await post('schedule', { ...body, scheduledAt: new Date(Date.now() + 60000) })).status).toBe(400);
+
+    const { review } = (await post('preview', body)).body;
+    const refused = async (change) => {
+      const res = await post('send', { ...body, review, ...change });
+      expect(res.status).toBe(409);
+      expect(res.body.error).toMatch(/changed after your review/);
+    };
+    await refused({ recipients: [person(1), person(2)] });
+    await refused({ recipients: [person(1, { name: 'Someone else' })] });
+    const second = await createAccount('test-user-uid', { email: 'second@gmail.com', isDefault: false });
+    await refused({ accountId: String(second._id) });
+    await EmailDraft.updateOne({ _id: draft._id }, { bodyHtml: '<p>Other {{name}}</p>' });
+    await refused({});
+    expect(await EmailCampaign.countDocuments()).toBe(0);
+    expect(mockSendMail).not.toHaveBeenCalled();
+
+    const again = (await post('preview', body)).body.review;
+    expect((await post('send', { ...body, review: again })).status).toBe(202);
+  });
+
+  test('the review shows exactly the emails that are then sent', async () => {
+    const draft = await createDraft('test-user-uid', { subject: 'For {{name}}', bodyHtml: '<p>Hello {{name}} & {{team}}</p>' });
+    await createAccount();
+    const recipients = [person(1, { name: '<b>Ada</b> "A"', team: "O'Neil & Co" }), person(2, { team: 'B' }), person(3, { team: 'C' }), person(4, { team: 'D' })];
+    const preview = (await post('preview', { draftId: String(draft._id), recipients })).body;
+    expect(preview).toMatchObject({ from: 'test@gmail.com', total: 4, willSend: 4, skipped: [], missing: [], blank: [], leftToday: 2000 });
+    expect(preview.emails).toHaveLength(3);
+    const { campaignId } = (await post('send', { draftId: String(draft._id), recipients, review: preview.review })).body;
+    await processCampaign(campaignId);
+    // Only the personal part of the unsubscribe link is added when it is sent.
+    const sent = mockSendMail.mock.calls.map(([m]) => ({ from: m.from, to: m.to, subject: m.subject, html: m.html.replace(/\?token=[^"]+/, '') }));
+    expect(sent).toHaveLength(4);
+    expect(sent.slice(0, 3)).toEqual(preview.emails);
+    expect(sent[0].html).toContain('Hello &lt;b&gt;Ada&lt;/b&gt; &quot;A&quot; & O&#39;Neil &amp; Co');
+  });
+
+  test('people who unsubscribed are listed as skipped, and are not emailed', async () => {
+    const draft = await createDraft();
+    await createAccount();
+    await EmailSuppression.create({ ownerUid: 'test-user-uid', email: 'p1@test.com', reason: 'unsubscribed' });
+    await EmailSuppression.create({ ownerUid: 'someone-else', email: 'p2@test.com', reason: 'unsubscribed' });
+    const body = { draftId: String(draft._id), recipients: [{ ...person(1), email: 'P1@Test.com' }, person(2)] };
+    const preview = (await post('preview', body)).body;
+    expect(preview).toMatchObject({ total: 2, willSend: 1, skipped: [{ email: 'P1@Test.com', reason: 'unsubscribed' }] });
+    expect(preview.emails.map((e) => e.to)).toEqual(['p2@test.com']);
+    const { campaignId } = (await post('send', { ...body, review: preview.review })).body;
+    await processCampaign(campaignId);
+    expect(mockSendMail.mock.calls.map(([m]) => m.to)).toEqual(['p2@test.com']);
+    const [row] = (await request(app).get('/api/email/campaigns')).body.campaigns;
+    expect(row).toMatchObject({ subject: 'Test Subject', total: 2, sent: 1, skipped: 1, failed: 0, unclear: 0, waiting: 0, senderEmail: 'test@gmail.com' });
+    expect(row.recipients).toBeUndefined();
+  });
+
+  test('says which variables nobody filled in, and who has an empty one', async () => {
+    const draft = await createDraft('test-user-uid', { bodyHtml: '<p>{{name}} {{ Start Date }}</p>' });
+    await createAccount();
+    const ask = async (recipients) => (await post('preview', { draftId: String(draft._id), recipients })).body;
+    expect(await ask([person(1), person(2)])).toMatchObject({ missing: [{ variable: 'start_date', count: 2 }], emails: [] });
+    const blank = await ask([person(1, { 'Start Date': 'Monday' }), person(2, { 'Start Date': ' ' })]);
+    expect(blank).toMatchObject({ missing: [], blank: [{ variable: 'start_date', count: 1, people: ['p2@test.com'] }] });
+    expect(blank.emails[0].html).toContain('<p>Person 1 Monday</p>');
+  });
+
+  test('the same person twice, an empty message and other people\'s drafts are refused', async () => {
+    const draft = await createDraft();
+    await createAccount();
+    const twice = await post('preview', { draftId: String(draft._id), recipients: [person(1), { ...person(1), email: 'P1@test.com ' }] });
+    expect([twice.status, twice.body.error]).toEqual([400, 'P1@test.com is on the list more than once']);
+    const empty = await createDraft('test-user-uid', { bodyHtml: '<div><br>&nbsp;</div>' });
+    expect((await post('preview', { draftId: String(empty._id), recipients: [person(1)] })).body.error).toBe('The message is still empty.');
+    const theirs = await createDraft('someone-else');
+    for (const url of ['preview', 'test', 'send']) expect((await post(url, { draftId: String(theirs._id), recipients: [person(1)] })).status).toBe(404);
+  });
+
+  test('a test goes to the sender only and unsubscribes nobody', async () => {
+    const draft = await createDraft();
+    await createAccount();
+    const res = await post('test', { draftId: String(draft._id), recipients: [person(1), person(2)] });
+    expect(res.body.to).toBe('test@gmail.com');
+    expect(mockSendMail).toHaveBeenCalledTimes(1);
+    const [mail] = mockSendMail.mock.calls[0];
+    expect(mail.to).toBe('test@gmail.com');
+    expect(mail.html).toContain('Hello Person 1');
+    expect(mail.html).not.toContain('token=');
+    expect(await EmailCampaign.countDocuments()).toBe(0);
+    mockSendMail.mockRejectedValueOnce(Object.assign(new Error('Invalid login: 535'), { code: 'EAUTH' }));
+    const refused = await post('test', { draftId: String(draft._id), recipients: [person(1)] });
+    expect([refused.status, refused.body.error]).toEqual([502, expect.stringMatching(/refused the sign-in of test@gmail.com/)]);
+  });
+
+  test('a refused sign-in is tried once, not once per person', async () => {
+    const draft = await createDraft();
+    await createAccount();
+    mockSendMail.mockRejectedValue(Object.assign(new Error('Invalid login: 535'), { code: 'EAUTH' }));
+    const body = await reviewed({ draftId: String(draft._id), recipients: [person(1), person(2), person(3)] });
+    const { campaignId } = (await post('send', body)).body;
+    await processCampaign(campaignId);
+    expect(mockSendMail).toHaveBeenCalledTimes(1);
+    const campaign = await EmailCampaign.findById(campaignId);
+    expect([campaign.status, campaign.failedCount]).toEqual(['failed', 3]);
+    expect(campaign.recipients[2].error).toMatch(/Check its app password/);
+  });
+
+  test('a scheduled time can be moved, but not to the past, by others, or once sending began', async () => {
+    const draft = await createDraft();
+    await createAccount();
+    const { campaignId } = (await post('schedule', await reviewed({ draftId: String(draft._id), recipients: [person(1)], scheduledAt: new Date(Date.now() + 60000).toISOString() }))).body;
+    const move = (scheduledAt, uid = 'test-user-uid') => request(app).put(`/api/email/schedule/${campaignId}`).set('x-test-uid', uid).send({ scheduledAt });
+    const later = new Date(Date.now() + 7200000);
+    mockScheduler.scheduleCampaign.mockClear();
+    expect((await move(new Date(Date.now() - 1000))).status).toBe(400);
+    expect((await move('soon')).status).toBe(400);
+    expect((await move(later, 'someone-else')).status).toBe(404);
+    expect(mockScheduler.scheduleCampaign).not.toHaveBeenCalled();
+    expect((await move(later)).status).toBe(200);
+    expect(mockScheduler.scheduleCampaign).toHaveBeenCalledWith(campaignId, later);
+    // The old job may still fire: its time has not come, so it does nothing.
+    await processCampaign(campaignId);
+    expect(mockSendMail).not.toHaveBeenCalled();
+    await EmailCampaign.updateOne({ _id: campaignId }, { status: 'sending' });
+    expect((await move(later)).status).toBe(409);
+  });
+
+  test('editing scheduled emails cancels them and gives back the message as it was scheduled', async () => {
+    const draft = await createDraft();
+    await createAccount();
+    const plan = async () => (await post('schedule', await reviewed({ draftId: String(draft._id), recipients: [person(1)], scheduledAt: new Date(Date.now() + 60000).toISOString() }))).body.campaignId;
+    const first = await plan();
+    expect((await post(`schedule/${first}/edit`)).body.draftId).toBe(String(draft._id));
+    expect((await EmailCampaign.findById(first)).status).toBe('cancelled');
+    expect((await post(`schedule/${first}/edit`)).status).toBe(409);
+    const second = await plan();
+    await EmailDraft.updateOne({ _id: draft._id }, { subject: 'Reused for something else' });
+    const { draftId } = (await post(`schedule/${second}/edit`)).body;
+    expect(draftId).not.toBe(String(draft._id));
+    expect((await EmailDraft.findById(draftId)).subject).toBe('Test Subject');
+    expect((await request(app).post(`/api/email/schedule/${await plan()}/edit`).set('x-test-uid', 'someone-else')).status).toBe(404);
+  });
+
+  test('the email of one person can be read back as it was sent, by its owner only', async () => {
+    const draft = await createDraft();
+    await createAccount();
+    const { campaignId } = (await post('send', await reviewed({ draftId: String(draft._id), recipients: [person(1), person(2)] }))).body;
+    await processCampaign(campaignId);
+    await EmailDraft.deleteOne({ _id: draft._id });
+    const { recipients } = (await request(app).get(`/api/email/campaigns/${campaignId}`)).body.campaign;
+    const url = `/api/email/campaigns/${campaignId}/recipients/${recipients[1]._id}`;
+    const { email } = (await request(app).get(url)).body;
+    expect(email.html).toBe(mockSendMail.mock.calls[1][0].html.replace(/\?token=[^"]+/, ''));
+    expect((await request(app).get(url).set('x-test-uid', 'someone-else')).status).toBe(404);
+  });
+
+  test('where mail ports are blocked, an app password is refused at once instead of failing for everybody', async () => {
+    const old = await createAccount();
+    const draft = await EmailDraft.create({ ownerUid: 'test-user-uid', subject: 'Hi', bodyHtml: '<p>Hi</p>' });
+    process.env.EMAIL_TRANSPORT = 'gmail_api';
+    try {
+      const { accounts, appPasswords } = (await request(app).get('/api/email/accounts')).body;
+      expect([appPasswords, accounts.find((a) => a.id === String(old._id)).canSend]).toEqual([false, false]);
+      const add = await post('accounts', { email: 'new@test.com', authMethod: 'app_password', appPassword: 'x' });
+      expect([add.status, add.body.error]).toEqual([400, expect.stringContaining('cannot send with app passwords')]);
+      const preview = await post('preview', { draftId: String(draft._id), accountId: String(old._id), recipients: [person(1)] });
+      expect([preview.status, preview.body.error]).toEqual([400, expect.stringContaining(old.email)]);
+      expect((await post('accounts', { email: 'google@test.com', authMethod: 'oauth2', clientId: 'a', clientSecret: 'b', refreshToken: 'c' })).body.account.canSend).toBe(true);
+    } finally { delete process.env.EMAIL_TRANSPORT; }
+  });
+
+  test('someone who unsubscribed cannot be put back, a person the owner added can', async () => {
+    await EmailSuppression.create({ ownerUid: 'test-user-uid', email: 'gone@test.com', reason: 'unsubscribed' });
+    await post('suppressions', { email: 'gone@test.com' });
+    await post('suppressions', { email: 'Stop@test.com' });
+    const remove = (email) => request(app).delete(`/api/email/suppressions/${encodeURIComponent(email)}`);
+    expect((await remove('gone@test.com')).status).toBe(409);
+    expect((await remove('stop@test.com')).status).toBe(200);
+    const { suppressions } = (await request(app).get('/api/email/suppressions')).body;
+    expect(suppressions.map(({ email, reason }) => [email, reason])).toEqual([['gone@test.com', 'unsubscribed']]);
+    expect((await post('suppressions', { email: 'a@test.com', reason: 'other' })).status).toBe(400);
+  });
+
+  test('a draft keeps the sender and the columns that were chosen, and says when it was last used', async () => {
+    const account = await createAccount();
+    const { draft } = (await post('drafts', { subject: 'Hi', bodyHtml: '<p>{{name}}</p>', accountId: String(account._id), mapping: { name: 'Full name', 'a.b': 'x', bad: { $gt: 1 } } })).body;
+    expect([draft.accountId, draft.mapping]).toEqual([String(account._id), { name: 'Full name' }]);
+    const list = async () => (await request(app).get('/api/email/drafts')).body.drafts[0];
+    expect((await list()).lastSentAt).toBeNull();
+    await post('schedule', { ...await reviewed({ draftId: draft._id, recipients: [person(1), person(2)] }), scheduledAt: new Date(Date.now() + 86400000).toISOString() });
+    expect((await list()).lastSentAt).toBeNull(); // planned is not sent
+    await EmailSuppression.create({ ownerUid: 'test-user-uid', email: person(2).email, reason: 'unsubscribed' });
+    expect((await request(app).get('/api/email/scheduled')).body.campaigns[0]).toMatchObject({ total: 2, skipped: 1 });
+    await post('send', await reviewed({ draftId: draft._id, recipients: [person(1)] }));
+    expect(new Date((await list()).lastSentAt).getTime()).toBeGreaterThan(Date.now() - 60000);
   });
 });
 

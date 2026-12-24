@@ -1,5 +1,7 @@
 # Email Body Editor — Data Source & Layout Refactor
 
+> **Kept for history.** The pages described here were replaced on 24 December 2026. See [phase 8 of the redesign](./redesign-2027/phases/phase-08.md) and [the API list](./backend/api_specs.md).
+
 ## Overview
 
 This document covers the changes made to the Email Body Editor (`EmailBodyEditor.jsx`) and its associated backend endpoint. The work introduces a dual-option Data Source system (local file upload + Roster Studio cloud picker), increases the editor and sidebar dimensions, and ensures the layout fits perfectly within the dashboard viewport with no overflow.

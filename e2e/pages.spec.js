@@ -8,7 +8,7 @@ import { API_URL, signIn, unreadable, watchProblems, PAGES } from './helpers.js'
 const paths = pageList.map((p) => p.path);
 
 test('the page list covers the whole dashboard', () => {
-  expect(paths.length).toBeGreaterThanOrEqual(32);
+  expect(paths.length).toBeGreaterThanOrEqual(30);
 });
 
 for (const path of paths) {

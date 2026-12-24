@@ -1,6 +1,11 @@
 const { decrypt } = require('./crypto');
 const { resolveSmtpHost } = require('./smtpHost');
 
+// Some hosts, such as Render's free plan, block the ports that app passwords
+// need. There emails go through Google's own API, for senders signed in with Google.
+const APP_PASSWORD_REFUSED = 'This server cannot send with app passwords. Connect the address with Google instead.';
+const canSend = (account) => account.authMethod === 'oauth2' || process.env.EMAIL_TRANSPORT !== 'gmail_api';
+
 async function buildTransporterFromAccount(account) {
   if (account.authMethod === 'oauth2') {
     const { google } = require('googleapis');
@@ -32,9 +37,7 @@ async function buildTransporterFromAccount(account) {
       },
     });
   } else {
-    if (process.env.EMAIL_TRANSPORT === 'gmail_api') {
-      throw new Error('This server requires a Gmail OAuth2 sender; app-password SMTP is unavailable');
-    }
+    if (!canSend(account)) throw new Error(APP_PASSWORD_REFUSED);
     const { address, servername } = await resolveSmtpHost(account.smtpHost, account.smtpPort);
     return require('nodemailer').createTransport({
       host: address,
@@ -58,4 +61,4 @@ async function resolveEmailAccount(EmailAccount, ownerUid, accountId) {
     || await EmailAccount.findOne({ ownerUid }).sort({ createdAt: 1 });
 }
 
-module.exports = { buildTransporterFromAccount, resolveEmailAccount };
+module.exports = { APP_PASSWORD_REFUSED, canSend, buildTransporterFromAccount, resolveEmailAccount };
