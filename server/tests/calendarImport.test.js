@@ -291,3 +291,62 @@ describe('Google Calendar', () => {
     expect(left.filter(name => name !== 'AuditLog')).toEqual([]);
   });
 });
+
+describe('Reviewing meetings', () => {
+  const now = new Date().toISOString();
+  // 60 minutes, 10 people: 10 person-hours
+  const add = (title, more = {}) => ok('post', '/meetings', {
+    title, startTime: now, endTime: now, durationMinutes: 60, attendees: Array.from({ length: 10 }, (_, i) => ({ name: `P${i}` })), requiresHumanReview: true, ...more,
+  }).then(({ meeting }) => meeting.id);
+  const used = async () => Object.fromEntries((await ok('get', '/budgets/overview')).rows.map(r => [r.project, r.usedHours]));
+  const one = async () => (await meetings())[0];
+
+  test('a split gives each project its share, everywhere', async () => {
+    const id = await add('Planning');
+    for (const [project, monthlyHours] of [['Alpha', 100], ['Beta', 4]]) await ok('post', '/budgets', { project, monthlyHours });
+    await ok('post', `/meetings/${id}/split`, { parts: [{ aiProject: 'Alpha', pct: 60 }, { aiProject: 'Beta', pct: 40 }] });
+    expect(await used()).toEqual({ Alpha: 6, Beta: 4 });
+    expect(await one()).toMatchObject({ requires_human_review: false, split: [{ aiProject: 'Alpha', pct: 60 }, { aiProject: 'Beta', pct: 40 }] });
+    // Beta is the smaller part, and is over its budget.
+    expect((await alerts()).map(a => a.title)).toEqual([expect.stringMatching(/^Time budget 100%: Beta/)]);
+    const { rows } = await ok('get', '/export?scope=meetings&format=json');
+    expect(rows[0].Project).toBe('Alpha 60% / Beta 40%');
+  });
+
+  test('choosing one project replaces the split, and checks its budget', async () => {
+    const id = await add('Planning');
+    await ok('post', '/budgets', { project: 'Gamma', monthlyHours: 12 });
+    await ok('post', `/meetings/${id}/split`, { parts: [{ aiProject: 'Alpha', pct: 60 }, { aiProject: 'Beta', pct: 40 }] });
+    await ok('put', `/meetings/${id}/attribution`, { aiProject: 'Gamma' });
+    expect(await used()).toEqual({ Gamma: 10 });
+    expect((await one()).split).toBeNull();
+    expect((await alerts()).map(a => a.title)).toEqual([expect.stringMatching(/^Time budget 80%: Gamma/)]);
+  });
+
+  test('a decision can be undone', async () => {
+    const id = await add('Planning');
+    await ok('post', '/budgets', { project: 'Alpha', monthlyHours: 5 });
+    await ok('put', `/meetings/${id}/attribution`, { aiProject: 'Beta' });
+    expect((await one()).requires_human_review).toBe(false);
+    await ok('put', `/meetings/${id}/attribution`, { aiProject: 'Alpha', requiresHumanReview: true });
+    expect(await one()).toMatchObject({ requires_human_review: true, ai_project: 'Alpha' });
+    expect(await alerts()).toEqual([]); // putting it back is not a decision
+  });
+
+  test('a split needs different projects, and nobody else can change a meeting', async () => {
+    const id = await add('Planning');
+    const parts = [{ aiProject: 'Alpha', pct: 50 }, { aiProject: 'Alpha', pct: 50 }];
+    expect((await send('post', `/meetings/${id}/split`, { parts })).status).toBe(400);
+    const other = await request(app).put(`/api/meetings/${id}/attribution`).set(someoneElse).send({ aiProject: 'Mine' });
+    expect(other.status).toBe(404);
+    expect(await one()).toMatchObject({ requires_human_review: true, split: null });
+  });
+
+  test('a resolved alert can be opened again', async () => {
+    const { alert } = await ok('post', '/alerts', { title: 'Check this' });
+    await ok('put', `/alerts/${alert.id}/resolve`);
+    expect((await alerts())[0].resolved).toBe(true);
+    await ok('put', `/alerts/${alert.id}/resolve`, { resolved: false });
+    expect((await alerts())[0].resolved).toBe(false);
+  });
+});

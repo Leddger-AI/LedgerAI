@@ -1,183 +1,150 @@
-import { useState, useEffect, useCallback } from 'react';
-import { Clock, Plus, Trash2, AlertTriangle } from 'lucide-react';
-import { getAuthToken } from '../supabaseAuth';
-import './HomePages.css';
-import { PageHeader, Skeleton } from '../ui';
+import { useCallback, useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
+import { Pencil, Plus, Trash2 } from 'lucide-react';
+import { Badge, Button, Card, Dialog, EmptyState, Field, PageHeader, Select, Skeleton, toast } from '../ui';
+import { api } from '../utils/api.js';
+import { NO_PROJECT, formatHours } from '../app/meetingTime.js';
+import './time.css';
 
-const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000';
+const FULL = 125; // the bar ends at 125%, so going over is visible
 
-/** 12.5 → "12.5 h" */
-const fmtHours = (h) => `${(Number(h) || 0).toLocaleString(undefined, { maximumFractionDigits: 1 })} h`;
+const load = () => Promise.all([api('/budgets'), api('/budgets/overview'), api('/projects')]).then(([{ budgets }, { rows, month }, { projects }]) => {
+  const ids = Object.fromEntries(budgets.map((b) => [b.project, b._id]));
+  return {
+    month,
+    // Closest to its limit first.
+    set: rows.filter((r) => r.monthlyHours > 0).map((r) => ({ ...r, id: ids[r.project] })).sort((a, b) => b.pct - a.pct || a.project.localeCompare(b.project)),
+    unset: rows.filter((r) => !(r.monthlyHours > 0) && r.usedHours > 0).sort((a, b) => b.usedHours - a.usedHours),
+    names: [...new Set([...projects.map((p) => p.name), ...rows.map((r) => r.project)])].filter((n) => n && n !== NO_PROJECT).sort((a, b) => a.localeCompare(b)),
+  };
+});
 
-/**
- * Time budgets: a monthly limit on meeting time per project, in person-hours
- * (meeting length × attendees). LedgerAI is free and open source and never
- * tracks money.
- */
-export default function Budgets() {
-  const [rows, setRows] = useState([]);
-  const [budgets, setBudgets] = useState([]);
-  const [projects, setProjects] = useState([]);
-  const [month, setMonth] = useState('');
-  const [loading, setLoading] = useState(true);
+const save = (project, monthlyHours) => api('/budgets', { method: 'POST', body: { project, monthlyHours } });
+
+const stateOf = ({ pct, usedHours, monthlyHours }) => {
+  if (usedHours > monthlyHours) return ['bad', `Over by ${formatHours(usedHours - monthlyHours)}, ${pct}%`];
+  if (pct >= 100) return ['bad', 'Used up, 100%'];
+  return pct >= 80 ? ['warn', `Close, ${pct}%`] : ['good', `${pct}%`];
+};
+
+const meetingsOf = (project) => `/dashboard/command-center?period=all&project=${encodeURIComponent(project)}`;
+
+function BudgetDialog({ names, project: fixed, hours: before = '', onClose, onSaved }) {
+  const [project, setProject] = useState(fixed || names[0]);
+  const [hours, setHours] = useState(String(before));
+  const [busy, setBusy] = useState(false);
   const [error, setError] = useState(null);
-  const [project, setProject] = useState('');
-  const [hours, setHours] = useState('');
-  const [saving, setSaving] = useState(false);
-
-  const fetchAll = useCallback(async () => {
+  const submit = async (e) => {
+    e.preventDefault();
+    setBusy(true);
     setError(null);
     try {
-      const token = await getAuthToken();
-      if (!token) { setError('Please sign in to see your time budgets.'); return; }
-      const headers = { Authorization: `Bearer ${token}` };
-      const [bRes, oRes, pRes] = await Promise.all([
-        fetch(`${API_BASE_URL}/api/budgets`, { headers }),
-        fetch(`${API_BASE_URL}/api/budgets/overview`, { headers }),
-        fetch(`${API_BASE_URL}/api/projects`, { headers }).catch(() => null),
-      ]);
-      if (bRes.ok) setBudgets((await bRes.json()).budgets || []);
-      if (oRes.ok) {
-        const d = await oRes.json();
-        setRows(d.rows || []);
-        setMonth(d.month || '');
-      }
-      if (pRes?.ok) setProjects((await pRes.json()).projects || []);
-      if (!oRes.ok && !bRes.ok) setError('Could not load time budgets.');
-    } catch {
-      setError('Could not load time budgets.');
-    } finally {
-      setLoading(false);
-    }
-  }, []);
-
-  useEffect(() => {
-    const t = setTimeout(fetchAll, 0);
-    return () => clearTimeout(t);
-  }, [fetchAll]);
-
-  const save = async (e) => {
-    e?.preventDefault();
-    if (!project.trim() || hours === '') return;
-    setSaving(true);
-    try {
-      const token = await getAuthToken();
-      const res = await fetch(`${API_BASE_URL}/api/budgets`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
-        body: JSON.stringify({ project: project.trim(), monthlyHours: Number(hours) }),
-      });
-      if (!res.ok) throw new Error('Failed');
-      setProject('');
-      setHours('');
-      fetchAll();
-    } catch {
-      setError('Could not save the time budget.');
-    } finally {
-      setSaving(false);
+      await save(project, Number(hours));
+      await onSaved();
+      onClose();
+    } catch (err) {
+      setError(err.message);
+      setBusy(false);
     }
   };
+  return (
+    <Dialog title={fixed ? `Time budget of ${fixed}` : 'Set a time budget'} onClose={onClose} busy={busy} error={error}>
+      <form className="ui-stack" onSubmit={submit}>
+        {!fixed && <Select label="Project" options={names.map((n) => ({ value: n, label: n }))} value={project} onChange={(e) => setProject(e.target.value)} data-autofocus />}
+        <Field
+          label="Person-hours per month" hint="A one-hour meeting with 5 people uses 5." type="number" min="0.5" step="0.5" inputMode="decimal" required
+          value={hours} onChange={(e) => setHours(e.target.value)} data-autofocus={fixed ? true : undefined}
+        />
+        <div className="ui-dialog-actions">
+          <Button onClick={onClose} disabled={busy}>Cancel</Button>
+          <Button type="submit" kind="primary" busy={busy}>Save budget</Button>
+        </div>
+      </form>
+    </Dialog>
+  );
+}
+
+/** A monthly limit on meeting time per project, in person-hours, never money. */
+export default function Budgets() {
+  const [data, setData] = useState(null);
+  const [failed, setFailed] = useState(null);
+  const [editing, setEditing] = useState(null); // {} for a new one, or { project, hours }
+
+  const refresh = useCallback(() => load().then((d) => { setData(d); setFailed(null); }, (e) => setFailed(e.message)), []);
+  useEffect(() => { refresh(); }, [refresh]);
 
   const remove = async (row) => {
-    const match = budgets.find((b) => b.project === row.project);
-    if (!match) return;
     try {
-      const token = await getAuthToken();
-      await fetch(`${API_BASE_URL}/api/budgets/${match._id}`, {
-        method: 'DELETE',
-        headers: { Authorization: `Bearer ${token}` },
+      await api(`/budgets/${row.id}`, { method: 'DELETE' });
+      toast(`Time budget of ${row.project} deleted.`, {
+        undo: () => save(row.project, row.monthlyHours).then(refresh, (e) => toast(e.message, { tone: 'bad' })),
       });
-      fetchAll();
-    } catch {
-      setError('Could not delete the time budget.');
+    } catch (e) {
+      toast(e.message, { tone: 'bad' });
     }
+    refresh();
   };
 
-  if (loading) {
-    return <div className="home-page"><PageHeader title="Time budgets" /><Skeleton label="Loading time budgets" /></div>;
+  const add = <Button kind="primary" icon={Plus} disabled={!data?.names.length} onClick={() => setEditing({})}>Set a budget</Button>;
+  const month = data?.month && new Date(`${data.month}-15T12:00:00Z`).toLocaleDateString([], { month: 'long', year: 'numeric' });
+
+  let content;
+  if (failed && !data) content = <EmptyState tone="bad" title="Time budgets could not be loaded" action={<Button onClick={refresh}>Try again</Button>}>{failed}</EmptyState>;
+  else if (!data) content = <Skeleton label="Loading time budgets" />;
+  else {
+    content = (
+      <>
+        {data.set.length === 0 ? (
+          <EmptyState title="No time budgets yet" action={!data.names.length && <Button kind="primary" to="/dashboard/projects">Create a project</Button>}>
+            {data.names.length ? 'Set how many person-hours a project may spend in meetings each month. You get an alert at 80% and at 100%.' : 'A budget belongs to a project. Create a project first.'}
+          </EmptyState>
+        ) : (
+          <Card title={month} actions={<span className="ui-note">Closest to the limit first. The marks are 80% and 100%.</span>}>
+            <ul className="time-list">
+              {data.set.map((r) => {
+                const [tone, text] = stateOf(r);
+                return (
+                  <li key={r.project} className="time-budget">
+                    <div className="time-budget-head">
+                      <div className="time-row-text">
+                        <strong><Link className="ui-link" to={meetingsOf(r.project)}>{r.project}</Link></strong>
+                        <span>{formatHours(r.usedHours)} of {formatHours(r.monthlyHours)}</span>
+                      </div>
+                      <Badge tone={tone}>{text}</Badge>
+                      <div className="ui-row">
+                        <Button kind="quiet" icon={Pencil} iconOnly label={`Change time budget of ${r.project}`} onClick={() => setEditing({ project: r.project, hours: r.monthlyHours })} />
+                        <Button kind="quiet" icon={Trash2} iconOnly label={`Delete time budget of ${r.project}`} onClick={() => remove(r)} />
+                      </div>
+                    </div>
+                    <div className={`time-limit time-limit-${tone}`} aria-hidden="true"><span style={{ width: `${(Math.min(FULL, r.pct) / FULL) * 100}%` }} /></div>
+                  </li>
+                );
+              })}
+            </ul>
+          </Card>
+        )}
+        {data.unset.length > 0 && (
+          <Card title="Meeting time without a budget">
+            <ul className="time-list">
+              {data.unset.map((r) => (
+                <li key={r.project} className="time-row">
+                  <span className="time-row-text"><Link className="ui-link" to={meetingsOf(r.project)}>{r.project === NO_PROJECT ? 'No project' : r.project}</Link></span>
+                  <span className="time-end">{formatHours(r.usedHours)}</span>
+                  {r.project !== NO_PROJECT && <Button aria-label={`Set a time budget for ${r.project}`} onClick={() => setEditing({ project: r.project })}>Set budget</Button>}
+                </li>
+              ))}
+            </ul>
+          </Card>
+        )}
+      </>
+    );
   }
 
   return (
-    <div className="home-page">
-      <PageHeader
-        title="Time budgets"
-        description={`Set how many meeting hours each project may use per month, in person-hours (meeting length × attendees).${month ? ` This month: ${month} (UTC).` : ''}`}
-      />
-      {error && <div className="ea-test-status error"><AlertTriangle size={14} />{error}</div>}
-
-      <form className="home-card" onSubmit={save}>
-        <div className="home-row home-row-wrap">
-          <Clock size={16} style={{ color: 'var(--teal-dark)', flexShrink: 0 }} aria-hidden="true" />
-          <label className="sr-only" htmlFor="budget-project">Project</label>
-          <input
-            id="budget-project"
-            className="home-input"
-            list="budget-project-options"
-            value={project}
-            onChange={(e) => setProject(e.target.value)}
-            placeholder="Project name"
-            style={{ flex: 2 }}
-          />
-          <datalist id="budget-project-options">
-            {projects.map((p) => <option key={p._id} value={p.name} />)}
-          </datalist>
-          <label className="sr-only" htmlFor="budget-hours">Monthly hours</label>
-          <input
-            id="budget-hours"
-            className="home-input"
-            type="number"
-            min="0"
-            step="0.5"
-            inputMode="decimal"
-            value={hours}
-            onChange={(e) => setHours(e.target.value)}
-            placeholder="Hours per month"
-            style={{ flex: 1 }}
-          />
-          <div className="home-actions">
-            <button type="submit" className="home-btn primary" disabled={saving || !project.trim() || hours === ''}>
-              <Plus size={14} /> {saving ? 'Saving…' : 'Set budget'}
-            </button>
-          </div>
-        </div>
-      </form>
-
-      <div className="home-card">
-        {rows.length === 0 ? (
-          <div className="home-empty">
-            No time budgets or meetings this month yet. Set a monthly hour budget above to start tracking.
-          </div>
-        ) : rows.map((r) => {
-          const used = Number(r.usedHours) || 0;
-          const cap = Number(r.monthlyHours) || 0;
-          const pct = Number(r.pct) || 0;
-          const tone = cap > 0 ? (pct >= 100 ? 'red' : pct >= 80 ? 'amber' : '') : '';
-          return (
-            <div key={r.project} style={{ padding: '12px 0', borderTop: '1px solid var(--line)' }}>
-              <div className="home-row" style={{ borderTop: 'none', padding: '0 0 8px 0' }}>
-                <div style={{ minWidth: 0 }}>
-                  <div className="home-title">{r.project}</div>
-                  <div className="home-meta">
-                    {fmtHours(used)} used{cap > 0 ? ` of ${fmtHours(cap)}` : ' · no budget set'}
-                  </div>
-                </div>
-                <div className="home-actions">
-                  {cap > 0 && <span className={`home-chip ${tone || 'teal'}`}>{pct}%</span>}
-                  {cap > 0 && pct >= 100 && <span className="home-chip red">Over budget</span>}
-                  {cap > 0 && (
-                    <button type="button" className="home-btn" onClick={() => remove(r)} aria-label={`Delete time budget for ${r.project}`}>
-                      <Trash2 size={14} />
-                    </button>
-                  )}
-                </div>
-              </div>
-              {cap > 0 && (
-                <div className="home-bar"><div className={`home-fill ${tone}`} style={{ width: `${Math.min(100, pct)}%` }} /></div>
-              )}
-            </div>
-          );
-        })}
-      </div>
+    <div className="ui-stack">
+      <PageHeader title="Time budgets" description="How many person-hours each project may spend in meetings per month (counted in UTC)." actions={add} />
+      {content}
+      {editing && <BudgetDialog names={data.names} {...editing} onClose={() => setEditing(null)} onSaved={refresh} />}
     </div>
   );
 }

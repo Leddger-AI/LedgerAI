@@ -1,163 +1,84 @@
-import { useState, useEffect, useRef } from 'react';
-import { Timer, Play, Pause, RotateCcw, Save, Loader2, AlertTriangle, CheckCircle2 } from 'lucide-react';
-import { getAuthToken } from '../supabaseAuth';
-import './HomePages.css';
-import { PageHeader } from '../ui';
+import { useState } from 'react';
+import { Pause, Play, Square } from 'lucide-react';
+import { Button, Field, PageHeader, Select, toast } from '../ui';
+import useProjects from '../app/useProjects.js';
+import { clock, elapsedMs, pauseTimer, useElapsed, useTimer, writeTimer } from '../app/timer.js';
+import { formatLength } from '../app/meetingTime.js';
+import './time.css';
 
-const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000';
+const BLANK = { title: '', project: '', attendees: 2 };
 
-/**
- * Live meeting timer. Shows how much team time a running meeting is using,
- * in person-hours (elapsed time × attendees). No money involved.
- */
-export default function LiveTicker({ onMeetingSaved }) {
-  const [projects, setProjects] = useState([]);
-  const [project, setProject] = useState('');
-  const [attendees, setAttendees] = useState(2);
-  const [title, setTitle] = useState('');
-  const [running, setRunning] = useState(false);
-  const [elapsed, setElapsed] = useState(0);
+/** Times a meeting while it happens. Team time = time on the clock × people in it. */
+export default function LiveTicker({ uid, onAddMeeting }) {
+  const timer = useTimer(uid);
+  const { names } = useProjects();
+  const [draft, setDraft] = useState(BLANK); // what is filled in before the start
   const [saving, setSaving] = useState(false);
-  const [status, setStatus] = useState(null);
-  const startRef = useRef(0);
-  const startedAtRef = useRef(null);
-  const timerRef = useRef(null);
+  const elapsed = useElapsed(timer);
+  const { title, project, attendees } = timer || draft;
+  const running = Boolean(timer && timer.since !== null);
+  const people = Math.min(200, Math.max(1, Math.round(Number(attendees)) || 1));
 
-  useEffect(() => {
-    (async () => {
-      try {
-        const token = await getAuthToken();
-        if (!token) return;
-        const res = await fetch(`${API_BASE_URL}/api/projects`, { headers: { Authorization: `Bearer ${token}` } });
-        if (res.ok) setProjects((await res.json()).projects || []);
-      } catch { /* project list is optional */ }
-    })();
-    return () => clearInterval(timerRef.current);
-  }, []);
-
-  const personHours = (elapsed / 3600) * Math.max(attendees, 1);
-
-  const start = () => {
-    if (!startedAtRef.current) startedAtRef.current = new Date();
-    startRef.current = Date.now() - elapsed * 1000;
-    setRunning(true);
-    // 1s is enough for an h:m:s clock and keeps re-renders low
-    timerRef.current = setInterval(() => setElapsed((Date.now() - startRef.current) / 1000), 1000);
-  };
-  const pause = () => {
-    clearInterval(timerRef.current);
-    setElapsed((Date.now() - startRef.current) / 1000);
-    setRunning(false);
-  };
-  const reset = () => {
-    clearInterval(timerRef.current);
-    setRunning(false);
-    setElapsed(0);
-    startedAtRef.current = null;
-  };
-
-  const fmt = (s) => {
-    const h = Math.floor(s / 3600);
-    const m = Math.floor((s % 3600) / 60);
-    const sec = Math.floor(s % 60);
-    return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}:${String(sec).padStart(2, '0')}`;
+  const change = (values) => (timer ? writeTimer(uid, { ...timer, ...values }) : setDraft({ ...draft, ...values }));
+  const start = () => writeTimer(uid, {
+    ...draft, ...timer, startedAt: timer?.startedAt || new Date().toISOString(), before: timer?.before || 0, since: Date.now(),
+  });
+  const discard = () => {
+    writeTimer(uid, null);
+    setDraft({ title, project, attendees });
+    toast('Timer discarded.', { undo: () => writeTimer(uid, timer) });
   };
 
   const save = async () => {
-    if (elapsed < 1) return;
-    if (running) pause();
+    const stopped = pauseTimer(timer);
+    writeTimer(uid, stopped); // stays, paused, if the meeting cannot be saved
     setSaving(true);
-    setStatus(null);
+    const minutes = Math.max(1, Math.round(elapsedMs(stopped) / 60_000));
     try {
-      const token = await getAuthToken();
-      const startedAt = startedAtRef.current || new Date(Date.now() - elapsed * 1000);
-      const res = await fetch(`${API_BASE_URL}/api/meetings`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
-        body: JSON.stringify({
-          title: title.trim() || 'Timed meeting',
-          startTime: startedAt.toISOString(),
-          endTime: new Date().toISOString(),
-          durationMinutes: Math.max(1, Math.round(elapsed / 60)),
-          attendees: Array.from({ length: attendees }, (_, i) => ({ name: `Attendee ${i + 1}` })),
-          // Chosen project, or left for the user to attribute in the queue
-          aiProject: project || 'Unattributed',
-          aiConfidence: project ? 100 : 0,
-          requiresHumanReview: !project,
-        }),
+      await onAddMeeting({
+        title: title.trim() || 'Timed meeting',
+        startTime: stopped.startedAt,
+        endTime: new Date(Date.parse(stopped.startedAt) + minutes * 60_000).toISOString(),
+        durationMinutes: minutes,
+        attendeesCount: people,
+        project,
+        review: !project, // the queue asks which project it was
       });
-      if (!res.ok) throw new Error('Failed');
-      // Let Home, Calendar and Alerts show the new meeting without a reload
-      if (onMeetingSaved) Promise.resolve(onMeetingSaved()).catch(() => {});
-      setStatus({
-        type: 'success',
-        message: project ? `Saved to ${project}.` : 'Saved. Attribute it to a project in the Attribution Queue.',
-      });
-      reset();
+      writeTimer(uid, null);
+      setDraft({ ...BLANK, project, attendees });
+      toast(`Saved: ${formatLength(minutes)} with ${people} ${people === 1 ? 'person' : 'people'}${project ? `, ${project}` : '. Choose its project in the attribution queue'}.`);
     } catch {
-      setStatus({ type: 'error', message: 'Could not save the meeting.' });
+      toast('The meeting could not be saved. The timer is paused and kept.', { tone: 'bad' });
     } finally {
       setSaving(false);
     }
   };
 
+  const teamMinutes = Math.floor((elapsed / 60_000) * people);
+  const options = [{ value: '', label: 'Decide later' }, ...(names || []).map((name) => ({ value: name, label: name }))];
+  // A chosen project stays shown while the list loads, or when it was removed.
+  if (project && !names?.includes(project)) options.push({ value: project, label: project });
+
   return (
-    <div className="home-page">
-      <PageHeader title="Live timer" description="Time a meeting as it happens. Team time = elapsed time × attendees." />
-      <div className="home-grid-2">
-        <div className="home-card" style={{ textAlign: 'center' }}>
-          <div className="ticker-num" aria-live="off">{fmt(elapsed)}</div>
-          <div className="ticker-sub">
-            <Timer size={13} style={{ display: 'inline', verticalAlign: '-2px' }} aria-hidden="true" />{' '}
-            {personHours < 1
-              ? `${Math.floor(personHours * 60)} person-minutes of team time`
-              : `${personHours.toLocaleString(undefined, { maximumFractionDigits: 2 })} person-hours of team time`}
-          </div>
-          <div style={{ display: 'flex', gap: '8px', justifyContent: 'center', marginTop: '16px', flexWrap: 'wrap' }}>
-            {!running
-              ? <button type="button" className="home-btn primary" onClick={start}><Play size={14} /> {elapsed > 0 ? 'Resume' : 'Start'}</button>
-              : <button type="button" className="home-btn" onClick={pause}><Pause size={14} /> Pause</button>}
-            <button type="button" className="home-btn" onClick={reset} disabled={elapsed === 0}><RotateCcw size={14} /> Reset</button>
-            <button type="button" className="home-btn teal" onClick={save} disabled={saving || elapsed < 1}>
-              {saving ? <Loader2 size={14} className="spin" /> : <Save size={14} />} Save meeting
-            </button>
-          </div>
-          {status && (
-            <div className={`ea-test-status ${status.type}`} style={{ marginTop: '12px' }} role="status">
-              {status.type === 'success' ? <CheckCircle2 size={14} /> : <AlertTriangle size={14} />}{status.message}
-            </div>
-          )}
+    <div className="ui-stack">
+      <PageHeader title="Live timer" description="Time a meeting while it happens. The clock goes on when you reload or leave this page." />
+      <section className="ui-card time-clock" data-running={running || undefined} aria-label="Timer">
+        <p className="ui-stat-label">{running ? 'Running' : timer ? 'Paused' : 'Ready'}</p>
+        <div className="time-clock-digits" role="timer" aria-live="off">{clock(elapsed)}</div>
+        <p className="time-clock-team"><strong>{formatLength(teamMinutes)}</strong> of team time, {people} {people === 1 ? 'person' : 'people'}</p>
+        <div className="ui-row">
+          <Button kind={timer ? 'secondary' : 'primary'} icon={running ? Pause : Play} disabled={saving} onClick={running ? () => writeTimer(uid, pauseTimer(timer)) : start}>
+            {running ? 'Pause' : timer ? 'Resume' : 'Start'}
+          </Button>
+          {timer && <Button kind="primary" icon={Square} busy={saving} disabled={elapsed < 1000} onClick={save}>Stop and save</Button>}
+          {timer && <Button kind="quiet" disabled={saving} onClick={discard}>Discard</Button>}
         </div>
-        <div className="home-card">
-          <div className="home-row home-row-wrap">
-            <label className="home-title" htmlFor="ticker-title">Title</label>
-            <div className="home-actions" style={{ flex: 1 }}>
-              <input id="ticker-title" className="home-input" value={title} onChange={(e) => setTitle(e.target.value)} placeholder="e.g. Weekly sync" style={{ width: '100%' }} />
-            </div>
-          </div>
-          <div className="home-row home-row-wrap">
-            <label className="home-title" htmlFor="ticker-project">Project</label>
-            <div className="home-actions" style={{ flex: 1 }}>
-              <select id="ticker-project" className="home-select" value={project} onChange={(e) => setProject(e.target.value)} style={{ width: '100%' }}>
-                <option value="">Decide later</option>
-                {projects.map((p) => <option key={p._id} value={p.name}>{p.name}</option>)}
-              </select>
-            </div>
-          </div>
-          <div className="home-row">
-            <div className="home-title" id="ticker-attendees">Attendees</div>
-            <div className="home-actions" role="group" aria-labelledby="ticker-attendees">
-              <button type="button" className="home-btn" onClick={() => setAttendees(Math.max(1, attendees - 1))} aria-label="Fewer attendees">−</button>
-              <span className="home-chip" aria-live="polite">{attendees}</span>
-              <button type="button" className="home-btn" onClick={() => setAttendees(Math.min(200, attendees + 1))} aria-label="More attendees">+</button>
-            </div>
-          </div>
-          <div className="home-row">
-            <div className="home-title">Team time per minute</div>
-            <div className="home-actions"><span className="home-chip">{attendees} min</span></div>
-          </div>
+        <div className="time-clock-fields">
+          <Field label="Title" value={title} onChange={(e) => change({ title: e.target.value })} placeholder="e.g. Weekly sync" />
+          <Select label="Project" options={options} value={project} onChange={(e) => change({ project: e.target.value })} />
+          <Field label="People" type="number" min="1" max="200" step="1" inputMode="numeric" value={attendees} onChange={(e) => change({ attendees: e.target.value })} />
         </div>
-      </div>
+      </section>
     </div>
   );
 }

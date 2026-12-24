@@ -4,6 +4,7 @@ import { Briefcase, Clock, Plus, Edit2, Check, X, Loader2, AlertTriangle } from 
 import { getAuthToken } from './supabaseAuth';
 import './pages/HomePages.css';
 import { PageHeader, Skeleton } from './ui';
+import { hoursFor, partsOf, projectLabel } from './app/meetingTime.js';
 
 const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000';
 
@@ -60,13 +61,14 @@ export default function ProjectsView({ meetings = [], onUpdateMeetingProject }) 
     const monthEnd = Date.UTC(now.getUTCFullYear(), now.getUTCMonth() + 1, 1);
     const out = {};
     for (const m of meetings) {
-      const key = m.project || 'Unattributed';
-      if (!out[key]) out[key] = { hours: 0, count: 0, monthHours: 0 };
-      const h = Number(m.hours) || 0;
-      out[key].hours += h;
-      out[key].count += 1;
       const t = m.start_time ? new Date(m.start_time).getTime() : NaN;
-      if (!Number.isNaN(t) && t >= monthStart && t < monthEnd) out[key].monthHours += h;
+      for (const { project: key } of partsOf(m)) {
+        if (!out[key]) out[key] = { hours: 0, count: 0, monthHours: 0 };
+        const h = hoursFor(m, key);
+        out[key].hours += h;
+        out[key].count += 1;
+        if (!Number.isNaN(t) && t >= monthStart && t < monthEnd) out[key].monthHours += h;
+      }
     }
     return out;
   }, [meetings]);
@@ -256,10 +258,10 @@ export default function ProjectsView({ meetings = [], onUpdateMeetingProject }) 
                       <select
                         id={`proj-${m.id}`}
                         className="home-select"
-                        value={projects.some((p) => p.name === m.project) ? m.project : ''}
-                        onChange={(e) => e.target.value && onUpdateMeetingProject(m.id, e.target.value)}
+                        value={!m.split && projects.some((p) => p.name === m.project) ? m.project : ''}
+                        onChange={(e) => e.target.value && onUpdateMeetingProject(m, e.target.value)}
                       >
-                        <option value="">Unattributed</option>
+                        <option value="">{m.split ? projectLabel(m) : 'Unattributed'}</option>
                         {projects.map((p) => <option key={p.id} value={p.name}>{p.name}</option>)}
                       </select>
                     </td>

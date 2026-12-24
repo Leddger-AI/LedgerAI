@@ -1,6 +1,19 @@
 const supabase = require('../supabaseClient');
 const ProjectBudget = require('../models/ProjectBudget');
-const { computePersonHours, currentBudgetMonth } = require('./meetingCost');
+const { currentBudgetMonth } = require('./meetingCost');
+const { splitsByMeeting, hoursByProject } = require('./meetingSplits');
+
+/** Best effort: the alert itself is already saved. */
+async function sendAlertEmail(ownerUid, to, title, text) {
+  try {
+    const EmailAccount = require('../models/EmailAccount');
+    const { resolveEmailAccount, buildTransporterFromAccount } = require('./emailAccount');
+    const account = await resolveEmailAccount(EmailAccount, ownerUid, null);
+    if (!account) return;
+    const transporter = await buildTransporterFromAccount(account);
+    await transporter.sendMail({ from: account.email, to, subject: `[LedgerAI] ${title}`, text });
+  } catch { /* the alert is in the app */ }
+}
 
 /**
  * Checks whether current-month meeting time (person-hours) for `project` has
@@ -20,19 +33,15 @@ async function checkBudgetAlerts(ownerUid, project, userEmail = null) {
     const { monthStart, monthEnd, monthTag } = currentBudgetMonth();
     const { data: meetings, error } = await supabase
       .from('meetings')
-      .select('duration_minutes,attendees')
+      .select('id,duration_minutes,attendees,ai_project')
       .eq('user_id', ownerUid)
-      .eq('ai_project', project)
       .gte('start_time', monthStart)
       .lt('start_time', monthEnd);
 
     if (error) return { triggered: false };
 
-    let usedHours = 0;
-    for (const m of meetings || []) {
-      usedHours += computePersonHours(m);
-    }
-    usedHours = Math.round(usedHours * 100) / 100;
+    // All projects are read: a split meeting is stored under its largest part.
+    const usedHours = hoursByProject(meetings, await splitsByMeeting(ownerUid))[project] || 0;
     // Floor, so 99.7% never reports (or alerts) as 100%
     const pct = Math.floor((usedHours / budget.monthlyCap) * 100);
 
@@ -61,24 +70,8 @@ async function checkBudgetAlerts(ownerUid, project, userEmail = null) {
       resolved: false,
     });
 
-    if (userEmail) {
-      try {
-        const EmailAccount = require('../models/EmailAccount');
-        const { resolveEmailAccount, buildTransporterFromAccount } = require('./emailAccount');
-        const account = await resolveEmailAccount(EmailAccount, ownerUid, null);
-        if (account) {
-          const transporter = await buildTransporterFromAccount(account);
-          await transporter.sendMail({
-            from: account.email,
-            to: userEmail,
-            subject: `[LedgerAI] ${alertTitle}`,
-            text: description,
-          });
-        }
-      } catch (_) {
-        // Email notification is best-effort; alert is already persisted in Supabase.
-      }
-    }
+    // Not waited for: a slow mail server must not hold up saving a meeting.
+    if (userEmail) sendAlertEmail(ownerUid, userEmail, alertTitle, description);
 
     return { triggered: true, level, usedHours, pct };
   } catch {

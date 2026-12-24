@@ -107,7 +107,7 @@ export default function CalendarConnection({ onChanged, canDisconnect = false })
 
   const mustConnect = !status.connected || status.needsReconnect;
   return (
-    <div className="calendar-connection" style={{ display: 'grid', gap: '10px' }}>
+    <div className="calendar-connection">
       <p className="home-meta">
         {status.lastError ? <AlertTriangle size={14} aria-hidden="true" /> : <CalendarCheck size={14} aria-hidden="true" />}{' '}
         {!status.connected && 'Import your meetings from Google Calendar. Access is read-only: nothing in your calendar can be changed.'}

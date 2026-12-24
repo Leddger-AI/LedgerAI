@@ -1383,8 +1383,10 @@ app.get('/api/meetings', verifyToken, async (req, res) => {
     }
     // Attach computed time so the dashboard shows the same numbers the
     // time-budget overview and alerts use. LedgerAI tracks time, not money.
+    const splits = await splitsByMeeting(req.user.uid);
     const meetings = data.map((m) => ({
       ...m,
+      split: splits.get(String(m.id)) || null,
       hours: meetingHours(m),
       personHours: computePersonHours(m),
     }));
@@ -1398,6 +1400,7 @@ app.get('/api/meetings', verifyToken, async (req, res) => {
 const { classifyMeeting } = require('./utils/aiClassifier');
 const { checkBudgetAlerts } = require('./utils/budgetAlerts');
 const { meetingHours, computePersonHours, currentBudgetMonth } = require('./utils/meetingCost');
+const { splitsByMeeting, hoursByProject, UNATTRIBUTED } = require('./utils/meetingSplits');
 
 // The AI only ever picks from the user's own projects (never sample ones).
 const getUserProjectsForAI = (ownerUid) => Project.find({ ownerUid })
@@ -1448,9 +1451,8 @@ app.post('/api/meetings', verifyToken, async (req, res) => {
       .select('*')
       .single();
     if (error) throw error;
-    if (resolvedProject && resolvedProject !== 'Unattributed') {
-      checkBudgetAlerts(req.user.uid, resolvedProject, req.user.email).catch(() => {});
-    }
+    // Before the answer, so a page that reloads its alerts now sees a new one.
+    if (resolvedProject && resolvedProject !== 'Unattributed') await checkBudgetAlerts(req.user.uid, resolvedProject, req.user.email);
     res.json({ meeting: data });
   } catch (error) {
     console.error('Error saving meeting:', error);
@@ -1524,9 +1526,12 @@ app.delete('/api/meetings/:id', verifyToken, async (req, res) => {
 // export and account deletion.
 
 // AI attribution override ledger: human corrects AI tag. Old+new kept in audit.
+// One project replaces a split. `requiresHumanReview: true` puts a meeting back
+// in the queue, which is how a decision is undone.
 app.put('/api/meetings/:id/attribution', verifyToken, async (req, res) => {
   try {
-    const { aiProject, overrideReason } = req.body || {};
+    const { aiProject, overrideReason, requiresHumanReview } = req.body || {};
+    const toReview = requiresHumanReview === true;
     if (!aiProject) return res.status(400).json({ error: 'aiProject is required' });
     const { data: existing, error: fetchError } = await supabase
       .from('meetings')
@@ -1537,12 +1542,14 @@ app.put('/api/meetings/:id/attribution', verifyToken, async (req, res) => {
     if (fetchError) return res.status(404).json({ error: 'Meeting not found' });
     const { data, error } = await supabase
       .from('meetings')
-      .update({ ai_project: aiProject, requires_human_review: false })
+      .update({ ai_project: aiProject, requires_human_review: toReview })
       .eq('id', req.params.id)
       .eq('user_id', req.user.uid)
       .select('*')
       .single();
     if (error) throw error;
+    await MeetingSplit.deleteOne({ ownerUid: req.user.uid, meetingId: req.params.id });
+    if (!toReview && aiProject !== UNATTRIBUTED) await checkBudgetAlerts(req.user.uid, aiProject, req.user.email);
     logAudit(req.user.uid, 'meeting.attribution_overridden', 'meeting', req.params.id, {
       oldProject: existing?.ai_project || null,
       newProject: aiProject,
@@ -1578,6 +1585,9 @@ app.post('/api/meetings/:id/split', verifyToken, async (req, res) => {
         return res.status(400).json({ error: 'Each part needs aiProject and pct (0-100]' });
       }
     }
+    if (new Set(parts.map((p) => p.aiProject)).size !== parts.length) {
+      return res.status(400).json({ error: 'Each part needs a different project' });
+    }
     const total = parts.reduce((a, p) => a + p.pct, 0);
     if (Math.abs(total - 100) > 0.01) {
       return res.status(400).json({ error: `Percentages must sum to 100 (got ${total})` });
@@ -1597,11 +1607,13 @@ app.post('/api/meetings/:id/split', verifyToken, async (req, res) => {
     );
     // Primary (largest) part becomes the meeting tag; review cleared
     const primary = [...parts].sort((a, b) => b.pct - a.pct)[0];
-    await supabase
+    const { error } = await supabase
       .from('meetings')
       .update({ ai_project: primary.aiProject, requires_human_review: false })
       .eq('id', req.params.id)
       .eq('user_id', req.user.uid);
+    if (error) throw error;
+    for (const { aiProject } of parts) await checkBudgetAlerts(req.user.uid, aiProject, req.user.email);
     logAudit(req.user.uid, 'meeting.split', 'meeting', req.params.id, { from: meeting?.ai_project || null, parts });
     res.status(201).json({ split });
   } catch (error) {
@@ -1666,17 +1678,13 @@ app.get('/api/budgets/overview', verifyToken, async (req, res) => {
     const { monthStart, monthEnd, monthTag } = currentBudgetMonth();
     const { data: meetings, error } = await supabase
       .from('meetings')
-      .select('duration_minutes,attendees,ai_project,start_time')
+      .select('id,duration_minutes,attendees,ai_project,start_time')
       .eq('user_id', req.user.uid)
       .gte('start_time', monthStart)
       .lt('start_time', monthEnd)
       .limit(2000);
     if (error) throw error;
-    const used = {};
-    for (const m of meetings || []) {
-      const p = m.ai_project || 'Unattributed';
-      used[p] = Math.round(((used[p] || 0) + computePersonHours(m)) * 100) / 100;
-    }
+    const used = hoursByProject(meetings, await splitsByMeeting(req.user.uid));
     const budgets = await ProjectBudget.find({ ownerUid: req.user.uid }).lean();
     const rows = budgets.map(b => ({
       project: b.project,
@@ -1743,7 +1751,7 @@ app.put('/api/alerts/:id/resolve', verifyToken, async (req, res) => {
   try {
     const { data, error } = await supabase
       .from('alerts')
-      .update({ resolved: true })
+      .update({ resolved: req.body?.resolved !== false }) // false opens it again
       .eq('id', req.params.id)
       .eq('user_id', req.user.uid)
       .select('*')
@@ -4206,10 +4214,11 @@ app.get('/api/export', verifyToken, async (req, res) => {
     let filename = `ledgerai-${scope}-${new Date().toISOString().slice(0, 10)}`;
 
     if (scope === 'meetings') {
-      const { data } = await supabase.from('meetings').select('title,ai_project,ai_confidence,duration_minutes,attendees,start_time').eq('user_id', req.user.uid);
+      const splits = await splitsByMeeting(req.user.uid);
+      const { data } = await supabase.from('meetings').select('id,title,ai_project,ai_confidence,duration_minutes,attendees,start_time').eq('user_id', req.user.uid);
       rows = (data || []).map((m) => ({
         Title: m.title,
-        Project: m.ai_project || 'Unattributed',
+        Project: splits.get(String(m.id))?.map((p) => `${p.aiProject} ${p.pct}%`).join(' / ') || m.ai_project || 'Unattributed',
         Confidence: m.ai_confidence ?? '',
         DurationMinutes: m.duration_minutes ?? 0,
         Attendees: Array.isArray(m.attendees) ? m.attendees.length : 0,

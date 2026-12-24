@@ -22,7 +22,7 @@ export const PAGES = [
 
   { id: 'Command Center', path: '/dashboard/command-center', label: 'Time overview', group: 'Time', needsData: true, also: 'command center person-hours' },
   { id: 'Calendar', path: '/dashboard/calendar', label: 'Calendar', group: 'Time', needsData: true, also: 'meetings add meeting google' },
-  { id: 'Attribution', path: '/dashboard/attribution', label: 'Attribution queue', group: 'Time', also: 'review meetings assign project' },
+  { id: 'Attribution', path: '/dashboard/attribution', label: 'Attribution queue', group: 'Time', needsData: true, also: 'review meetings assign project' },
   { id: 'Live Ticker', path: '/dashboard/live-ticker', label: 'Live timer', group: 'Time', also: 'ticker stopwatch' },
   { id: 'Budgets', path: '/dashboard/budgets', label: 'Time budgets', group: 'Time', also: 'limits hours' },
   { id: 'Projects', path: '/dashboard/projects', label: 'Projects', group: 'Time', needsData: true, also: 'codes' },

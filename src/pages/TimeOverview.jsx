@@ -3,8 +3,8 @@ import { Link, useSearchParams } from 'react-router-dom';
 import { CalendarDays, X } from 'lucide-react';
 import { Badge, Button, Card, EmptyState, PageHeader, Stat, Table } from '../ui';
 import {
-  NO_PROJECT, PERIODS, WEEKDAYS, byProject, byWeek, byWeekday, dayKey, formatHours, inPeriod, parseDay,
-  projectOf, sumHours, weekStart, weekdayOf,
+  NO_PROJECT, PERIODS, WEEKDAYS, byProject, byWeek, byWeekday, dayKey, formatHours, hoursFor, inPeriod, isIn, parseDay,
+  projectLabel, sumHours, weekStart, weekdayOf,
 } from '../app/meetingTime.js';
 import './time.css';
 
@@ -101,8 +101,11 @@ export default function TimeOverview({ meetings }) {
   }));
 
   const rows = list
-    .filter((m) => (!project || projectOf(m) === project) && (!weekday || WEEKDAYS[weekdayOf(m)] === weekday))
+    .filter((m) => (!project || isIn(m, project)) && (!weekday || WEEKDAYS[weekdayOf(m)] === weekday))
     .sort((a, b) => new Date(b.start_time || 0) - new Date(a.start_time || 0));
+
+  // With a project chosen, a split meeting counts with that project's share.
+  const counted = (m) => (project ? hoursFor(m, project) : m.hours);
 
   return (
     <div className="ui-stack">
@@ -152,7 +155,7 @@ export default function TimeOverview({ meetings }) {
       <section aria-labelledby="records" className="time-records">
         <div className="ui-row">
           <h2 id="records" ref={records} tabIndex={-1} className="ui-card-title">
-            {rows.length.toLocaleString()} {rows.length === 1 ? 'meeting' : 'meetings'}, {formatHours(sumHours(rows))}
+            {rows.length.toLocaleString()} {rows.length === 1 ? 'meeting' : 'meetings'}, {formatHours(rows.reduce((sum, m) => sum + (Number(counted(m)) || 0), 0))}
           </h2>
           <Badge>{periodName}</Badge>
           {project && <Button icon={X} label={`${projectName(project)}, show every project`} onClick={() => change({ project: null })}>{projectName(project)}</Button>}
@@ -171,10 +174,10 @@ export default function TimeOverview({ meetings }) {
                   ? <Link className="ui-link" to={`/dashboard/calendar?day=${dayKey(new Date(m.start_time))}`}>{shortDay(new Date(m.start_time))}</Link>
                   : 'No date'),
               },
-              { key: 'project', label: 'Project', phone: false, render: (m) => projectName(projectOf(m)) },
+              { key: 'project', label: 'Project', phone: false, render: projectLabel },
               { key: 'length', label: 'Length', phone: false, tight: true, render: (m) => m.duration },
               { key: 'people', label: 'Attendees', phone: false, number: true, render: (m) => m.attendeeCount || 1 },
-              { key: 'hours', label: 'Person-hours', number: true, render: (m) => formatHours(m.hours) },
+              { key: 'hours', label: 'Person-hours', number: true, render: (m) => formatHours(counted(m)) },
             ]}
           />
         )}
