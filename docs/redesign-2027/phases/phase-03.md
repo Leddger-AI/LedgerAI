@@ -2,7 +2,7 @@
 
 **Goal:** Find anything in two clicks, or by typing.
 
-**Status:** finished on 23 December 2026; not live until its branch is merged
+**Status:** finished on 23 December 2026; live since the same day ([pull request 82](https://github.com/Leddger-AI/LedgerAI/pull/82))
 
 ## Research behind it
 
