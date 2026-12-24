@@ -1,6 +1,6 @@
 # 02. Real data audit
 
-> **Update, 23 December 2026:** everything on this page is fixed in [phase 0](./phases/phase-00.md), except that resume upload is hidden until phase 11. The list below describes the site before that.
+> **Update, 23 December 2026:** everything on this page is fixed in [phase 0](./phases/phase-00.md). Resume upload came back, working, in [phase 11](./phases/phase-11.md). The list below describes the site before that.
 
 Question asked: *does every page show real data, with no demo data, replacements or placeholders?*
 

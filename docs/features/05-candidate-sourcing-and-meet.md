@@ -1,6 +1,6 @@
 # 05 — Candidate Sourcing, GitHub Profiling, Meet (Jitsi + ICS) & Recruiting Analysis
 
-> **Status:** Production-Ready | **Files:** [`src/pages/SourcingPage.jsx`](../../src/pages/SourcingPage.jsx), [`src/pages/InterviewsPage.jsx`](../../src/pages/InterviewsPage.jsx), [`src/pages/AnalysisPage.jsx`](../../src/pages/AnalysisPage.jsx), [`src/components/GithubAnalysis.jsx`](../../src/components/GithubAnalysis.jsx), [`server/utils/githubAnalyzer.js`](../../server/utils/githubAnalyzer.js), [`server/utils/icsInvite.js`](../../server/utils/icsInvite.js)
+> **Status:** Production-Ready | **Files:** [`src/pages/SourcingPage.jsx`](../../src/pages/SourcingPage.jsx), [`src/pages/InterviewsPage.jsx`](../../src/pages/InterviewsPage.jsx), [`src/pages/AnalysisPage.jsx`](../../src/pages/AnalysisPage.jsx), [`src/pages/ApplicationsPage.jsx`](../../src/pages/ApplicationsPage.jsx), [`src/pages/ApplyPage.jsx`](../../src/pages/ApplyPage.jsx), [`server/utils/githubAnalyzer.js`](../../server/utils/githubAnalyzer.js), [`server/utils/icsInvite.js`](../../server/utils/icsInvite.js)
 
 ---
 
@@ -22,9 +22,13 @@
    - Uses the open-source **`ics`** npm package to generate RFC 5545 `.ics` calendar invites, attaching them to invitation emails and exposing `GET /api/interviews/:id/ics`.
 4. **Recruiting Analysis (`src/pages/AnalysisPage.jsx` + `server/utils/recruitingFunnel.js` + `GET /api/analysis/recruiting`):**
    - Counts how many candidates ever reached each step, how many went on, and where the others left. The steps come from the history of status changes in `AuditLog`, so a rejected candidate still counts for the steps they reached. Also gives the average days until somebody is hired.
+5. **Private applications (`src/pages/ApplicationsPage.jsx`, `src/applications/`, `src/pages/ApplyPage.jsx`, `server/routes/applications.js`):**
+   - A recruiter makes a link and chooses what to ask. The candidate's browser encrypts the answers and the resume with the recruiter's public key (`src/utils/portalCrypto.js`), so the server never has a readable copy. See [the lifecycle](../connections/14-application-candidate-lifecycle.md#private-applications).
+6. **Candidates from a file (`src/components/ImportCandidates.jsx`, `server/routes/candidates.js`):**
+   - Adds up to 500 people from an Excel or CSV file. Somebody whose email address is already there stays as they are. A person who was already hired when they were added does not count in the average time to hire.
 
 ---
 
 ## 3. API Endpoints & Testing
-- **Endpoints:** `GET /api/candidates`, `GET/PATCH /api/candidates/:id`, `POST /api/candidates/:id/notes`, `DELETE /api/candidates/:id/notes/:noteId`, `GET/POST /api/interviews`, `PATCH /api/interviews/:id`, `GET /api/interviews/:id/ics`, `GET /api/analysis/recruiting`, `GET /api/analytics/templates/:draftId/github`.
-- **Tests:** [`server/tests/icsInvite.test.js`](../../server/tests/icsInvite.test.js), `Candidate API` in `api.test.js`, [`server/tests/teamAndHiring.test.js`](../../server/tests/teamAndHiring.test.js) and [`e2e/hiring.spec.js`](../../e2e/hiring.spec.js).
+- **Endpoints:** `GET /api/candidates`, `GET/PATCH /api/candidates/:id`, `POST /api/candidates/:id/notes`, `DELETE /api/candidates/:id/notes/:noteId`, `GET/POST /api/interviews`, `PATCH /api/interviews/:id`, `GET /api/interviews/:id/ics`, `GET /api/analysis/recruiting`, `GET /api/analytics/templates/:draftId/github`, `POST /api/candidates/import`, and `/api/recruiter/*` ([list](../api-endpoints.md#private-applications)).
+- **Tests:** [`server/tests/icsInvite.test.js`](../../server/tests/icsInvite.test.js), `Candidate API` in `api.test.js`, [`server/tests/teamAndHiring.test.js`](../../server/tests/teamAndHiring.test.js) and [`e2e/hiring.spec.js`](../../e2e/hiring.spec.js), [`server/tests/applications.test.js`](../../server/tests/applications.test.js) and [`e2e/applications.spec.js`](../../e2e/applications.spec.js).

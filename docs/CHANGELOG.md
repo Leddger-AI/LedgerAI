@@ -139,3 +139,13 @@ See **[docs/email-scheduling-plan.md](./email-scheduling-plan.md)** for the full
 - Demo mode was removed.
 
 Details: [phase 10](redesign-2027/phases/phase-10.md).
+
+## Private applications (24 December 2026)
+
+- Recruiters make a link, choose what to ask and see the form as a candidate sees it. Every switch works, also on a link that is already shared.
+- Candidates can add a resume (PDF, 2 MB). It is encrypted in their browser, like the answers.
+- The key file has to be saved before a link can be shared. It opens the applications on another computer.
+- Candidates can be added from an Excel or CSV file. This replaces the separate CSV analytics page.
+- `/recruiter`, `/recruiter-flow`, `/candidate-flow` and `/analytics` lead to the new pages.
+
+Details: [phase 11](redesign-2027/phases/phase-11.md).

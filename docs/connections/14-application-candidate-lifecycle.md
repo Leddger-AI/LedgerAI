@@ -44,3 +44,25 @@ Historical data remains readable. The restricted `candidate_backfill_review` vie
 ## Shared dependencies and deployment order
 
 Supabase Auth/JWT, Supabase Postgres, MongoDB analytics mirror, and optional owner email notification. The migration is applied and verified before API deployment because submission calls `record_form_submission`. Deploy API before frontend, test all template types, then refresh Sourcing. The email campaign and Agenda behavior is described in [09](./09-email-campaign-schedule.md); this milestone does not add candidate campaign history.
+
+## Private applications
+
+Added on 24 December 2026 with [phase 11](../redesign-2027/phases/phase-11.md). This is a second way to apply, beside the public forms above. Here the server only stores what it cannot read.
+
+```text
+Recruiter's browser makes a key pair -> public key goes to the server, private key stays in the browser
+-> recruiter saves the key file -> only then the link is shown
+-> candidate opens /apply/REC-... and signs in -> browser encrypts the answers and the resume
+-> server stores the encrypted parts -> recruiter's browser opens them with the private key
+```
+
+| Step | Where | Behavior |
+|---|---|---|
+| Keys | `src/utils/portalCrypto.js` | RSA-OAEP 3072 wraps a new AES-GCM key for every application. The server refuses a private key |
+| Link | `server/routes/applications.js`, `RecruiterCode` in MongoDB | Title, what is asked, open or closed, and when the key file was saved |
+| Apply | `src/pages/ApplyPage.jsx` | One application per person and link. Sending again replaces it; the candidate can take it back |
+| Resume | `src/forms/pdf.js`, `RecruiterSubmission.resume` | PDF of at most 2 MB. The browser checks the content before encrypting, and again after opening. The server checks the size |
+| Read | `src/pages/ApplicationsPage.jsx` | Opened in the browser. Without the key, applications show as locked until the key file is loaded |
+| Go on | `POST /api/candidates/import` | Only when the recruiter asks: name and email address are copied to Sourcing, where the server can read them |
+
+**What the server can see:** which account sent an application, for which link, when, and how large it is. **What encryption does not protect against:** a changed version of the site itself, or a server that hands out another public key.

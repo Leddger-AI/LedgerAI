@@ -2,6 +2,8 @@
 
 Updated: 11 November 2026. Released through [PR #70](https://github.com/Leddger-AI/LedgerAI/pull/70), merge commit `07758ee`. This document separates completed API, database, and public form verification from the recruiter browser checks still required.
 
+> **24 December 2026:** encrypted applications with a link are described in [Private applications](../connections/14-application-candidate-lifecycle.md#private-applications). This page is about the public forms.
+
 ## Changes made
 
 | Area | Previous behavior | New local behavior |
