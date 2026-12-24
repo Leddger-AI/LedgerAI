@@ -2,7 +2,7 @@
 
 **Goal:** The encrypted application works end to end and looks like the same product.
 
-**Status:** done, checked on 24 December 2026.
+**Status:** done, checked on 24 December 2026. The owner approved the new privacy text on 24 December 2026.
 
 ## Research behind it
 
@@ -82,7 +82,6 @@ Screenshots: [before and after](../screenshots/phase-11-before-after.webp), [det
 
 **Still open**
 
-- The privacy policy has four changed passages. **The owner has to approve them.**
 - Encryption protects against somebody who reads the database. It does not protect against a changed version of the site, or a server that hands out another key.
 - An encrypted file cannot be checked for viruses. The page says so beside the button.
 - Resumes are limited to 2 MB because the free database plan has little room.
