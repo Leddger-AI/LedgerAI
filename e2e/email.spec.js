@@ -13,6 +13,7 @@ const reviewed = (page) => expect(page.getByRole('heading', { name: /exactly as/
 const shown = async (page, to) => {
   const card = page.getByRole('article', { name: `Email to ${to}` });
   await expect(card.locator('iframe').contentFrame().locator('body')).not.toBeEmpty();
+  expect(await card.locator('iframe').getAttribute('srcdoc'), 'no script reaches a shown email').not.toMatch(/<script|<[^>]+\son\w+=/i);
   return { subject: await card.locator('strong').innerText(), text: await card.locator('iframe').contentFrame().locator('body').innerText() };
 };
 
@@ -80,13 +81,14 @@ test('from a first message to emails that match the review exactly', async ({ pa
   await expect(page).toHaveURL(/draft=[a-f0-9]{24}/);
 
   await button(page, 'Next: People').click();
-  await upload(page, csv([['Full Name', 'Email', 'Start Date'], ['Ada Lovelace', ada, 'Monday'], ['Alan Turing', alan, 'Tuesday'], ['Sam <script>alert(1)</script>', sam, 'Friday']]));
+  await upload(page, csv([['Full Name', 'Email', 'Start Date'], ['Ada Lovelace', ada, 'Monday'], ['Alan Turing', alan, 'Tuesday'], ['Sam', sam, '<script>alert(1)</script>']]));
   await expect(page.getByRole('tab', { name: 'Get the email (3)' })).toBeVisible();
   await button(page, 'Next: Review').click();
   await reviewed(page);
   expect(await mailings(page), 'nothing is sent by looking').toEqual([]);
   expect(await unreadable(page)).toEqual([]);
   const preview = { [ada]: await shown(page, ada), [alan]: await shown(page, alan), [sam]: await shown(page, sam) };
+  expect(preview[sam].text, 'shown as text').toContain('you start on <script>alert(1)</script>');
   expect(preview[ada].subject).toBe('Your first day, Ada');
   expect(preview[ada].text).toContain('Hi Ada, you start on Monday & bring <b>:');
 
@@ -114,7 +116,8 @@ test('from a first message to emails that match the review exactly', async ({ pa
 
   await page.goto('/dashboard/email');
   await expect(page.getByRole('row', { name: /Your first day/ })).toContainText(new Date().toLocaleDateString('en-US', { month: 'short', day: 'numeric' }));
-  expect(problems).toEqual([]);
+  // Playwright's own recorder tries to run a script in the emails, which their frame refuses.
+  expect(problems.filter((p) => !p.includes("Blocked script execution in 'about:srcdoc'"))).toEqual([]);
 });
 
 test('people who said no, doubles and wrong addresses are listed as skipped, before and after sending', async ({ page }) => {
