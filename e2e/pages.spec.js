@@ -88,7 +88,7 @@ for (const [path, text] of Object.entries({
 }
 
 test('pages behind sign-in send visitors away', async ({ page }) => {
-  for (const path of ['/dashboard', '/dashboard/projects', '/recruiter', '/candidate-flow', '/analytics']) {
+  for (const path of ['/dashboard', '/dashboard/projects', '/dashboard/applications', '/recruiter', '/analytics']) {
     await page.goto(path);
     await expect(page).toHaveURL(/:\d+\/$/);
   }

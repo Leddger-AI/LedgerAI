@@ -1,4 +1,5 @@
 import { TriangleAlert } from 'lucide-react';
+import PdfInput from './PdfInput.jsx';
 
 const INPUTS = { email: 'email', phone: 'tel', url: 'text', date: 'date' };
 const complete = (q) => ({ email: 'email', phone: 'tel' }[q.type] || (q.id === 'fullName' ? 'name' : undefined));
@@ -46,6 +47,16 @@ export default function Question({ q, value, error, onChange }) {
           <span>{words}</span>
         </label>
         {helpText}{errorText}
+      </div>
+    );
+  }
+
+  if (q.type === 'pdf') {
+    return (
+      <div className={className}>
+        <label className="form-label" htmlFor={q.id}>{words}</label>
+        {helpText}
+        <PdfInput id={q.id} value={value} error={error} describedBy={help ? `${q.id}-help` : undefined} required={q.required} onChange={onChange} />
       </div>
     );
   }

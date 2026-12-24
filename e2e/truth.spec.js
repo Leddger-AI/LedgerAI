@@ -1,6 +1,6 @@
 // What the site says is true, and what a person is typing is never thrown away.
 import { test, expect } from '@playwright/test';
-import { signIn, API_URL, OWNER, OTHER } from './helpers.js';
+import { signIn, API_URL, OTHER } from './helpers.js';
 
 test('opening a second tab keeps what is being typed in the first', async ({ page, context }) => {
   await signIn(page, OTHER);
@@ -64,14 +64,6 @@ test('the unsubscribe page is a plain page with one button', async ({ page }) =>
   await expect(page.getByRole('heading', { name: 'Email preferences' })).toBeVisible();
   await expect(page.getByRole('link')).toHaveCount(0);
   await expect(page.getByRole('button', { name: 'Unsubscribe' })).toHaveCSS('min-height', '48px');
-});
-
-test('the recruiter page offers only fields a candidate really gets', async ({ page }) => {
-  await signIn(page, OWNER);
-  await page.goto('/recruiter');
-  await expect(page.getByText('Request LinkedIn Profile')).toBeVisible();
-  await expect(page.getByText(/resume/i)).toHaveCount(0);
-  await expect(page.getByText('/candidate-flow', { exact: false }).last()).toBeVisible();
 });
 
 test('no landing page text is cut off on a phone', async ({ page }) => {

@@ -72,6 +72,7 @@ const NAME = ['name', 'full_name', 'fullname', 'candidate_name', 'contact_name',
 const FIRST = ['first_name', 'firstname', 'first', 'given_name'];
 const LAST = ['last_name', 'lastname', 'last', 'surname', 'family_name'];
 const find = (columns, names) => names.map((n) => columns.find((c) => normHeader(c) === n)).find(Boolean);
+export const nameColumnOf = ({ columns }) => find(columns, NAME) || null;
 /** Variables every list can fill, whatever its columns are called. */
 export const ALWAYS = [{ id: 'first_name', label: 'First name' }, { id: 'name', label: 'Name' }, { id: 'email', label: 'Email address' }];
 

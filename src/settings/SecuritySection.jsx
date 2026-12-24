@@ -93,7 +93,7 @@ export default function SecuritySection({ user, onLogout }) {
       const copy = await api('/user/export');
       saveFile(new Blob([JSON.stringify(copy, null, 2)], { type: 'application/json' }), `ledgerai-my-data-${new Date().toISOString().slice(0, 10)}.json`);
       if (copy.missing) toast(`Your copy was saved, but these parts are missing: ${copy.missing.join(', ')}. Try again in a minute.`, { tone: 'bad' });
-      else toast('Your copy was saved. It holds everything except passwords and access keys.');
+      else toast('Your copy was saved. It holds everything except passwords, access keys and the resumes in private applications.');
     } catch (error) { toast(error.message, { tone: 'bad' }); } finally { setBusy(false); }
   };
   const everywhere = async () => {

@@ -25,6 +25,8 @@ const sections = [
       <dd>Meetings with their title, time and guests; projects, hours, budgets and people of your team; forms, candidates, notes and interviews; emails you write and a list of the ones sent; files and documents you add. We keep them because showing them to you is what LedgerAI does.</dd>
       <dt>Answers to forms</dt>
       <dd>What a visitor sends with a form goes to the person who made the form. That person may also get it by email. Answers that were not sent yet stay in the visitor&apos;s own browser.</dd>
+      <dt>Private applications</dt>
+      <dd>What you send with a recruiter&apos;s link is encrypted before it leaves your device. The recruiter opens it with their own key. You can change your application or take it back with the same link; a recruiter may have saved a copy before.</dd>
       <dt>What was done in your account</dt>
       <dd>A list of important changes, such as a sender that was connected or a download of your data. It helps to find out what happened when something is wrong. It is part of your download.</dd>
       <dt>Technical records</dt>
@@ -67,7 +69,7 @@ const sections = [
         <dt>Cloudinary</dt><dd>A profile photo that you upload.</dd>
         <dt>Google</dt><dd>Only what you connect, Gemini as described above, and the emails that LedgerAI itself sends, such as codes.</dd>
         <dt>Jitsi</dt><dd>Interviews take place in a video room at meet.jit.si. The address of the room contains the candidate&apos;s name, and their rules apply there.</dd>
-        <dt>GitHub</dt><dd>When you look at candidates who gave a GitHub name, we ask GitHub for the public profile and projects under that name.</dd>
+        <dt>GitHub</dt><dd>When you look at candidates who gave a GitHub name, we ask GitHub for the public profile and projects under that name. For a private application, your browser asks, and only when you press the button.</dd>
       </dl>
       <p>We give data to nobody else, unless the law makes us.</p>
     </>
@@ -79,13 +81,13 @@ const sections = [
     <ul>
       <li>Connections use HTTPS.</li>
       <li>Access keys and mail passwords are encrypted before they are stored. We never put them in your download.</li>
-      <li>Applications sent with a recruiter&apos;s access code are encrypted in the applicant&apos;s browser. Only that recruiter can open them.</li>
+      <li>Private applications, the resume included, are encrypted in the applicant&apos;s browser. Only the recruiter who made the link can open them. We can see which account sent one, when, and how large it is.</li>
       <li>Our server checks every request for saved data, so that an account reaches only its own.</li>
       <li>Your own Gemini key stays in your browser. Our server uses it for a request and does not store it.</li>
     </ul>
   )],
   ['browser', 'What stays in your browser', (
-    <p>We use the browser&apos;s storage for what LedgerAI needs to work: staying signed in, a running timer, how the pages look, answers to a form that you have not sent yet, your own Gemini key, and the keys that open applications you receive. We use no cookies for advertising or for following you.</p>
+    <p>We use the browser&apos;s storage for what LedgerAI needs to work: staying signed in, a running timer, how the pages look, answers to a form that you have not sent yet, your own Gemini key, the keys that open applications you receive, and for one hour the application you were about to fill in when you had to sign in first. We use no cookies for advertising or for following you.</p>
   )],
   ['rights', 'Your choices', (
     <>

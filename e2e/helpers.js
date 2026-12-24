@@ -17,6 +17,9 @@ export const INSIGHTS = { email: 'insights@e2e.test', password: 'insights-pass' 
 export const KNOWLEDGE = { email: 'knowledge@e2e.test', password: 'knowledge-pass' };
 export const SETTINGS = { email: 'settings@e2e.test', password: 'settings-pass' };
 export const LEAVING = { email: 'leaving@e2e.test', password: 'leaving-pass' };
+export const RECRUITER = { email: 'recruiter@e2e.test', password: 'recruiter-pass' };
+export const APPLICANT = { email: 'applicant@e2e.test', password: 'applicant-pass' };
+export const IMPORTER = { email: 'importer@e2e.test', password: 'importer-pass' };
 export const HIRING = { email: 'hiring@e2e.test', password: 'hiring-pass' };
 
 /** An open form of the person signed in on `page`: { id, answer(data) }. */

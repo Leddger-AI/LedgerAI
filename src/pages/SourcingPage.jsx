@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { FileText, Search, Users } from 'lucide-react';
 import { Badge, Button, EmptyState, Field, PageHeader, SidePanel, Skeleton, Table, Tabs, toast } from '../ui';
+import ImportCandidates from '../components/ImportCandidates.jsx';
 import CandidatePanel, { Answers } from '../components/CandidatePanel.jsx';
 import { api } from '../utils/api.js';
 import { labelsOf } from '../forms/formModel.js';
@@ -129,8 +130,8 @@ export default function SourcingPage() {
     const closed = found.filter(isClosed);
     const others = data.submissions.filter((s) => !s.candidateId);
     const candidates = people.length === 0 ? (
-      <EmptyState icon={Users} title="No candidates yet" action={<Button to="/dashboard/forms/builder?start=student">Create a form</Button>}>
-        Share the link of a student form. Everyone who fills it in appears here.
+      <EmptyState icon={Users} title="No candidates yet" action={<div className="ui-row"><Button to="/dashboard/forms/builder?start=student">Create a form</Button><ImportCandidates onAdded={load} /></div>}>
+        Share the link of a student form, and everyone who fills it in appears here. Or add people from an Excel or CSV file.
       </EmptyState>
     ) : (
       <div className="ui-stack">
@@ -181,7 +182,7 @@ export default function SourcingPage() {
 
   return (
     <div className="ui-stack">
-      <PageHeader title="Sourcing" description="Everyone who applied, from the first answer to the offer." actions={<Button icon={FileText} to="/dashboard/forms">Forms</Button>} />
+      <PageHeader title="Sourcing" description="Everyone who applied, from the first answer to the offer." actions={<>{people.length > 0 && <ImportCandidates onAdded={load} />}<Button icon={FileText} to="/dashboard/forms">Forms</Button></>} />
       {content}
       {openId && (
         <CandidatePanel

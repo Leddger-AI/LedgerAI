@@ -98,6 +98,8 @@ app.use(
   verifyToken,
   express.json({ limit: '10mb' })
 );
+app.use('/api/recruiter/codes/:code/submissions', verifyToken, express.json({ limit: '3mb' })); // an encrypted resume of 2 MB
+app.use('/api/candidates/import', verifyToken, express.json({ limit: '3mb' })); // 500 people with notes
 app.use(express.json({ limit: '100kb' }));
 
 // ==========================================
@@ -123,25 +125,13 @@ app.commandCenter = mainCommandCenter;
 app.use(mainCommandCenter.dispatchMiddleware());
 mainCommandCenter.mountAll(app, verifyToken);
 app.use('/api', require('./routes/account'));
+app.use('/api', require('./routes/applications'));
+app.use('/api', require('./routes/candidates'));
 app.use('/api', require('./routes/googleCalendar'));
 app.use('/api', require('./routes/insights'));
 app.use('/api', require('./routes/knowledge'));
 
-// Minimal in-memory rate limiter (no extra dependency) for unauthenticated
-// public endpoints. Not distributed-safe, but stops single-source floods.
-function publicRateLimit({ windowMs, max }) {
-  const hits = new Map();
-  setInterval(() => hits.clear(), windowMs).unref?.();
-  return (req, res, next) => {
-    const key = req.ip || 'unknown';
-    const count = (hits.get(key) || 0) + 1;
-    hits.set(key, count);
-    if (count > max) {
-      return res.status(429).json({ error: 'Too many requests. Please try again later.' });
-    }
-    next();
-  };
-}
+const { publicRateLimit } = require('./utils/rateLimit');
 const submitLimiter = publicRateLimit({ windowMs: 60 * 1000, max: 30 });
 
 const PORT = process.env.PORT || 5000;
@@ -1043,7 +1033,7 @@ app.get('/api/submissions/:draftId', verifyToken, async (req, res) => {
   }
 });
 
-const CANDIDATE_STATUSES = new Set(['new', 'needs_contact_review', 'screening', 'interview', 'offer', 'hired', 'rejected', 'withdrawn']);
+const CANDIDATE_STATUSES = new Set(require('./utils/recruitingFunnel').STATUSES);
 
 app.get('/api/candidates', verifyToken, async (req, res) => {
   try {
@@ -3925,161 +3915,6 @@ app.get('/api/interviews/:id/ics', verifyToken, async (req, res) => {
 // ==========================================
 // OPEN-SOURCE COLLABORATOR NETWORK (@octokit/rest)
 // ==========================================
-
-// ==========================================
-// RECRUITER ACCESS CODES — end-to-end encrypted candidate applications
-// ==========================================
-// The recruiter's browser makes an RSA-OAEP key pair and sends only the public
-// key. Candidates encrypt in their browser (AES-256-GCM, key wrapped with that
-// public key) and upload ciphertext, so the server can store and deliver an
-// application but never read it.
-const RecruiterCode = require('./models/RecruiterCode');
-const RecruiterSubmission = require('./models/RecruiterSubmission');
-const recruiterLimiter = publicRateLimit({ windowMs: 60 * 60 * 1000, max: 60 });
-const CODE_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
-const CODE_RE = /^REC-[A-Z2-9]{10}$/;
-const B64_RE = /^[A-Za-z0-9+/]+={0,2}$/;
-const FORM_FLAGS = ['requestResume', 'requestGithub', 'requestGithubPrivate', 'requestLinkedin', 'requestPortfolio'];
-
-function newRecruiterCode() {
-  const bytes = require('crypto').randomBytes(10);
-  return 'REC-' + Array.from(bytes, (b) => CODE_ALPHABET[b % CODE_ALPHABET.length]).join('');
-}
-
-function isRsaPublicJwk(jwk) {
-  return jwk && typeof jwk === 'object' && jwk.kty === 'RSA'
-    && typeof jwk.n === 'string' && jwk.n.length >= 340 && jwk.n.length <= 1400
-    && typeof jwk.e === 'string' && jwk.e.length <= 8
-    && jwk.d === undefined && jwk.p === undefined && jwk.q === undefined;
-}
-
-function cleanFormConfig(raw) {
-  const cfg = {};
-  for (const k of FORM_FLAGS) cfg[k] = Boolean(raw && raw[k]);
-  cfg.requestGithubPrivate = cfg.requestGithub && cfg.requestGithubPrivate;
-  cfg.recruiterNotes = String((raw && raw.recruiterNotes) || '').slice(0, 2000);
-  return cfg;
-}
-
-function toCodeJson(doc, submissions = 0) {
-  return { code: doc.code, formConfig: doc.formConfig, createdAt: doc.createdAt, submissions };
-}
-
-// Create a code. The client sends its public key; the server picks the code.
-app.post('/api/recruiter/codes', verifyToken, recruiterLimiter, async (req, res) => {
-  try {
-    const { publicKey, formConfig } = req.body || {};
-    if (!isRsaPublicJwk(publicKey)) {
-      return res.status(400).json({ error: 'A valid RSA public key (JWK) is required.' });
-    }
-    const publicKeyJwk = { kty: 'RSA', n: publicKey.n, e: publicKey.e, alg: 'RSA-OAEP-256', ext: true };
-    let doc = null;
-    for (let i = 0; i < 3 && !doc; i++) {
-      try {
-        doc = await RecruiterCode.create({ code: newRecruiterCode(), ownerUid: req.user.uid, publicKeyJwk, formConfig: cleanFormConfig(formConfig) });
-      } catch (e) {
-        if (e.code !== 11000) throw e;
-      }
-    }
-    if (!doc) return res.status(500).json({ error: 'Could not create a code. Please try again.' });
-    res.status(201).json({ code: toCodeJson(doc) });
-  } catch (error) {
-    console.error('Error creating recruiter code:', error);
-    res.status(500).json({ error: 'Failed to create code' });
-  }
-});
-
-// The recruiter's own codes, with how many applications each has.
-app.get('/api/recruiter/codes', verifyToken, async (req, res) => {
-  try {
-    const codes = await RecruiterCode.find({ ownerUid: req.user.uid }).sort({ createdAt: -1 }).lean();
-    const counts = await RecruiterSubmission.aggregate([
-      { $match: { ownerUid: req.user.uid } },
-      { $group: { _id: '$code', n: { $sum: 1 } } },
-    ]);
-    const byCode = Object.fromEntries(counts.map((c) => [c._id, c.n]));
-    res.json({ codes: codes.map((c) => toCodeJson(c, byCode[c.code] || 0)) });
-  } catch (error) {
-    console.error('Error listing recruiter codes:', error);
-    res.status(500).json({ error: 'Failed to load codes' });
-  }
-});
-
-// What a candidate needs to apply: the form fields and the public key.
-app.get('/api/recruiter/codes/:code', verifyToken, recruiterLimiter, async (req, res) => {
-  try {
-    const code = String(req.params.code || '').trim().toUpperCase();
-    if (!CODE_RE.test(code)) return res.status(400).json({ error: 'Codes look like REC- followed by 10 letters or digits.' });
-    const doc = await RecruiterCode.findOne({ code }).lean();
-    if (!doc) return res.status(404).json({ error: 'No recruiter has issued this code.' });
-    res.json({ code: doc.code, formConfig: doc.formConfig, publicKey: doc.publicKeyJwk });
-  } catch (error) {
-    console.error('Error reading recruiter code:', error);
-    res.status(500).json({ error: 'Failed to load code' });
-  }
-});
-
-// Revoke a code: it stops accepting applications and its applications go too.
-app.delete('/api/recruiter/codes/:code', verifyToken, async (req, res) => {
-  try {
-    const code = String(req.params.code || '').trim().toUpperCase();
-    const doc = await RecruiterCode.findOneAndDelete({ code, ownerUid: req.user.uid });
-    if (!doc) return res.status(404).json({ error: 'Code not found' });
-    const removed = await RecruiterSubmission.deleteMany({ code, ownerUid: req.user.uid });
-    res.json({ deleted: true, submissionsDeleted: removed.deletedCount });
-  } catch (error) {
-    console.error('Error deleting recruiter code:', error);
-    res.status(500).json({ error: 'Failed to delete code' });
-  }
-});
-
-// A candidate delivers an encrypted application. Re-sending replaces it.
-app.post('/api/recruiter/codes/:code/submissions', verifyToken, recruiterLimiter, async (req, res) => {
-  try {
-    const code = String(req.params.code || '').trim().toUpperCase();
-    const { wrappedKey, iv, ciphertext } = req.body || {};
-    const ok = (v, min, max) => typeof v === 'string' && v.length >= min && v.length <= max && B64_RE.test(v);
-    if (!ok(wrappedKey, 300, 1400) || !ok(iv, 16, 16) || !ok(ciphertext, 24, 90000)) {
-      return res.status(400).json({ error: 'The encrypted application is malformed or too large.' });
-    }
-    const doc = await RecruiterCode.findOne({ code }).lean();
-    if (!doc) return res.status(404).json({ error: 'No recruiter has issued this code.' });
-    const sub = await RecruiterSubmission.findOneAndUpdate(
-      { code, submitterUid: req.user.uid },
-      { code, ownerUid: doc.ownerUid, submitterUid: req.user.uid, wrappedKey, iv, ciphertext },
-      { upsert: true, new: true, setDefaultsOnInsert: true },
-    );
-    res.status(201).json({ delivered: true, submittedAt: sub.updatedAt });
-  } catch (error) {
-    console.error('Error saving recruiter submission:', error);
-    res.status(500).json({ error: 'Failed to deliver application' });
-  }
-});
-
-// Applications delivered to this recruiter (still encrypted).
-app.get('/api/recruiter/submissions', verifyToken, async (req, res) => {
-  try {
-    const subs = await RecruiterSubmission.find({ ownerUid: req.user.uid }).sort({ updatedAt: -1 }).limit(500).lean();
-    res.json({
-      submissions: subs.map((s) => ({ id: String(s._id), code: s.code, wrappedKey: s.wrappedKey, iv: s.iv, ciphertext: s.ciphertext, submittedAt: s.updatedAt })),
-    });
-  } catch (error) {
-    console.error('Error listing recruiter submissions:', error);
-    res.status(500).json({ error: 'Failed to load applications' });
-  }
-});
-
-app.delete('/api/recruiter/submissions/:id', verifyToken, async (req, res) => {
-  try {
-    if (!mongoose.Types.ObjectId.isValid(req.params.id)) return res.status(404).json({ error: 'Application not found' });
-    const doc = await RecruiterSubmission.findOneAndDelete({ _id: req.params.id, ownerUid: req.user.uid });
-    if (!doc) return res.status(404).json({ error: 'Application not found' });
-    res.json({ deleted: true });
-  } catch (error) {
-    console.error('Error deleting recruiter submission:', error);
-    res.status(500).json({ error: 'Failed to delete application' });
-  }
-});
 
 app.get('/api/collaborators', async (req, res) => {
   try {

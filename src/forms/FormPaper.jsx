@@ -8,8 +8,9 @@ import './forms.css';
  * A form as a visitor fills it in; the builder shows the same one as preview.
  * `kept` are answers from an earlier visit, onValues gets every change and
  * onSend the checked answers. When onSend fails, everything typed stays.
+ * `intro` stands under the title.
  */
-export default function FormPaper({ title, level = 1, questions, kept, onValues, onSend, children }) {
+export default function FormPaper({ title, level = 1, questions, kept, onValues, onSend, sendLabel = 'Send answers', intro, children }) {
   const Title = `h${level}`;
   const [values, setValues] = useState(() => ({ ...startValues(questions), ...kept }));
   const [restored, setRestored] = useState(Boolean(kept));
@@ -56,6 +57,7 @@ export default function FormPaper({ title, level = 1, questions, kept, onValues,
   return (
     <div className="form-paper">
       <Title className="form-paper-title">{title}</Title>
+      {intro}
       {questions.some((q) => q.required) && <p className="form-paper-subtitle">Questions with a <span className="form-star">*</span> need an answer.</p>}
       {restored && (
         <p className="form-note" role="status">
@@ -80,7 +82,7 @@ export default function FormPaper({ title, level = 1, questions, kept, onValues,
         {questions.some(isAsked) && (
           <div className="form-end">
             {failed && <p role="alert" className="form-error">{failed}</p>}
-            <button type="submit" className="form-btn submit" aria-disabled={busy || undefined}>{busy ? 'Sending…' : 'Send answers'}</button>
+            <button type="submit" className="form-btn submit" aria-disabled={busy || undefined}>{busy ? 'Sending…' : sendLabel}</button>
           </div>
         )}
       </form>

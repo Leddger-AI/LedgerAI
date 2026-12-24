@@ -198,3 +198,25 @@ sendFormSubmissionEmail(draft.title, submittedData, ownerConfig?.email || null, 
 | `/api/forms/:draftId/submit` | POST | None | Public form submission |
 | `/api/submissions` | GET | verifyToken | **NEW** — All user submissions |
 | `/api/submissions/:draftId` | GET | verifyToken | **NEW** — Draft-specific submissions |
+
+---
+
+## Private applications
+
+Added on 24 December 2026. All need a sign-in, except reading a link. Code: `server/routes/applications.js`, `server/routes/candidates.js`.
+
+| Endpoint | Who | What |
+|---|---|---|
+| `POST /api/recruiter/codes` | Recruiter | `{ title, publicKey, formConfig }`. At most 100 links per account. A private key is refused |
+| `GET /api/recruiter/codes` | Recruiter | The own links with the number of applications |
+| `PATCH /api/recruiter/codes/:code` | Owner | Any of `{ title, formConfig, closed, keySaved: true }` |
+| `DELETE /api/recruiter/codes/:code` | Owner | Deletes the link and its applications |
+| `GET /api/recruiter/codes/:code` | Everybody | Title, what is asked and the public key. A closed link gives only its title |
+| `POST /api/recruiter/codes/:code/submissions` | Candidate | `{ wrappedKey, iv, ciphertext, resume?: { iv, ciphertext } }`. 409 if the link is closed, or if the resume does not fit what is asked |
+| `GET`, `DELETE /api/recruiter/codes/:code/submissions/mine` | Candidate | When they applied; take it back |
+| `GET /api/recruiter/submissions` | Recruiter | The newest 500 applications, encrypted. Of a resume only its size |
+| `GET /api/recruiter/submissions/:id/resume` | Recruiter | One encrypted resume |
+| `DELETE /api/recruiter/submissions/:id` | Recruiter | Deletes one application |
+| `POST /api/candidates/import` | Recruiter | `{ candidates: [{ name, email, status, note }] }`, 1 to 500. People who are already there stay as they are |
+
+Limits for each network address and hour: 60 new links, 300 openings of a link, 120 applications.

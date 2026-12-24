@@ -200,9 +200,9 @@ export default function LandingPage({ onStartDashboard, loading, apiError, onCle
                 <div className="cz-grid-box cz-box-beige"><Bot size={24} className="cz-sq-icon" /></div>
               </div>
             </div>
-            <h3 className="cz-hiw-col-title">Generate Unique Codes</h3>
+            <h3 className="cz-hiw-col-title">Make a Private Link</h3>
             <p className="cz-hiw-col-desc">
-              A recruiter creates an access code. Its private key stays in the recruiter's browser.
+              A recruiter chooses what to ask and shares a link. The key that opens the answers stays in the recruiter's browser.
             </p>
           </div>
 
@@ -227,9 +227,9 @@ export default function LandingPage({ onStartDashboard, loading, apiError, onCle
                 </div>
               </div>
             </div>
-            <h3 className="cz-hiw-col-title">Secure Application Portal</h3>
+            <h3 className="cz-hiw-col-title">Private Applications</h3>
             <p className="cz-hiw-col-desc">
-              Candidates sign in and enter the code to open the form. Their answers are encrypted in the browser before they are sent.
+              Candidates sign in and answer. Their answers and resume are encrypted in the browser before they are sent.
             </p>
           </div>
 
@@ -285,7 +285,7 @@ export default function LandingPage({ onStartDashboard, loading, apiError, onCle
                 <span className="cz-fw-highlight">Secure</span> Candidate Data
               </h2>
               <p className="cz-alt-desc">
-                Applications sent with a recruiter code are encrypted with AES in the candidate's browser. Answers to ordinary public forms are not: they are stored so that the form's owner can read them.
+                Applications sent with a private link are encrypted with AES in the candidate's browser. Answers to ordinary public forms are not: they are stored so that the form's owner can read them.
               </p>
             </div>
           </div>

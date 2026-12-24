@@ -1,6 +1,7 @@
 import { Link } from 'react-router-dom';
 import { Users } from 'lucide-react';
 import { Bars, Button, ChartCard, EmptyState, PageHeader, Skeleton, Stat } from '../ui';
+import ImportCandidates from '../components/ImportCandidates.jsx';
 import { stageLabel } from '../app/hiring.js';
 import { useApi } from '../utils/useApi.js';
 import './time.css';
@@ -19,13 +20,13 @@ function weakest(steps) {
 /** How far candidates came, step by step. */
 export default function AnalysisPage() {
   const { data, failed, reload } = useApi('/analysis/recruiting');
-  const page = (content) => <div className="ui-stack"><PageHeader title="Recruiting analysis" description="How far candidates come, from the first contact to the job." />{content}</div>;
+  const page = (content) => <div className="ui-stack"><PageHeader title="Recruiting analysis" description="How far candidates come, from the first contact to the job." actions={data?.total > 0 && <ImportCandidates onAdded={reload} />} />{content}</div>;
   if (failed && !data) return page(<EmptyState tone="bad" title="The numbers could not be loaded" action={<Button onClick={reload}>Try again</Button>}>{failed}</EmptyState>);
   if (!data) return page(<Skeleton label="Loading recruiting analysis" lines={6} />);
   if (!data.total) {
     return page(
-      <EmptyState icon={Users} title="No candidates yet" action={<Button kind="primary" to="/dashboard/sourcing">Open sourcing</Button>}>
-        Add candidates or share an application form. This page then shows how far they come.
+      <EmptyState icon={Users} title="No candidates yet" action={<div className="ui-row"><ImportCandidates kind="primary" onAdded={reload} /><Button to="/dashboard/forms">Open forms</Button></div>}>
+        Add candidates from an Excel or CSV file, or share an application form. This page then shows how far they come.
       </EmptyState>,
     );
   }
@@ -45,7 +46,7 @@ export default function AnalysisPage() {
         <Stat label="Candidates" value={<Link className="insights-number" to="/dashboard/sourcing">{data.total.toLocaleString()}</Link>} />
         <Stat label="Hired" value={hired.reached.toLocaleString()} />
         <Stat label="Interviews ahead" value={<Link className="insights-number" to="/dashboard/meet">{data.interviewsAhead.toLocaleString()}</Link>} />
-        <Stat label="Time to hire" value={data.daysToHire === null ? '–' : `${data.daysToHire.toLocaleString()} ${data.daysToHire === 1 ? 'day' : 'days'}`} note={data.daysToHire === null ? 'Nobody was hired yet' : 'On average'} />
+        <Stat label="Time to hire" value={data.daysToHire === null ? '–' : `${data.daysToHire.toLocaleString()} ${data.daysToHire === 1 ? 'day' : 'days'}`} note={data.daysToHire !== null ? 'On average' : hired.reached ? 'Hired before they were added' : 'Nobody was hired yet'} />
       </section>
       <ChartCard
         title="How many reached each step" summary={summary}

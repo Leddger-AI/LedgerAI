@@ -1,0 +1,19 @@
+/* Private applications */
+.app-notice { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3); padding: var(--space-3) var(--space-4); border: 1px solid var(--line-2); border-radius: var(--radius-card); background: var(--wash-2); font-size: var(--text-14); line-height: 1.5; color: var(--ink); }
+.app-notice > svg { flex: none; }
+.app-notice > span { flex: 1 1 240px; }
+.app-key { border-color: var(--ink); }
+.app-key > p { max-width: 75ch; line-height: 1.6; }
+.app-key > * + * { margin-top: var(--space-3); }
+.app-wrap, .app-key .ui-row { flex-wrap: wrap; }
+.app-link { padding: var(--space-3); border-radius: var(--radius-control); background: var(--wash); color: var(--ink); overflow-wrap: anywhere; user-select: all; }
+.app-code { font-family: var(--font-mono); font-weight: 500; color: var(--ink); user-select: all; }
+.app-editor { display: grid; gap: var(--space-5); align-items: start; }
+.app-editor > * { min-width: 0; }
+.app-preview { display: grid; gap: var(--space-3); }
+.app-preview .fb-canvas { padding-block: var(--space-5); }
+.app-words { overflow-wrap: anywhere; }
+.app-photo { width: 72px; height: 72px; border-radius: var(--radius-full); object-fit: cover; }
+.app-repo { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 var(--space-3); padding-block: var(--space-2); overflow-wrap: anywhere; }
+.app-filter { max-width: 320px; }
+@media (min-width: 1100px) { .app-editor { grid-template-columns: minmax(0, 420px) minmax(0, 1fr); } }

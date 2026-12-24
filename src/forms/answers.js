@@ -16,6 +16,7 @@ export function problemWith(q, given) {
   const value = tidy(q, given);
   if (value === undefined || value === '' || value === false) {
     if (!q.required) return undefined;
+    if (q.type === 'pdf') return 'Choose a PDF file.';
     if (q.type === 'checkbox') return 'Tick this box to continue.';
     if (q.type === 'rating' || q.type === 'radio' || q.type === 'dropdown') return 'Choose an answer.';
     return q.type === 'date' ? 'Choose a date.' : 'This question needs an answer.';

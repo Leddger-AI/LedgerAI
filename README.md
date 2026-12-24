@@ -17,7 +17,7 @@
 
 ### 1. SaaS Analytics Dashboard UI
 *   **KPI Metrics:** Real-time tracking of *Total Meeting Cost* (with dynamic sparklines), *AI Attribution Accuracy*, *Anomalies Detected*, and *Unattributed Hours*.
-*   **Visualizations (Recharts):** Expenditure by project (grouped bar chart), top project spend weights, and chronological area charts showing cost trends.
+*   **Visualizations:** Expenditure by project (grouped bar chart), top project spend weights, and chronological area charts showing cost trends.
 *   **Granular Calendar Ledger:** Table lists recent meetings, showing titles, durations, attendee counts, estimated costs, and AI project tags with options for manual re-tagging.
 
 ### 2. Dual-Database Authentication Flow
@@ -50,7 +50,7 @@
 
 ## 🛠️ Technology Stack
 
-*   **Frontend:** React 19, Vite, Recharts (Charts), Lucide React (Icons), FortuneSheet (Spreadsheet), Vanilla CSS (Glassmorphism & animations).
+*   **Frontend:** React 19, Vite, own SVG and CSS charts, Lucide React (Icons), FortuneSheet (Spreadsheet), Vanilla CSS (Glassmorphism & animations).
 *   **Auth:** Supabase Auth (Google OAuth redirect flow, email/password).
 *   **Backend:** Node.js, Express 5, Supabase JS SDK (JWT verification), Google APIs (Calendar sync), Nodemailer (email notifications).
 *   **Databases:** Supabase (PostgreSQL) for user/auth data, MongoDB (Mongoose) for spreadsheet data.
