@@ -15,7 +15,7 @@ const SHEETS = {
 };
 
 /** The menu on phones and small tablets: a top bar, four tabs and "More". */
-export default function PhoneMenu({ page, alerts, onSearch }) {
+export default function PhoneMenu({ page, user, alerts, onSearch }) {
   const [sheet, setSheet] = useState(null);
   const close = () => setSheet(null);
   const current = !page || TABS.includes(page.group) ? page?.group : 'More';
@@ -66,7 +66,7 @@ export default function PhoneMenu({ page, alerts, onSearch }) {
           {SHEETS[sheet].map((id) => (
             <nav key={id} aria-label={id}>
               {sheet === 'More' && <h3 className="frame-sheet-title">{id}</h3>}
-              {pagesIn(id).map((item) => (
+              {pagesIn(id, user).map((item) => (
                 <Link
                   key={item.id}
                   to={item.path}

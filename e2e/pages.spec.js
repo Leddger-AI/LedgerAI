@@ -1,30 +1,14 @@
 // Every page opens signed in, shows its own content, makes no failing API
 // call, fits both a phone and a laptop, and can be read and used by keyboard.
-import { createRequire } from 'node:module';
 import { test, expect } from '@playwright/test';
 import { PAGES as pageList } from '../src/app/pageList.js';
-import { API_URL, signIn, watchProblems, PAGES } from './helpers.js';
+import { API_URL, signIn, unreadable, watchProblems, PAGES } from './helpers.js';
 
 // The app's own list, so a page cannot be added without being tested.
 const paths = pageList.map((p) => p.path);
 
-// WCAG 2.1 A and AA with axe-core: contrast, names, labels, roles. The
-// spreadsheet is another project's component and draws on a canvas.
-const AXE = createRequire(import.meta.url).resolve('axe-core/axe.min.js');
-async function unreadable(page) {
-  await page.addScriptTag({ path: AXE });
-  return page.evaluate(async () => {
-    const { violations } = await window.axe.run({ exclude: [['.fortune-container']] }, {
-      runOnly: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'], resultTypes: ['violations'],
-      // Experimental, and wrong for controls that wrap a picture of a form field.
-      rules: { 'label-content-name-mismatch': { enabled: false } },
-    });
-    return violations.flatMap(({ id, nodes }) => nodes.map(({ target }) => `${id}: ${target.join(' ')}`));
-  });
-}
-
-// These have a design of their own until their phase (4 and 7).
-const OWN_TITLE = /^\/dashboard$|templates\/(student|employee|team|studio)$/;
+// These have a design of their own until phase 7.
+const OWN_TITLE = /templates\/(student|employee|team|studio)$/;
 
 test('the page list covers the whole dashboard', () => {
   expect(paths.length).toBeGreaterThanOrEqual(37);

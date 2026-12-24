@@ -1,6 +1,5 @@
-import { useCallback, useMemo, useRef, useState } from 'react';
+import { useCallback, useRef, useState } from 'react';
 import { getAuthToken, refreshAuthToken } from '../supabaseAuth';
-import { shareByProject, summarize } from './summary.js';
 
 const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000';
 
@@ -11,6 +10,7 @@ const toMeeting = (m, idx) => ({
   start_time: m.start_time || null,
   title: m.title,
   duration: m.duration_minutes ? `${Math.floor(m.duration_minutes / 60)}h ${m.duration_minutes % 60}m` : '1h 0m',
+  minutes: Number(m.duration_minutes) || 0,
   attendeeCount: Array.isArray(m.attendees) ? m.attendees.length : 0,
   // Time, not money: person-hours = meeting length × attendees
   hours: Number(m.personHours) || 0,
@@ -125,12 +125,10 @@ export default function useLedgerData() {
     if (settings.confidenceThreshold !== undefined) setConfidenceThreshold(settings.confidenceThreshold);
   };
 
-  const summary = useMemo(() => summarize(meetings), [meetings]);
-  const projectShare = useMemo(() => shareByProject(summary.hoursByProject), [summary]);
   const activeAlerts = alerts.filter((a) => !a.resolved).length;
 
   return {
-    meetings, alerts, summary, projectShare, activeAlerts, confidenceThreshold, ready, failed,
+    meetings, alerts, activeAlerts, confidenceThreshold, ready, failed,
     clear, showEmpty, load, saveMeeting, setMeetingProject, resolveAlert, updateSettings,
   };
 }

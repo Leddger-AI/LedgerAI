@@ -9,7 +9,11 @@ const AnalyticsExportCommand = require('../commands/AnalyticsExportCommand');
 const KnowledgeResearchCommand = require('../commands/KnowledgeResearchCommand');
 
 describe('MainCommandCenter -> SubCommandCenter Tree Architecture', () => {
-  function buildTestApp() {
+  const savedAdmins = process.env.ADMIN_EMAILS;
+  beforeEach(() => { process.env.ADMIN_EMAILS = 'someone@example.com, Test@Example.com'; });
+  afterAll(() => { if (savedAdmins === undefined) delete process.env.ADMIN_EMAILS; else process.env.ADMIN_EMAILS = savedAdmins; });
+
+  function buildTestApp(user = {}) {
     const app = express();
     const mcc = new MainCommandCenter()
       .register(new AuthGovernanceCommand())
@@ -20,7 +24,7 @@ describe('MainCommandCenter -> SubCommandCenter Tree Architecture', () => {
       .register(new KnowledgeResearchCommand());
 
     const mockAuth = (req, _res, next) => {
-      req.user = { uid: 'test-uid', email: 'test@example.com' };
+      req.user = { uid: 'test-uid', email: 'test@example.com', email_confirmed_at: '2026-01-01', ...user };
       next();
     };
 
@@ -69,6 +73,21 @@ describe('MainCommandCenter -> SubCommandCenter Tree Architecture', () => {
     const tasks = await request(app).get('/api/command-center/tasks?domain=CostIntelligence');
     expect(tasks.status).toBe(200);
     expect(tasks.body.tasks.every((t) => t.domain === 'CostIntelligence')).toBe(true);
+  });
+
+  test.each([
+    ['someone else', { email: 'other@example.com' }, 'test@example.com'],
+    ['an address that is not confirmed', { email_confirmed_at: null }, 'test@example.com'],
+    ['everyone when no admin is named', {}, ''],
+    ['a person without an address when no admin is named', { email: '' }, ' , '],
+  ])('request data of other people is refused to %s', async (_who, user, admins) => {
+    process.env.ADMIN_EMAILS = admins;
+    const { app } = buildTestApp(user);
+    for (const [method, path] of [['get', 'overview'], ['get', 'tasks'], ['post', 'research']]) {
+      const res = await request(app)[method](`/api/command-center/${path}`);
+      expect(res.status).toBe(403);
+      expect(Object.keys(res.body)).toEqual(['error']);
+    }
   });
 
   test('POST /api/command-center/research executes parallel multi-domain diagnostics', async () => {

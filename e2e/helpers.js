@@ -1,3 +1,4 @@
+import { createRequire } from 'node:module';
 import { expect } from '@playwright/test';
 import { API_PORT } from './ports.mjs';
 
@@ -8,6 +9,7 @@ export const PAGES = { email: 'pages@e2e.test', password: 'pages-pass' };
 export const FILLED = { email: 'filled@e2e.test', password: 'filled-pass' };
 export const FILES = { email: 'files@e2e.test', password: 'files-pass' };
 export const FRAME = { email: 'frame@e2e.test', password: 'frame-pass' };
+export const TODAY = { email: 'today@e2e.test', password: 'today-pass' };
 
 export async function signIn(page, user = OWNER) {
   await page.goto('/login');
@@ -39,4 +41,30 @@ export function watchProblems(page) {
     }
   });
   return problems;
+}
+
+/** Calls the API as the person signed in on `page`. */
+export const api = async (page, path, data, method = 'post') => {
+  const token = await page.evaluate(() => {
+    const key = Object.keys(localStorage).find((k) => k.endsWith('-auth-token'));
+    return JSON.parse(localStorage.getItem(key)).access_token;
+  });
+  const res = await page.request[method](`${API_URL}/api${path}`, { headers: { Authorization: `Bearer ${token}` }, data });
+  expect(res.ok(), path).toBe(true);
+  return res.json();
+};
+
+// WCAG 2.1 A and AA with axe-core: contrast, names, labels, roles. The
+// spreadsheet is another project's component and draws on a canvas.
+const AXE = createRequire(import.meta.url).resolve('axe-core/axe.min.js');
+export async function unreadable(page) {
+  await page.addScriptTag({ path: AXE });
+  return page.evaluate(async () => {
+    const { violations } = await window.axe.run({ exclude: [['.fortune-container']] }, {
+      runOnly: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'], resultTypes: ['violations'],
+      // Experimental, and wrong for controls that wrap a picture of a form field.
+      rules: { 'label-content-name-mismatch': { enabled: false } },
+    });
+    return violations.flatMap(({ id, nodes }) => nodes.map(({ target }) => `${id}: ${target.join(' ')}`));
+  });
 }

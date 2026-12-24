@@ -1,0 +1,85 @@
+// Meeting time in person-hours (length × attendees), never money. Today and
+// Time overview both count with these functions, so a number shown on both
+// pages is always the same. Weeks start on Monday, in the person's own time zone.
+export const NO_PROJECT = 'Unattributed';
+export const WEEKDAYS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
+export const PERIODS = [
+  { id: 'week', label: 'This week', weeks: 1 },
+  { id: '4-weeks', label: 'Last 4 weeks', weeks: 4 },
+  { id: '12-weeks', label: 'Last 12 weeks', weeks: 12 },
+  { id: 'all', label: 'All meetings' },
+];
+
+const pad = (n) => String(n).padStart(2, '0');
+/** 2026-12-24, in local time. */
+export const dayKey = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+
+/** Monday 00:00 of the week `d` is in, `add` weeks later. */
+export function weekStart(d, add = 0) {
+  return new Date(d.getFullYear(), d.getMonth(), d.getDate() - ((d.getDay() + 6) % 7) + add * 7);
+}
+
+/** A local date from 2026-12-24, or null when it is not a real one. */
+export function parseDay(text) {
+  const [, y, m, d] = /^(\d{4})-(\d{2})-(\d{2})$/.exec(text || '') || [];
+  const date = new Date(Number(y), Number(m) - 1, Number(d));
+  return dayKey(date) === text ? date : null;
+}
+
+const startOf = (m) => {
+  const d = m.start_time ? new Date(m.start_time) : null;
+  return d && !Number.isNaN(d.getTime()) ? d : null;
+};
+const endOf = (m) => new Date(startOf(m).getTime() + (m.minutes || 0) * 60_000);
+export const projectOf = (m) => (!m.project || m.project === 'Unassigned' ? NO_PROJECT : m.project);
+
+export const sumHours = (list) => list.reduce((sum, m) => sum + (Number(m.hours) || 0), 0);
+/** 12.5 → "12.5 h" */
+export const formatHours = (h) => `${(Number(h) || 0).toLocaleString(undefined, { maximumFractionDigits: 1 })} h`;
+
+/** Meetings that start in `weeks` whole weeks from the Monday `from`. */
+export function inWeeks(meetings, from, weeks = 1) {
+  const to = weekStart(from, weeks);
+  return meetings.filter((m) => { const d = startOf(m); return d && d >= from && d < to; });
+}
+
+/** Meetings of a period: an id from PERIODS, or a day for the week it is in. */
+export function inPeriod(meetings, period, now = new Date()) {
+  const day = parseDay(period);
+  if (day) return inWeeks(meetings, weekStart(day));
+  const weeks = PERIODS.find((p) => p.id === period)?.weeks;
+  return weeks ? inWeeks(meetings, weekStart(now, 1 - weeks), weeks) : meetings;
+}
+
+/** Hours per week for the last `count` weeks, oldest first; this week is the last. */
+export function byWeek(meetings, count = 12, now = new Date()) {
+  return Array.from({ length: count }, (_, i) => {
+    const from = weekStart(now, i - count + 1);
+    return { from, hours: sumHours(inWeeks(meetings, from)) };
+  });
+}
+
+export const weekdayOf = (m) => { const d = startOf(m); return d ? (d.getDay() + 6) % 7 : null; };
+/** Hours per weekday, Monday first. */
+export const byWeekday = (meetings) => WEEKDAYS.map((name, i) => ({ name, hours: sumHours(meetings.filter((m) => weekdayOf(m) === i)) }));
+
+/** Hours per project, largest first. */
+export function byProject(meetings) {
+  const hours = new Map();
+  meetings.forEach((m) => hours.set(projectOf(m), (hours.get(projectOf(m)) || 0) + (Number(m.hours) || 0)));
+  return [...hours].map(([name, h]) => ({ name, hours: h })).sort((a, b) => b.hours - a.hours || a.name.localeCompare(b.name));
+}
+
+/** The next meetings, one that is running now included. */
+export function nextMeetings(meetings, count = 3, now = new Date()) {
+  return meetings
+    .filter((m) => startOf(m) && (startOf(m) > now || endOf(m) > now))
+    .sort((a, b) => startOf(a) - startOf(b))
+    .slice(0, count);
+}
+
+/** Splits hours into meetings that have started and those still to come. */
+export function heldAndPlanned(meetings, now = new Date()) {
+  const held = meetings.filter((m) => startOf(m) <= now);
+  return { held: sumHours(held), planned: sumHours(meetings) - sumHours(held) };
+}

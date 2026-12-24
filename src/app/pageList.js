@@ -60,6 +60,7 @@ export const PAGES = [
   { id: 'SettingsIntegrations', path: '/dashboard/settings/integrations', label: 'Integrations', group: 'Settings', also: 'google github drive connect' },
   { id: 'SettingsAppearance', path: '/dashboard/settings/appearance', label: 'Appearance', group: 'Settings' },
   { id: 'SettingsSecurity', path: '/dashboard/settings/security', label: 'Security', group: 'Settings', also: 'sign out log out password delete account' },
+  { id: 'ServerStatus', path: '/dashboard/settings/server', label: 'Server status', group: 'Settings', adminOnly: true, also: 'requests latency admin' },
 ];
 
 const byPath = new Map(PAGES.map((p) => [p.path, p]));
@@ -68,4 +69,6 @@ const byId = new Map(PAGES.map((p) => [p.id, p]));
 /** The page at an address, or undefined when there is none. */
 export const pageAt = (pathname) => byPath.get(pathname.replace(/\/+$/, ''));
 export const pathOf = (id) => byId.get(id)?.path;
-export const pagesIn = (group) => PAGES.filter((p) => p.group === group);
+/** The pages a person can use. The server decides who is an admin. */
+export const pagesFor = (user) => PAGES.filter((p) => !p.adminOnly || user?.isAdmin);
+export const pagesIn = (group, user) => pagesFor(user).filter((p) => p.group === group);

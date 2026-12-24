@@ -22,8 +22,9 @@ const AnalyticsPage = lazy(() => import('../pages/AnalyticsPage.jsx'));
 const AttributionQueue = lazy(() => import('../pages/AttributionQueue.jsx'));
 const LiveTicker = lazy(() => import('../pages/LiveTicker.jsx'));
 const Budgets = lazy(() => import('../pages/Budgets.jsx'));
-const OverviewDashboard = lazy(() => import('../pages/OverviewDashboard.jsx'));
-const DashboardHome = lazy(() => import('../pages/DashboardHome.jsx'));
+const TimeOverview = lazy(() => import('../pages/TimeOverview.jsx'));
+const TodayPage = lazy(() => import('../pages/TodayPage.jsx'));
+const ServerStatus = lazy(() => import('../pages/ServerStatus.jsx'));
 const PreviewStudio = lazy(() => import('../pages/PreviewStudio.jsx'));
 const StudentTemplateBuilder = lazy(() => import('../pages/StudentTemplateBuilder.jsx'));
 const EmployeeTemplateBuilder = lazy(() => import('../pages/EmployeeTemplateBuilder.jsx'));
@@ -38,7 +39,7 @@ const DraftsView = lazy(() => import('../pages/DraftsView.jsx'));
 /** The content of one dashboard page. `page` is an entry of pageList.js, or undefined. */
 export default function DashboardPage({ page, session, data, onNavigate }) {
   const { user } = session;
-  const { meetings, alerts, summary, projectShare, activeAlerts } = data;
+  const { meetings, alerts } = data;
   const settings = {
     user,
     confidenceThreshold: data.confidenceThreshold,
@@ -50,21 +51,9 @@ export default function DashboardPage({ page, session, data, onNavigate }) {
   };
   return (
     page?.id === 'Home' ? (
-      <DashboardHome
-        user={user}
-        meetings={meetings}
-        dynamicData={summary}
-        projectHoursShare={projectShare}
-        alertsCount={activeAlerts}
-        onNavigate={onNavigate}
-      />
+      <TodayPage meetings={meetings} />
     ) : page?.id === 'Command Center' ? (
-      <OverviewDashboard
-        dynamicData={summary}
-        projectHoursShare={projectShare}
-        meetings={meetings}
-        onNavigate={onNavigate}
-      />
+      <TimeOverview meetings={meetings} />
     ) : page?.id === 'Knowledge Base' ? (
       <KnowledgeBase />
     ) : page?.id === 'Student Template' ? (
@@ -135,6 +124,8 @@ export default function DashboardPage({ page, session, data, onNavigate }) {
       <SettingsView section="appearance" {...settings} />
     ) : page?.id === 'SettingsSecurity' ? (
       <SettingsView section="security" {...settings} />
+    ) : page?.id === 'ServerStatus' ? (
+      <ServerStatus />
     ) : (
       <EmptyState
         icon={Compass}

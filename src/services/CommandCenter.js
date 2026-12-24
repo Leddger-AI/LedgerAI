@@ -122,14 +122,6 @@ class FrontendMainCommandCenter {
       throw err;
     }
   }
-
-  getOverview() {
-    return this.dispatch('MainGateway', '/api/command-center/overview', { method: 'GET' });
-  }
-
-  runMultiDomainResearch() {
-    return this.dispatch('MainGateway', '/api/command-center/research', { method: 'POST' });
-  }
 }
 
 export const commandCenter = new FrontendMainCommandCenter();
