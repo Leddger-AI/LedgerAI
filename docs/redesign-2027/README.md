@@ -2,7 +2,7 @@
 
 Research, audit and plan for redesigning every page, inspired by award-winning sites and using only real data.
 
-**Status: phases 0 to 12 are live. Phase 13 is built and tested. Phase 14 has not been started.**
+**Status: phases 0 to 13 are live. Phase 14 has not been started.**
 
 | File | What it answers |
 |:--|:--|

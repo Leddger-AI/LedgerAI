@@ -2,7 +2,7 @@
 
 **Goal:** Finish the details everywhere.
 
-**Status:** built and tested, waiting for the pull request
+**Status:** live since 24 December 2026 ([pull request 92](https://github.com/Leddger-AI/LedgerAI/pull/92))
 
 ## Research behind it
 
@@ -71,6 +71,8 @@ Today is close to the limit. Its largest text needs the meetings, and those come
 | Today | 153 KB | 124 KB |
 | Sourcing | 312 KB | 141 KB |
 | Public form | 161 KB | 132 KB |
+
+**The live front page after the merge**, on the same simulated phone: largest content after 1.6 s, layout shift 0, 252 KB. Three runs, the slowest one counts. Before this phase it was 1.9 s and 281 KB. The pages behind the sign-in were not measured on the live site.
 
 What made the difference:
 
