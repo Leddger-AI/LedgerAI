@@ -10,6 +10,7 @@ export const FILLED = { email: 'filled@e2e.test', password: 'filled-pass' };
 export const FILES = { email: 'files@e2e.test', password: 'files-pass' };
 export const FRAME = { email: 'frame@e2e.test', password: 'frame-pass' };
 export const TODAY = { email: 'today@e2e.test', password: 'today-pass' };
+export const TIME = { email: 'time@e2e.test', password: 'time-pass' };
 
 export async function signIn(page, user = OWNER) {
   await page.goto('/login');

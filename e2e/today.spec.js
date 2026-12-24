@@ -104,7 +104,7 @@ test('a new account gets three steps; then every number matches the server', asy
   await expect(main(page).getByRole('rowheader')).toHaveText(['Last week']);
   await main(page).getByRole('row').getByRole('link').click();
   await expect(page).toHaveURL(new RegExp(`calendar\\?day=${dayKey(at(-3, 10))}$`));
-  await expect(main(page).locator('.cal-cell.selected')).toHaveAttribute('aria-label', /1 meeting$/);
+  await expect(main(page).locator('.cal-day[data-chosen]')).toHaveAttribute('aria-label', /1 meeting$/);
   await expect(main(page).getByText('Last week')).not.toHaveCount(0);
   expect(problems).toEqual([]);
 });

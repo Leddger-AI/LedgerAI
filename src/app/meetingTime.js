@@ -33,9 +33,24 @@ const startOf = (m) => {
 const endOf = (m) => new Date(startOf(m).getTime() + (m.minutes || 0) * 60_000);
 export const projectOf = (m) => (!m.project || m.project === 'Unassigned' ? NO_PROJECT : m.project);
 
+/** The projects a meeting counts for: one, or each part of a split. */
+export const partsOf = (m) => (m.split?.length ? m.split : [{ project: projectOf(m), pct: 100 }]);
+/** A project's share of a meeting, in person-hours. */
+export const hoursFor = (m, project) => ((Number(m.hours) || 0) * (partsOf(m).find((p) => p.project === project)?.pct || 0)) / 100;
+export const isIn = (m, project) => partsOf(m).some((p) => p.project === project);
+/** "Mobile app", "No project" or "Mobile app 60%, Hiring 40%" */
+export const projectLabel = (m) => partsOf(m)
+  .map(({ project, pct }) => `${project === NO_PROJECT ? 'No project' : project}${pct < 100 ? ` ${pct}%` : ''}`).join(', ');
+
 export const sumHours = (list) => list.reduce((sum, m) => sum + (Number(m.hours) || 0), 0);
 /** 12.5 → "12.5 h" */
 export const formatHours = (h) => `${(Number(h) || 0).toLocaleString(undefined, { maximumFractionDigits: 1 })} h`;
+
+/** 90 → "1 h 30 min" */
+export const formatLength = (minutes) => [Math.floor(minutes / 60) && `${Math.floor(minutes / 60)} h`, minutes % 60 && `${minutes % 60} min`]
+  .filter(Boolean).join(' ') || '0 min';
+/** "10:00", in the person's own time zone and style. */
+export const clockTime = (time) => new Date(time).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
 
 /** Meetings that start in `weeks` whole weeks from the Monday `from`. */
 export function inWeeks(meetings, from, weeks = 1) {
@@ -63,10 +78,10 @@ export const weekdayOf = (m) => { const d = startOf(m); return d ? (d.getDay() +
 /** Hours per weekday, Monday first. */
 export const byWeekday = (meetings) => WEEKDAYS.map((name, i) => ({ name, hours: sumHours(meetings.filter((m) => weekdayOf(m) === i)) }));
 
-/** Hours per project, largest first. */
+/** Hours per project, largest first. A split meeting gives each project its share. */
 export function byProject(meetings) {
   const hours = new Map();
-  meetings.forEach((m) => hours.set(projectOf(m), (hours.get(projectOf(m)) || 0) + (Number(m.hours) || 0)));
+  meetings.forEach((m) => partsOf(m).forEach(({ project }) => hours.set(project, (hours.get(project) || 0) + hoursFor(m, project))));
   return [...hours].map(([name, h]) => ({ name, hours: h })).sort((a, b) => b.hours - a.hours || a.name.localeCompare(b.name));
 }
 

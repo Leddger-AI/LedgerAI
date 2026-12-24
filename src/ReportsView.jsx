@@ -3,6 +3,7 @@ import { FileText, Download, Printer } from 'lucide-react';
 import { ResponsiveContainer, BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, Cell, PieChart, Pie } from 'recharts';
 import './pages/HomePages.css';
 import { PageHeader } from './ui';
+import { hoursFor, isIn, partsOf, projectLabel } from './app/meetingTime.js';
 
 const COLORS = ['var(--teal)', 'var(--accent)', 'var(--warn-bright)', 'var(--indigo)', 'var(--ink-3)', 'var(--bad-bright)'];
 const DAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
@@ -18,7 +19,7 @@ export default function ReportsView({ meetings = [] }) {
   const [dateRange, setDateRange] = useState('This Month');
 
   const projectOptions = useMemo(
-    () => [...new Set(meetings.map((m) => m.project).filter(Boolean))].sort(),
+    () => [...new Set(meetings.flatMap((m) => partsOf(m).map((p) => p.project)))].sort(),
     [meetings],
   );
 
@@ -33,19 +34,20 @@ export default function ReportsView({ meetings = [] }) {
       until = new Date(now.getFullYear(), now.getMonth() + 1, 1).getTime();
     }
     return meetings.filter((m) => {
-      if (projectFilter !== 'All' && m.project !== projectFilter) return false;
+      if (projectFilter !== 'All' && !isIn(m, projectFilter)) return false;
       if ((Number(m.confidence) || 0) < minConfidence) return false;
       if (cutoff !== null) {
         const d = m.start_time ? new Date(m.start_time).getTime() : NaN;
         if (Number.isNaN(d) || d < cutoff || d >= until) return false;
       }
       return true;
-    });
+      // A split meeting counts with the share of the chosen project.
+    }).map((m) => (projectFilter === 'All' ? m : { ...m, hours: hoursFor(m, projectFilter), split: [{ project: projectFilter, pct: 100 }] }));
   }, [meetings, projectFilter, minConfidence, dateRange]);
 
   const byProject = useMemo(() => {
     const acc = {};
-    filtered.forEach((m) => { acc[m.project] = (acc[m.project] || 0) + (Number(m.hours) || 0); });
+    filtered.forEach((m) => partsOf(m).forEach(({ project }) => { acc[project] = (acc[project] || 0) + hoursFor(m, project); }));
     return Object.entries(acc).map(([name, value]) => ({ name, value: Math.round(value * 10) / 10 }));
   }, [filtered]);
 
@@ -68,7 +70,7 @@ export default function ReportsView({ meetings = [] }) {
     const q = (v) => `"${String(v ?? '').replace(/"/g, '""')}"`;
     const lines = ['Meeting,Project,Person-hours,Confidence,Duration,Attendees,Start'];
     filtered.forEach((m) => {
-      lines.push([q(m.title), q(m.project), m.hours, m.confidence, q(m.duration), m.attendeeCount, q(m.start_time || '')].join(','));
+      lines.push([q(m.title), q(projectLabel(m)), m.hours, m.confidence, q(m.duration), m.attendeeCount, q(m.start_time || '')].join(','));
     });
     const blob = new Blob([lines.join('\r\n')], { type: 'text/csv;charset=utf-8' });
     const url = URL.createObjectURL(blob);
@@ -181,7 +183,7 @@ export default function ReportsView({ meetings = [] }) {
                   {filtered.map((m) => (
                     <tr key={m.id}>
                       <td className="strong">{m.title}</td>
-                      <td>{m.project}</td>
+                      <td>{projectLabel(m)}</td>
                       <td>{m.confidence}%</td>
                       <td>{m.duration}</td>
                       <td>{m.attendeeCount}</td>

@@ -5,8 +5,8 @@ import { Button, EmptyState } from '../ui';
 // Pages load on demand, so the first screen downloads less code.
 const ProjectsView = lazy(() => import('../ProjectsView.jsx'));
 const TeamsView = lazy(() => import('../TeamsView.jsx'));
-const CalendarView = lazy(() => import('../CalendarView.jsx'));
-const AlertsView = lazy(() => import('../AlertsView.jsx'));
+const CalendarPage = lazy(() => import('../pages/CalendarPage.jsx'));
+const AlertsPage = lazy(() => import('../pages/AlertsPage.jsx'));
 const SettingsView = lazy(() => import('../SettingsView.jsx'));
 const FilesView = lazy(() => import('../FilesView.jsx'));
 const MeetView = lazy(() => import('../MeetView.jsx'));
@@ -73,11 +73,11 @@ export default function DashboardPage({ page, session, data, onNavigate }) {
     ) : page?.id === 'Preview Studio' ? (
       <PreviewStudio />
     ) : page?.id === 'Projects' ? (
-      <ProjectsView meetings={meetings} onUpdateMeetingProject={data.setMeetingProject} />
+      <ProjectsView meetings={meetings} onUpdateMeetingProject={data.decide} />
     ) : page?.id === 'Teams' ? (
       <TeamsView />
     ) : page?.id === 'Calendar' ? (
-      <CalendarView meetings={meetings} onAddMeeting={session.addMeeting} onMeetingsChanged={session.refresh} />
+      <CalendarPage meetings={meetings} onAddMeeting={session.addMeeting} onMeetingsChanged={session.refresh} onDecide={data.decide} onDelete={data.removeMeeting} />
     ) : page?.id === 'Reports' ? (
       <ReportsView meetings={meetings} />
     ) : page?.id === 'Sourcing' ? (
@@ -103,11 +103,11 @@ export default function DashboardPage({ page, session, data, onNavigate }) {
     ) : page?.id === 'Analysis' ? (
       <AnalysisView meetings={meetings} />
     ) : page?.id === 'Alerts' ? (
-      <AlertsView alerts={alerts} onResolveAlert={data.resolveAlert} />
+      <AlertsPage alerts={alerts} onSetResolved={data.setAlertResolved} />
     ) : page?.id === 'Attribution' ? (
-      <AttributionQueue onMeetingsChanged={session.refresh} />
+      <AttributionQueue meetings={meetings} onDecide={data.decide} />
     ) : page?.id === 'Live Ticker' ? (
-      <LiveTicker onMeetingSaved={session.refresh} />
+      <LiveTicker key={user?.id} uid={user?.id || 'demo'} onAddMeeting={session.addMeeting} />
     ) : page?.id === 'Budgets' ? (
       <Budgets />
     ) : page?.id === 'SettingsProfile' ? (

@@ -170,36 +170,6 @@
   box-shadow: none;
 }
 
-.alert-item {
-  padding: 16px;
-  display: flex;
-  gap: 14px;
-  align-items: flex-start;
-  position: relative;
-  overflow: hidden;
-}
-
-.alert-item::before {
-  content: '';
-  position: absolute;
-  left: 0;
-  top: 0;
-  bottom: 0;
-  width: 4px;
-}
-
-.alert-item.danger::before {
-  background-color: var(--color-pink);
-}
-
-.alert-item.warning::before {
-  background-color: var(--color-warning);
-}
-
-.alert-item.info::before {
-  background-color: var(--color-cyan-dim);
-}
-
 .alert-btn {
   padding: 4px 10px;
   border-radius: 4px;

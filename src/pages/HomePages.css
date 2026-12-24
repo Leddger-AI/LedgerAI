@@ -88,19 +88,6 @@
 
 .home-empty { text-align: center; color: var(--text-muted); font-size: 14px; padding: 32px 16px; }
 
-.ticker-num {
-  font-size: clamp(48px, 8vw, 96px);
-  font-weight: 800;
-  letter-spacing: -0.03em;
-  color: var(--good);
-  font-variant-numeric: tabular-nums;
-}
-
-.ticker-num.amber { color: var(--warn); }
-.ticker-num.red { color: var(--bad); }
-
-.ticker-sub { font-size: 13px; color: var(--text-muted); }
-
 .home-grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
 
 @media (max-width: 860px) {
@@ -276,3 +263,4 @@
 .option-card:focus-visible, .chip-filter-btn:focus-visible { outline: 2px solid var(--teal); outline-offset: 2px; }
 
 .calendar-connection { min-height: 65px; }
+div.calendar-connection { display: grid; gap: 10px; }

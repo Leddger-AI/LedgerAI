@@ -44,8 +44,20 @@ test('project, time budget, meeting and alert are connected', async ({ page }) =
   const row = main(page).locator('tr, li, .home-card').filter({ hasText: project }).last();
   await expect(row).toContainText('100%');
 
+  // The alert leads to the budget; resolving it can be taken back.
   await page.goto('/dashboard/alerts');
-  await expect(main(page)).toContainText(project);
+  const alert = main(page).locator('.time-inbox > li').filter({ hasText: project });
+  await expect(alert.getByRole('link', { name: /^Open budgets/ })).toHaveAttribute('href', '/dashboard/budgets');
+  await alert.getByRole('button', { name: /^Mark resolved/ }).click();
+  await expect(alert).toHaveCount(0);
+  await page.getByRole('button', { name: 'Undo' }).click();
+  await expect(alert).toHaveCount(1);
+  await page.reload();
+  await expect(alert).toHaveCount(1);
+  await alert.getByRole('button', { name: /^Mark resolved/ }).click();
+  await expect(alert).toHaveCount(0);
+  await page.reload();
+  await expect(main(page).getByRole('button', { name: new RegExp(`^Open again: .*${project}`) })).toBeVisible();
 });
 
 test('a published form collects a candidate from a signed-out visitor', async ({ page, browser }) => {

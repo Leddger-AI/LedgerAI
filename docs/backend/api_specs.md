@@ -155,6 +155,7 @@ Below are the HTTP endpoints exposed by the Leddger AI backend server (default: 
 * **Request Body**: `{ "type": "danger", "title": "...", "description": "..." }`
 
 ### `PUT /api/alerts/:id/resolve`
+Send `{ "resolved": false }` to open the alert again.
 * **Description**: Marks an alert as resolved.
 * **Response**: `{ "alert": { ... "resolved": true } }`
 
