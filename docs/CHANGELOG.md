@@ -131,7 +131,7 @@ See **[docs/email-scheduling-plan.md](./email-scheduling-plan.md)** for the full
 
 ## Settings, sign-in and legal pages (24 December 2026)
 
-- Settings save at once with Undo. Dark theme, compact density and less motion.
+- Settings save at once with Undo. Compact density and less motion.
 - Senders can be connected with Google and are tested with a real email. Each connection shows its true state.
 - Password reset, clear sign-in errors, and signing out everywhere.
 - Privacy policy and terms rewritten and compared with the code.

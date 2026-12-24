@@ -1,5 +1,5 @@
 // Settings, sign-in and the legal pages: what is saved, what a connection says
-// about itself, how the pages look in both themes, and leaving for good.
+// about itself, how the pages look, and leaving for good.
 import { createRequire } from 'node:module';
 import { readFile } from 'node:fs/promises';
 import { test, expect } from '@playwright/test';
@@ -15,7 +15,7 @@ const unreadable = async (page) => {
   return measure(page);
 };
 const look = (page, choices) => page.evaluate((c) => localStorage.setItem('appearance', JSON.stringify(c)), choices);
-const theme = (page) => page.evaluate(() => document.documentElement.dataset.theme);
+const density = (page) => page.evaluate(() => document.documentElement.dataset.density);
 const paper = (page) => page.evaluate(() => getComputedStyle(document.body).backgroundColor);
 const google = (request, data) => request.post(`http://127.0.0.1:${GOOGLE_PORT}/__set`, { data });
 
@@ -199,32 +199,31 @@ test.describe('settings', () => {
     await expect(card(page, 'Google Calendar').getByRole('button', { name: 'Reconnect' })).toBeVisible();
   });
 
-  test('theme, density and motion change at once and stay', async ({ page }) => {
-    await page.emulateMedia({ colorScheme: 'dark' });
+  test('density and motion change at once and stay; there is one theme', async ({ page }) => {
     await signIn(page, SETTINGS);
-    expect(await theme(page), 'light until somebody chooses').toBe('light');
     await page.goto('/dashboard/settings/appearance');
-    const height = () => page.getByRole('button', { name: 'Search' }).first().evaluate(() => {
+    const before = await paper(page);
+    await page.emulateMedia({ colorScheme: 'dark' });
+    expect(await paper(page), 'the same on a device that is set to dark').toBe(before);
+    await expect(page.getByRole('radio')).toHaveCount(4);
+    await expect(main(page)).not.toContainText(/theme|dark/i);
+    const height = () => page.evaluate(() => {
       const probe = document.body.appendChild(Object.assign(document.createElement('button'), { className: 'ui-btn' }));
       const { height: h } = probe.getBoundingClientRect();
       probe.remove();
       return h;
     });
-    const before = [await paper(page), await height()];
-    await page.getByLabel('Dark', { exact: true }).check();
-    expect(await theme(page)).toBe('dark');
-    expect(await paper(page)).not.toBe(before[0]);
+    const roomy = await height();
     await page.getByLabel('Compact').check();
-    expect(await height()).toBeLessThan(before[1]);
+    expect(await height()).toBeLessThan(roomy);
     expect(await height(), 'still large enough to hit').toBeGreaterThanOrEqual(24);
 
     // From the first paint, before any of our own files have run.
     await page.route(/assets\/.*\.js/, (route) => route.abort());
     await page.reload({ waitUntil: 'commit' });
-    await expect.poll(() => theme(page)).toBe('dark');
+    await expect.poll(() => density(page)).toBe('compact');
     await page.unroute(/assets\/.*\.js/);
     await page.goto('/dashboard/settings/appearance');
-    await expect(page.getByLabel('Dark', { exact: true })).toBeChecked();
     await expect(page.getByLabel('Compact')).toBeChecked();
 
     await page.getByLabel('Less motion').check();
@@ -236,67 +235,53 @@ test.describe('settings', () => {
       return [parseFloat(transitionDuration) < 0.01, parseFloat(animationDuration) < 0.01, animationIterationCount];
     });
     expect(motion).toEqual([true, true, '1']);
-
-    // Following the device, also while the page is open.
-    await page.locator('input[name=theme][value=device]').check();
-    expect(await theme(page)).toBe('dark');
-    await page.emulateMedia({ colorScheme: 'light' });
-    await expect.poll(() => theme(page)).toBe('light');
-
-    // Print is on paper, whatever the screen looks like.
-    await page.getByLabel('Dark', { exact: true }).check();
-    await page.emulateMedia({ media: 'print' });
-    expect(await page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--ink').trim())).toBe('#141414');
   });
 
-  test('what other people see stays light on a dark page', async ({ page }) => {
+  test('what other people see keeps its look on a compact page', async ({ page }) => {
     await signIn(page, SETTINGS);
-    await look(page, { theme: 'dark' });
-    const { draftId } = await api(page, '/drafts', { title: 'Light form', templateType: 'student', config: { toggles: { fullName: true } } });
+    await look(page, { density: 'compact' });
+    const { draftId } = await api(page, '/drafts', { title: 'Roomy form', templateType: 'student', config: { toggles: { fullName: true } } });
     await api(page, `/drafts/${draftId}/activate`, { expiresAt: new Date(Date.now() + 86_400_000).toISOString() }, 'put');
-    const ink = (selector) => page.locator(selector).first().evaluate((el) => getComputedStyle(el).color);
+    const room = (selector) => page.locator(selector).first().evaluate((el) => getComputedStyle(el).getPropertyValue('--space-5').trim());
     await page.goto('/dashboard/forms/builder?start=employee');
     await expect(page.locator('.form-page').first()).toBeVisible();
-    expect(await theme(page)).toBe('dark');
-    expect(await ink('.form-page')).toBe('rgb(20, 20, 20)');
-    await page.goto(`/form/light/${draftId}`);
+    expect([await room('main'), await room('.form-page')]).toEqual(['16px', '24px']);
+    await page.goto(`/form/roomy/${draftId}`);
     await expect(page.locator('.form-paper-title')).toBeVisible();
-    expect(await theme(page), 'a form has one look for everybody').toBe('light');
-    await page.goto('/welcome');
-    expect(await theme(page)).toBe('light');
+    expect(await room('.form-page')).toBe('24px');
   });
 });
 
 const PAGES = ['', '/calendar', '/command-center', '/projects', '/teams', '/attribution', '/live-ticker', '/budgets', '/alerts', '/forms', '/forms/builder?start=employee', '/sourcing', '/meet', '/email', '/sent', '/schedule', '/roster-studio', '/files', '/analysis', '/template-analytics', '/reports', '/export', '/knowledge-base',
   ...['profile', 'departments', 'email', 'ai', 'integrations', 'appearance', 'security'].map((one) => `/settings/${one}`)];
 for (const part of [0, 1, 2]) {
-  test(`every page can be read in the dark theme, part ${part + 1}`, async ({ page }) => {
+  test(`every page can be read, also when it is compact, part ${part + 1}`, async ({ page }) => {
     test.setTimeout(90_000);
     await signIn(page, OWNER);
-    await look(page, { theme: 'dark', density: 'compact' });
+    await look(page, { density: 'compact' });
     for (const path of PAGES.filter((_, i) => i % 3 === part)) {
       await page.goto(`/dashboard${path}`);
       await expect(main(page).getByRole('heading', { level: 1 }).first()).toBeVisible();
       await page.waitForLoadState('networkidle');
-      expect(await theme(page)).toBe('dark');
+      expect(await density(page)).toBe('compact');
       expect(await unreadable(page), path).toEqual([]);
     }
   });
 }
 
-test('settings, sign-in and legal pages fit a phone and can be read in both themes', async ({ page }) => {
+test('settings, sign-in and legal pages fit a phone and can be read in both densities', async ({ page }) => {
   test.setTimeout(90_000);
   await page.setViewportSize({ width: 360, height: 740 });
   await page.goto('/login');
   const fits = () => page.evaluate(() => Math.max(document.documentElement.scrollWidth - innerWidth, ...[...document.querySelectorAll('main')].map((m) => m.scrollWidth - m.clientWidth)));
   const both = async (paths) => {
-    for (const choice of ['light', 'dark']) {
-      await look(page, { theme: choice });
+    for (const choice of ['comfortable', 'compact']) {
+      await look(page, { density: choice });
       for (const path of paths) {
         await page.goto(path);
         await expect(page.getByRole('heading', { level: 1 })).toHaveCount(1);
         await page.waitForLoadState('networkidle');
-        expect(await theme(page)).toBe(choice);
+        expect(await density(page)).toBe(choice);
         expect(await fits(), path).toBeLessThanOrEqual(0);
         expect(await unreadable(page), `${path} ${choice}`).toEqual([]);
       }

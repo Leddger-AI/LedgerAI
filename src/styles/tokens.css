@@ -2,11 +2,11 @@
    Everything else uses these names. `npm run lint` rejects new colours
    written anywhere else. Reasons: docs/redesign-2027/04-design-direction.md
 
-   data-theme, data-density and data-motion are set on <html> by index.html.
-   data-theme="light" on one element keeps that part light on a dark page:
-   forms, emails and spreadsheets look here as they do to the people who get them. */
-:root, [data-theme='light'] {
-  color-scheme: light;
+   There is one theme. data-density and data-motion are set on <html> by index.html.
+   data-density="comfortable" on one element keeps its room on a compact page:
+   forms and emails look here as they do to the people who get them. */
+:root, [data-density='comfortable'] {
+  color-scheme: light; /* also on a device that is set to dark */
   /* Paper and ink */
   --paper: #F2E8D5;        /* page background, the brand cream */
   --surface: #FFFDF9;      /* cards, tables, inputs */
@@ -19,7 +19,7 @@
   --ink-2: #55504A;        /* secondary text */
   --ink-3: #6B655D;        /* quiet text; still 4.5:1 on paper */
   --ink-4: #8F877B;        /* icons and placeholders, never sentences */
-  --white: #FFFFFF;        /* text on ink, accent or status colours; dark in the dark theme */
+  --white: #FFFFFF;        /* text on ink, accent or status colours */
 
   /* One accent */
   --accent: #C2410C;       /* text, buttons, active items */
@@ -101,58 +101,6 @@
   --motion-panel: 200ms;
   --ease: cubic-bezier(0.4, 0, 0.2, 1);
 }
-
-/* Dark: warm near-blacks instead of pure black, higher surfaces lighter, and
-   paler accents, because full colours vibrate on dark. Paper stays light. */
-@media screen {
-  [data-theme='dark'] {
-    color-scheme: dark;
-    --paper: #14120E;
-    --surface: #1E1B16;
-    --wash: #27231C;
-    --wash-2: #322D24;
-    --line: #3A342A;
-    --line-2: #5C5344;
-    --ink: #F5EEE1;
-    --ink-hover: #D8CEBD;
-    --ink-2: #CFC5B4;
-    --ink-3: #B1A693;
-    --ink-4: #8A7F6E;
-    --white: #14120E;
-
-    --accent: #FF9468;
-    --accent-bright: #E8674A;
-    --accent-wash: #3D2318;
-
-    --good: #7BD396;
-    --good-bright: #3FA968;
-    --good-wash: #1B2F21;
-    --good-line: #2F5A3B;
-    --warn: #F3BA5F;
-    --warn-bright: #D18E1F;
-    --warn-wash: #372A10;
-    --bad: #FF9C92;
-    --bad-bright: #EF665C;
-    --bad-wash: #3C1E1A;
-    --bad-line: #713730;
-
-    --teal: #2A9D90;
-    --teal-dark: #74D2C6;
-    --teal-wash: #14302C;
-    --blue: #9ABBFF;
-    --blue-wash: #1B2540;
-    --indigo: #7F7BEA;
-    --indigo-wash: #25223F;
-    --violet: #C7AAFF;
-    --pink: #E0609E;
-    --orange: #FB923C;
-
-    --backdrop: rgba(0, 0, 0, 0.62);
-    --shadow-raised: 0 1px 2px rgba(0, 0, 0, 0.4), 0 4px 12px rgba(0, 0, 0, 0.3);
-    --shadow-overlay: 0 12px 40px rgba(0, 0, 0, 0.6);
-  }
-}
-[data-theme] { color: var(--ink); }
 
 /* Compact: more rows on one screen. Text keeps its size. */
 [data-density='compact'] {

@@ -2,11 +2,6 @@ import { useAppearance } from '../utils/appearance.js';
 import { Card } from '../ui';
 
 const PARTS = [
-  { name: 'theme', title: 'Theme', options: [
-    { value: 'light', label: 'Light', note: 'Dark text on warm paper.' },
-    { value: 'dark', label: 'Dark', note: 'Light text on near-black.' },
-    { value: 'device', label: 'Same as device', note: 'Changes when your device does.' },
-  ] },
   { name: 'density', title: 'Density', options: [
     { value: 'comfortable', label: 'Comfortable', note: 'More room around everything.' },
     { value: 'compact', label: 'Compact', note: 'More rows on one screen. Text keeps its size.' },
@@ -36,7 +31,7 @@ export default function AppearanceSection() {
           </fieldset>
         </Card>
       ))}
-      <p className="ui-note">Kept in this browser, so each of your devices can look different. Forms, emails and the Roster Studio sheet always stay light, as other people see them.</p>
+      <p className="ui-note">Kept in this browser, so each of your devices can look different. Forms and emails keep their own look, as other people see them.</p>
     </>
   );
 }

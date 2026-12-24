@@ -1,9 +1,9 @@
 // How LedgerAI looks on this device. Kept in the browser: a screen at work and
-// a phone at night can differ. index.html puts it on the page.
+// one at home can differ. index.html puts it on the page.
 import { useEffect, useState } from 'react';
 
 const KEY = 'appearance';
-export const DEFAULTS = { theme: 'light', density: 'comfortable', motion: 'device' };
+export const DEFAULTS = { density: 'comfortable', motion: 'device' };
 
 export function readAppearance() {
   try { return { ...DEFAULTS, ...JSON.parse(localStorage.getItem(KEY)) }; } catch { return { ...DEFAULTS }; }
@@ -21,14 +21,12 @@ export function useAppearance() {
   return [choices, change];
 }
 
-/** Keeps the look right while the page, the device's theme or another tab changes. */
+/** Keeps the look right while the page or another tab changes. */
 export function useAppliedAppearance(pathname) {
   useEffect(() => {
     const apply = () => window.applyAppearance(pathname);
-    const device = window.matchMedia('(prefers-color-scheme: dark)');
     apply();
-    device.addEventListener('change', apply);
     window.addEventListener('storage', apply);
-    return () => { device.removeEventListener('change', apply); window.removeEventListener('storage', apply); };
+    return () => window.removeEventListener('storage', apply);
   }, [pathname]);
 }

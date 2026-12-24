@@ -11,7 +11,7 @@
 | Email accounts | `EmailSection.jsx` | Senders, with a test email. The dialog is `src/email/SenderStep.jsx` |
 | AI settings | `AISection.jsx` | When to ask, and your own Gemini key |
 | Integrations | `IntegrationsSection.jsx` | Google Calendar and Drive, each with its true state |
-| Appearance | `AppearanceSection.jsx` | Theme, density, motion |
+| Appearance | `AppearanceSection.jsx` | Density, motion |
 | Security | `SecuritySection.jsx`, `DeleteDialog.jsx` | Password, ways to sign in, signing out, download, deletion |
 
 ## How saving works
@@ -22,10 +22,10 @@
 
 ## Appearance
 
-- The choice is in `localStorage` under `appearance`: `{ theme, density, motion }`.
-- `index.html` sets `data-theme`, `data-density` and `data-motion` on `<html>` before the first paint. `src/utils/appearance.js` keeps them right afterwards.
-- Colours are only in `src/styles/tokens.css`. Both themes define the same names, so a component never asks which theme is on.
-- Theme and density apply to the dashboard, sign-in and legal pages. `data-theme="light"` on an element keeps that part light: the form a visitor sees, an email, a roster sheet. Paper is always light.
+- The choice is in `localStorage` under `appearance`: `{ density, motion }`.
+- `index.html` sets `data-density` and `data-motion` on `<html>` before the first paint. `src/utils/appearance.js` keeps them right afterwards.
+- Colours are only in `src/styles/tokens.css`. There is one theme.
+- Density applies to the dashboard, sign-in and legal pages. `data-density="comfortable"` on an element keeps its normal room: the preview of a form or an email.
 
 ## Shared state of a connection
 

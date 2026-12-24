@@ -1,6 +1,6 @@
 /* Older names, kept while pages are redesigned one by one. They all point at
    src/styles/tokens.css. Phase 13 removes them; do not use them in new code. */
-:root, [data-theme] {
+:root {
   --bg-main: var(--paper);
   --bg-card: var(--surface);
   --bg-card-hover: var(--wash);
