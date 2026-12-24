@@ -172,31 +172,40 @@ Send `{ "resolved": false }` to open the alert again.
 
 ---
 
-## 📚 7. Knowledge Base Endpoints (Legacy — Rust Backend)
+## 📚 7. Knowledge Base, Recruiting Numbers and Export (all Protected)
 
-> **Note:** These endpoints are served by the legacy Rust backend (`backend_rs/`), not the Node.js server. They are documented for reference but are not part of the current active backend.
-
-### `POST /api/kb/ingest/file`
-* **Description**: Uploads and ingests a `.txt`, `.docx`, or `.pdf` document.
-* **Request Body (Multipart Form)**:
-  * `file` (File, required)
-  * `scope` (String, optional, default: `"team"`)
-  * `owner_id` (String, required)
-  * `team_id` (String, required)
-  * `chunk_size_tokens` (Integer, optional, default: `3000`)
-  * `chunk_overlap_tokens` (Integer, optional, default: `300`)
-
-### `POST /api/kb/ingest/slack`
-* **Description**: Ingests multi-turn Slack conversation threads.
+Code: `server/routes/knowledge.js` and `server/routes/insights.js`. Errors are `{ "error": "..." }` with a sentence that can be shown to the user.
 
 ### `GET /api/kb/documents`
-* **Description**: Returns summaries of all ingested documents.
+* **Response**: `{ "documents": [{ "document_id", "source_type": "file" | "slack", "file_name", "created_at" }], "ai": true }`. `ai` is true when there is a Gemini key: `GEMINI_API_KEY` on the server, or the header `X-Gemini-Api-Key`.
 
-### `GET /api/kb/documents/{document_id}`
-* **Description**: Retrieves full details and chunks of a specific document.
+### `GET /api/kb/documents/:id`, `DELETE /api/kb/documents/:id`
+* **Response**: `{ "document": { ..., "text" } }` or `{ "deleted": true }`. `404` when the document does not exist or belongs to somebody else.
 
-### `DELETE /api/kb/documents/{document_id}`
-* **Description**: Removes the document from the local JSON store.
+### `POST /api/kb/ingest/file`
+* **Request Body (Multipart Form)**: `file`, up to 5 MB.
+* **Response**: `201` with `{ "document" }`. `409` when a document has the same name, `415` for a file type that cannot be read, `422` when the text cannot be read, `400` when there is no text.
+
+### `POST /api/kb/ingest/slack`
+* **Request Body**: `{ "name": "Launch thread", "messages": [{ "user", "text", "ts" }] }`
+
+### `POST /api/kb/ask`
+* **Request Body**: `{ "question": "..." }`, up to 1,000 characters.
+* **Response**: `{ "by": "ai" | "passages" | "none" | "empty", "ai": "used" | "off" | "failed", "answer", "sources": [{ "document_id", "file_name", "quote", "marks": [[start, end]] }] }`
+  * `ai`: Gemini wrote the answer, and names its sources with `[1]`, `[2]`.
+  * `passages`: the passages that match, without a written answer.
+  * `none`: no answer was found. `empty`: there are no documents.
+  * Every `quote` stands in the document word for word.
+
+### `GET /api/analysis/recruiting`
+* **Response**: `{ "total", "steps": [{ "id", "reached", "here", "left" }], "rejected", "withdrawn", "daysToHire", "withoutHistory", "interviewsAhead" }`. For each step, `reached` is `here` + `left` + `reached` of the next step.
+
+### `GET /api/export?scope=&format=`
+* **Query**: `scope` is `meetings`, `projects`, `candidates` or `team`. `format` is `csv`, `xlsx`, `pdf` or `json`. For `xlsx` the answer is JSON, and the browser makes the workbook from it.
+* **Description**: All records, not only the first ones. Each download is noted in the history.
+
+### `GET /api/export/history`
+* **Response**: `{ "history": [{ "id", "scope", "format", "rows", "at" }] }`, the last 20.
 
 ---
 

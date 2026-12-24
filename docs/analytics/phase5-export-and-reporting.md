@@ -1,5 +1,7 @@
 # Analytics Phase 5 — Export & Scheduled Reports
 
+> **Changed on 24 December 2026:** the pages named here were rebuilt. The code is now in `src/pages/FormAnalyticsPage.jsx` and `src/insights/`. The server addresses are the same. See [phase 9](../redesign-2027/phases/phase-09.md).
+
 Adds local file downloads (CSV / JSON / PDF) for analytics data and recurring scheduled reports that email analytics to a list of recipients on a daily, weekly, or monthly cadence.
 
 ## Table of Contents

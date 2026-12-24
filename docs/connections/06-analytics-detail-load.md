@@ -1,5 +1,7 @@
 # 06: Analytics Template Detail Load
 
+> **Changed on 24 December 2026:** the pages named here were rebuilt. The code is now in `src/pages/FormAnalyticsPage.jsx` and `src/insights/`. The server addresses are the same. See [phase 9](../redesign-2027/phases/phase-09.md).
+
 ## Feature Summary
 
 When the user clicks a template in the analytics overview, the frontend switches to `TemplateDetailAnalytics` view. It fetches template detail (field stats, completion rates), paginated raw submissions, and optionally GitHub analysis data. Renders KPI cards, bar charts for rating distributions, completion rate chart, and a raw submissions table.

@@ -1,5 +1,7 @@
 # Phase 7: Google Drive Integration for Analytics Exports
 
+> **Changed on 24 December 2026:** the pages named here were rebuilt. The code is now in `src/pages/FormAnalyticsPage.jsx` and `src/insights/`. The server addresses are the same. See [phase 9](../redesign-2027/phases/phase-09.md).
+
 ## Overview
 
 This phase adds Google Drive integration so users can save analytics exports (CSV, Google Sheets, JSON) directly to their Google Drive. The integration is **separate from the login OAuth flow** — users connect Google Drive from Settings → Integrations after logging in.
