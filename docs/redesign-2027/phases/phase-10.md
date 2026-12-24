@@ -2,7 +2,7 @@
 
 **Goal:** Calm, predictable pages that explain what happens to your data.
 
-**Status:** done, checked on 24 December 2026. The legal text waits for the owner's approval.
+**Status:** done, checked on 24 December 2026. The owner approved the legal text on 24 December 2026.
 
 ## Research behind it
 
@@ -117,11 +117,10 @@ This compares the text with the code. It is not legal advice.
 | The own Gemini key is not stored on the server | `server/routes/account.js`, `src/utils/geminiKey.js` |
 | No cookies for advertising | No code sets a cookie, and no tracking script is loaded |
 
-**The owner has to check these, because code cannot:** that no provider was forgotten, the promise to tell people about important changes, "not for children under 16", the wording on liability, and whether the law asks for a full name and address of the operator or a governing law.
+**Code cannot show these, so they rest on the owner's approval:** that no provider was forgotten, the promise to tell people about important changes, "not for children under 16", the wording on liability, and whether the law asks for a full name and address of the operator or a governing law.
 
 **Still open**
 
-- The legal text needs the owner's approval.
 - Nothing was tried with the real Google, Gemini or Supabase. On the live site, Google's consent screen may need the permission to send email (`gmail.send`), Supabase must allow `/dashboard` as an address for reset links, and "manual linking" must be on in Supabase to add a second way to sign in.
 - The private keys of recruiter access codes stay in the browser after an account is deleted. They open nothing by then.
 - The old senders with OAuth keys pasted by hand keep working, but new ones use "Connect with Google".
