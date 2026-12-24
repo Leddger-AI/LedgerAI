@@ -2,7 +2,7 @@
 
 **Goal:** Open the app and know what needs you today.
 
-**Status:** finished on 24 December 2026; not live until its branch is merged
+**Status:** finished on 24 December 2026; live since the same day ([pull request 83](https://github.com/Leddger-AI/LedgerAI/pull/83))
 
 ## Research behind it
 
