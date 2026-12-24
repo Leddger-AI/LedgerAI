@@ -37,6 +37,8 @@
 .set-choice .ui-note { grid-column: 2; }
 
 /* What a connection says about itself; also on the Calendar page. */
-.link-state { display: grid; gap: var(--space-3); min-height: 65px; }
+.link-state { display: grid; align-content: start; gap: var(--space-3); min-height: 70px; }
+.link-short { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-2) var(--space-4); min-height: 62px; padding-block: var(--space-3); }
+.link-short > .link-text { flex: 1 1 260px; }
 .link-text { font-size: var(--text-14); line-height: 1.5; color: var(--ink-2); overflow-wrap: anywhere; }
 @media (max-width: 767px) { .set-photo-row > div { flex-basis: 100%; } }

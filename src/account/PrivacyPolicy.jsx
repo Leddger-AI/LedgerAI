@@ -66,6 +66,7 @@ const sections = [
         <dt>Netlify and Render</dt><dd>The website and the server.</dd>
         <dt>Cloudinary</dt><dd>A profile photo that you upload.</dd>
         <dt>Google</dt><dd>Only what you connect, Gemini as described above, and the emails that LedgerAI itself sends, such as codes.</dd>
+        <dt>Jitsi</dt><dd>Interviews take place in a video room at meet.jit.si. The address of the room contains the candidate&apos;s name, and their rules apply there.</dd>
         <dt>GitHub</dt><dd>When you look at candidates who gave a GitHub name, we ask GitHub for the public profile and projects under that name.</dd>
       </dl>
       <p>We give data to nobody else, unless the law makes us.</p>
@@ -84,7 +85,7 @@ const sections = [
     </ul>
   )],
   ['browser', 'What stays in your browser', (
-    <p>We use the browser&apos;s storage for what LedgerAI needs to work: staying signed in, a running timer, how the pages look, and your own Gemini key. We use no cookies for advertising or for following you.</p>
+    <p>We use the browser&apos;s storage for what LedgerAI needs to work: staying signed in, a running timer, how the pages look, answers to a form that you have not sent yet, your own Gemini key, and the keys that open applications you receive. We use no cookies for advertising or for following you.</p>
   )],
   ['rights', 'Your choices', (
     <>

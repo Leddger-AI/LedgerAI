@@ -28,13 +28,14 @@ function describeState(status, busy) {
   if (!status.available) return ['unavailable', 'Google Calendar is not set up on this server yet. You can still add meetings by hand.'];
   if (!status.connected) return ['off', 'Import your meetings from Google Calendar. Access is read-only: nothing in your calendar can be changed.'];
   if (status.lastError) return ['problem', status.lastError];
-  const text = <>Connected{status.email && <> as <strong>{status.email}</strong></>}. {status.lastSyncAt ? `Updated ${ago(status.lastSyncAt)}, and again every 15 minutes.` : 'Not updated yet.'}</>;
+  const text = <>Google Calendar connected{status.email && <> as <strong>{status.email}</strong></>}. {status.lastSyncAt ? `Updated ${ago(status.lastSyncAt)}, and again every 15 minutes.` : 'Not updated yet.'}</>;
   return ['on', text];
 }
 
 /** Whether Google Calendar is connected, with the buttons to change that.
-    `onChanged` is called after meetings were imported, changed or removed. */
-export default function CalendarConnection({ onChanged, canDisconnect = false }) {
+    `onChanged` is called after meetings were imported, changed or removed.
+    `short` is one line, for above the calendar; the card in Settings can also disconnect. */
+export default function CalendarConnection({ onChanged, short = false }) {
   const [status, setStatus] = useState(null);
   const [busy, setBusy] = useState(null);
   const [asking, setAsking] = useState(false);
@@ -95,20 +96,19 @@ export default function CalendarConnection({ onChanged, canDisconnect = false })
 
   const [state, text] = describeState(status, busy);
   const mustConnect = !status?.connected || status.needsReconnect;
+  const buttons = (
+    <>
+      {status?.available && (mustConnect
+        ? <Button icon={CalendarPlus} busy={Boolean(busy)} onClick={connect}>{status.connected ? 'Reconnect' : 'Connect Google Calendar'}</Button>
+        : <Button icon={RefreshCw} busy={Boolean(busy)} onClick={() => sync()}>{busy === 'sync' ? 'Updating…' : 'Update now'}</Button>)}
+      {!short && status?.available && status.connected && <Button kind="quiet" disabled={Boolean(busy)} onClick={() => setAsking(true)}>Disconnect</Button>}
+      {status?.failed && <Button onClick={refresh}>Check again</Button>}
+    </>
+  );
+  if (short) return <div className="ui-card link-short"><p className="link-text">{text}</p><span className="ui-row">{buttons}</span></div>;
   return (
     <Card title="Google Calendar" actions={<StateBadge state={state} />}>
-      <div className="link-state">
-        <p className="link-text">{text}</p>
-        {status?.available && (
-          <span className="ui-row">
-            {mustConnect
-              ? <Button icon={CalendarPlus} busy={Boolean(busy)} onClick={connect}>{status.connected ? 'Reconnect' : 'Connect Google Calendar'}</Button>
-              : <Button icon={RefreshCw} busy={Boolean(busy)} onClick={() => sync()}>{busy === 'sync' ? 'Updating…' : 'Update now'}</Button>}
-            {canDisconnect && status.connected && <Button kind="quiet" disabled={Boolean(busy)} onClick={() => setAsking(true)}>Disconnect</Button>}
-          </span>
-        )}
-        {status?.failed && <span className="ui-row"><Button onClick={refresh}>Check again</Button></span>}
-      </div>
+      <div className="link-state"><p className="link-text">{text}</p><span className="ui-row">{buttons}</span></div>
       {asking && (
         <Confirm title="Disconnect Google Calendar?" action="Disconnect" kind="primary" run={disconnect} onClose={() => setAsking(false)}>
           <p className="link-text">Meetings already imported stay here. New ones will not be added. You can connect again at any time.</p>

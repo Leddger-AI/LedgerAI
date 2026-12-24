@@ -1,5 +1,7 @@
 # Settings Page — Backend API Reference
 
+> Updated on 24 December 2026 ([phase 10](redesign-2027/phases/phase-10.md)). Email accounts are described in [email accounts](./email-accounts-architecture.md), download and deletion in [account deletion](./account-deletion.md).
+
 ## Overview
 
 Complete reference for all backend API endpoints related to the Settings page, including authentication, request/response formats, and error codes.
@@ -210,7 +212,35 @@ Save the user's department list (replaces entire list).
 
 ---
 
-### Email Configuration
+### Settings
+
+#### GET /api/user/settings
+
+```json
+{ "reviewBelow": 70, "serverHasAiKey": false }
+```
+
+`reviewBelow`: a new meeting waits for the person when its suggestion is less sure than this.
+
+#### PUT /api/user/settings
+
+Body `{ "reviewBelow": 80 }`, a whole number from 30 to 90. Otherwise the answer is 400.
+
+#### POST /api/ai/test-key
+
+Tests a Gemini key sent in the header `X-Gemini-Api-Key`. The key is not saved or logged. The answer is `{ "ok": true, "model": "..." }` or `{ "ok": false, "reason": "..." }`.
+
+---
+
+### State of the connections
+
+`GET /api/google-calendar/status` and `GET /api/google-drive/status` say `available` (set up on this server), `connected`, and `needsReconnect` when Google no longer accepts the access. Drive adds `unchecked` when Google did not answer, and `lastSavedAt`.
+
+---
+
+### Email Configuration (old)
+
+These endpoints are kept for old clients. The pages use `/api/email/accounts`.
 
 #### GET /api/email/config
 

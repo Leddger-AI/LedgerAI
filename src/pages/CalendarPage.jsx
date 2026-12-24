@@ -321,7 +321,7 @@ export default function CalendarPage({ meetings, onAddMeeting, onMeetingsChanged
           </>
         )}
       />
-      <CalendarConnection onChanged={onMeetingsChanged} />
+      <CalendarConnection onChanged={onMeetingsChanged} short />
 
       {isMonth && (
         <div className="cal-two">

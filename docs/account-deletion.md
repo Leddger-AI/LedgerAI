@@ -1,82 +1,35 @@
-# Account Deletion
+# Downloading and deleting an account
 
-## Overview
+> Rewritten on 24 December 2026 ([phase 10](redesign-2027/phases/phase-10.md)).
 
-Two distinct destructive actions available in Settings → Security:
+Settings, Security offers three things that look different because they are different: **Download a copy**, **Delete my data** (the sign-in stays) and **Delete my account**.
 
-1. **Delete All Data** — wipes all user data, keeps the auth account alive
-2. **Delete Account** — permanently deletes everything including the auth account
+## One list of data
 
-## API Endpoints
+`server/utils/userData.js` lists every table and collection that holds something of a person. The download and both deletions read this list. **A new model with an `ownerUid` must be added there**, or it is left out of both.
 
-### DELETE `/api/user/data`
+## Endpoints
 
-Wipes all user data from Supabase, MongoDB, and Cloudinary. The Supabase auth account remains active — the user can log back in with a fresh workspace.
+| Method and path | What it does |
+|:--|:--|
+| `GET /api/user/export` | A JSON file with everything, without passwords and access keys. Parts that could not be read are named in `missing` |
+| `POST /api/user/send-otp` | Emails a code. Body: `{ "action": "delete_data" }` or `"delete_account"`. Answers 429 when a code was just sent or after too many wrong ones |
+| `DELETE /api/user/data` | Body: `{ "confirmEmail", "otp" }`. Deletes the data and empties the profile |
+| `DELETE /api/user/account` | Same body. Also deletes the profile and the sign-in |
 
-**Request body:**
-```json
-{ "confirmEmail": "user@example.com" }
-```
+Before the data is deleted, access to Google Calendar and Drive is withdrawn at Google. The profile photo is deleted at Cloudinary.
 
-**Deletions:**
+If something could not be deleted, the answer is 500 with `failed`, a list of what is still there. The sign-in is then kept, so that the person can come back and try again.
 
-| Source | Table/Collection | Action |
-|--------|-----------------|--------|
-| Supabase | `form_drafts` | Delete all where `user_id = userId` |
-| Supabase | `form_submissions` | Delete all where `user_id = userId` |
-| Supabase | `meetings` | Delete all where `user_id = userId` |
-| Supabase | `alerts` | Delete all where `user_id = userId` |
-| Supabase | `candidates` | Delete all where `user_id = userId` |
-| Supabase | `email_send_log` | Delete all where `user_id = userId` |
-| Supabase | `profiles` | Reset: clear `display_name`, `avatar_url`, `departments` |
-| MongoDB | `EmailAccount` | Delete all where `ownerUid = userId` |
-| MongoDB | `EmailConfig` | Delete all (legacy) |
-| MongoDB | `EmailDraft` | Delete all where `ownerUid = userId` |
-| MongoDB | `EmailCampaign` | Delete all where `ownerUid = userId` |
-| MongoDB | `Spreadsheet` | Delete all where `ownerUid = userId` |
-| MongoDB | `User` | Delete all where `firebaseUid = userId` |
-| Cloudinary | `avatars/{userId}` | Delete avatar image |
+## In the browser
 
-### DELETE `/api/user/account`
+`src/settings/DeleteDialog.jsx` has three steps: read what is deleted (with the download beside it), type the email address, enter the code. "Cancel" has the focus. Afterwards the choices kept in this browser, such as a Gemini key, are deleted too.
 
-Performs all the same deletions as above, but also:
-- Deletes the `profiles` row (instead of resetting it)
-- Calls `supabase.auth.admin.deleteUser(userId)` to permanently remove the auth account
+## Environment variables
 
-**Request body:**
-```json
-{ "confirmEmail": "user@example.com" }
-```
-
-**Safety:**
-- `confirmEmail` must match the authenticated user's email
-- If auth account deletion fails after data deletion, returns a 500 with details of what was deleted
-
-## Frontend
-
-### SecuritySection.jsx
-
-Both actions open confirmation modals:
-
-**Delete All Data modal:**
-- Lists everything that will be deleted
-- User must type their email to confirm
-- Button disabled until email matches
-- On success: shows message + calls `onLogout()` after 2s
-
-**Delete Account modal:**
-- Warning about irreversibility
-- User must type their email to confirm
-- User must check "I understand this is irreversible" checkbox
-- Button disabled until both conditions met
-- On success: shows message + calls `onLogout()` after 2s
-
-## Environment Variables
-
-| Variable | Required | Description |
-|----------|----------|-------------|
-| `ENCRYPTION_KEY` | Yes | 32-byte hex for AES-256-GCM (email account credentials) |
-| `CLOUDINARY_CLOUD_NAME` | For avatar deletion | Cloudinary config |
-| `CLOUDINARY_API_KEY` | For avatar deletion | Cloudinary config |
-| `CLOUDINARY_API_SECRET` | For avatar deletion | Cloudinary config |
-| `SUPABASE_SERVICE_ROLE_KEY` | Yes | For `auth.admin.deleteUser()` |
+| Variable | Needed for |
+|:--|:--|
+| `SUPABASE_SERVICE_ROLE_KEY` | Deleting the sign-in |
+| `ENCRYPTION_KEY` | Checking the code |
+| `CLOUDINARY_*` | Deleting the photo |
+| Email of the server (see `server/.env.example`) | Sending the code |

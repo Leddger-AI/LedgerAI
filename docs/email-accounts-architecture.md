@@ -1,5 +1,7 @@
 # Email Accounts Architecture
 
+> Updated on 24 December 2026: connecting with Google, and test results ([phase 10](redesign-2027/phases/phase-10.md)).
+
 ## Overview
 
 Multi-email account support with AES-256-GCM encrypted credentials. Users can add unlimited Gmail accounts (app password or OAuth2), select a default sender, and choose which account to send campaigns from.
@@ -43,7 +45,17 @@ ENCRYPTION_KEY=<64-char-hex-string>
 | PUT | `/api/email/accounts/:id` | Update account (re-encrypts if password provided) |
 | DELETE | `/api/email/accounts/:id` | Delete account (auto-assigns new default) |
 | PUT | `/api/email/accounts/:id/default` | Set as default sender |
-| POST | `/api/email/accounts/:id/test` | Send test email from specific account |
+| POST | `/api/email/accounts/:id/test` | Send a test email to the signed-in person; the result is kept in `checkedAt` and `checkError` |
+| GET | `/api/email/google/auth` | Address of Google's page that asks for permission to send |
+| POST | `/api/email/google/connect` | Finish it: `{ code, state }`. Adds the sender, or renews it |
+
+### Connect with Google
+
+`server/utils/googleSender.js` asks for `gmail.send` only, so LedgerAI cannot read a mailbox. Google returns to the redirect address of the calendar connection; a signed `state` says that this grant is for a sender and for whom. The browser goes on to `/dashboard/settings/email` and hands over the grant with the person's own sign-in.
+
+### Emails about new form answers
+
+They are sent from the default sender of the form's owner. Without a sender, LedgerAI writes to the owner's own address. They never go to the mailbox of the server.
 
 ### Legacy Compatibility
 
@@ -71,6 +83,8 @@ On first `GET /api/email/accounts` call, if no `EmailAccount` docs exist but a l
 | clientSecret | Mixed | Encrypted (OAuth2) |
 | isDefault | Boolean | One default sender per user |
 | isActive | Boolean | Account active flag |
+| checkedAt | Date | When the last test email was tried |
+| checkError | String | Why it failed, in plain words; empty if it worked |
 | createdAt | Date | |
 | updatedAt | Date | |
 

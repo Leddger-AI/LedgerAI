@@ -262,7 +262,7 @@ test.describe('settings', () => {
     await page.goto(`/form/light/${draftId}`);
     await expect(page.locator('.form-paper-title')).toBeVisible();
     expect(await theme(page), 'a form has one look for everybody').toBe('light');
-    await page.goto('/');
+    await page.goto('/welcome');
     expect(await theme(page)).toBe('light');
   });
 });

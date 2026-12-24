@@ -183,6 +183,10 @@ sendFormSubmissionEmail(draft.title, submittedData, ownerConfig?.email || null, 
 | `/api/email/config` | GET | verifyToken | Get email config |
 | `/api/email/config` | PUT | verifyToken | Save email config |
 | `/api/email/config` | DELETE | verifyToken | Delete email config |
+| `/api/email/google/auth` | GET | verifyToken | Address of Google's page to connect a sender |
+| `/api/email/google/connect` | POST | verifyToken | Finish connecting a sender with Google |
+| `/api/user/settings` | GET, PUT | verifyToken | How sure a suggestion must be |
+| `/api/ai/test-key` | POST | verifyToken | Test a Gemini key; it is not saved |
 | `/api/email/test` | POST | verifyToken | Send test email |
 | `/api/email/campaigns` | GET | verifyToken | List campaigns |
 | `/api/email/campaigns/:id` | GET | verifyToken | Get single campaign |

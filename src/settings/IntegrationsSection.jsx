@@ -60,7 +60,7 @@ function Drive() {
 export default function IntegrationsSection({ onMeetingsChanged }) {
   return (
     <>
-      <CalendarConnection onChanged={onMeetingsChanged} canDisconnect />
+      <CalendarConnection onChanged={onMeetingsChanged} />
       <Drive />
       <p className="ui-note">Addresses you send from are under <a className="ui-link" href="/dashboard/settings/email">Email accounts</a>. Signing in with Google or GitHub is under <a className="ui-link" href="/dashboard/settings/security">Security</a>. The key for Google Gemini is under <a className="ui-link" href="/dashboard/settings/ai">AI settings</a>.</p>
     </>
