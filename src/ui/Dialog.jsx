@@ -1,6 +1,7 @@
 import { useId, useLayoutEffect, useRef } from 'react';
 import { X } from 'lucide-react';
 import Button from './Button.jsx';
+import ToastHost from './ToastHost.jsx';
 import './ui.css';
 
 /**
@@ -47,6 +48,7 @@ export function Dialog({ title, onClose, busy = false, error, actions, children,
         </div>
         {actions && <div className="ui-dialog-actions">{actions}</div>}
       </div>
+      <ToastHost />
     </dialog>
   );
 }

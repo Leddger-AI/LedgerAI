@@ -1,0 +1,58 @@
+import { CalendarPlus, Link2, Video } from 'lucide-react';
+import { Link } from 'react-router-dom';
+import { Badge, Button, toast } from '../ui';
+import { api, download } from '../utils/api.js';
+import { clockTime, formatLength } from '../app/meetingTime.js';
+import { dayAndTime, isOver, isSoon } from '../app/hiring.js';
+import '../pages/hiring.css';
+
+/**
+ * One interview with everything that can be done with it. onChange gets it
+ * back after its status changed. `inPanel`: beside its candidate, so the name
+ * is left out and the date is shown.
+ */
+export default function InterviewRow({ interview: i, onChange, inPanel = false, withDay = inPanel }) {
+  const setStatus = async (status, says) => {
+    try {
+      const { interview } = await api(`/interviews/${i._id}`, { method: 'PATCH', body: { status } });
+      onChange(interview);
+      if (says) toast(says, { undo: () => setStatus(i.status) });
+    } catch (e) {
+      toast(e.message, { tone: 'bad' });
+    }
+  };
+  const copy = () => (navigator.clipboard ? navigator.clipboard.writeText(i.meetingUrl) : Promise.reject(new Error('no clipboard')))
+    .then(() => toast('Video link copied.'), () => toast(`The link could not be copied. It is ${i.meetingUrl}`, { tone: 'bad' }));
+
+  const waiting = i.status === 'scheduled';
+  const over = isOver(i);
+  const about = `interview with ${i.candidateName}`;
+  const facts = [i.role, formatLength(i.durationMinutes || 45), waiting && !over && (i.inviteSent ? 'invitation sent' : 'no invitation sent')].filter(Boolean).join(' · ');
+  return (
+    <li className="hire-row">
+      <span className="hire-time">{withDay ? dayAndTime(i.scheduledAt) : clockTime(i.scheduledAt)}</span>
+      <span className="time-row-text">
+        {!inPanel && <strong>{i.candidateId ? <Link className="ui-link" to={`/dashboard/sourcing?candidate=${i.candidateId}`}>{i.candidateName}</Link> : i.candidateName}</strong>}
+        <span>{facts}</span>
+      </span>
+      {!waiting && <Badge tone={i.status === 'completed' ? 'good' : 'plain'}>{i.status === 'completed' ? 'Took place' : 'Cancelled'}</Badge>}
+      {waiting && (
+        <div className="ui-row">
+          {over ? (
+            <>
+              <Button onClick={() => setStatus('completed', `Took place: ${about}.`)} aria-label={`Took place: ${about}`}>Took place</Button>
+              <Button kind="quiet" onClick={() => setStatus('cancelled', `Did not take place: ${about}.`)} aria-label={`Did not take place: ${about}`}>Did not</Button>
+            </>
+          ) : (
+            <>
+              <Button kind={isSoon(i) ? 'primary' : 'secondary'} icon={Video} href={i.meetingUrl} aria-label={`Join the ${about}`}>Join</Button>
+              <Button kind="quiet" icon={CalendarPlus} iconOnly label={`Calendar file for the ${about}`} onClick={() => download(`/interviews/${i._id}/ics`, 'interview.ics').catch((e) => toast(e.message, { tone: 'bad' }))} />
+              <Button kind="quiet" icon={Link2} iconOnly label={`Copy the video link of the ${about}`} onClick={copy} />
+              <Button kind="quiet" onClick={() => setStatus('cancelled', `Cancelled: ${about}. They are not told automatically.`)} aria-label={`Cancel the ${about}`}>Cancel</Button>
+            </>
+          )}
+        </div>
+      )}
+    </li>
+  );
+}

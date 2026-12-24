@@ -1,12 +1,12 @@
 import { Suspense, useEffect, useRef, useState } from 'react';
-import { useLocation, useNavigate } from 'react-router-dom';
+import { useLocation } from 'react-router-dom';
 import { CloudOff } from 'lucide-react';
 import { Button, EmptyState, PageHeader, Skeleton } from '../ui';
 import DashboardPage from './DashboardPage.jsx';
 import PhoneMenu from './PhoneMenu.jsx';
 import SearchDialog from './SearchDialog.jsx';
 import Sidebar from './Sidebar.jsx';
-import { pageAt, pathOf } from './pageList.js';
+import { pageAt } from './pageList.js';
 import './frame.css';
 
 /** A page that is on its way: its real title, at its final place, above grey lines. */
@@ -23,7 +23,6 @@ function PageSkeleton({ page }) {
 export default function Frame({ session, data }) {
   const { user } = session;
   const { pathname } = useLocation();
-  const navigate = useNavigate();
   const main = useRef(null);
   const lastPath = useRef(pathname);
   const [searching, setSearching] = useState(false);
@@ -69,7 +68,7 @@ export default function Frame({ session, data }) {
     content = <PageSkeleton page={page} />;
   } else {
     content = (
-      <DashboardPage page={page} session={session} data={data} onNavigate={(id) => navigate(pathOf(id))} />
+      <DashboardPage page={page} session={session} data={data} />
     );
   }
 

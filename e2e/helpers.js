@@ -11,6 +11,14 @@ export const FILES = { email: 'files@e2e.test', password: 'files-pass' };
 export const FRAME = { email: 'frame@e2e.test', password: 'frame-pass' };
 export const TODAY = { email: 'today@e2e.test', password: 'today-pass' };
 export const TIME = { email: 'time@e2e.test', password: 'time-pass' };
+export const HIRING = { email: 'hiring@e2e.test', password: 'hiring-pass' };
+
+/** An open form of the person signed in on `page`: { id, answer(data) }. */
+export async function openForm(page, title, templateType = 'student', toggles = { fullName: true, collegeEmail: true, github: true }) {
+  const { draftId: id } = await api(page, '/drafts', { title, templateType, config: { toggles } });
+  await api(page, `/drafts/${id}/activate`, { expiresAt: new Date(Date.now() + 86_400_000).toISOString() }, 'put');
+  return { id, answer: (submittedData) => api(page, `/forms/${id}/submit`, { submittedData }) };
+}
 
 export async function signIn(page, user = OWNER) {
   await page.goto('/login');

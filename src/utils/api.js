@@ -23,4 +23,17 @@ export async function api(path, { method = 'GET', body, token: givenToken } = {}
   return data;
 }
 
+/** Saves a file from the API on the person's device. */
+export async function download(path, name) {
+  const token = await getAuthToken();
+  const response = await fetch(`${API_BASE_URL}/api${path}`, { headers: { Authorization: `Bearer ${token}` } }).catch(() => null);
+  if (!response?.ok) throw new Error('The file could not be downloaded. Try again.');
+  const url = URL.createObjectURL(await response.blob());
+  const link = Object.assign(document.createElement('a'), { href: url, download: name });
+  document.body.append(link);
+  link.click();
+  link.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 10_000);
+}
+
 export const timeZone = () => Intl.DateTimeFormat().resolvedOptions().timeZone;

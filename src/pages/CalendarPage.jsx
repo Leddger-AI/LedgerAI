@@ -1,8 +1,9 @@
-import { useState, useSyncExternalStore } from 'react';
+import { useEffect, useState, useSyncExternalStore } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { ChevronLeft, ChevronRight, Plus } from 'lucide-react';
 import CalendarConnection from '../components/CalendarConnection.jsx';
 import ProjectForm from '../components/ProjectForm.jsx';
+import { api } from '../utils/api.js';
 import useProjects from '../app/useProjects.js';
 import { Badge, Button, Card, Dialog, Field, PageHeader, Select, SidePanel, toast } from '../ui';
 import {
@@ -145,8 +146,16 @@ function Month({ day, days, chosen, onChoose }) {
 
 function AddMeeting({ slot, names, onAdd, onClose, onAdded }) {
   const [form, setForm] = useState({ title: '', attendees: '2', project: '', ...slot });
+  const [team, setTeam] = useState([]);
+  const [there, setThere] = useState([]); // emails
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(null);
+  useEffect(() => {
+    let gone = false;
+    // Without this list a meeting can still be added.
+    api('/team-members').then(({ members }) => { if (!gone) setTeam(members.filter((m) => m.email)); }, () => {});
+    return () => { gone = true; };
+  }, []);
   const set = (k) => ({ value: form[k], onChange: (e) => setForm({ ...form, [k]: e.target.value }) });
 
   const submit = async (e) => {
@@ -164,6 +173,7 @@ function AddMeeting({ slot, names, onAdd, onClose, onAdded }) {
         endTime: new Date(start.getTime() + minutes * 60_000).toISOString(),
         durationMinutes: minutes,
         attendeesCount: Number(form.attendees),
+        people: team.filter((m) => there.includes(m.email)).map(({ name, email }) => ({ name, email })),
         project: form.project,
       });
       onAdded(form.date);
@@ -184,6 +194,24 @@ function AddMeeting({ slot, names, onAdd, onClose, onAdded }) {
           <Field label="Length (minutes)" type="number" min="1" max="1440" step="1" inputMode="numeric" required {...set('minutes')} />
           <Field label="Attendees" type="number" min="1" max="500" step="1" inputMode="numeric" required {...set('attendees')} />
         </div>
+        {team.length > 0 && (
+          <fieldset className="cal-team">
+            <legend className="ui-label">Who from your team is there? (optional)</legend>
+            {team.map((m) => (
+              <label key={m._id}>
+                <input
+                  type="checkbox" checked={there.includes(m.email)}
+                  onChange={(e) => {
+                    const next = e.target.checked ? [...there, m.email] : there.filter((x) => x !== m.email);
+                    setThere(next);
+                    if (next.length > Number(form.attendees)) setForm({ ...form, attendees: String(next.length) });
+                  }}
+                />
+                {m.name}
+              </label>
+            ))}
+          </fieldset>
+        )}
         <Select label="Project" options={[{ value: '', label: 'Suggest one from the title' }, ...(names || []).map((n) => ({ value: n, label: n }))]} {...set('project')} />
         <div className="ui-dialog-actions">
           <Button onClick={onClose} disabled={busy}>Cancel</Button>

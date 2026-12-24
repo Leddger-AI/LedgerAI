@@ -2,11 +2,10 @@ import { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Pencil, Plus, Trash2 } from 'lucide-react';
 import { Badge, Button, Card, Dialog, EmptyState, Field, PageHeader, Select, Skeleton, toast } from '../ui';
+import BudgetBar from '../components/BudgetBar.jsx';
 import { api } from '../utils/api.js';
-import { NO_PROJECT, formatHours } from '../app/meetingTime.js';
+import { NO_PROJECT, budgetState, formatHours } from '../app/meetingTime.js';
 import './time.css';
-
-const FULL = 125; // the bar ends at 125%, so going over is visible
 
 const load = () => Promise.all([api('/budgets'), api('/budgets/overview'), api('/projects')]).then(([{ budgets }, { rows, month }, { projects }]) => {
   const ids = Object.fromEntries(budgets.map((b) => [b.project, b._id]));
@@ -20,12 +19,6 @@ const load = () => Promise.all([api('/budgets'), api('/budgets/overview'), api('
 });
 
 const save = (project, monthlyHours) => api('/budgets', { method: 'POST', body: { project, monthlyHours } });
-
-const stateOf = ({ pct, usedHours, monthlyHours }) => {
-  if (usedHours > monthlyHours) return ['bad', `Over by ${formatHours(usedHours - monthlyHours)}, ${pct}%`];
-  if (pct >= 100) return ['bad', 'Used up, 100%'];
-  return pct >= 80 ? ['warn', `Close, ${pct}%`] : ['good', `${pct}%`];
-};
 
 const meetingsOf = (project) => `/dashboard/command-center?period=all&project=${encodeURIComponent(project)}`;
 
@@ -102,7 +95,7 @@ export default function Budgets() {
           <Card title={month} actions={<span className="ui-note">Closest to the limit first. The marks are 80% and 100%.</span>}>
             <ul className="time-list">
               {data.set.map((r) => {
-                const [tone, text] = stateOf(r);
+                const [tone, text] = budgetState(r);
                 return (
                   <li key={r.project} className="time-budget">
                     <div className="time-budget-head">
@@ -116,7 +109,7 @@ export default function Budgets() {
                         <Button kind="quiet" icon={Trash2} iconOnly label={`Delete time budget of ${r.project}`} onClick={() => remove(r)} />
                       </div>
                     </div>
-                    <div className={`time-limit time-limit-${tone}`} aria-hidden="true"><span style={{ width: `${(Math.min(FULL, r.pct) / FULL) * 100}%` }} /></div>
+                    <BudgetBar pct={r.pct} tone={tone} />
                   </li>
                 );
               })}

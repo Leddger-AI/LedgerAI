@@ -1,0 +1,33 @@
+/* Sourcing, the candidate beside it, and Interviews. */
+.hire-toolbar { flex-wrap: wrap; justify-content: space-between; }
+.hire-board { display: grid; grid-template-columns: repeat(5, minmax(168px, 1fr)); gap: var(--space-3); overflow-x: auto; padding-bottom: var(--space-2); }
+:is(.hire-board, .hire-card, .hire-part summary, .hire-closed summary):focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: var(--radius-control); }
+.hire-column { min-height: 220px; padding: var(--space-2); border: 1px solid transparent; border-radius: var(--radius-card); background: var(--wash-2); }
+.hire-column[data-over] { border-color: var(--accent); background: var(--accent-wash); }
+.hire-column h2 { display: flex; justify-content: space-between; padding: var(--space-1) var(--space-2) var(--space-3); font-size: var(--text-13); font-weight: 600; color: var(--ink); }
+.hire-column h2 span { font-weight: 400; color: var(--ink-2); font-variant-numeric: tabular-nums; }
+.hire-column ul { display: grid; gap: var(--space-2); margin: 0; padding: 0; list-style: none; }
+.hire-card { display: grid; justify-items: start; gap: 2px; padding: var(--space-3); border: 1px solid var(--line); border-radius: var(--radius-control); background: var(--surface); color: var(--ink-2); font-size: var(--text-13); line-height: 1.45; text-decoration: none; overflow-wrap: anywhere; }
+.hire-card strong { font-size: var(--text-14); font-weight: 600; color: var(--ink); }
+.hire-closed summary, .hire-part summary { width: fit-content; padding-block: var(--space-2); font-size: var(--text-14); font-weight: 600; color: var(--ink); cursor: pointer; }
+
+/* Candidate */
+.hire-part { display: grid; gap: var(--space-3); padding-top: var(--space-4); border-top: 1px solid var(--line); }
+.hire-part > * { min-width: 0; }
+.hire-part h3 { font-size: var(--text-16); font-weight: 600; color: var(--ink); }
+.hire-part-head { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); }
+.hire-part .hire-form { gap: var(--space-4); padding: var(--space-4); border-radius: var(--radius-card); background: var(--wash); }
+.hire-when { display: grid; grid-template-columns: repeat(auto-fit, minmax(136px, 1fr)); gap: var(--space-3); }
+.hire-note-form { display: grid; gap: var(--space-2); }
+.hire-note { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--space-2); padding-block: var(--space-3); }
+.hire-note p { white-space: pre-wrap; color: var(--ink); }
+.hire-answers { display: grid; gap: var(--space-3); margin: var(--space-2) 0 0; }
+.hire-answers dt { font-size: var(--text-13); color: var(--ink-2); }
+.hire-answers dd { margin: 0; white-space: pre-wrap; color: var(--ink); overflow-wrap: anywhere; }
+
+/* One interview */
+.hire-row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-4); padding-block: var(--space-3); }
+.hire-row > .time-row-text { flex: 1 1 180px; }
+.hire-time { min-width: 76px; font-size: var(--text-14); font-weight: 600; font-variant-numeric: tabular-nums; color: var(--ink); }
+
+@media (hover: hover) { .hire-card:hover { border-color: var(--ink-3); } }

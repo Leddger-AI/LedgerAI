@@ -103,7 +103,7 @@ const sameTitle = title => String(title || '').trim().toLowerCase();
  */
 async function projectChooser(ownerUid) {
   const [projects, settled] = await Promise.all([
-    Project.find({ ownerUid }).select('name code description').lean(),
+    Project.find({ ownerUid, status: { $ne: 'Archived' } }).select('name code description').lean(),
     readAll(() => supabase.from('meetings').select('id,title,ai_project').eq('user_id', ownerUid).eq('requires_human_review', false)),
   ]);
   const names = new Set(projects.map(project => project.name));

@@ -29,7 +29,7 @@ export const PAGES = [
   { id: 'Teams', path: '/dashboard/teams', label: 'Team', group: 'Time', also: 'members people' },
 
   { id: 'Sourcing', path: '/dashboard/sourcing', label: 'Sourcing', group: 'Hiring', also: 'candidates applicants applications' },
-  { id: 'Meet', path: '/dashboard/meet', label: 'Interviews', group: 'Hiring', needsData: true, also: 'meet video jitsi schedule' },
+  { id: 'Meet', path: '/dashboard/meet', label: 'Interviews', group: 'Hiring', also: 'meet video jitsi schedule' },
 
   { id: 'Student Template', path: '/dashboard/templates/student', label: 'Student form', group: 'Forms', also: 'template builder new form' },
   { id: 'Employee Template', path: '/dashboard/templates/employee', label: 'Employee form', group: 'Forms', also: 'template builder new form' },
@@ -64,11 +64,9 @@ export const PAGES = [
 ];
 
 const byPath = new Map(PAGES.map((p) => [p.path, p]));
-const byId = new Map(PAGES.map((p) => [p.id, p]));
 
 /** The page at an address, or undefined when there is none. */
 export const pageAt = (pathname) => byPath.get(pathname.replace(/\/+$/, ''));
-export const pathOf = (id) => byId.get(id)?.path;
 /** The pages a person can use. The server decides who is an admin. */
 export const pagesFor = (user) => PAGES.filter((p) => !p.adminOnly || user?.isAdmin);
 export const pagesIn = (group, user) => pagesFor(user).filter((p) => p.group === group);

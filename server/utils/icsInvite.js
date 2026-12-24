@@ -1,16 +1,17 @@
+const { randomBytes } = require('node:crypto');
 const { createEvent } = require('ics');
 
 /**
- * Generates an instant open-source Jitsi Meet room URL for an interview.
+ * A Jitsi Meet room for one interview. Anyone with the address can walk in, so
+ * its end cannot be guessed.
  */
-function generateJitsiRoomUrl(candidateName = 'candidate', id = Date.now()) {
+function generateJitsiRoomUrl(candidateName = 'candidate') {
   const slug = String(candidateName)
     .toLowerCase()
     .replace(/[^a-z0-9]+/g, '-')
     .replace(/^-|-$/g, '')
     .slice(0, 24) || 'interview';
-  const suffix = String(id).slice(-6);
-  return `https://meet.jit.si/leddger-${slug}-${suffix}`;
+  return `https://meet.jit.si/leddger-${slug}-${randomBytes(8).toString('hex')}`;
 }
 
 /**
