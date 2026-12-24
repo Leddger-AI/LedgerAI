@@ -178,7 +178,8 @@ test('5. email: from a new message to its review, without sending it', async ({ 
   await write(page, page.getByLabel('Email addresses'), 'ada@example.test');
   await go(page, page.getByRole('button', { name: 'Next: Review' }));
   await tabTo(page, page.getByRole('button', { name: 'Send 1 email' }));
-  expect(problems).toEqual([]);
+  // The recorder of the test run wants to run in the preview too. Nothing may.
+  expect(problems.filter((p) => !p.includes("Blocked script execution in 'about:srcdoc'"))).toEqual([]);
 });
 
 test('with less motion nothing moves, and everything is in its last place', async ({ page }) => {
@@ -188,7 +189,7 @@ test('with less motion nothing moves, and everything is in its last place', asyn
   const held = Promise.withResolvers();
   await page.route('**/api/projects', async (route) => { await held.promise; await route.continue(); });
   await page.goto('/dashboard/projects');
-  await expect(page.locator('.ui-skeleton')).toBeVisible();
+  await expect(page.locator('.ui-skeleton:visible')).toHaveCount(1);
   expect(await moving()).toBe(0);
   held.resolve();
   await page.getByRole('button', { name: 'New project' }).first().click();
