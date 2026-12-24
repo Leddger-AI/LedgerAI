@@ -2,7 +2,7 @@
 
 **Goal:** One builder and one list, and a public form candidates trust.
 
-**Status:** built and tested on branch `claude/lucid-heisenberg-8i5p9h`, not live yet
+**Status:** live since 24 December 2026, pull request [86](https://github.com/Leddger-AI/LedgerAI/pull/86)
 
 ## Research behind it
 
