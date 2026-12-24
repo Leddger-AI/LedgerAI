@@ -15,7 +15,7 @@ import { LOCAL_TEST_TOKEN } from './useLedgerData.js';
 
 // How the page was opened. A sign-in or reset link that no longer works says so
 // after "#"; the Supabase client removes that before anything else can read it.
-const openedWith = new URLSearchParams(window.location.hash.slice(1));
+const openedWith = new URLSearchParams(typeof window === 'undefined' ? '' : window.location.hash.slice(1)); // no window: the build writes the front page
 
 const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000';
 

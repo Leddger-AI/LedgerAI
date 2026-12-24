@@ -39,11 +39,6 @@
   --bad-wash: #FDEDEA;
   --bad-line: #F5C6C0;
 
-  /* Dark public pages, until phases 11 and 12 restyle them */
-  --night: #1A1D1D;
-  --night-2: #2B2E2E;
-  --mint: #D7FEFA;
-
   /* Hues older pages still use. Each page phase replaces them. */
   --teal: #0E9384;         /* bars and icons */
   --teal-dark: #0B7468;    /* text */

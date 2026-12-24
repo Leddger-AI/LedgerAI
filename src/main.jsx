@@ -1,5 +1,5 @@
 import { StrictMode } from 'react'
-import { createRoot } from 'react-dom/client'
+import { createRoot, hydrateRoot } from 'react-dom/client'
 import { BrowserRouter } from 'react-router-dom'
 import '@fontsource-variable/inter/wght.css'
 import '@fontsource-variable/outfit/wght.css'
@@ -8,12 +8,16 @@ import './index.css'
 import App from './App.jsx'
 import ErrorScreen from './components/ErrorScreen.jsx'
 
-createRoot(document.getElementById('root')).render(
+const root = document.getElementById('root')
+const app = (
   <StrictMode>
     <ErrorScreen>
       <BrowserRouter>
         <App />
       </BrowserRouter>
     </ErrorScreen>
-  </StrictMode>,
+  </StrictMode>
 )
+// The front page is already there (scripts/prerender.mjs); React only takes it over.
+if (root.hasChildNodes() && window.location.pathname === '/') hydrateRoot(root, app)
+else createRoot(root).render(app)

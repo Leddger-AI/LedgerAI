@@ -32,7 +32,6 @@ test('alerts on screen go away when the server has none', async ({ page }) => {
 });
 
 test('the landing page only describes features that exist', async ({ page }) => {
-  await page.addInitScript(() => sessionStorage.setItem('led_intro_seen', '1'));
   await page.goto('/');
   await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
   const text = await page.locator('body').innerText();
@@ -68,7 +67,6 @@ test('the unsubscribe page is a plain page with one button', async ({ page }) =>
 
 test('no landing page text is cut off on a phone', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
-  await page.addInitScript(() => sessionStorage.setItem('led_intro_seen', '1'));
   await page.goto('/');
   await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
   // The headline font is wide; the layout only settles once it has loaded.

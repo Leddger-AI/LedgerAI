@@ -2,7 +2,7 @@
 
 **Goal:** A visitor understands the product in five seconds and sees the real thing.
 
-**Status:** draft ready, 24 December 2026. The owner approves text and layout before it is built.
+**Status:** built on 24 December 2026, waiting to be merged
 
 ## Research behind it
 
@@ -75,26 +75,24 @@ The usual measure, "largest contentful paint", says 3.2 s today. It counts the o
 | Encrypted in the browser, one key | Private applications | `src/utils/portalCrypto.js` |
 | More than 600 tests on every change | GitHub Actions | `.github/workflows/ci.yml` (462 and 151 on 24 December 2026) |
 
-### For the owner to decide
+### What the owner decided
 
-1. Are text and layout approved?
-2. **"Free and open source" is not true yet.** The code is public, but the repository has no licence. Either a licence is added, for example MIT, which needs the yes of everybody who wrote code. Or the page says "free, and the code is public".
-3. Which names stand under "Built by"? The draft uses the names from the history of the code.
+Text and layout are approved, with "the code is public" instead of "open source" (24 December 2026).
 
 ## Work
 
-- [ ] Remove the opening animation; the headline is there at once
-- [ ] New order: promise, real product view, three jobs (time, hiring, email), how encryption works, open source, start
-- [ ] Product views are the real components with clearly labelled example data, or real screenshots
-- [ ] Remove the four tours, the unused images and the scroll effects that hide text
-- [ ] Fold Welcome into this page
-- [ ] Add a page description and a share image
+- [x] Remove the opening animation; the headline is there at once
+- [x] New order: promise, real product view, three jobs (time, hiring, email), how encryption works, the code, start
+- [x] Product views are the real components with clearly labelled example data, or real screenshots
+- [x] Remove the four tours, the unused images and the scroll effects that hide text
+- [x] Fold Welcome into this page
+- [x] Add a page description and a share image
 
 ## Done when
 
-- [ ] Main content visible within 2.5 s on a mid-range phone
-- [ ] Under 300 KB of images
-- [ ] Each claim links to a working feature
+- [x] Main content visible within 2.5 s on a mid-range phone
+- [x] Under 300 KB of images
+- [x] Each claim links to a working feature
 
 ## Tests
 
@@ -108,7 +106,56 @@ This is the page employers see first. The owner approves the text and layout bef
 
 ## Results
 
-*Filled in when the phase is finished: pull request, screenshots, measurements and anything left open.*
+Checked on 24 December 2026 on this project's local test setup, with stand-ins for Google and Supabase.
+
+| Check | Before | After |
+|:--|:--|:--|
+| Backend tests | 462 pass | 462 pass (two went with the wall, two are new) |
+| Browser tests | 151 pass | 159 pass |
+| Lint | 0 errors, 10 warnings | 0 errors, 10 warnings |
+
+Screenshots: [before and after](../screenshots/phase-12-before-after.webp), [the page](../screenshots/phase-12-page.webp), [phone](../screenshots/phase-12-phone.webp).
+
+### Measured after
+
+The same simulated phone, three runs with the same result. **This is a local copy, so the way to a real server is missing.** The live site has to be measured again after the merge.
+
+| | Before (live) | After (local) | Goal |
+|:--|--:|--:|--:|
+| Headline can be read | 10.2 s | 0.7 s | under 2.5 s |
+| Largest picture on the first screen | not measured | 1.4 s | under 2.5 s |
+| Files on opening the page | 1,804 KB | 283 KB | under 700 KB |
+| Pictures on opening the page | 856 KB | 42 KB | under 300 KB |
+
+Whoever reads to the end loads three more pictures. A browser test keeps all of them together under 300 KB.
+
+**How it is there so early** (`scripts/prerender.mjs`, `src/landing/prerender.jsx`): the build writes the page as HTML into `index.html`, and React takes it over. All other addresses get `app.html`, the empty page the app draws into (`public/_redirects`). When the page cannot be written, the build stops instead of publishing an empty one.
+
+**Somebody who is signed in** goes straight to the dashboard and does not see the front page flash up.
+
+**The box to type in** (`src/landing/SealedText.jsx`) uses `src/utils/portalCrypto.js`, the encryption of the real applications. Nothing that is typed is sent.
+
+**Link previews:** the page has a title, a description and a picture of 1200 x 630. Forms and other pages do not use them, so a form link does not look like an advertisement.
+
+**One text differs from the draft:** "Know what arrived" is now "Know what was sent". LedgerAI knows whether a mail server took an email, not whether it reached the inbox.
+
+**How it is tested** (`e2e/landing.spec.js`): the page without any script; the takeover by React; signed in, session ended and signed out; every link; old addresses; the box and what leaves the browser; size and shape of the pictures; the link preview; contrast, names and width at three sizes. Twelve parts were broken on purpose, and tests failed for each.
+
+**Removed on purpose**
+
+- The opening animation, four tours, the Welcome page, the moving menu, the paper texture, all videos in `public/` and the package framer-motion
+- The wall for GitHub names, with its public address on the server (`/api/collaborators`) and the package `@octokit/rest`. The collection in the database is left alone; the live wall was empty.
+- Two old copies of the landing page and an old logo in the main folder
+
+**Also corrected:** the logo has 9 KB instead of 45 KB, and `site.webmanifest` no longer calls LedgerAI "Next-Gen HR Cost Intelligence" or points to a picture that does not exist.
+
+**New pictures:** they are screens of the local test setup with example projects, meetings and candidates, 1280 px and 390 px wide at double sharpness. When one of these pages changes much, its picture in `public/landing/` has to be taken again.
+
+**Still open**
+
+- The README on GitHub still describes an older product with meeting costs in money. The front page now sends people there.
+- The third name under "Built by" is a GitHub name, because the full name is not in the history of the code.
+- The code has no licence, so others may read it but not use it.
 
 
 ---

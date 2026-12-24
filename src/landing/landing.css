@@ -1,0 +1,111 @@
+/* The public front page. It loads with every page, so it stays small and every name starts with "landing". */
+.landing { background: var(--paper); color: var(--ink); font-size: var(--text-16); line-height: 1.6; }
+.landing-wide { width: 100%; max-width: 1160px; margin-inline: auto; padding-inline: var(--space-6); }
+.landing img { display: block; }
+.landing a { color: inherit; text-underline-offset: 4px; }
+.landing :is(a, button, textarea):focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; border-radius: 2px; }
+.landing :is(h1, h2) { font-family: var(--font-display); font-weight: 600; letter-spacing: -0.025em; line-height: 1.05; text-wrap: balance; }
+.landing h1 { font-size: clamp(40px, 6.6vw, 84px); max-width: 13ch; }
+.landing h1 em { font-style: normal; color: var(--accent); }
+.landing h2 { font-size: clamp(28px, 4vw, 48px); }
+.landing-narrow { max-width: 20ch; }
+.landing-lead { font-size: var(--text-20); line-height: 1.5; color: var(--ink-2); max-width: 52ch; }
+.landing-small { font-size: var(--text-14); color: var(--ink-3); margin-top: var(--space-4); }
+
+.landing-top { display: flex; align-items: center; justify-content: space-between; gap: var(--space-4); padding-block: 20px; font-size: var(--text-14); font-weight: 500; }
+.landing-top nav { display: flex; align-items: center; gap: 28px; }
+.landing-top nav a:not(.landing-button) { text-decoration: none; padding-block: var(--space-2); }
+.landing-top nav a:not(.landing-button):hover { text-decoration: underline; }
+.landing .landing-brand { display: flex; align-items: center; gap: 10px; font: 600 18px var(--font-display); text-decoration: none; }
+.landing-brand img { border-radius: 7px; }
+
+.landing .landing-button { display: inline-flex; align-items: center; min-height: 48px; padding: 0 22px; border-radius: var(--radius-control); background: var(--ink); color: var(--white); font-weight: 600; text-decoration: none; transition: background var(--motion-fast) var(--ease); }
+.landing .landing-button:hover { background: var(--ink-hover); }
+.landing-top .landing-button { min-height: 40px; padding: 0 16px; }
+.landing-link { font-weight: 600; padding-block: var(--space-3); }
+
+.landing-problem { display: flex; align-items: center; justify-content: space-between; gap: var(--space-4); }
+.landing-problem span { flex: 1; padding: var(--space-3) var(--space-4); border: 1px solid var(--bad-line); border-radius: var(--radius-control); background: var(--bad-wash); color: var(--bad); }
+.landing-problem button { min-height: 44px; border: 0; background: none; color: inherit; font-weight: 600; text-decoration: underline; cursor: pointer; }
+
+.landing-hero { padding-top: var(--space-8); }
+.landing-hero .landing-lead { margin: var(--space-5) 0 var(--space-6); }
+.landing-actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-5); }
+.landing-stage { position: relative; margin: 56px 0 0; }
+.landing-stage::before { content: ''; position: absolute; inset: var(--space-9) 0 0; background: var(--accent-bright); }
+.landing-stage .landing-wide { position: relative; padding-bottom: 56px; }
+.landing-stage figcaption { margin-top: 14px; font-size: var(--text-14); font-weight: 500; }
+.landing-shot { display: block; min-width: 0; border: 1px solid var(--line-2); border-radius: 12px; background: var(--surface); box-shadow: var(--shadow-overlay); overflow: hidden; }
+.landing-shot img { width: 100%; height: auto; }
+
+.landing section { padding-block: 112px; }
+.landing-white { background: var(--surface); }
+
+.landing-ledger { width: 100%; margin-top: 56px; border-collapse: collapse; border-top: 2px solid var(--ink); font-size: var(--text-20); font-variant-numeric: tabular-nums; text-align: start; }
+.landing-ledger tr { border-bottom: 1px solid var(--line); }
+.landing-ledger :is(th, td) { padding: 20px 0; font-weight: 400; text-align: start; vertical-align: baseline; }
+.landing-ledger td { color: var(--ink-3); }
+.landing-ledger td:last-child { font: 600 var(--text-28) var(--font-display); color: var(--ink); text-align: end; white-space: nowrap; }
+.landing-ledger tfoot tr { border-top: 1px solid var(--ink); border-bottom: 6px double var(--ink); }
+.landing-ledger tfoot td:last-child { font-size: var(--text-64); line-height: 1; color: var(--accent); }
+
+.landing-jobs { display: grid; gap: 128px; }
+.landing-jobs article { display: grid; grid-template-columns: minmax(0, 4fr) minmax(0, 7fr); gap: var(--space-8); align-items: center; }
+.landing-jobs article:nth-child(even) { grid-template-columns: minmax(0, 7fr) minmax(0, 4fr); }
+.landing-jobs article:nth-child(even) > div { order: 2; }
+.landing-jobs h2 { font-size: var(--text-40); }
+.landing-jobs ul { list-style: none; margin-top: var(--space-5); }
+.landing-jobs li { padding: 14px 0; border-top: 1px solid var(--line-2); color: var(--ink-2); }
+.landing-jobs strong { color: var(--ink); font-weight: 600; }
+
+#security .landing-lead { margin-top: 20px; }
+.landing-sealed { display: grid; grid-template-columns: 1fr 1fr; margin-top: 40px; border: 1px solid var(--ink); border-radius: 12px; background: var(--surface); overflow: hidden; }
+.landing-sealed > div { min-width: 0; padding: 28px; }
+.landing-sealed > div + div { background: var(--ink); color: var(--white); }
+.landing-sealed :is(label, strong) { display: block; margin-bottom: var(--space-3); font-size: var(--text-14); font-weight: 600; }
+.landing-sealed textarea { display: block; width: 100%; height: 170px; padding: 0; border: 0; background: none; color: var(--ink); font-size: var(--text-20); line-height: 1.5; resize: none; }
+.landing-sealed p { height: 170px; overflow: auto; font: 400 var(--text-14)/1.7 var(--font-mono); overflow-wrap: anywhere; }
+.landing-three { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--space-6); margin-top: 40px; }
+.landing-three dt { font-weight: 600; margin-bottom: var(--space-1); }
+.landing-three dd { color: var(--ink-2); }
+
+.landing-ink { background: var(--ink); color: var(--white); }
+.landing-ink .landing-lead { margin: 20px 0 28px; color: var(--line); }
+.landing-ink a:focus-visible { outline-color: var(--white); }
+.landing .landing-ink .landing-button { background: var(--white); color: var(--ink); }
+.landing .landing-ink .landing-button:hover { background: var(--line); }
+.landing-code { display: grid; grid-template-columns: 7fr 4fr; gap: var(--space-8); }
+.landing-code dt { margin-top: 18px; font-size: var(--text-13); color: var(--line-2); }
+.landing-code dt:first-child { margin-top: 0; }
+
+.landing-end { text-align: center; }
+.landing-end h2 { font-size: clamp(36px, 6vw, 64px); margin-bottom: 28px; }
+.landing footer { border-top: 1px solid var(--line-2); padding-block: 20px; font-size: var(--text-14); color: var(--ink-2); }
+.landing footer > div { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1) 28px; }
+.landing footer span { margin-right: auto; }
+.landing footer a { padding-block: var(--space-2); }
+
+@media (max-width: 800px) {
+  .landing-wide { padding-inline: 20px; }
+  .landing-top nav { gap: var(--space-4); }
+  .landing-extra { display: none; }
+  .landing-hero { padding-top: var(--space-6); }
+  .landing-lead { font-size: 18px; }
+  .landing-stage { margin-top: 40px; }
+  .landing-stage .landing-wide { padding-inline: var(--space-6); }
+  .landing section { padding-block: 72px; }
+  .landing-jobs { gap: 80px; }
+  .landing-jobs article, .landing-jobs article:nth-child(even), .landing-code { grid-template-columns: minmax(0, 1fr); gap: var(--space-6); }
+  .landing-jobs article:nth-child(even) > div { order: 0; }
+  .landing-jobs h2 { font-size: 32px; }
+  .landing-sealed, .landing-three { grid-template-columns: minmax(0, 1fr); }
+  .landing-ledger { margin-top: 40px; font-size: 18px; }
+  .landing-ledger tr { display: grid; grid-template-columns: 1fr auto; column-gap: var(--space-4); align-items: center; padding: 18px 0; }
+  .landing-ledger :is(th, td) { padding: 0; }
+  .landing-ledger td { font-size: 15px; }
+  .landing-ledger td:last-child { grid-area: 1 / 2 / 3; }
+  .landing-ledger tfoot td:last-child { font-size: 48px; }
+}
+
+/* Somebody who is signed in goes on to the dashboard; the front page does not flash up before that (see src/landing/prerender.jsx). */
+[data-opening] .landing { visibility: hidden; }
