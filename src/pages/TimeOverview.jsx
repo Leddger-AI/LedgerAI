@@ -1,44 +1,16 @@
 import { useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { CalendarDays, X } from 'lucide-react';
-import { Badge, Button, Card, EmptyState, PageHeader, Stat, Table } from '../ui';
+import { Badge, Bars, Button, Card, Columns, EmptyState, PageHeader, Stat, Table } from '../ui';
 import {
   NO_PROJECT, PERIODS, WEEKDAYS, byProject, byWeek, byWeekday, dayKey, formatHours, hoursFor, inPeriod, isIn, parseDay,
-  projectLabel, sumHours, weekStart, weekdayOf,
+  projectLabel, projectName, sumHours, weekStart, weekdayOf,
 } from '../app/meetingTime.js';
 import './time.css';
 
 const PROJECTS_SHOWN = 6;
 const ROWS_SHOWN = 20;
 const shortDay = (d) => d.toLocaleDateString([], { day: 'numeric', month: 'short' });
-const projectName = (name) => (name === NO_PROJECT ? 'No project' : name);
-
-/** One column per item; each is a button. The largest value is written above its column. */
-function Columns({ label, items, onPick, everyValue = false }) {
-  const max = Math.max(...items.map((i) => i.hours));
-  const top = items.findLastIndex((i) => i.hours === max);
-  return (
-    <div role="group" aria-label={label} className={`time-cols${everyValue ? ' time-cols-all' : ''}`}>
-      {items.map((item, i) => (
-        <button
-          key={item.key}
-          type="button"
-          className="time-col"
-          aria-label={`${item.name}: ${formatHours(item.hours)}`}
-          aria-pressed={item.picked}
-          data-quiet={item.quiet || undefined}
-          onClick={() => onPick(item)}
-        >
-          <span className="time-col-room">
-            <span className={`time-col-value${max > 0 && i === top ? ' top' : ''}`}>{formatHours(item.hours)}</span>
-            <span className="time-col-bar" style={{ height: `${max ? (item.hours / max) * 100 : 0}%` }} />
-          </span>
-          <span className="time-col-label">{item.label}</span>
-        </button>
-      ))}
-    </div>
-  );
-}
 
 /** A number that opens the meetings it was counted from. */
 function Figure({ value, says, onClick }) {
@@ -85,7 +57,6 @@ export default function TimeOverview({ meetings }) {
 
   const list = inPeriod(meetings, period, now);
   const projects = byProject(list);
-  const most = Math.max(...projects.map((p) => p.hours), 0);
   const withoutProject = projects.find((p) => p.name === NO_PROJECT)?.hours || 0;
   const periodName = pickedWeek ? `Week of ${shortDay(parseDay(pickedWeek))}` : PERIODS.find((p) => p.id === period).label;
   const inTitle = periodName[0].toLowerCase() + periodName.slice(1);
@@ -94,10 +65,10 @@ export default function TimeOverview({ meetings }) {
   const weeks = byWeek(meetings, 12, now).map(({ from, hours }, i) => {
     const key = dayKey(from);
     const picked = key === pickedWeek;
-    return { key, hours, picked, label: shortDay(from), name: `Week of ${shortDay(from)}`, quiet: pickedWeek ? !picked : i < 12 - weeksShown };
+    return { key, value: hours, text: formatHours(hours), picked, label: shortDay(from), name: `Week of ${shortDay(from)}`, quiet: pickedWeek ? !picked : i < 12 - weeksShown };
   });
   const days = byWeekday(list).map(({ name, hours }) => ({
-    key: name, name, hours, label: name.slice(0, 3), picked: weekday === name, quiet: Boolean(weekday) && weekday !== name,
+    key: name, name, value: hours, text: formatHours(hours), label: name.slice(0, 3), picked: weekday === name, quiet: Boolean(weekday) && weekday !== name,
   }));
 
   const rows = list
@@ -132,17 +103,10 @@ export default function TimeOverview({ meetings }) {
       <div className="time-two">
         <Card title={`By project, ${inTitle}`} actions={<Link className="ui-link" to="/dashboard/budgets">Time budgets</Link>}>
           {projects.length === 0 && <p className="ui-note">No meetings in this period.</p>}
-          <ul className="time-bars">
-            {projects.slice(0, allProjects ? undefined : PROJECTS_SHOWN).map((p) => (
-              <li key={p.name}>
-                <button type="button" className="time-bar" aria-pressed={project === p.name} onClick={() => showMeetings({ project: project === p.name ? null : p.name })}>
-                  <span className="time-bar-name">{projectName(p.name)}</span>
-                  <span className="time-bar-value">{formatHours(p.hours)}</span>
-                  <span className="time-bar-track" aria-hidden="true"><span style={{ width: `${most ? (p.hours / most) * 100 : 0}%` }} /></span>
-                </button>
-              </li>
-            ))}
-          </ul>
+          <Bars
+            onPick={(p) => showMeetings({ project: p.picked ? null : p.key })}
+            items={projects.slice(0, allProjects ? undefined : PROJECTS_SHOWN).map((p) => ({ key: p.name, name: projectName(p.name), value: p.hours, text: formatHours(p.hours), picked: project === p.name }))}
+          />
           {projects.length > PROJECTS_SHOWN && (
             <Button kind="quiet" onClick={() => setAllProjects(!allProjects)}>{allProjects ? 'Show fewer' : `Show all ${projects.length} projects`}</Button>
           )}

@@ -40,10 +40,10 @@ export const PAGES = [
   { id: 'Roster Studio', path: '/dashboard/roster-studio', label: 'Roster Studio', group: 'Email', also: 'spreadsheet excel people list' },
   { id: 'Files', path: '/dashboard/files', label: 'Files', group: 'Email', also: 'uploads spreadsheets' },
 
-  { id: 'Analysis', path: '/dashboard/analysis', label: 'Recruiting analysis', group: 'Insights', needsData: true, also: 'pipeline funnel stages' },
+  { id: 'Analysis', path: '/dashboard/analysis', label: 'Recruiting analysis', group: 'Insights', also: 'pipeline funnel stages' },
   { id: 'Template Analytics', path: '/dashboard/template-analytics', label: 'Form analytics', group: 'Insights', also: 'template submissions' },
   { id: 'Reports', path: '/dashboard/reports', label: 'Reports', group: 'Insights', needsData: true, also: 'print pdf csv' },
-  { id: 'Export', path: '/dashboard/export', label: 'Export', group: 'Insights', needsData: true, also: 'download csv' },
+  { id: 'Export', path: '/dashboard/export', label: 'Export', group: 'Insights', also: 'download csv' },
   { id: 'Knowledge Base', path: '/dashboard/knowledge-base', label: 'Knowledge base', group: 'Insights', also: 'documents ask slack' },
 
   { id: 'SettingsProfile', path: '/dashboard/settings/profile', label: 'Profile', group: 'Settings', also: 'account photo name' },

@@ -2,10 +2,12 @@
 // the live site does not contain this page.
 import { useState } from 'react';
 import { FileSpreadsheet, Plus, Search, Trash2 } from 'lucide-react';
-import { Badge, Button, Card, Dialog, EmptyState, Field, PageHeader, Select, SidePanel, Skeleton, Stat, Switch, Table, Tabs, toast } from './index.js';
+import { Badge, Bars, Button, Card, ChartCard, Columns, Dialog, EmptyState, Field, PageHeader, Select, SidePanel, Skeleton, Stat, Switch, Table, Tabs, toast } from './index.js';
 
 const KINDS = ['primary', 'secondary', 'quiet', 'danger'];
 const ROWS = [{ id: 1, name: 'First row', hours: 12.5, state: 'good' }, { id: 2, name: 'Second row with a much longer name', hours: 3, state: 'warn' }];
+
+const SAMPLE = [2, 5, 9].map((n, i) => ({ key: i, label: `${i + 1}`, name: `Step ${i + 1}`, value: n, text: `${n}` }));
 
 export default function DevUi() {
   const [open, setOpen] = useState(null);
@@ -50,6 +52,10 @@ export default function DevUi() {
           { key: 'state', label: 'State', phone: false, render: (r) => <Badge tone={r.state}>{r.state}</Badge> },
         ]}
       />
+      <ChartCard title="ChartCard with Columns" summary="Step 3 has the largest value." table={{ rows: SAMPLE, getKey: (s) => s.key, columns: [{ key: 'name', label: 'Step', render: (s) => s.name }, { key: 'n', label: 'Value', number: true, render: (s) => s.text }] }}>
+        <Columns label="Value per step" items={SAMPLE} everyValue />
+      </ChartCard>
+      <Card title="Bars"><Bars items={SAMPLE} /></Card>
       <Tabs label="Sample tabs" value={tab} onChange={setTab} tabs={['one', 'two', 'three'].map((id) => ({ id, label: `Tab ${id}`, content: <p>Content {id}</p> }))} />
       <Card title="Dialog, SidePanel, Toast">
         <div className="ui-row">

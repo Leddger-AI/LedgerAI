@@ -10,7 +10,7 @@
 .ui-note-bad { color: var(--bad); }
 .ui-spin { animation: ui-spin 0.8s linear infinite; }
 @keyframes ui-spin { to { transform: rotate(360deg); } }
-:is(.ui-btn, .ui-input, .ui-switch, .ui-tab, .ui-tabpanel, .ui-link):focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+:is(.ui-btn, .ui-input, .ui-switch, .ui-tab, .ui-tabpanel, .ui-link, .ui-col, .ui-bar):focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 
 /* Button */
 .ui-btn {
@@ -65,9 +65,9 @@ textarea.ui-input { min-height: 96px; resize: vertical; }
 .ui-card-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-3); margin-bottom: var(--space-4); }
 .ui-card-head .ui-link { font-size: var(--text-14); }
 .ui-card-title { font-size: var(--text-16); font-weight: 600; line-height: 1.4; color: var(--ink); }
-.ui-stat { display: grid; gap: var(--space-1); }
+.ui-stat { display: grid; align-content: start; gap: var(--space-1); }
 .ui-stat-label { font-size: var(--text-13); color: var(--ink-2); }
-.ui-stat-value { font-family: var(--font-display); font-size: var(--text-28); font-weight: 600; line-height: 1.15; font-variant-numeric: tabular-nums; }
+.ui-stat-value { font-family: var(--font-display); font-size: var(--text-28); font-weight: 600; line-height: 1.15; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .ui-badge { display: inline-flex; align-items: center; padding: 2px var(--space-2); border-radius: var(--radius-full); font-size: var(--text-12); font-weight: 600; line-height: 1.5; white-space: nowrap; }
 .ui-badge-plain { background: var(--wash-2); color: var(--ink-2); }
 .ui-badge-good { background: var(--good-wash); color: var(--good); }
@@ -85,6 +85,31 @@ textarea.ui-input { min-height: 96px; resize: vertical; }
 .ui-table .ui-tight { width: 1%; white-space: nowrap; }
 .ui-table .ui-row { flex-wrap: nowrap; justify-content: flex-end; gap: var(--space-1); }
 .ui-link { color: var(--ink); text-decoration: underline; text-decoration-color: var(--line-2); text-underline-offset: 3px; border-radius: 2px; }
+
+/* Charts: one colour, and every value also in words */
+.ui-cols { display: flex; align-items: stretch; height: 190px; margin-top: var(--space-2); }
+.ui-col { display: flex; flex: 1; flex-direction: column; min-width: 0; padding: 0; border: 0; background: none; color: var(--ink-2); font: inherit; text-align: center; }
+.ui-col-room { display: flex; flex: 1; flex-direction: column; align-items: center; justify-content: flex-end; min-height: 0; padding-top: 22px; border-bottom: 1px solid var(--line-2); }
+.ui-col-bar { flex-shrink: 1; width: min(24px, calc(100% - 4px)); border-radius: 4px 4px 0 0; background: var(--accent-bright); }
+.ui-col[data-quiet] .ui-col-bar { background: var(--line-2); }
+.ui-col-value { flex-shrink: 0; height: 18px; margin-top: -18px; font-size: var(--text-12); line-height: 16px; white-space: nowrap; color: var(--ink); font-variant-numeric: tabular-nums; visibility: hidden; }
+.ui-cols-all .ui-col-value, .ui-col-value.top, .ui-col[aria-pressed='true'] .ui-col-value, .ui-col:focus-visible .ui-col-value { visibility: visible; }
+.ui-col-label { display: flex; justify-content: center; height: 24px; font-size: var(--text-12); line-height: 24px; white-space: nowrap; }
+.ui-col-skip { visibility: hidden; }
+.ui-col[aria-pressed='true'] .ui-col-label, .ui-bar[aria-pressed='true'] .ui-bar-name { font-weight: 600; color: var(--ink); text-decoration: underline; text-underline-offset: 3px; }
+.ui-bars { display: grid; gap: var(--space-1); margin: 0; padding: 0; list-style: none; }
+.ui-bar { display: grid; grid-template-columns: 1fr auto; gap: var(--space-1) var(--space-3); width: 100%; padding: var(--space-2) 0; border: 0; background: none; color: var(--ink); font: inherit; font-size: var(--text-14); text-align: left; }
+button:is(.ui-col, .ui-bar) { cursor: pointer; }
+.ui-bar-name { min-width: 0; overflow-wrap: anywhere; }
+.ui-bar-value { font-variant-numeric: tabular-nums; color: var(--ink-2); }
+.ui-bar-track { grid-column: 1 / -1; height: 8px; border-radius: 4px; background: var(--wash-2); }
+.ui-bar-track > span { display: block; height: 100%; border-radius: 4px; background: var(--accent-bright); }
+.ui-bar-note { grid-column: 1 / -1; font-size: var(--text-13); color: var(--ink-2); }
+.ui-chart-tools { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-5); }
+.ui-chart-tools > .ui-btn-quiet { margin-inline: calc(-1 * var(--space-3)); } /* its text is in line with the card */
+.ui-chart-summary { max-width: 75ch; margin-bottom: var(--space-3); font-size: var(--text-14); line-height: 1.5; color: var(--ink-2); }
+/* The bars stay when Windows replaces the colours, and on paper without background colours. */
+:is(.ui-col-bar, .ui-bar-track, .ui-bar-track > span) { forced-color-adjust: none; print-color-adjust: exact; }
 
 /* Tabs */
 .ui-tabs { display: flex; gap: var(--space-1); overflow-x: auto; border-bottom: 1px solid var(--line); }
@@ -137,10 +162,15 @@ textarea.ui-input { min-height: 96px; resize: vertical; }
   .ui-table tbody tr:hover { background: var(--wash); }
   .ui-link:hover { text-decoration-color: currentColor; }
   .ui-tab:hover { color: var(--ink); }
+  .ui-cols:not(.ui-cols-all):has(.ui-col:hover) .ui-col:not(:hover) .ui-col-value { visibility: hidden; }
+  .ui-col:hover .ui-col-value { visibility: visible; }
+  .ui-col:hover .ui-col-bar { filter: brightness(0.9); }
+  button.ui-bar:hover .ui-bar-name { text-decoration: underline; text-underline-offset: 3px; }
   .ui-toast .ui-btn:hover { background: rgba(255, 255, 255, 0.16); color: var(--white); }
 }
 @media (max-width: 767px) {
   .ui-wide-only { display: none; }
+  .ui-col-skip-phone, .ui-cols-tight:not(:has(.ui-col:hover)) .ui-col-value:not(.top) { visibility: hidden; }
   .ui-table :is(th, td) { padding-inline: var(--space-2); }
   .ui-table :is(th, td):first-child { padding-left: var(--space-3); }
   .ui-toasts { bottom: calc(76px + env(safe-area-inset-bottom)); } /* above the tab bar */
@@ -155,4 +185,14 @@ textarea.ui-input { min-height: 96px; resize: vertical; }
 @media (prefers-reduced-motion: reduce) {
   .ui-skeleton-line { animation: none; }
   .ui-spin { animation-duration: 2.4s; }
+}
+/* On paper: no controls, and nothing cut in two that can stay in one piece. */
+@media print {
+  .no-print, .ui-toasts { display: none !important; }
+  .ui-card { break-inside: avoid; border-color: var(--line-2); }
+  .ui-table-wrap { overflow: visible; }
+  .ui-cols-tight .ui-col-value { visibility: visible !important; } /* paper is wider than a phone */
+  .ui-table tr { break-inside: avoid; }
+  .ui-wide-only { display: table-cell; }
+  :is(h1, h2, h3) { break-after: avoid; }
 }
