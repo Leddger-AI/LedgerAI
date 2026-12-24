@@ -190,3 +190,30 @@ Send `{ "resolved": false }` to open the alert again.
 
 ### `DELETE /api/kb/documents/{document_id}`
 * **Description**: Removes the document from the local JSON store.
+
+---
+
+## 🧑‍💼 8. Projects, Team, Candidates and Interviews (all Protected)
+
+### `POST /api/projects`, `PATCH /api/projects/:id`, `DELETE /api/projects/:id`
+* `POST` answers `409` when the code or name is taken. `PATCH` accepts `name`, `code`, `lead`, `status`, `description` and `monthlyHours`; a new name is carried over to meetings, splits and the budget.
+* `DELETE` answers `409` when the project has meetings, otherwise it also removes its budget.
+
+### `GET /api/team-members`
+* Each member has `measured: { hours, monthHours, meetings }`, or `null` without an email. `coverage: { meetings, withEmails }` says how many past meetings list emails. The month is the UTC month.
+
+### `GET /api/team-members/:id/meetings`
+* **Response**: the meetings behind the number, `[{ id, title, startTime, minutes }]`.
+
+### `GET /api/candidates/:id`
+* **Response**: `{ candidate, applications, interviews, notes }`.
+
+### `POST /api/candidates/:id/notes`, `DELETE /api/candidates/:id/notes/:noteId`
+* **Request Body**: `{ "text": "..." }`, 5000 characters at most. **Response**: `{ "note": { id, text, createdAt } }`.
+
+### `POST /api/interviews`
+* **Request Body**: `candidateName`, `scheduledAt`, and optionally `candidateId`, `candidateEmail`, `role`, `durationMinutes` (15 to 480), `sendInvite`, `timeZone`.
+* **Response**: `{ interview, inviteSent, inviteProblem, candidateStatus }`. `inviteProblem` is `null`, `no_email`, `no_account` or `failed`.
+
+### `PATCH /api/interviews/:id`, `GET /api/interviews/:id/ics`
+* `status` is `scheduled`, `completed` or `cancelled`. The second one downloads the calendar file.

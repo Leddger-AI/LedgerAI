@@ -103,3 +103,12 @@
   .time-budget-head > .time-row-text { flex-basis: 50%; }
   .time-budget-head > .ui-badge { order: 1; }
 }
+
+/* Projects and Team */
+.time-under { font-size: var(--text-13); font-weight: 400; color: var(--ink-2); }
+.time-use { display: grid; justify-items: start; gap: var(--space-1); min-width: 130px; font-variant-numeric: tabular-nums; }
+.time-use .time-limit { width: min(240px, 100%); }
+.time-use-wide { margin-top: var(--space-4); }
+.time-use-wide .time-limit { width: 100%; }
+.time-back { display: inline-flex; align-items: center; gap: var(--space-1); font-size: var(--text-14); }
+.time-about { max-width: 70ch; font-size: var(--text-14); line-height: 1.55; color: var(--ink-2); overflow-wrap: anywhere; }

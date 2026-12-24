@@ -46,6 +46,13 @@ export const sumHours = (list) => list.reduce((sum, m) => sum + (Number(m.hours)
 /** 12.5 → "12.5 h" */
 export const formatHours = (h) => `${(Number(h) || 0).toLocaleString(undefined, { maximumFractionDigits: 1 })} h`;
 
+/** [tone, words] for a time budget that is used for `pct` percent. */
+export const budgetState = ({ pct, usedHours, monthlyHours }) => {
+  if (usedHours > monthlyHours) return ['bad', `Over by ${formatHours(usedHours - monthlyHours)}, ${pct}%`];
+  if (pct >= 100) return ['bad', 'Used up, 100%'];
+  return pct >= 80 ? ['warn', `Close, ${pct}%`] : ['good', `${pct}%`];
+};
+
 /** 90 → "1 h 30 min" */
 export const formatLength = (minutes) => [Math.floor(minutes / 60) && `${Math.floor(minutes / 60)} h`, minutes % 60 && `${minutes % 60} min`]
   .filter(Boolean).join(' ') || '0 min';
@@ -83,6 +90,14 @@ export function byProject(meetings) {
   const hours = new Map();
   meetings.forEach((m) => partsOf(m).forEach(({ project }) => hours.set(project, (hours.get(project) || 0) + hoursFor(m, project))));
   return [...hours].map(([name, h]) => ({ name, hours: h })).sort((a, b) => b.hours - a.hours || a.name.localeCompare(b.name));
+}
+
+/** What one project used: all time, and this UTC month, the month budgets and alerts count. */
+export function projectUse(meetings, name, now = new Date()) {
+  const list = meetings.filter((m) => isIn(m, name)).sort((a, b) => new Date(b.start_time || 0) - new Date(a.start_time || 0));
+  const month = now.toISOString().slice(0, 7);
+  const sum = (some) => some.reduce((total, m) => total + hoursFor(m, name), 0);
+  return { list, hours: sum(list), monthHours: sum(list.filter((m) => startOf(m)?.toISOString().slice(0, 7) === month)) };
 }
 
 /** The next meetings, one that is running now included. */

@@ -10,7 +10,7 @@ test('any page, project or form opens from search with only the keyboard', async
   const problems = watchProblems(page);
   await signIn(page, FRAME);
   const project = `Harbour ${Date.now()}`;
-  await api(page, '/projects', { name: project, code: 'HRB', monthlyHours: 5 });
+  await api(page, '/projects', { name: project, code: `H${Date.now()}`, monthlyHours: 5 });
   await api(page, '/drafts', { title: 'Older form', templateType: 'student', config: {} });
   const form = await api(page, '/drafts', { title: 'Lighthouse survey', templateType: 'student', config: {} });
   await api(page, '/drafts', { title: 'Newer form', templateType: 'student', config: {} });
@@ -30,7 +30,7 @@ test('any page, project or form opens from search with only the keyboard', async
   await page.keyboard.type(project.toLowerCase());
   await expect(options(page, { name: project })).toBeVisible();
   await page.keyboard.press('Enter');
-  await expect(page.locator('article[aria-current="true"]')).toContainText(project);
+  await expect(page.getByRole('heading', { level: 1, name: project })).toBeVisible();
 
   await page.keyboard.press('Control+k');
   await page.keyboard.type('survey');
@@ -63,8 +63,10 @@ test('a candidate opens from search, and a list that fails is named', async ({ p
   await expect(page.getByText('Could not search projects right now.')).toBeVisible();
   await search(page).fill('noor');
   await options(page, { name: /Noor Haddad/ }).click();
-  await expect(page.getByRole('region', { name: 'Candidate detail' })).toContainText('noor@example.com');
+  await expect(page.getByRole('dialog', { name: 'Noor Haddad' })).toContainText('noor@example.com');
 
+  await page.keyboard.press('Escape');
+  await expect(page.getByRole('dialog')).toHaveCount(0);
   await page.keyboard.press('Control+k');
   await search(page).fill('zzz');
   await expect(page.getByText('Nothing is called “zzz”.')).toBeVisible();

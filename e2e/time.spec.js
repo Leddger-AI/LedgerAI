@@ -124,7 +124,7 @@ test('the queue works by keyboard alone, and decisions can be undone', async ({ 
   await page.goto('/dashboard/command-center?period=all&project=Beacon');
   await expect(main(page)).toContainText('2 meetings, 2.5 h');
   await page.goto('/dashboard/projects');
-  await expect(main(page).locator('article').filter({ hasText: 'Beacon' })).toContainText('2.5 h in 2 meetings overall');
+  await expect(main(page).getByRole('row').filter({ hasText: 'Beacon' }).getByRole('cell').nth(1)).toHaveText('2.5 h');
   await page.goto('/dashboard/reports');
   await main(page).locator('select').filter({ hasText: 'All Time' }).selectOption('All Time');
   await expect(main(page)).toContainText('Beacon 25%, Harbour 75%');

@@ -128,4 +128,5 @@ module.exports = {
   sendFormSubmissionEmail,
   buildSubmissionEmailHtml,
   sendOtpEmail,
+  escapeHtml,
 };

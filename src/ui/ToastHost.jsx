@@ -1,7 +1,7 @@
-import { useEffect, useState, useSyncExternalStore } from 'react';
+import { useEffect, useId, useState, useSyncExternalStore } from 'react';
 import { X } from 'lucide-react';
 import Button from './Button.jsx';
-import { subscribe, current, dismiss } from './toast.js';
+import { addPlace, current, dismiss, subscribe, topPlace } from './toast.js';
 import './ui.css';
 
 function Toast({ id, text, tone, undo }) {
@@ -27,9 +27,13 @@ function Toast({ id, text, tone, undo }) {
   );
 }
 
-/** Rendered once, in App. The regions exist before any message, or screen readers miss the first. */
+/** Rendered in App and in every open dialog; the newest one shows the messages. The regions exist before any message, or screen readers miss the first. */
 export default function ToastHost() {
-  const items = useSyncExternalStore(subscribe, current);
+  const place = useId();
+  const top = useSyncExternalStore(subscribe, topPlace);
+  const all = useSyncExternalStore(subscribe, current);
+  useEffect(() => addPlace(place), [place]);
+  const items = top === place ? all : [];
   const show = (bad) => items.filter((t) => (t.tone === 'bad') === bad).map((t) => <Toast key={t.id} {...t} />);
   return (
     <div className="ui-toasts">

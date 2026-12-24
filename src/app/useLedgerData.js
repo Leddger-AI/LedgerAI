@@ -97,13 +97,14 @@ export default function useLedgerData() {
     setReady(true);
   }, [clear]);
 
-  const saveMeeting = async ({ title, startTime, endTime, durationMinutes, attendeesCount, project, review }) => {
+  const saveMeeting = async ({ title, startTime, endTime, durationMinutes, attendeesCount, people = [], project, review }) => {
     const res = await send('/api/meetings', 'POST', {
       title,
       startTime,
       endTime,
       durationMinutes,
-      attendees: Array.from({ length: attendeesCount }, (_, i) => ({ name: `Attendee ${i + 1}` })),
+      // People known by email count for their hours on the Team page.
+      attendees: Array.from({ length: Math.max(attendeesCount, people.length) }, (_, i) => people[i] || { name: `Attendee ${i + 1}` }),
       // A chosen project is final; otherwise the AI suggests one for review
       ...(project ? { aiProject: project, aiConfidence: 100, requiresHumanReview: false } : review ? { requiresHumanReview: true } : {}),
     });

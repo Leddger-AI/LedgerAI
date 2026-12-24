@@ -4,6 +4,10 @@
 .cal-connect p.calendar-connection { display: flex; align-items: center; min-height: 44px; }
 .cal-form { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-4); }
 .cal-actions { display: flex; }
+.cal-team { display: flex; flex-wrap: wrap; gap: var(--space-1) var(--space-4); max-height: 132px; overflow-y: auto; margin: 0; padding: 0; border: 0; }
+.cal-team legend { margin-bottom: 6px; padding: 0; }
+.cal-team label { display: inline-flex; align-items: center; gap: var(--space-2); min-height: 32px; font-size: var(--text-14); color: var(--ink); cursor: pointer; }
+.cal-team input { width: 18px; height: 18px; margin: 0; accent-color: var(--ink); }
 .cal-rule { width: 100%; margin: var(--space-2) 0; border: 0; border-top: 1px solid var(--line); }
 :is(.cal-day, .cal-event, .cal-cell, .cal-row):focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
 

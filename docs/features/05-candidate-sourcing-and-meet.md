@@ -1,6 +1,6 @@
 # 05 — Candidate Sourcing, GitHub Profiling, Meet (Jitsi + ICS) & Recruiting Analysis
 
-> **Status:** Production-Ready | **Files:** [`src/SourcingView.jsx`](../../src/SourcingView.jsx), [`src/MeetView.jsx`](../../src/MeetView.jsx), [`src/AnalysisView.jsx`](../../src/AnalysisView.jsx), [`src/components/GithubAnalysis.jsx`](../../src/components/GithubAnalysis.jsx), [`server/utils/githubAnalyzer.js`](../../server/utils/githubAnalyzer.js), [`server/utils/icsInvite.js`](../../server/utils/icsInvite.js)
+> **Status:** Production-Ready | **Files:** [`src/pages/SourcingPage.jsx`](../../src/pages/SourcingPage.jsx), [`src/pages/InterviewsPage.jsx`](../../src/pages/InterviewsPage.jsx), [`src/AnalysisView.jsx`](../../src/AnalysisView.jsx), [`src/components/GithubAnalysis.jsx`](../../src/components/GithubAnalysis.jsx), [`server/utils/githubAnalyzer.js`](../../server/utils/githubAnalyzer.js), [`server/utils/icsInvite.js`](../../server/utils/icsInvite.js)
 
 ---
 
@@ -14,10 +14,10 @@
 1. **Atomic Candidate Linking (`server/application_candidate_migration.sql`):**
    - `POST /api/forms/:draftId/submit` invokes PostgreSQL RPC `public.record_form_submission(...)`.
    - Uses a transaction-level advisory lock on `(owner_id, normalized_email)` to reuse or create a candidate in `candidates` and link `form_submissions.candidate_id`.
-   - `SourcingView.jsx` manages statuses (`new`, `needs_contact_review`, `screening`, `interview`, `offer`, `hired`, `rejected`, `withdrawn`).
+   - `SourcingPage.jsx` and `CandidatePanel.jsx` manage statuses (`new`, `needs_contact_review`, `screening`, `interview`, `offer`, `hired`, `rejected`, `withdrawn`).
 2. **GitHub Tech Stack & Role Profiler (`server/utils/githubAnalyzer.js`):**
    - Fetches candidate public repos (cached 1h in memory) and classifies roles (`Frontend`, `Backend`, `Fullstack`, `DevOps`, `Data`, `Mobile`) with language breakdowns.
-3. **Candidate Meet (`src/MeetView.jsx` + `server/models/Interview.js` + `server/utils/icsInvite.js`):**
+3. **Candidate Meet (`src/pages/InterviewsPage.jsx` + `server/models/Interview.js` + `server/utils/icsInvite.js`):**
    - Schedules interviews and generates open-source **Jitsi Meet** rooms (`https://meet.jit.si/leddger-...`).
    - Uses the open-source **`ics`** npm package to generate RFC 5545 `.ics` calendar invites, attaching them to invitation emails and exposing `GET /api/interviews/:id/ics`.
 4. **Recruiting Analysis (`src/AnalysisView.jsx` + `GET /api/analysis/recruiting`):**
@@ -26,5 +26,5 @@
 ---
 
 ## 3. API Endpoints & Testing
-- **Endpoints:** `GET /api/candidates`, `GET/PATCH /api/candidates/:id`, `GET/POST /api/interviews`, `PATCH /api/interviews/:id`, `GET /api/interviews/:id/ics`, `GET /api/analysis/recruiting`, `GET /api/analytics/templates/:draftId/github`.
-- **Tests:** [`server/tests/icsInvite.test.js`](../../server/tests/icsInvite.test.js) (2/2 passing), `Candidate API` in `api.test.js`, and live E2E browser verification of Jitsi room creation.
+- **Endpoints:** `GET /api/candidates`, `GET/PATCH /api/candidates/:id`, `POST /api/candidates/:id/notes`, `DELETE /api/candidates/:id/notes/:noteId`, `GET/POST /api/interviews`, `PATCH /api/interviews/:id`, `GET /api/interviews/:id/ics`, `GET /api/analysis/recruiting`, `GET /api/analytics/templates/:draftId/github`.
+- **Tests:** [`server/tests/icsInvite.test.js`](../../server/tests/icsInvite.test.js), `Candidate API` in `api.test.js`, [`server/tests/teamAndHiring.test.js`](../../server/tests/teamAndHiring.test.js) and [`e2e/hiring.spec.js`](../../e2e/hiring.spec.js).

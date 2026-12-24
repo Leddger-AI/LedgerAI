@@ -2,8 +2,9 @@ const { generateJitsiRoomUrl, buildInterviewIcs } = require('../utils/icsInvite'
 
 describe('Jitsi Meet & ICS Invite Generator', () => {
   test('generateJitsiRoomUrl returns valid meet.jit.si room URL', () => {
-    const url = generateJitsiRoomUrl('Ava Thompson', 1732550000123);
-    expect(url).toMatch(/^https:\/\/meet\.jit\.si\/leddger-ava-thompson-/);
+    const url = generateJitsiRoomUrl('Ava Thompson');
+    expect(url).toMatch(/^https:\/\/meet\.jit\.si\/leddger-ava-thompson-[0-9a-f]{16}$/);
+    expect(generateJitsiRoomUrl('Ava Thompson')).not.toBe(url); // nobody can guess the next one
   });
 
   test('buildInterviewIcs generates valid RFC 5545 VCALENDAR invite', () => {

@@ -2,69 +2,21 @@
  * Importing Google Calendar, through the real API and the real Supabase client.
  * Only the outside services are stand-ins.
  */
-const { spawn } = require('node:child_process');
-const path = require('node:path');
 const mongoose = require('mongoose');
-const { MongoMemoryServer } = require('mongodb-memory-server');
 const request = require('supertest');
-const { startFakeGoogle, setGoogle, googleState } = require('../../e2e/fakeGoogle.cjs');
+const { setGoogle, googleState } = require('../../e2e/fakeGoogle.cjs');
+const { EMAIL, USER_ID, someoneElse, useRealApi, getApp, send, ok } = require('./realApi');
 
 const DAY = 86_400_000;
 const at = (days, minutes = 0) => new Date(Date.now() + days * DAY + minutes * 60_000).toISOString();
-const EMAIL = 'owner@e2e.test'; // accounts the Supabase stand-in knows
-const USER_ID = '11111111-1111-4111-8111-111111111111';
-const signedIn = email => ({ Authorization: `Bearer x.${Buffer.from(JSON.stringify({ email })).toString('base64url')}.x` });
-const me = signedIn(EMAIL);
-const someoneElse = signedIn('other@e2e.test');
 
-let app, mongo, supabaseProcess, googleServer, supabaseUrl;
 let calendarSync, CalendarConnection;
-
-// In its own process: it is an ES module, which Jest cannot load here.
-async function startSupabase() {
-  const file = path.join(__dirname, '../../e2e/fakeSupabase.mjs');
-  supabaseProcess = spawn(process.execPath, ['--input-type=module', '-e',
-    `import { startFakeSupabase } from ${JSON.stringify(file)}; console.log((await startFakeSupabase(0)).address().port);`]);
-  const port = await new Promise((resolve, reject) => {
-    supabaseProcess.stdout.once('data', data => resolve(String(data).trim()));
-    supabaseProcess.stderr.once('data', data => reject(new Error(String(data))));
-  });
-  supabaseUrl = `http://127.0.0.1:${port}`;
-}
-
-beforeAll(async () => {
-  mongo = await MongoMemoryServer.create();
-  await startSupabase();
-  googleServer = await startFakeGoogle(0);
-  Object.assign(process.env, {
-    SUPABASE_URL: supabaseUrl, SUPABASE_SERVICE_ROLE_KEY: 'service', TEST_GOOGLE_URL: `http://127.0.0.1:${googleServer.address().port}`,
-    GOOGLE_CLIENT_ID: 'client', GOOGLE_CLIENT_SECRET: 'secret', FRONTEND_URL: 'https://app.example.invalid',
-  });
-  await mongoose.connect(mongo.getUri());
-  app = require('../index.js');
+useRealApi();
+beforeAll(() => {
   calendarSync = require('../utils/calendarSync');
   CalendarConnection = require('../models/CalendarConnection');
 });
 
-afterAll(async () => {
-  await mongoose.disconnect();
-  await mongo.stop();
-  supabaseProcess.kill();
-  googleServer.close();
-});
-
-beforeEach(async () => {
-  await Promise.all(Object.values(mongoose.connection.collections).map(collection => collection.deleteMany({})));
-  for (const table of ['meetings', 'alerts', 'otp_challenges']) await fetch(`${supabaseUrl}/rest/v1/${table}?user_id=eq.${USER_ID}`, { method: 'DELETE' });
-  setGoogle({ reset: true });
-});
-
-const send = (method, url, body, as = me) => request(app)[method](`/api${url}`).set(as).send(body);
-const ok = async (...args) => {
-  const res = await send(...args);
-  if (res.status >= 300) throw new Error(`${args[0]} ${args[1]}: ${res.status} ${JSON.stringify(res.body)}`);
-  return res.body;
-};
 const meetings = async () => (await ok('get', '/meetings')).meetings;
 const alerts = async () => (await ok('get', '/alerts')).alerts;
 const addProject = name => ok('post', '/projects', { name, code: name.slice(0, 3) });
@@ -98,7 +50,7 @@ describe('Google Calendar', () => {
     const { signDriveState } = require('../utils/googleDriveOAuth');
     expect((await send('post', '/google-calendar/connect', { code: 'fake-code', state: signDriveState(USER_ID) })).status).toBe(400);
     expect(await CalendarConnection.countDocuments()).toBe(0);
-    const back = await request(app).get('/api/google-calendar/callback').query({ code: 'a&b', state: mine });
+    const back = await request(getApp()).get('/api/google-calendar/callback').query({ code: 'a&b', state: mine });
     expect(back.headers.location).toBe(`https://app.example.invalid/dashboard/settings/integrations#calendar_grant=a%26b&calendar_state=${mine}`);
   });
 
@@ -270,9 +222,10 @@ describe('Google Calendar', () => {
     await addProject('Alpha');
     await ok('post', '/team-members', { name: 'Ada' });
     await mongoose.model('Interview').create({ ownerUid: USER_ID, candidateName: 'Asha', scheduledAt: new Date(), meetingUrl: 'https://meet.example.invalid/a' });
+    await mongoose.model('CandidateNote').create({ ownerUid: USER_ID, candidateId: 'c1', text: 'Strong portfolio' });
     await mongoose.model('KnowledgeDocument').create({ ownerUid: USER_ID, document_id: 'd1', source_type: 'file', file_name: 'notes.txt' });
     const dump = (await ok('get', '/user/export')).data;
-    expect([dump.projects, dump.teamMembers, dump.interviews, dump.knowledgeDocuments].map(list => list.length)).toEqual([1, 1, 1, 1]);
+    expect([dump.projects, dump.teamMembers, dump.interviews, dump.candidateNotes, dump.knowledgeDocuments].map(list => list.length)).toEqual([1, 1, 1, 1, 1]);
 
     const { otp } = await require('../utils/otp').createOtpChallenge(USER_ID, 'delete_data');
     await ok('delete', '/user/data', { confirmEmail: EMAIL, otp });
@@ -337,7 +290,7 @@ describe('Reviewing meetings', () => {
     const id = await add('Planning');
     const parts = [{ aiProject: 'Alpha', pct: 50 }, { aiProject: 'Alpha', pct: 50 }];
     expect((await send('post', `/meetings/${id}/split`, { parts })).status).toBe(400);
-    const other = await request(app).put(`/api/meetings/${id}/attribution`).set(someoneElse).send({ aiProject: 'Mine' });
+    const other = await request(getApp()).put(`/api/meetings/${id}/attribution`).set(someoneElse).send({ aiProject: 'Mine' });
     expect(other.status).toBe(404);
     expect(await one()).toMatchObject({ requires_human_review: true, split: null });
   });

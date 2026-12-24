@@ -93,13 +93,21 @@ test('a published form collects a candidate from a signed-out visitor', async ({
   await expect(visitor.getByText('Application received')).toBeVisible();
 
   await page.goto('/dashboard/sourcing');
-  await main(page).getByText(applicant).first().click();
-  const saved = page.waitForResponse((r) => r.url().includes('/api/candidates/') && r.request().method() === 'PATCH');
-  await main(page).getByLabel('Status').selectOption('interview');
-  expect((await saved).status()).toBe(200);
-  await page.reload();
-  await main(page).getByText(applicant).first().click();
-  await expect(main(page).getByLabel('Status')).toHaveValue('interview');
+  await main(page).getByRole('link', { name: applicant }).click();
+  const panel = page.getByRole('dialog', { name: applicant });
+  await expect(panel).toContainText('Sample answer');
+
+  // An interview is booked beside the candidate, and shows on Interviews.
+  await panel.getByRole('button', { name: 'Book interview' }).click();
+  await panel.locator('form.hire-form button[type=submit]').click();
+  await expect(panel.getByText(/no invitation was sent: no email account is connected/)).toBeVisible();
+  await expect(panel.getByLabel('Status')).toHaveValue('interview');
+  await page.reload(); // the open candidate is in the address
+  await expect(panel.getByLabel('Status')).toHaveValue('interview');
+  await expect(panel.getByRole('link', { name: `Join the interview with ${applicant}` })).toHaveAttribute('href', /^https:\/\/meet\.jit\.si\/leddger-asha-/);
+  await page.goto('/dashboard/meet');
+  await main(page).getByRole('link', { name: applicant, exact: true }).click();
+  await expect(panel).toBeVisible();
 });
 
 test('an encrypted application reaches the recruiter and only they can read it', async ({ page, browser }) => {
@@ -143,7 +151,6 @@ test('team members can be added and removed', async ({ page }) => {
   await expect(main(page)).toContainText(name);
   await page.reload();
   await expect(main(page)).toContainText(name);
-  page.on('dialog', (d) => d.accept());
   await page.getByRole('button', { name: `Remove ${name}` }).click();
   await expect(main(page)).not.toContainText(name);
 });

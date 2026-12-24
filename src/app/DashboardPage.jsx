@@ -3,17 +3,17 @@ import { Compass } from 'lucide-react';
 import { Button, EmptyState } from '../ui';
 
 // Pages load on demand, so the first screen downloads less code.
-const ProjectsView = lazy(() => import('../ProjectsView.jsx'));
-const TeamsView = lazy(() => import('../TeamsView.jsx'));
+const ProjectsPage = lazy(() => import('../pages/ProjectsPage.jsx'));
+const TeamPage = lazy(() => import('../pages/TeamPage.jsx'));
 const CalendarPage = lazy(() => import('../pages/CalendarPage.jsx'));
 const AlertsPage = lazy(() => import('../pages/AlertsPage.jsx'));
 const SettingsView = lazy(() => import('../SettingsView.jsx'));
 const FilesView = lazy(() => import('../FilesView.jsx'));
-const MeetView = lazy(() => import('../MeetView.jsx'));
+const InterviewsPage = lazy(() => import('../pages/InterviewsPage.jsx'));
 const ExportView = lazy(() => import('../ExportView.jsx'));
 const KnowledgeBase = lazy(() => import('../KnowledgeBase.jsx'));
 const ReportsView = lazy(() => import('../ReportsView.jsx'));
-const SourcingView = lazy(() => import('../SourcingView.jsx'));
+const SourcingPage = lazy(() => import('../pages/SourcingPage.jsx'));
 const BulkCampaignView = lazy(() => import('../BulkCampaignView.jsx'));
 const RosterStudioView = lazy(() => import('../RosterStudioView.jsx'));
 const EmailAutomationView = lazy(() => import('../EmailAutomationView.jsx'));
@@ -37,7 +37,7 @@ const ScheduledFormsView = lazy(() => import('../pages/ScheduledFormsView.jsx'))
 const DraftsView = lazy(() => import('../pages/DraftsView.jsx'));
 
 /** The content of one dashboard page. `page` is an entry of pageList.js, or undefined. */
-export default function DashboardPage({ page, session, data, onNavigate }) {
+export default function DashboardPage({ page, session, data }) {
   const { user } = session;
   const { meetings, alerts } = data;
   const settings = {
@@ -73,15 +73,15 @@ export default function DashboardPage({ page, session, data, onNavigate }) {
     ) : page?.id === 'Preview Studio' ? (
       <PreviewStudio />
     ) : page?.id === 'Projects' ? (
-      <ProjectsView meetings={meetings} onUpdateMeetingProject={data.decide} />
+      <ProjectsPage meetings={meetings} onDecide={data.decide} onMeetingsChanged={session.refresh} />
     ) : page?.id === 'Teams' ? (
-      <TeamsView />
+      <TeamPage />
     ) : page?.id === 'Calendar' ? (
       <CalendarPage meetings={meetings} onAddMeeting={session.addMeeting} onMeetingsChanged={session.refresh} onDecide={data.decide} onDelete={data.removeMeeting} />
     ) : page?.id === 'Reports' ? (
       <ReportsView meetings={meetings} />
     ) : page?.id === 'Sourcing' ? (
-      <SourcingView />
+      <SourcingPage />
     ) : page?.id === 'Bulk Campaign' ? (
       <BulkCampaignView />
     ) : page?.id === 'Roster Studio' ? (
@@ -89,7 +89,7 @@ export default function DashboardPage({ page, session, data, onNavigate }) {
     ) : page?.id === 'Files' ? (
       <FilesView />
     ) : page?.id === 'Meet' ? (
-      <MeetView meetings={meetings} onNavigate={onNavigate} />
+      <InterviewsPage />
     ) : page?.id === 'Export' ? (
       <ExportView meetings={meetings} />
     ) : page?.id === 'Email Automation' ? (
