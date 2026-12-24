@@ -6,23 +6,9 @@ const { logAudit } = require('../utils/audit');
 const { keepCopiedMeetings, syncCalendar } = require('../utils/calendarSync');
 const { safeFrontendUrl } = require('../utils/frontendUrl');
 const googleCalendar = require('../utils/googleCalendar');
+const { InvalidRequest, route } = require('../utils/route');
 
 const router = express.Router();
-
-/** A problem the person can fix, with the message to show. */
-class InvalidRequest extends Error {
-  constructor(message, status = 400) { super(message); this.status = status; }
-}
-
-const route = (failure, handler) => async (req, res) => {
-  try {
-    await handler(req, res);
-  } catch (error) {
-    if (error instanceof InvalidRequest) return res.status(error.status).json({ error: error.message });
-    console.error(`${failure}:`, error);
-    return res.status(500).json({ error: failure });
-  }
-};
 
 router.get('/google-calendar/status', verifyToken, route('Failed to check the calendar', async (req, res) => {
   const connection = await CalendarConnection.findOne({ ownerUid: req.user.uid }).lean();

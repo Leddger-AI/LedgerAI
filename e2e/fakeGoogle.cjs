@@ -63,6 +63,8 @@ function answer(req, url, body) {
   if (url.pathname.startsWith('/v1beta/models/')) {
     const request = JSON.parse(body);
     state.aiRequests.push({ path: url.pathname, body: request });
+    const prompt = request.contents[0].parts[0].text;
+    if (prompt.startsWith('Answer the question')) return answerQuestion(prompt);
     if (!state.aiAnswers) return [500, {}];
     const { projects, meetings } = JSON.parse(request.contents[0].parts[0].text);
     const replies = meetings.map(({ number, title }) => {
@@ -72,6 +74,16 @@ function answer(req, url, body) {
     return [200, { candidates: [{ content: { parts: [{ text: JSON.stringify(replies) }] } }] }];
   }
   return [404, {}];
+}
+
+/** Answers from the first passage. "nothing" in the question: no answer; "broken": the service fails. */
+function answerQuestion(prompt) {
+  const question = /^Question: (.*)$/m.exec(prompt)[1];
+  if (question.includes('broken')) return [500, {}];
+  const [, passage] = /^Passage 1, from .*:\n([\s\S]*?)(?:\n\nPassage 2, from|$(?![\s\S]))/m.exec(prompt);
+  const quote = passage.split(/(?<=[.!?])\s+/)[0];
+  const reply = question.includes('nothing') ? { found: false } : { found: true, answer: `In short: ${quote} [1]`, quotes: [{ passage: 1, text: quote }] };
+  return [200, { candidates: [{ content: { parts: [{ text: JSON.stringify(reply) }] } }] }];
 }
 
 function startFakeGoogle(port) {

@@ -1,5 +1,7 @@
 # 08: Analytics Export to Google Drive
 
+> **Changed on 24 December 2026:** the pages named here were rebuilt. The code is now in `src/pages/FormAnalyticsPage.jsx` and `src/insights/`. The server addresses are the same. See [phase 9](../redesign-2027/phases/phase-09.md).
+
 ## Feature Summary
 
 User clicks "Save to Drive" on the Analytics Overview page or Template Detail page. The backend fetches analytics data from MongoDB, converts it to CSV (auto-converted to Google Sheets) or JSON, uploads it to the user's Google Drive via the Drive API, and returns a link. The frontend shows a success banner with an "Open" link to the uploaded file.

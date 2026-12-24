@@ -28,6 +28,8 @@ const {
   getSubmissionTrends,
   getTemplateTypeDistribution,
 } = require('./utils/analyticsUtils');
+const { mirrorForms } = require('./utils/analyticsMirror');
+const KnowledgeDocument = require('./models/KnowledgeDocument');
 const {
   buildOverviewExportData,
   overviewToCsv,
@@ -120,6 +122,8 @@ app.commandCenter = mainCommandCenter;
 app.use(mainCommandCenter.dispatchMiddleware());
 mainCommandCenter.mountAll(app, verifyToken);
 app.use('/api', require('./routes/googleCalendar'));
+app.use('/api', require('./routes/insights'));
+app.use('/api', require('./routes/knowledge'));
 
 // Minimal in-memory rate limiter (no extra dependency) for unauthenticated
 // public endpoints. Not distributed-safe, but stops single-source floods.
@@ -3088,68 +3092,12 @@ app.delete('/api/user/account', verifyToken, async (req, res) => {
 
 /**
  * POST /api/analytics/sync
- * Backfill existing Supabase templates and submissions to MongoDB
- * Called once by the user to migrate historical data
+ * Copies forms and answers that analytics does not have yet from Supabase.
+ * Form analytics calls it when it opens, so its numbers match the Forms page.
  */
 app.post('/api/analytics/sync', verifyToken, async (req, res) => {
   try {
-    const { data: drafts, error: draftsError } = await supabase
-      .from('form_drafts')
-      .select('*')
-      .eq('user_id', req.user.uid);
-
-    if (draftsError) throw draftsError;
-
-    let templatesSynced = 0;
-    for (const draft of (drafts || [])) {
-      await TemplateData.findOneAndUpdate(
-        { draftId: draft.draft_id },
-        {
-          ownerUid: req.user.uid,
-          title: draft.title,
-          templateType: draft.template_type || 'unknown',
-          config: draft.config,
-          status: draft.status || 'draft',
-          source: 'created',
-          expiresAt: draft.expires_at,
-          createdAt: draft.created_at,
-        },
-        { upsert: true, new: true }
-      );
-      templatesSynced++;
-    }
-
-    const { data: submissions, error: subError } = await supabase
-      .from('form_submissions')
-      .select('*')
-      .eq('user_id', req.user.uid);
-
-    if (subError) throw subError;
-
-    let submissionsSynced = 0;
-    for (const sub of (submissions || [])) {
-      // Scope the existence check to this user: another user's row with the
-      // same id must not block a legitimate sync (or leak across accounts).
-      const exists = await TemplateSubmission.findOne({ submissionId: sub.submission_id, ownerUid: req.user.uid });
-      if (!exists) {
-        await TemplateSubmission.create({
-          submissionId: sub.submission_id,
-          draftId: sub.draft_id,
-          ownerUid: req.user.uid,
-          templateType: sub.template_type || 'unknown',
-          title: sub.title,
-          submittedData: sub.submitted_data,
-          submittedAt: sub.submitted_at,
-        });
-        submissionsSynced++;
-      }
-    }
-
-    res.json({
-      message: 'Sync complete',
-      templatesSynced,
-      submissionsSynced,
-    });
+    res.json({ message: 'Sync complete', ...await mirrorForms(req.user.uid) });
   } catch (error) {
     console.error('Error during analytics sync:', error);
     res.status(500).json({ error: 'Failed to sync analytics data' });
@@ -3255,8 +3203,8 @@ app.get('/api/analytics/templates/:draftId/github', verifyToken, async (req, res
  */
 app.get('/api/analytics/trends', verifyToken, async (req, res) => {
   try {
-    const days = parseInt(req.query.days) || 30;
-    const trends = await getSubmissionTrends(req.user.uid, days);
+    const days = Math.min(366, Math.max(1, parseInt(req.query.days) || 30));
+    const trends = await getSubmissionTrends(req.user.uid, days, req.query.timeZone);
     const typeDistribution = await getTemplateTypeDistribution(req.user.uid);
     res.json({ trends, typeDistribution });
   } catch (error) {
@@ -3623,192 +3571,6 @@ app.delete('/api/analytics/reports/:id', verifyToken, async (req, res) => {
   }
 });
 
-const KnowledgeDocument = require('./models/KnowledgeDocument');
-const {
-  estimateTokens,
-  extractTags,
-  splitTextRecursively,
-  formatSlackMessages,
-} = require('./utils/knowledgeSplitter');
-
-let _kbUpload = null;
-const { extractDocumentText } = require('./utils/documentText');
-
-function getKbUpload() {
-  if (!_kbUpload) {
-    const multer = require('multer');
-    _kbUpload = multer({
-      storage: multer.memoryStorage(),
-      limits: { fileSize: 5 * 1024 * 1024 },
-    });
-  }
-  return _kbUpload;
-}
-
-// ==========================================
-// KNOWLEDGE BASE INGESTION ENDPOINTS (MongoDB)
-// ==========================================
-
-app.get('/api/kb/documents', verifyToken, async (req, res) => {
-  try {
-    const docs = await KnowledgeDocument.find({ ownerUid: req.user.uid })
-      .select('-chunks')
-      .sort({ created_at: -1 })
-      .lean();
-    res.json(docs);
-  } catch (error) {
-    console.error('Error listing KB documents:', error);
-    res.status(500).json({ detail: 'Failed to fetch document registry' });
-  }
-});
-
-app.get('/api/kb/documents/:id', verifyToken, async (req, res) => {
-  try {
-    const doc = await KnowledgeDocument.findOne({
-      ownerUid: req.user.uid,
-      document_id: req.params.id,
-    }).lean();
-    if (!doc) return res.status(404).json({ detail: 'Document not found' });
-    res.json(doc);
-  } catch (error) {
-    console.error('Error fetching KB document:', error);
-    res.status(500).json({ detail: 'Failed to retrieve document details' });
-  }
-});
-
-app.post('/api/kb/ingest/file', verifyToken, (req, res, next) => {
-  getKbUpload().single('file')(req, res, next);
-}, async (req, res) => {
-  try {
-    if (!req.file) {
-      return res.status(400).json({ detail: 'No file uploaded' });
-    }
-
-    const scope = req.body.scope || 'team';
-    const ownerId = req.body.owner_id || req.user.uid;
-    const teamId = req.body.team_id || '';
-    const chunkSizeTokens = Number(req.body.chunk_size_tokens) || 750;
-    const chunkOverlapTokens = Number(req.body.chunk_overlap_tokens) || 75;
-    const fileName = req.file.originalname || 'document.txt';
-
-    let rawText;
-    try {
-      rawText = await extractDocumentText(req.file.buffer, fileName);
-    } catch (parseError) {
-      if (parseError.status === 415) return res.status(415).json({ detail: parseError.message });
-      console.error('KB text extraction failed:', parseError);
-      return res.status(422).json({ detail: 'Could not read text from this file. It may be scanned, encrypted or damaged.' });
-    }
-    if (!rawText) {
-      return res.status(400).json({ detail: 'Uploaded file contains no readable text (scanned PDFs need OCR first).' });
-    }
-
-    const documentId = `kb_${uuidv4().slice(0, 12)}`;
-    const createdAt = new Date().toISOString();
-    const tags = extractTags(rawText);
-    const parts = splitTextRecursively(rawText, chunkSizeTokens, chunkOverlapTokens);
-    const chunks = parts.map((content, idx) => ({
-      chunk_id: `${documentId}_chunk_${idx}`,
-      content,
-      tokens_count: estimateTokens(content),
-      metadata: {
-        document_id: documentId,
-        scope,
-        owner_id: ownerId,
-        team_id: teamId,
-        tags,
-        source_type: 'file',
-        created_at: createdAt,
-      },
-    }));
-
-    const doc = await KnowledgeDocument.create({
-      ownerUid: req.user.uid,
-      document_id: documentId,
-      source_type: 'file',
-      file_name: fileName,
-      scope,
-      owner_id: ownerId,
-      team_id: teamId,
-      tags,
-      total_chunks: chunks.length,
-      chunks,
-      created_at: createdAt,
-    });
-
-    res.status(201).json(doc.toObject());
-  } catch (error) {
-    console.error('Error ingesting KB file:', error);
-    res.status(500).json({ detail: 'Failed to ingest file' });
-  }
-});
-
-app.post('/api/kb/ingest/slack', verifyToken, async (req, res) => {
-  try {
-    const { thread_ts, messages, scope = 'team', owner_id, team_id = '' } = req.body;
-    if (!Array.isArray(messages) || messages.length === 0) {
-      return res.status(400).json({ detail: 'messages must be a non-empty array' });
-    }
-
-    const compiledText = formatSlackMessages(messages);
-    const documentId = `kb_slack_${uuidv4().slice(0, 12)}`;
-    const createdAt = new Date().toISOString();
-    const ownerId = owner_id || req.user.uid;
-    const tags = extractTags(compiledText);
-    const parts = splitTextRecursively(compiledText, 750, 75);
-    const chunks = parts.map((content, idx) => ({
-      chunk_id: `${documentId}_chunk_${idx}`,
-      content,
-      tokens_count: estimateTokens(content),
-      metadata: {
-        document_id: documentId,
-        scope,
-        owner_id: ownerId,
-        team_id,
-        tags,
-        source_type: 'slack',
-        thread_ts: thread_ts || '',
-        created_at: createdAt,
-      },
-    }));
-
-    const doc = await KnowledgeDocument.create({
-      ownerUid: req.user.uid,
-      document_id: documentId,
-      source_type: 'slack',
-      file_name: `slack-thread-${thread_ts || Date.now()}.txt`,
-      scope,
-      owner_id: ownerId,
-      team_id,
-      tags,
-      total_chunks: chunks.length,
-      chunks,
-      created_at: createdAt,
-    });
-
-    res.status(201).json(doc.toObject());
-  } catch (error) {
-    console.error('Error ingesting Slack thread:', error);
-    res.status(500).json({ detail: 'Failed to ingest Slack thread' });
-  }
-});
-
-app.delete('/api/kb/documents/:id', verifyToken, async (req, res) => {
-  try {
-    const result = await KnowledgeDocument.deleteOne({
-      ownerUid: req.user.uid,
-      document_id: req.params.id,
-    });
-    if (result.deletedCount === 0) {
-      return res.status(404).json({ detail: 'Document not found' });
-    }
-    res.json({ deleted: true, document_id: req.params.id });
-  } catch (error) {
-    console.error('Error deleting KB document:', error);
-    res.status(500).json({ detail: 'Failed to delete document' });
-  }
-});
-
 const Project = require('./models/Project');
 const TeamMember = require('./models/TeamMember');
 const Interview = require('./models/Interview');
@@ -3816,27 +3578,7 @@ const CandidateNote = require('./models/CandidateNote');
 const { meetingsHeld, measureTeam, attendedBy } = require('./utils/teamHours');
 const Collaborator = require('./models/Collaborator');
 const { isTestContributor, removeTestContributor } = require('./utils/testContributor');
-const { askKnowledgeBase } = require('./utils/kbAsk');
 const { generateJitsiRoomUrl, buildInterviewIcs } = require('./utils/icsInvite');
-
-// KB RAG Q&A endpoint (Gemini 3.8 Flash + extractive fallback)
-app.post('/api/kb/ask', verifyToken, async (req, res) => {
-  try {
-    const { question } = req.body;
-    if (!question || !String(question).trim()) {
-      return res.status(400).json({ detail: 'question is required' });
-    }
-    const result = await askKnowledgeBase({
-      ownerUid: req.user.uid,
-      question: String(question).trim(),
-      apiKey: req.headers['x-gemini-api-key'] || process.env.GEMINI_API_KEY,
-    });
-    res.json(result);
-  } catch (error) {
-    console.error('Error in KB ask:', error);
-    res.status(500).json({ detail: 'Failed to answer question' });
-  }
-});
 
 // ==========================================
 // PROJECTS & TEAM MEMBERS CRUD (MongoDB)
@@ -4453,173 +4195,16 @@ app.post('/api/collaborators', publicRateLimit({ windowMs: 60 * 60 * 1000, max: 
   }
 });
 
-// ==========================================
-// RECRUITING ANALYSIS & UNIFIED EXPORT CENTER
-// ==========================================
-
-app.get('/api/analysis/recruiting', verifyToken, async (req, res) => {
-  try {
-    const [{ data: candidates, error: cErr }, interviews] = await Promise.all([
-      supabase.from('candidates').select('id,name,email,status,created_at,updated_at').eq('user_id', req.user.uid),
-      Interview.find({ ownerUid: req.user.uid }).lean(),
-    ]);
-    if (cErr) throw cErr;
-
-    const list = candidates || [];
-    const stages = {
-      new: 0,
-      needs_contact_review: 0,
-      screening: 0,
-      interview: 0,
-      offer: 0,
-      hired: 0,
-      rejected: 0,
-      withdrawn: 0,
-    };
-    let totalDays = 0;
-    let hiredCount = 0;
-
-    for (const c of list) {
-      const st = c.status || 'new';
-      if (Object.hasOwn(stages, st)) stages[st] += 1;
-      if (st === 'hired') {
-        hiredCount += 1;
-        const ms = Math.max(0, new Date(c.updated_at || c.created_at).getTime() - new Date(c.created_at).getTime());
-        totalDays += ms / 86400000;
-      }
-    }
-
-    const totalCandidates = list.length;
-    const conversionRate = totalCandidates > 0 ? Math.round((hiredCount / totalCandidates) * 100) : 0;
-    const avgTimeToHireDays = hiredCount > 0 ? Math.round((totalDays / hiredCount) * 10) / 10 : 0;
-
-    res.json({
-      totalCandidates,
-      hiredCount,
-      conversionRate,
-      avgTimeToHireDays,
-      scheduledInterviews: interviews.filter((i) => i.status === 'scheduled').length,
-      stages,
-    });
-  } catch (error) {
-    console.error('Error computing recruiting analysis:', error);
-    res.status(500).json({ error: 'Failed to compute recruiting analysis' });
-  }
-});
-
-app.get('/api/export', verifyToken, async (req, res) => {
-  try {
-    const scope = String(req.query.scope || 'meetings').toLowerCase();
-    const format = String(req.query.format || 'csv').toLowerCase();
-
-    let rows = [];
-    let filename = `ledgerai-${scope}-${new Date().toISOString().slice(0, 10)}`;
-
-    if (scope === 'meetings') {
-      const splits = await splitsByMeeting(req.user.uid);
-      const { data } = await supabase.from('meetings').select('id,title,ai_project,ai_confidence,duration_minutes,attendees,start_time').eq('user_id', req.user.uid);
-      rows = (data || []).map((m) => ({
-        Title: m.title,
-        Project: splits.get(String(m.id))?.map((p) => `${p.aiProject} ${p.pct}%`).join(' / ') || m.ai_project || 'Unattributed',
-        Confidence: m.ai_confidence ?? '',
-        DurationMinutes: m.duration_minutes ?? 0,
-        Attendees: Array.isArray(m.attendees) ? m.attendees.length : 0,
-        // The number LedgerAI tracks: meeting length x attendees (min 1)
-        PersonHours: Math.round(computePersonHours(m) * 100) / 100,
-        StartTime: m.start_time || '',
-      }));
-    } else if (scope === 'projects') {
-      const [projects, budgets] = await Promise.all([
-        Project.find({ ownerUid: req.user.uid }).lean(),
-        ProjectBudget.find({ ownerUid: req.user.uid }).lean(),
-      ]);
-      // Same source as Projects and Time budgets: the ProjectBudget, else none
-      const hoursByName = new Map(budgets.map((b) => [b.project, b.monthlyCap]));
-      rows = projects.map((p) => ({
-        Code: p.code,
-        Name: p.name,
-        Lead: p.lead,
-        MonthlyHoursBudget: hoursByName.get(p.name) ?? 0,
-        Status: p.status,
-      }));
-    } else if (scope === 'candidates') {
-      const { data } = await supabase.from('candidates').select('name,email,github,status,created_at').eq('user_id', req.user.uid);
-      rows = (data || []).map((c) => ({
-        Name: c.name || '',
-        Email: c.email || '',
-        GitHub: c.github || '',
-        Status: c.status || 'new',
-        CreatedAt: c.created_at || '',
-      }));
-    } else if (scope === 'team') {
-      const members = await TeamMember.find({ ownerUid: req.user.uid }).lean();
-      const { measured } = measureTeam(members, await meetingsHeld(req.user.uid));
-      rows = members.map((m) => ({
-        Name: m.name,
-        Email: m.email || '',
-        Role: m.role,
-        Department: m.dept,
-        MeasuredHours: measured.get(String(m._id))?.hours ?? '',
-        HoursEnteredByHand: m.hours,
-      }));
-    } else {
-      return res.status(400).json({ error: 'Invalid export scope' });
-    }
-
-    if (format === 'json') {
-      res.setHeader('Content-Type', 'application/json');
-      res.setHeader('Content-Disposition', `attachment; filename="${filename}.json"`);
-      return res.send(JSON.stringify({ scope, count: rows.length, rows }, null, 2));
-    }
-
-    if (format === 'pdf') {
-      const PDFDocument = require('pdfkit');
-      const doc = new PDFDocument({ margin: 40 });
-      res.setHeader('Content-Type', 'application/pdf');
-      res.setHeader('Content-Disposition', `attachment; filename="${filename}.pdf"`);
-      doc.pipe(res);
-      doc.fontSize(18).text(`LedgerAI Export — ${scope.toUpperCase()}`);
-      doc.moveDown(0.5);
-      doc.fontSize(10).text(`Generated: ${new Date().toISOString()} | Records: ${rows.length}`);
-      doc.moveDown();
-      rows.slice(0, 100).forEach((r, i) => {
-        doc.fontSize(9).text(`${i + 1}. ${Object.entries(r).map(([k, v]) => `${k}: ${v}`).join(' | ')}`);
-      });
-      doc.end();
-      return;
-    }
-
-    // Default CSV
-    const headers = rows.length > 0 ? Object.keys(rows[0]) : ['Info'];
-    const csvLines = [headers.join(',')];
-    if (rows.length === 0) {
-      csvLines.push('"No records available"');
-    } else {
-      for (const r of rows) {
-        csvLines.push(headers.map((h) => `"${String(r[h] ?? '').replace(/"/g, '""')}"`).join(','));
-      }
-    }
-    res.setHeader('Content-Type', 'text/csv; charset=utf-8');
-    res.setHeader('Content-Disposition', `attachment; filename="${filename}.csv"`);
-    res.send(csvLines.join('\n'));
-  } catch (error) {
-    console.error('Error generating export:', error);
-    res.status(500).json({ error: 'Failed to generate export' });
-  }
-});
-
 // Central error handler — maps multer upload errors (fileFilter rejections,
 // size limits) to JSON 400s instead of Express's default HTML stack page.
 app.use((err, req, res, next) => {
   if (!err) return next();
-  // Send the message as both `error` and `detail`: the Knowledge Base page
-  // reads `detail`, the other upload screens read `error`.
   if (err.code === 'LIMIT_FILE_SIZE') {
     const message = 'File too large. Maximum size is 5MB.';
-    return res.status(400).json({ error: message, detail: message });
+    return res.status(400).json({ error: message });
   }
   if (/invalid file type/i.test(err.message || '')) {
-    return res.status(400).json({ error: err.message, detail: err.message });
+    return res.status(400).json({ error: err.message });
   }
   if (err.type === 'entity.too.large') {
     return res.status(413).json({ error: 'This is too large to save. Split it into smaller parts and try again.' });
@@ -4643,6 +4228,7 @@ if (require.main === module) {
         await require('./utils/emailCampaignFlow').recoverInterruptedCampaigns();
         await getAgenda();
         await require('./utils/emailCampaignFlow').requeueWaitingCampaigns();
+        await require('./scheduler').repairReportJobs();
         emailWorkerReconciled = true;
       } catch (err) { console.error('Email worker initialization failed:', err); }
     }

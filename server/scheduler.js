@@ -64,10 +64,12 @@ async function initAgenda() {
       return;
     }
 
+    const { escapeHtml } = require('./utils/emailService');
     const run = { runAt: new Date(), status: 'success', error: null, recipients: report.recipientEmails.length };
     try {
       // Build the report file content.
       let content, ext, baseName;
+      await require('./utils/analyticsMirror').mirrorForms(report.ownerUid);
       if (report.scope === 'template') {
         const result = await buildTemplateContent(report.ownerUid, report.draftId, report.format);
         if (!result) throw new Error('Template not found for scheduled report');
@@ -94,12 +96,11 @@ async function initAgenda() {
         fromEmail = process.env.GOOGLE_EMAIL;
       }
 
-      const subject = `LedgerAI Analytics Report: ${report.name}`;
+      const subject = `LedgerAI report: ${report.name}`;
       const html = `
-        <h2>${report.name}</h2>
-        <p>Your scheduled <strong>${report.frequency}</strong> analytics report is attached.</p>
-        <p>Scope: ${report.scope}${report.scope === 'template' ? ` (${report.draftId})` : ''} &middot; Format: ${report.format.toUpperCase()}</p>
-        <p style="color:#64748b;font-size:12px;">Generated ${new Date().toLocaleString()} by LedgerAI</p>
+        <h2>${escapeHtml(report.name)}</h2>
+        <p>Your ${report.frequency} report about ${report.scope === 'template' ? 'the answers to one form' : 'all your forms'} is attached as a ${report.format.toUpperCase()} file.</p>
+        <p style="color:#64748b;font-size:12px;">Made by LedgerAI. The person who set it up can stop it under Form analytics.</p>
       `;
 
       const attachments = [{
@@ -186,12 +187,30 @@ const REPORT_INTERVALS = {
   monthly: '1 month',
 };
 
+const REPORT_JOB = 'send analytics report';
+
+/** Gives each active report its own job. Reports made before had to share one. */
+async function repairReportJobs() {
+  const AnalyticsReport = require('./models/AnalyticsReport');
+  const a = await getAgenda();
+  const { jobs } = await a.queryJobs({ name: REPORT_JOB, limit: 10_000 });
+  const own = new Set();
+  for (const job of jobs) {
+    if (job.type === 'single') await a.cancel({ id: String(job._id) });
+    else own.add(job.data?.reportId);
+  }
+  for (const report of await AnalyticsReport.find({ status: 'active' }).select('frequency').lean()) {
+    if (!own.has(String(report._id))) await scheduleAnalyticsReport(String(report._id), report.frequency);
+  }
+}
+
 async function scheduleAnalyticsReport(reportId, frequency) {
   const interval = REPORT_INTERVALS[frequency] || REPORT_INTERVALS.daily;
   const a = await getAgenda();
-  // Cancel any prior instance for this report before (re)scheduling.
-  await a.cancel({ name: 'send analytics report', data: { reportId } });
-  await a.every(interval, 'send analytics report', { reportId });
+  await a.cancel({ name: REPORT_JOB, data: { reportId } });
+  // Not a.every(): it keeps one job per name, so a second report would replace
+  // the first. The first email comes after one interval, not at once.
+  await a.create(REPORT_JOB, { reportId }).repeatEvery(interval, { skipImmediate: true }).unique({ 'data.reportId': reportId }).save();
   console.log(`[Scheduler] Analytics report ${reportId} scheduled ${frequency}`);
 }
 
@@ -226,5 +245,6 @@ module.exports = {
   scheduleDraftActivation,
   cancelDraftActivation,
   scheduleAnalyticsReport,
+  repairReportJobs,
   cancelAnalyticsReport,
 };

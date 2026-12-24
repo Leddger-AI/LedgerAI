@@ -1,5 +1,7 @@
 # 07: Analytics Data Sync
 
+> **Changed on 24 December 2026:** the pages named here were rebuilt. The code is now in `src/pages/FormAnalyticsPage.jsx` and `src/insights/`. The server addresses are the same. See [phase 9](../redesign-2027/phases/phase-09.md).
+
 ## Feature Summary
 
 The "Sync Data" button on the Analytics page triggers a one-time backfill from Supabase (PostgreSQL) to MongoDB. It fetches all form drafts and submissions from Supabase and upserts them into MongoDB's `TemplateData` and `TemplateSubmission` collections. This is needed because analytics queries run against MongoDB, but form data is primarily stored in Supabase.

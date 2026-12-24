@@ -1,5 +1,7 @@
 # Phase 3: GitHub Role & Tech Stack Analysis
 
+> **Changed on 24 December 2026:** the pages named here were rebuilt. The code is now in `src/pages/FormAnalyticsPage.jsx` and `src/insights/`. The server addresses are the same. See [phase 9](../redesign-2027/phases/phase-09.md).
+
 ## PR
 [#28](https://github.com/Leddger-AI/LedgerAI/pull/28) — `feature/analytics-phase3` — **Open**
 

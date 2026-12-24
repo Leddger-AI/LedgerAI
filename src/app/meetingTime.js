@@ -1,5 +1,5 @@
-// Meeting time in person-hours (length × attendees), never money. Today and
-// Time overview both count with these functions, so a number shown on both
+// Meeting time in person-hours (length × attendees), never money. Today, Time
+// overview and Reports all count with these functions, so a number shown on two
 // pages is always the same. Weeks start on Monday, in the person's own time zone.
 export const NO_PROJECT = 'Unattributed';
 export const WEEKDAYS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
@@ -9,6 +9,7 @@ export const PERIODS = [
   { id: '12-weeks', label: 'Last 12 weeks', weeks: 12 },
   { id: 'all', label: 'All meetings' },
 ];
+export const REPORT_PERIODS = [PERIODS[0], { id: 'month', label: 'This month' }, { id: 'last-month', label: 'Last month' }, ...PERIODS.slice(1)];
 
 const pad = (n) => String(n).padStart(2, '0');
 /** 2026-12-24, in local time. */
@@ -26,7 +27,7 @@ export function parseDay(text) {
   return dayKey(date) === text ? date : null;
 }
 
-const startOf = (m) => {
+export const startOf = (m) => {
   const d = m.start_time ? new Date(m.start_time) : null;
   return d && !Number.isNaN(d.getTime()) ? d : null;
 };
@@ -38,9 +39,10 @@ export const partsOf = (m) => (m.split?.length ? m.split : [{ project: projectOf
 /** A project's share of a meeting, in person-hours. */
 export const hoursFor = (m, project) => ((Number(m.hours) || 0) * (partsOf(m).find((p) => p.project === project)?.pct || 0)) / 100;
 export const isIn = (m, project) => partsOf(m).some((p) => p.project === project);
+export const projectName = (project) => (project === NO_PROJECT ? 'No project' : project);
 /** "Mobile app", "No project" or "Mobile app 60%, Hiring 40%" */
 export const projectLabel = (m) => partsOf(m)
-  .map(({ project, pct }) => `${project === NO_PROJECT ? 'No project' : project}${pct < 100 ? ` ${pct}%` : ''}`).join(', ');
+  .map(({ project, pct }) => `${projectName(project)}${pct < 100 ? ` ${pct}%` : ''}`).join(', ');
 
 export const sumHours = (list) => list.reduce((sum, m) => sum + (Number(m.hours) || 0), 0);
 /** 12.5 → "12.5 h" */
@@ -59,25 +61,32 @@ export const formatLength = (minutes) => [Math.floor(minutes / 60) && `${Math.fl
 /** "10:00", in the person's own time zone and style. */
 export const clockTime = (time) => new Date(time).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
 
-/** Meetings that start in `weeks` whole weeks from the Monday `from`. */
-export function inWeeks(meetings, from, weeks = 1) {
-  const to = weekStart(from, weeks);
-  return meetings.filter((m) => { const d = startOf(m); return d && d >= from && d < to; });
-}
-
-/** Meetings of a period: an id from PERIODS, or a day for the week it is in. */
-export function inPeriod(meetings, period, now = new Date()) {
+/** The first moment of a period and of what comes after it: an id from PERIODS or
+    REPORT_PERIODS, or a day for the week it is in. null for all time. */
+export function rangeOf(period, now = new Date()) {
   const day = parseDay(period);
-  if (day) return inWeeks(meetings, weekStart(day));
+  if (day) return { from: weekStart(day), to: weekStart(day, 1) };
+  const monthsAgo = { month: 0, 'last-month': 1 }[period];
+  if (monthsAgo !== undefined) {
+    const first = (add) => new Date(now.getFullYear(), now.getMonth() - monthsAgo + add, 1);
+    return { from: first(0), to: first(1) };
+  }
   const weeks = PERIODS.find((p) => p.id === period)?.weeks;
-  return weeks ? inWeeks(meetings, weekStart(now, 1 - weeks), weeks) : meetings;
+  return weeks ? { from: weekStart(now, 1 - weeks), to: weekStart(now, 1) } : null;
+}
+export const between = (meetings, { from, to }) => meetings.filter((m) => { const d = startOf(m); return d && d >= from && d < to; });
+/** Meetings that start in `weeks` whole weeks from the Monday `from`. */
+export const inWeeks = (meetings, from, weeks = 1) => between(meetings, { from, to: weekStart(from, weeks) });
+export function inPeriod(meetings, period, now = new Date()) {
+  const range = rangeOf(period, now);
+  return range ? between(meetings, range) : meetings;
 }
 
 /** Hours per week for the last `count` weeks, oldest first; this week is the last. */
 export function byWeek(meetings, count = 12, now = new Date()) {
   return Array.from({ length: count }, (_, i) => {
     const from = weekStart(now, i - count + 1);
-    return { from, hours: sumHours(inWeeks(meetings, from)) };
+    return { from, hours: sumHours(between(meetings, { from, to: weekStart(from, 1) })) };
   });
 }
 

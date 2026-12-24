@@ -2,7 +2,7 @@
 
 **Goal:** Send the right email to the right people, with no surprises.
 
-**Status:** finished on branch `claude/lucid-heisenberg-8i5p9h`, not live yet
+**Status:** live since 24 December 2026, pull request [87](https://github.com/Leddger-AI/LedgerAI/pull/87)
 
 ## Research behind it
 

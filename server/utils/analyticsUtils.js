@@ -2,16 +2,42 @@ const TemplateData = require('../models/TemplateData');
 const TemplateSubmission = require('../models/TemplateSubmission');
 const { publicFields } = require('./publicFormFields');
 
-// Input fields of a template, from its blocks when it has them (block forms
-// keep stale toggles and can hold custom fields the toggles never knew about).
+// Input fields of a template with their type and label. Old forms store only
+// switches, some for fields that the form no longer knows; those have just an id.
 function inputFields(t) {
   const config = t.config || {};
+  const known = publicFields(t.templateType, config);
   if (Array.isArray(config.blocks) || (Array.isArray(config.fields) && config.fields.length)) {
-    return publicFields(t.templateType, config)
-      .filter(f => !f.hidden && !['heading', 'divider', 'paragraph'].includes(f.type));
+    return known.filter(f => !f.hidden && !['heading', 'divider', 'paragraph'].includes(f.type));
   }
   const toggles = config.toggles || {};
-  return Object.keys(toggles).filter(k => toggles[k]).map(id => ({ id }));
+  return Object.keys(toggles).filter(k => toggles[k]).map(id => known.find(f => f.id === id) || { id });
+}
+
+/** Ratings and choices can be counted; for other questions only who answered. */
+function countAnswers(field, values) {
+  const numbers = values.map(Number);
+  // Without a type, only whole numbers from 1 to 5 look like a rating. A phone number or a year is none.
+  const isRating = field.type === 'rating' || (!field.type && numbers.length > 0 && numbers.every(n => Number.isInteger(n) && n >= 1 && n <= 5));
+  if (isRating) {
+    const given = numbers.filter(n => n >= 1);
+    if (!given.length) return {};
+    const best = Number(field.maxRating) || 5;
+    return {
+      avg: Math.round((given.reduce((a, b) => a + b, 0) / given.length) * 10) / 10,
+      min: Math.min(...given),
+      max: Math.max(...given),
+      outOf: best,
+      distribution: Object.fromEntries(Array.from({ length: best }, (_, i) => [i + 1, given.filter(n => n === i + 1).length])),
+    };
+  }
+  if (!['radio', 'dropdown', 'checkbox'].includes(field.type)) return {};
+  const options = field.type === 'checkbox' ? [{ value: 'true', label: 'Yes' }, { value: 'false', label: 'No' }]
+    : (field.options || []).map(o => (typeof o === 'string' ? { value: o, label: o } : { value: o.value, label: o.label || o.value }));
+  const given = values.flatMap(v => (Array.isArray(v) ? v : [v])).map(String);
+  // Answers to an option that was removed since still count.
+  const gone = [...new Set(given)].filter(v => !options.some(o => String(o.value) === v)).map(v => ({ value: v, label: v }));
+  return { choices: [...options, ...gone].map(({ value, label }) => ({ label, count: given.filter(v => v === String(value)).length })) };
 }
 
 // The Mongo copy isn't updated when a link passes its expiry, so an
@@ -93,24 +119,15 @@ async function getTemplateDetail(ownerUid, draftId) {
   const fieldLabels = Object.fromEntries(fields.filter(f => f.label).map(f => [f.id, f.label]));
 
   const fieldStats = {};
-  enabledFields.forEach(field => {
+  fields.forEach(field => {
     const values = submissions
-      .map(s => s.submittedData?.[field])
+      .map(s => s.submittedData?.[field.id])
       .filter(v => v !== undefined && v !== null && v !== '');
-    fieldStats[field] = {
+    fieldStats[field.id] = {
       totalFilled: values.length,
       completionRate: submissions.length > 0 ? Math.round((values.length / submissions.length) * 100) : 0,
     };
-    const numericValues = values.map(v => Number(v)).filter(n => !isNaN(n));
-    if (numericValues.length > 0) {
-      fieldStats[field].avg = Math.round((numericValues.reduce((a, b) => a + b, 0) / numericValues.length) * 10) / 10;
-      fieldStats[field].min = Math.min(...numericValues);
-      fieldStats[field].max = Math.max(...numericValues);
-      fieldStats[field].distribution = {};
-      [1, 2, 3, 4, 5].forEach(rating => {
-        fieldStats[field].distribution[rating] = numericValues.filter(v => v === rating).length;
-      });
-    }
+    Object.assign(fieldStats[field.id], countAnswers(field, values));
   });
 
   return {
@@ -150,45 +167,21 @@ async function getTemplateSubmissions(ownerUid, draftId, page = 1, limit = 20) {
   };
 }
 
-/**
- * Get submission trends over time.
- * Returns daily counts for the last N days.
- */
-async function getSubmissionTrends(ownerUid, days = 30) {
-  const startDate = new Date();
-  startDate.setDate(startDate.getDate() - days);
-  startDate.setHours(0, 0, 0, 0);
+const isTimeZone = (name) => { try { return Boolean(name && new Intl.DateTimeFormat('en', { timeZone: name })); } catch { return false; } };
 
-  const trends = await TemplateSubmission.aggregate([
-    { $match: { ownerUid, submittedAt: { $gte: startDate } } },
-    {
-      $group: {
-        _id: {
-          year: { $year: '$submittedAt' },
-          month: { $month: '$submittedAt' },
-          day: { $dayOfMonth: '$submittedAt' },
-        },
-        count: { $sum: 1 },
-      },
-    },
-    { $sort: { '_id.year': 1, '_id.month': 1, '_id.day': 1 } },
+/** Answers per day for the last `days` days, today included, in the person's own time zone. */
+async function getSubmissionTrends(ownerUid, days = 30, timeZone = 'UTC', now = new Date()) {
+  const zone = isTimeZone(timeZone) ? timeZone : 'UTC';
+  const today = new Date(`${new Intl.DateTimeFormat('en-CA', { timeZone: zone }).format(now)}T00:00:00Z`);
+  const counts = await TemplateSubmission.aggregate([
+    { $match: { ownerUid, submittedAt: { $gte: new Date(now.getTime() - (days + 1) * 86_400_000) } } },
+    { $group: { _id: { $dateToString: { format: '%Y-%m-%d', date: '$submittedAt', timezone: zone } }, count: { $sum: 1 } } },
   ]);
-
-  const trendMap = {};
-  trends.forEach(t => {
-    const date = `${t._id.year}-${String(t._id.month).padStart(2, '0')}-${String(t._id.day).padStart(2, '0')}`;
-    trendMap[date] = t.count;
+  const countOf = new Map(counts.map(c => [c._id, c.count]));
+  return Array.from({ length: days }, (_, i) => {
+    const date = new Date(today.getTime() - (days - 1 - i) * 86_400_000).toISOString().slice(0, 10);
+    return { date, count: countOf.get(date) || 0 };
   });
-
-  const result = [];
-  for (let d = new Date(startDate); d <= new Date(); d.setDate(d.getDate() + 1)) {
-    const dateKey = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-    result.push({
-      date: dateKey,
-      count: trendMap[dateKey] || 0,
-    });
-  }
-  return result;
 }
 
 /**

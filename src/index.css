@@ -174,7 +174,3 @@ button, input, select, textarea {
 }
 
 /* These draw no box of their own, so show where the keyboard is. */
-:is(.analytics-date-select, .ov-search input, .subject-input, .body-input, .settings-range):focus-visible {
-  outline: 2px solid var(--color-cyan);
-  outline-offset: 2px;
-}

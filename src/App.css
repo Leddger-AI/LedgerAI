@@ -31,86 +31,6 @@
 }
 
 /* KPI Card Grid — wraps instead of stretching on wide screens */
-.kpi-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
-  gap: 20px;
-  margin-bottom: 32px;
-}
-
-.kpi-card {
-  padding: 20px 24px;
-  display: flex;
-  flex-direction: column;
-  justify-content: space-between;
-  min-height: 130px;
-  position: relative;
-  overflow: hidden;
-}
-
-.kpi-header {
-  display: flex;
-  justify-content: space-between;
-  align-items: flex-start;
-}
-
-.kpi-title {
-  font-size: 12px;
-  font-weight: 600;
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
-  color: var(--text-secondary);
-}
-
-.kpi-icon-wrapper {
-  color: var(--text-muted);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-
-.kpi-icon-wrapper.cyan {
-  color: var(--chart-green);
-}
-
-.kpi-icon-wrapper.purple {
-  color: var(--chart-orange);
-}
-
-.kpi-body {
-  display: flex;
-  align-items: flex-end;
-  justify-content: space-between;
-  margin-top: 16px;
-}
-
-.kpi-value {
-  font-family: var(--font-display);
-  font-size: 28px;
-  font-weight: 700;
-  color: var(--text-primary);
-  line-height: 1.1;
-}
-
-.kpi-trend {
-  display: flex;
-  align-items: center;
-  gap: 4px;
-  font-size: 12px;
-  font-weight: 600;
-  padding: 2px 8px;
-  border-radius: 20px;
-}
-
-.kpi-trend.positive {
-  color: var(--good);
-  background-color: var(--color-success-glow);
-}
-
-.kpi-trend.warning {
-  color: var(--color-warning);
-  background-color: var(--color-warning-glow);
-}
 
 /* Confidence Score Badge */
 .confidence-badge {
@@ -246,12 +166,6 @@
 
 .home-empty p { margin: 0; }
 
-@media (max-width: 640px) {
-  .kpi-grid {
-    grid-template-columns: 1fr;
-  }
-}
-
 /* Two columns on wide screens, one column on tablet/phone */
 .responsive-two-col {
   display: grid;
@@ -270,7 +184,6 @@
   .editor-toolbar,
   .toolbar-left,
   .toolbar-right,
-  .analytics-header-actions,
   .section-header { flex-wrap: wrap; }
 
   /* Settings forms */

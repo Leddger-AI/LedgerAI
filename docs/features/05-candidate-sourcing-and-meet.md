@@ -1,6 +1,6 @@
 # 05 — Candidate Sourcing, GitHub Profiling, Meet (Jitsi + ICS) & Recruiting Analysis
 
-> **Status:** Production-Ready | **Files:** [`src/pages/SourcingPage.jsx`](../../src/pages/SourcingPage.jsx), [`src/pages/InterviewsPage.jsx`](../../src/pages/InterviewsPage.jsx), [`src/AnalysisView.jsx`](../../src/AnalysisView.jsx), [`src/components/GithubAnalysis.jsx`](../../src/components/GithubAnalysis.jsx), [`server/utils/githubAnalyzer.js`](../../server/utils/githubAnalyzer.js), [`server/utils/icsInvite.js`](../../server/utils/icsInvite.js)
+> **Status:** Production-Ready | **Files:** [`src/pages/SourcingPage.jsx`](../../src/pages/SourcingPage.jsx), [`src/pages/InterviewsPage.jsx`](../../src/pages/InterviewsPage.jsx), [`src/pages/AnalysisPage.jsx`](../../src/pages/AnalysisPage.jsx), [`src/components/GithubAnalysis.jsx`](../../src/components/GithubAnalysis.jsx), [`server/utils/githubAnalyzer.js`](../../server/utils/githubAnalyzer.js), [`server/utils/icsInvite.js`](../../server/utils/icsInvite.js)
 
 ---
 
@@ -20,8 +20,8 @@
 3. **Candidate Meet (`src/pages/InterviewsPage.jsx` + `server/models/Interview.js` + `server/utils/icsInvite.js`):**
    - Schedules interviews and generates open-source **Jitsi Meet** rooms (`https://meet.jit.si/leddger-...`).
    - Uses the open-source **`ics`** npm package to generate RFC 5545 `.ics` calendar invites, attaching them to invitation emails and exposing `GET /api/interviews/:id/ics`.
-4. **Recruiting Analysis (`src/AnalysisView.jsx` + `GET /api/analysis/recruiting`):**
-   - Computes live stage funnel counts, conversion rate (`hired / total`), and average time-to-hire days from Supabase `candidates` + MongoDB `Interview`.
+4. **Recruiting Analysis (`src/pages/AnalysisPage.jsx` + `server/utils/recruitingFunnel.js` + `GET /api/analysis/recruiting`):**
+   - Counts how many candidates ever reached each step, how many went on, and where the others left. The steps come from the history of status changes in `AuditLog`, so a rejected candidate still counts for the steps they reached. Also gives the average days until somebody is hired.
 
 ---
 

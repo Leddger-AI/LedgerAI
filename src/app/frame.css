@@ -110,3 +110,11 @@
   .frame-side .frame-link { min-height: 44px; }
 }
 @media (prefers-reduced-motion: reduce) { .frame-chevron { transition: none; } }
+
+/* On paper there is only the page. */
+@media print {
+  @page { margin: 14mm; }
+  .frame { display: block; height: auto; background: none; }
+  .frame > :not(.dashboard-viewport), .frame-skip, .frame-notice { display: none !important; }
+  .dashboard-viewport { display: block; margin: 0; padding: 0; overflow: visible; border: 0; background: none; box-shadow: none; }
+}

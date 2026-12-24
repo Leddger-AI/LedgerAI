@@ -13,6 +13,8 @@ export const TODAY = { email: 'today@e2e.test', password: 'today-pass' };
 export const TIME = { email: 'time@e2e.test', password: 'time-pass' };
 export const FORMS = { email: 'forms@e2e.test', password: 'forms-pass' };
 export const EMAIL = { email: 'email@e2e.test', password: 'email-pass' };
+export const INSIGHTS = { email: 'insights@e2e.test', password: 'insights-pass' };
+export const KNOWLEDGE = { email: 'knowledge@e2e.test', password: 'knowledge-pass' };
 export const HIRING = { email: 'hiring@e2e.test', password: 'hiring-pass' };
 
 /** An open form of the person signed in on `page`: { id, answer(data) }. */

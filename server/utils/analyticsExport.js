@@ -15,15 +15,7 @@ const {
   getSubmissionTrends,
   getTemplateTypeDistribution,
 } = require('./analyticsUtils');
-
-/** Quote a single CSV cell per RFC 4180. */
-function csvCell(value) {
-  return `"${String(value ?? '').replace(/"/g, '""')}"`;
-}
-
-function rowsToCsv(rows) {
-  return rows.map(row => (Array.isArray(row) ? row : [row]).map(csvCell).join(',')).join('\n');
-}
+const { rowsToCsv, csvFile } = require('./csv');
 
 /** Sanitize a title into a filesystem-safe slug. */
 function slugify(str) {
@@ -48,22 +40,22 @@ function overviewToCsv(data) {
   const { overview, templates } = data;
   const rows = [
     ['Metric', 'Value'],
-    ['Total Templates', overview.totalTemplates],
-    ['Active Links', overview.activeLinks],
-    ['Total Submissions', overview.totalSubmissions],
-    ['Avg Fields/Template', overview.avgFieldsPerTemplate],
+    ['Forms', overview.totalTemplates],
+    ['Open forms', overview.activeLinks],
+    ['Answers', overview.totalSubmissions],
+    ['Questions per form, on average', overview.avgFieldsPerTemplate],
     [],
-    ['Draft ID', 'Title', 'Type', 'Status', 'Submissions', 'Last Submission'],
+    ['Form ID', 'Title', 'Type', 'Status', 'Answers', 'Last answer'],
     ...templates.map(t => [
       t.draftId,
       t.title,
       t.templateType,
       t.status,
       t.submissionCount,
-      t.lastSubmissionAt ? new Date(t.lastSubmissionAt).toISOString() : 'N/A',
+      t.lastSubmissionAt ? new Date(t.lastSubmissionAt).toISOString() : '',
     ]),
   ];
-  return rowsToCsv(rows);
+  return csvFile(rows);
 }
 
 function overviewToJson(data) {
@@ -78,19 +70,19 @@ function overviewToPdf(data) {
 
   const { overview, templates, typeDistribution } = data;
 
-  doc.fontSize(20).fillColor('#0f172a').text('Analytics Overview Report', { align: 'center' });
+  doc.fontSize(20).fillColor('#0f172a').text('Form analytics', { align: 'center' });
   doc.moveDown(0.5);
   doc.fontSize(10).fillColor('#64748b').text(`Generated ${new Date().toLocaleString()}`, { align: 'center' });
   doc.moveDown(1.5);
 
   // KPI table
-  doc.fontSize(14).fillColor('#0f172a').text('Key Metrics');
+  doc.fontSize(14).fillColor('#0f172a').text('In numbers');
   doc.moveDown(0.5);
   const kpis = [
-    ['Total Templates', overview.totalTemplates],
-    ['Active Links', overview.activeLinks],
-    ['Total Submissions', overview.totalSubmissions],
-    ['Avg Fields/Template', overview.avgFieldsPerTemplate],
+    ['Forms', overview.totalTemplates],
+    ['Open forms', overview.activeLinks],
+    ['Answers', overview.totalSubmissions],
+    ['Questions per form, on average', overview.avgFieldsPerTemplate],
   ];
   kpis.forEach(([label, value]) => {
     doc.fontSize(11).fillColor('#334155').text(`${label}: `, { continued: true });
@@ -100,7 +92,7 @@ function overviewToPdf(data) {
 
   // Template type distribution
   if (typeDistribution && typeDistribution.length > 0) {
-    doc.fontSize(14).fillColor('#0f172a').text('Template Types');
+    doc.fontSize(14).fillColor('#0f172a').text('Kinds of forms');
     doc.moveDown(0.5);
     typeDistribution.forEach(t => {
       doc.fontSize(11).fillColor('#334155').text(`${t.type}: ${t.count}`);
@@ -109,11 +101,11 @@ function overviewToPdf(data) {
   }
 
   // Templates table
-  doc.fontSize(14).fillColor('#0f172a').text('Templates');
+  doc.fontSize(14).fillColor('#0f172a').text('Forms');
   doc.moveDown(0.5);
   const tableTop = doc.y;
   const colX = [50, 170, 280, 360, 440, 520];
-  const headers = ['Title', 'Type', 'Status', 'Subs', 'Last Sub'];
+  const headers = ['Title', 'Type', 'Status', 'Answers', 'Last answer'];
   doc.fontSize(9).fillColor('#64748b');
   headers.forEach((h, i) => doc.text(h, colX[i], tableTop));
   doc.moveTo(50, tableTop + 14).lineTo(555, tableTop + 14).strokeColor('#e2e8f0').stroke();
@@ -154,15 +146,15 @@ async function buildTemplateExportData(ownerUid, draftId) {
 }
 
 function templateToCsv(data) {
-  const { submissions } = data;
-  const allKeys = [...new Set(submissions.flatMap(s => Object.keys(s.submittedData || {})))];
-  const headerRow = ['Submission ID', 'Submitted At', ...allKeys];
+  const { detail, submissions } = data;
+  const allKeys = [...new Set([...(detail.enabledFields || []), ...submissions.flatMap(s => Object.keys(s.submittedData || {}))])];
+  const headerRow = ['Answer ID', 'Sent at', ...allKeys.map(k => detail.fieldLabels?.[k] || k)];
   const dataRows = submissions.map(s => [
     s.submissionId,
     new Date(s.submittedAt).toISOString(),
     ...allKeys.map(k => s.submittedData?.[k] ?? ''),
   ]);
-  return rowsToCsv([headerRow, ...dataRows]);
+  return csvFile([headerRow, ...dataRows]);
 }
 
 function templateToJson(data) {
@@ -177,7 +169,7 @@ function templateToPdf(data) {
 
   const { detail, submissions } = data;
 
-  doc.fontSize(18).fillColor('#0f172a').text('Template Analytics Report', { align: 'center' });
+  doc.fontSize(18).fillColor('#0f172a').text('Answers to a form', { align: 'center' });
   doc.moveDown(0.5);
   doc.fontSize(12).fillColor('#0f172a').text(detail.title, { align: 'center' });
   doc.moveDown(0.3);
@@ -188,19 +180,19 @@ function templateToPdf(data) {
   doc.fontSize(11).fillColor('#334155');
   doc.text(`Type: `, { continued: true }).fillColor('#0f172a').text(detail.templateType);
   doc.fillColor('#334155').text(`Status: `, { continued: true }).fillColor('#0f172a').text(detail.status);
-  doc.fillColor('#334155').text(`Total Submissions: `, { continued: true }).fillColor('#0f172a').text(String(detail.totalSubmissions));
-  doc.fillColor('#334155').text(`Enabled Fields: `, { continued: true }).fillColor('#0f172a').text(String(detail.enabledFields.length));
+  doc.fillColor('#334155').text(`Answers: `, { continued: true }).fillColor('#0f172a').text(String(detail.totalSubmissions));
+  doc.fillColor('#334155').text(`Questions: `, { continued: true }).fillColor('#0f172a').text(String(detail.enabledFields.length));
   doc.moveDown(1);
 
   // Field stats
   if (detail.enabledFields.length > 0) {
-    doc.fontSize(14).fillColor('#0f172a').text('Field Statistics');
+    doc.fontSize(14).fillColor('#0f172a').text('Answers per question');
     doc.moveDown(0.5);
     const ftop = doc.y;
     doc.fontSize(9).fillColor('#64748b');
-    doc.text('Field', 50, ftop);
-    doc.text('Filled', 230, ftop);
-    doc.text('Completion %', 300, ftop);
+    doc.text('Question', 50, ftop);
+    doc.text('Answered', 230, ftop);
+    doc.text('Share', 300, ftop);
     doc.text('Avg', 400, ftop);
     doc.moveTo(50, ftop + 14).lineTo(545, ftop + 14).strokeColor('#e2e8f0').stroke();
     let y = ftop + 22;
@@ -218,17 +210,17 @@ function templateToPdf(data) {
   }
 
   // Submissions table
-  doc.fontSize(14).fillColor('#0f172a').text(`Raw Submissions (${submissions.length})`);
+  doc.fontSize(14).fillColor('#0f172a').text(`Answers (${submissions.length})`);
   doc.moveDown(0.5);
   if (submissions.length === 0) {
-    doc.fontSize(11).fillColor('#64748b').text('No submissions recorded.');
+    doc.fontSize(11).fillColor('#64748b').text('No answers yet.');
   } else {
     const allKeys = [...new Set(submissions.flatMap(s => Object.keys(s.submittedData || {})))].slice(0, 4);
     const stop = doc.y;
     const xcols = [50, 180, 280, 380, 480];
     doc.fontSize(8).fillColor('#64748b');
-    doc.text('Submitted At', xcols[0], stop);
-    allKeys.forEach((k, i) => doc.text(k.slice(0, 14), xcols[i + 1], stop));
+    doc.text('Sent at', xcols[0], stop);
+    allKeys.forEach((k, i) => doc.text(String(detail.fieldLabels?.[k] || k).slice(0, 14), xcols[i + 1], stop));
     doc.moveTo(50, stop + 12).lineTo(545, stop + 12).strokeColor('#e2e8f0').stroke();
     let y = stop + 20;
     submissions.slice(0, 40).forEach(s => {
