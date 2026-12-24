@@ -103,10 +103,14 @@ async function main() {
       subject: 'Original {{First Name}}', bodyHtml: '<p>Hello {{First Name}}</p>',
       variables: [{ id: 'first_name', label: '{{first_name}}' }],
     });
-    const { campaignId } = await request('POST', '/api/email/schedule', {
-      draftId: draft._id, accountId: account.id, requestId: 'restart-campaign-smoke',
-      scheduledAt: new Date(Date.now() + 20000).toISOString(),
+    const mailing = {
+      draftId: draft._id, accountId: account.id,
       recipients: [{ email: 'recipient@example.invalid', variables: { first_name: 'Ada' } }],
+    };
+    const { review } = await request('POST', '/api/email/preview', mailing);
+    const { campaignId } = await request('POST', '/api/email/schedule', {
+      ...mailing, review, requestId: 'restart-campaign-smoke',
+      scheduledAt: new Date(Date.now() + 20000).toISOString(),
     });
     await request('PUT', `/api/email/drafts/${draft._id}`, {
       subject: 'Changed subject', bodyHtml: '<p>Changed body</p>',

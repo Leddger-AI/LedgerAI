@@ -4,10 +4,8 @@ self.onmessage = ({ data }) => {
   try {
     const workbook = XLSX.read(new Uint8Array(data), { type: 'array' });
     const sheet = workbook.Sheets[workbook.SheetNames[0]];
-    self.postMessage({
-      headerRow: XLSX.utils.sheet_to_json(sheet, { header: 1 })[0] || [],
-      rows: XLSX.utils.sheet_to_json(sheet, { defval: '' }),
-    });
+    // As shown in the file: a date reads "24/12/2026", not its serial number.
+    self.postMessage({ grid: XLSX.utils.sheet_to_json(sheet, { header: 1, defval: '', raw: false, blankrows: false }) });
   } catch (error) {
     self.postMessage({ error: error.message || 'Could not read this file.' });
   }

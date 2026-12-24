@@ -1,16 +1,11 @@
 import { useEffect, useState } from 'react';
 import { ExternalLink, Link2 } from 'lucide-react';
-import { Button, Dialog, Field, Select, toast } from '../ui';
+import { Button, Confirm, Dialog, Field, Select, toast } from '../ui';
 import { api, timeZone } from '../utils/api.js';
-import { dayKey } from '../app/meetingTime.js';
+import { inDays, local } from '../app/localTime.js';
 import { problemsOf, readForm } from './formModel.js';
 import { answersText, copyLink, datesOf, linkOf, moment, stateOf } from './formState.js';
 import './forms.css';
-
-const pad = (n) => String(n).padStart(2, '0');
-/** A date as a datetime-local field writes it, in the time zone of this device. */
-const local = (date) => `${dayKey(date)}T${pad(date.getHours())}:${pad(date.getMinutes())}`;
-const inDays = (days, hours, minutes = 0) => { const d = new Date(); return new Date(d.getFullYear(), d.getMonth(), d.getDate() + days, hours, minutes); };
 
 /** Opens a form now or later, opens an ended one again, or moves the end of a live one. */
 export function PublishDialog({ form, onDone, onClose }) {
@@ -79,24 +74,6 @@ export function PublishDialog({ form, onDone, onClose }) {
 }
 
 /** Asks before something that people outside will notice. */
-function Confirm({ title, children, action, run, onClose }) {
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState(null);
-  const go = async () => {
-    setBusy(true);
-    setError(null);
-    try { await run(); onClose(); } catch (e) { setError(e.message); setBusy(false); }
-  };
-  return (
-    <Dialog
-      title={title} onClose={onClose} busy={busy} error={error}
-      actions={<><Button data-autofocus onClick={onClose} disabled={busy}>Cancel</Button><Button kind="danger" busy={busy} onClick={go}>{action}</Button></>}
-    >
-      {children}
-    </Dialog>
-  );
-}
-
 export function EndDialog({ form, onDone, onClose }) {
   return (
     <Confirm

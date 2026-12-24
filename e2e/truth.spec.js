@@ -43,15 +43,14 @@ test('the landing page only describes features that exist', async ({ page }) => 
 
 test('the email checker counts what is really in the email', async ({ page }) => {
   await signIn(page, OTHER);
-  await page.goto('/dashboard/templates/email-body');
-  const body = page.locator('[contenteditable=true]').nth(1);
-  await body.click();
-  await page.keyboard.type('Can you join? Click here: https://example.com/a?b=1 or https://example.com/c. Any questions?');
-  const row = (name) => page.locator('.metric-row', { hasText: name });
-  await expect(row('Number of Links')).toContainText(': 2');
-  await expect(row('Question Count')).toContainText(': 2');
-  await expect(row('Spammy Word Count')).toContainText(': 1');
-  await expect(row('Variables Used')).toContainText(': 0');
+  await page.goto('/dashboard/email?draft=new&step=message');
+  await page.getByRole('textbox', { name: 'Message' }).click();
+  await page.keyboard.type('Can you join? Click here: https://example.com/a?b=1 or https://example.com/c. Any questions, {{name}}?');
+  const fact = (name) => page.locator('dt', { hasText: name }).locator('+ dd');
+  await expect(fact('Words')).toHaveText('11');
+  await expect(fact('Links')).toHaveText('2');
+  await expect(fact('Personal details')).toHaveText('1');
+  await expect(page.getByText('Spam filters often react to: click here.')).toBeVisible();
 });
 
 test('the spreadsheet opens on cell A1', async ({ page }) => {

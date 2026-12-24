@@ -1152,13 +1152,16 @@ describe('Spreadsheets API', () => {
     expect(res.status).toBe(400);
   });
 
-  test('S3: POST updates existing spreadsheet with same name', async () => {
+  test('S3: POST never overwrites a file of the same name unless told to', async () => {
     await createSpreadsheet('test-user-uid', 'Dup Sheet', [{ data: [['old']] }]);
+
+    const refused = await request(app).post('/api/spreadsheets').set('x-test-uid', 'test-user-uid').send({ name: ' Dup Sheet ', sheets: [{ data: [['new']] }] });
+    expect([refused.status, refused.body.error]).toEqual([409, 'You already have a file named "Dup Sheet". Choose another name.']);
 
     const res = await request(app)
       .post('/api/spreadsheets')
       .set('x-test-uid', 'test-user-uid')
-      .send({ name: 'Dup Sheet', sheets: [{ data: [['new']] }] });
+      .send({ name: 'Dup Sheet', replace: true, sheets: [{ data: [['new']] }] });
 
     expect(res.status).toBe(200);
     expect(res.body.message).toContain('updated');
@@ -1266,6 +1269,10 @@ describe('Spreadsheets API', () => {
 
     expect(res.status).toBe(409);
     expect(res.body.limit).toBe(20);
+
+    // A file that is there already can still be saved.
+    const again = await request(app).post('/api/spreadsheets').set('x-test-uid', 'test-user-uid').send({ name: 'Sheet 3', replace: true, sheets: [] });
+    expect(again.status).toBe(200);
   });
 
   test('S12: GET /:id/headers extracts headers from dense data', async () => {

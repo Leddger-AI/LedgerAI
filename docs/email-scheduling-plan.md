@@ -1,5 +1,7 @@
 # Plan: Email Send Tracking + Scheduling Feature
 
+> **Kept for history.** The pages described here were replaced on 24 December 2026. See [phase 8 of the redesign](./redesign-2027/phases/phase-08.md) and [the API list](./backend/api_specs.md).
+
 **Date:** August 11, 2026  
 **Status:** ✅ Implemented — All 5 phases complete
 

@@ -1,0 +1,6 @@
+/* Roster Studio: the header, and a grid that fills the rest of the page. */
+.roster { display: flex; flex-direction: column; gap: var(--space-4); height: 100%; }
+.roster > .ui-page-head { margin-bottom: 0; }
+.roster-error { padding: var(--space-3) var(--space-4); border-radius: var(--radius-card); background: var(--bad-wash); font-size: var(--text-14); color: var(--bad); }
+.roster-grid { position: relative; flex: 1 0 420px; overflow: hidden; border: 1px solid var(--line-2); border-radius: var(--radius-card); background: var(--white); }
+.roster-grid > * { position: absolute; inset: 0; }

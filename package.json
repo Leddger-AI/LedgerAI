@@ -24,8 +24,6 @@
     "@fontsource-variable/outfit": "^5.3.1",
     "@fortune-sheet/react": "^1.0.4",
     "@supabase/supabase-js": "^2.112.2",
-    "ag-grid-community": "^36.1.0",
-    "ag-grid-react": "^36.1.0",
     "dompurify": "^3.4.15",
     "framer-motion": "^12.40.0",
     "lucide-react": "^1.18.0",

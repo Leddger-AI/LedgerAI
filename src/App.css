@@ -272,7 +272,6 @@
   .toolbar-right,
   .analytics-header-actions,
   .section-header { flex-wrap: wrap; }
-  .email-editor-container { padding: 0; }
 
   /* Settings forms */
   .settings-card { padding: 16px; }

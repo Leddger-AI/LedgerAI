@@ -34,13 +34,11 @@ export const PAGES = [
   { id: 'Forms', path: '/dashboard/forms', label: 'Forms', group: 'Forms', also: 'drafts scheduled active live ended links templates' },
   { id: 'Form Builder', path: '/dashboard/forms/builder', label: 'Form builder', group: 'Forms', also: 'new form student employee team template preview studio design' },
 
-  { id: 'Email Automation', path: '/dashboard/email-automation', label: 'Email automation', group: 'Email', also: 'send write templates' },
-  { id: 'Email Body', path: '/dashboard/templates/email-body', label: 'Email body', group: 'Email', also: 'write editor message' },
-  { id: 'Bulk Campaign', path: '/dashboard/bulk-campaign', label: 'Bulk campaign', group: 'Email', also: 'many people send' },
-  { id: 'Roster Studio', path: '/dashboard/roster-studio', label: 'Roster Studio', group: 'Email', also: 'spreadsheet excel' },
-  { id: 'Files', path: '/dashboard/files', label: 'Files', group: 'Email', also: 'uploads spreadsheets' },
-  { id: 'Sent', path: '/dashboard/sent', label: 'Sent', group: 'Email', also: 'delivery history retry' },
+  { id: 'Emails', path: '/dashboard/email', label: 'Emails', group: 'Email', also: 'write send new message template campaign automation body' },
   { id: 'Schedule', path: '/dashboard/schedule', label: 'Scheduled emails', group: 'Email', also: 'later campaigns' },
+  { id: 'Sent', path: '/dashboard/sent', label: 'Sent', group: 'Email', also: 'delivery history retry unsubscribed' },
+  { id: 'Roster Studio', path: '/dashboard/roster-studio', label: 'Roster Studio', group: 'Email', also: 'spreadsheet excel people list' },
+  { id: 'Files', path: '/dashboard/files', label: 'Files', group: 'Email', also: 'uploads spreadsheets' },
 
   { id: 'Analysis', path: '/dashboard/analysis', label: 'Recruiting analysis', group: 'Insights', needsData: true, also: 'pipeline funnel stages' },
   { id: 'Template Analytics', path: '/dashboard/template-analytics', label: 'Form analytics', group: 'Insights', also: 'template submissions' },
@@ -58,7 +56,7 @@ export const PAGES = [
   { id: 'ServerStatus', path: '/dashboard/settings/server', label: 'Server status', group: 'Settings', adminOnly: true, also: 'requests latency admin' },
 ];
 
-// Addresses from before the seven form pages became two.
+// Addresses from before the seven form pages became two, and three email pages one.
 const MOVED = {
   '/dashboard/templates/student': '/dashboard/forms/builder?start=student',
   '/dashboard/templates/employee': '/dashboard/forms/builder?start=employee',
@@ -67,6 +65,9 @@ const MOVED = {
   '/dashboard/templates/drafts': '/dashboard/forms?show=draft',
   '/dashboard/templates/active': '/dashboard/forms?show=live',
   '/dashboard/templates/scheduled': '/dashboard/forms?show=scheduled',
+  '/dashboard/email-automation': '/dashboard/email',
+  '/dashboard/templates/email-body': '/dashboard/email?draft=new',
+  '/dashboard/bulk-campaign': '/dashboard/email?draft=new&step=people',
 };
 /** Where an old address leads now, with its own ?draft= when it has one. */
 export function movedTo({ pathname, search }) {

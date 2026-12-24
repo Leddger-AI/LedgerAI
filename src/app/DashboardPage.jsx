@@ -14,9 +14,8 @@ const ExportView = lazy(() => import('../ExportView.jsx'));
 const KnowledgeBase = lazy(() => import('../KnowledgeBase.jsx'));
 const ReportsView = lazy(() => import('../ReportsView.jsx'));
 const SourcingPage = lazy(() => import('../pages/SourcingPage.jsx'));
-const BulkCampaignView = lazy(() => import('../BulkCampaignView.jsx'));
-const RosterStudioView = lazy(() => import('../RosterStudioView.jsx'));
-const EmailAutomationView = lazy(() => import('../EmailAutomationView.jsx'));
+const RosterPage = lazy(() => import('../pages/RosterPage.jsx'));
+const EmailPage = lazy(() => import('../pages/EmailPage.jsx'));
 const AnalysisView = lazy(() => import('../AnalysisView.jsx'));
 const AnalyticsPage = lazy(() => import('../pages/AnalyticsPage.jsx'));
 const AttributionQueue = lazy(() => import('../pages/AttributionQueue.jsx'));
@@ -27,9 +26,8 @@ const TodayPage = lazy(() => import('../pages/TodayPage.jsx'));
 const ServerStatus = lazy(() => import('../pages/ServerStatus.jsx'));
 const FormsPage = lazy(() => import('../pages/FormsPage.jsx'));
 const FormBuilderPage = lazy(() => import('../pages/FormBuilderPage.jsx'));
-const EmailBodyEditor = lazy(() => import('../pages/EmailBodyEditor.jsx'));
-const SentView = lazy(() => import('../pages/SentView.jsx'));
-const ScheduleView = lazy(() => import('../pages/ScheduleView.jsx'));
+const SentPage = lazy(() => import('../pages/SentPage.jsx'));
+const ScheduledPage = lazy(() => import('../pages/ScheduledPage.jsx'));
 
 /** The content of one dashboard page. `page` is an entry of pageList.js, or undefined. */
 export default function DashboardPage({ page, session, data }) {
@@ -55,8 +53,6 @@ export default function DashboardPage({ page, session, data }) {
       <FormsPage />
     ) : page?.id === 'Form Builder' ? (
       <FormBuilderPage />
-    ) : page?.id === 'Email Body' ? (
-      <EmailBodyEditor />
     ) : page?.id === 'Projects' ? (
       <ProjectsPage meetings={meetings} onDecide={data.decide} onMeetingsChanged={session.refresh} />
     ) : page?.id === 'Teams' ? (
@@ -67,22 +63,20 @@ export default function DashboardPage({ page, session, data }) {
       <ReportsView meetings={meetings} />
     ) : page?.id === 'Sourcing' ? (
       <SourcingPage />
-    ) : page?.id === 'Bulk Campaign' ? (
-      <BulkCampaignView />
     ) : page?.id === 'Roster Studio' ? (
-      <RosterStudioView />
+      <RosterPage />
     ) : page?.id === 'Files' ? (
       <FilesView />
     ) : page?.id === 'Meet' ? (
       <InterviewsPage />
     ) : page?.id === 'Export' ? (
       <ExportView meetings={meetings} />
-    ) : page?.id === 'Email Automation' ? (
-      <EmailAutomationView />
+    ) : page?.id === 'Emails' ? (
+      <EmailPage />
     ) : page?.id === 'Sent' ? (
-      <SentView />
+      <SentPage />
     ) : page?.id === 'Schedule' ? (
-      <ScheduleView />
+      <ScheduledPage />
     ) : page?.id === 'Template Analytics' ? (
       <AnalyticsPage user={user} />
     ) : page?.id === 'Analysis' ? (

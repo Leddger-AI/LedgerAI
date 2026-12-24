@@ -1,8 +1,9 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { BarChart3, CalendarX2, CircleStop, Copy, ExternalLink, FileQuestion, Link2, Monitor, Smartphone, Trash2 } from 'lucide-react';
 import { Badge, Button, EmptyState, Field, PageHeader, Skeleton, Tabs, toast } from '../ui';
 import { api } from '../utils/api.js';
+import useAutosave from '../app/useAutosave.js';
 import FormPaper from '../forms/FormPaper.jsx';
 import StartChoices from '../forms/StartChoices.jsx';
 import DesignTab from '../forms/DesignTab.jsx';
@@ -42,58 +43,6 @@ async function saveForm({ draftId, title: oldTitle, config = {}, templateType },
   return Object.keys(body).length ? (await api(`/drafts/${draftId}`, { method: 'PATCH', body })).draft : null;
 }
 
-/**
- * Saves a moment after the last change, one save at a time, so an older one
- * never lands after a newer one. flush() stores everything now and gives the
- * stored form; onStored gets it after every save.
- */
-function useAutosave(edit, opened, onStored) {
-  const [state, setState] = useState({ saving: false, error: null, upTo: edit });
-  const stored = useRef(opened);
-  const saved = useRef(edit);
-  const latest = useRef({ edit, onStored });
-  const running = useRef(null);
-  useEffect(() => { latest.current = { edit, onStored }; });
-
-  const flush = useCallback(() => {
-    running.current ||= (async () => {
-      setState((s) => ({ ...s, saving: true, error: null }));
-      try {
-        while (saved.current !== latest.current.edit || !stored.current.draftId) {
-          const now = latest.current.edit;
-          const draft = await saveForm(stored.current, now, saved.current);
-          saved.current = now;
-          if (draft) { stored.current = draft; latest.current.onStored?.(draft); }
-        }
-        setState({ saving: false, error: null, upTo: saved.current });
-        return stored.current;
-      } catch (e) {
-        setState((s) => ({ ...s, saving: false, error: e.message }));
-        throw e;
-      } finally { running.current = null; }
-    })();
-    return running.current;
-  }, []);
-  /** A change made elsewhere, such as publishing. */
-  const replace = useCallback((draft) => { stored.current = draft; latest.current.onStored(draft); }, []);
-
-  useEffect(() => {
-    if (edit === saved.current) return undefined;
-    const t = setTimeout(() => flush().catch(() => {}), 800);
-    return () => clearTimeout(t);
-  }, [edit, flush]);
-  useEffect(() => {
-    const warn = (e) => { if (saved.current !== latest.current.edit) e.preventDefault(); };
-    window.addEventListener('beforeunload', warn);
-    return () => {
-      window.removeEventListener('beforeunload', warn);
-      latest.current.onStored = undefined; // the editor is gone; only the last changes are still stored
-      if (saved.current !== latest.current.edit) flush().catch((e) => toast(`Your last changes were not saved: ${e.message}`, { tone: 'bad' }));
-    };
-  }, [flush]);
-  return { saving: state.saving || edit !== state.upTo, error: state.error, flush, replace };
-}
-
 function Editor({ form: opened, onCreated }) {
   const navigate = useNavigate();
   const [form, setForm] = useState(opened);
@@ -103,7 +52,7 @@ function Editor({ form: opened, onCreated }) {
   const [phone, setPhone] = useState(false);
   const [dialog, setDialog] = useState(null);
   const [busy, setBusy] = useState(false);
-  const { saving, error, flush, replace } = useAutosave(edit, opened, (draft) => {
+  const { saving, error, flush, replace } = useAutosave(edit, opened, saveForm, (draft) => {
     if (!form.draftId) onCreated(draft.draftId);
     setForm(draft);
   });

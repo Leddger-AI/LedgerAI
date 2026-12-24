@@ -2,9 +2,8 @@
 import { readFileSync } from 'node:fs';
 import * as XLSX from 'xlsx';
 import { test, expect } from '@playwright/test';
-import { signIn, API_URL, OTHER } from './helpers.js';
+import { signIn, watchProblems, API_URL, OTHER } from './helpers.js';
 
-const main = (page) => page.locator('main.dashboard-viewport');
 const unique = (text) => `${text} ${Date.now().toString(36)}${Math.random().toString(36).slice(2, 5)}`;
 const headers = { Authorization: `Bearer x.${Buffer.from(JSON.stringify({ email: OTHER.email })).toString('base64url')}.x` };
 
@@ -17,39 +16,82 @@ async function saveSheet(request, name, cells) {
 }
 const names = async (request) => (await (await request.get(`${API_URL}/api/spreadsheets`, { headers })).json()).spreadsheets.map((sheet) => sheet.name);
 
-async function exportAndDelete(page, name) {
-  await page.goto('/dashboard/roster-studio');
-  await page.getByRole('button', { name: 'Load from Cloud' }).click();
-  await page.getByText(name, { exact: true }).locator('xpath=../..').getByTitle('Export & Delete').click();
-  await page.getByRole('button', { name: 'Export & Delete' }).last().click();
-}
-
-test('Export & Delete downloads the chosen file, then deletes only that file', async ({ page, request }) => {
+test('Download and Delete in Files work on the chosen file only', async ({ page, request }) => {
   const [a, b] = [unique('FileA'), unique('FileB')];
   await saveSheet(request, a, [[0, 0, 'Name'], [1, 0, 'Grace Hopper'], [1, 1, 42]]);
   await saveSheet(request, b, [[0, 0, 'Other']]);
   await signIn(page, OTHER);
+  await page.goto('/dashboard/files');
   const download = page.waitForEvent('download');
-  await exportAndDelete(page, a);
+  await page.getByRole('button', { name: `Download ${a}` }).click();
   const file = await download;
   expect(file.suggestedFilename()).toBe(`${a}.xlsx`);
   const book = XLSX.read(readFileSync(await file.path()));
   expect(XLSX.utils.sheet_to_json(book.Sheets.People, { header: 1, blankrows: false })).toEqual([['Name'], ['Grace Hopper', 42]]);
-  await expect(page.getByText(`Exported and deleted "${a}".`)).toBeVisible();
-  const left = await names(request);
-  expect([left.includes(a), left.includes(b)]).toEqual([false, true]);
+  await page.getByRole('button', { name: `Delete ${a}` }).click();
+  await page.getByRole('dialog').getByRole('button', { name: /Delete/ }).click();
+  await expect.poll(() => names(request)).not.toContain(a);
+  expect(await names(request)).toContain(b);
 });
 
-test('Export & Delete keeps the file when it cannot be exported', async ({ page, request }) => {
-  const name = unique('Precious');
-  const id = await saveSheet(request, name, [[0, 0, 'data']]);
+test('Roster Studio: type, save, leave and come back without losing anything', async ({ page, request }) => {
+  const problems = watchProblems(page);
+  const name = unique('Typed');
   await signIn(page, OTHER);
-  await page.route(`${API_URL}/api/spreadsheets/${id}`, (route) => (
-    route.request().method() === 'GET' ? route.fulfill({ status: 500, json: { error: 'Database unavailable' } }) : route.fallback()
-  ));
-  await exportAndDelete(page, name);
-  await expect(page.getByText(/Not deleted: .* so it was kept/)).toBeVisible();
-  expect(await names(request)).toContain(name);
+  await page.goto('/dashboard/roster-studio');
+  await expect(page.locator('.fortune-name-box')).toHaveText('A1');
+  await page.locator('.fortune-cell-area').click({ position: { x: 20, y: 10 } });
+  await page.keyboard.type('Email');
+  await page.keyboard.press('Enter');
+  await expect(page.getByText('Not saved yet')).toBeVisible();
+
+  // Another page and back: the sheet is still there.
+  await page.getByRole('link', { name: 'Files', exact: true }).first().click();
+  await page.getByRole('link', { name: 'Roster Studio', exact: true }).first().click();
+  await expect(page.getByText('Not saved yet')).toBeVisible();
+  await page.getByRole('button', { name: 'New', exact: true }).click();
+  await expect(page.getByRole('dialog')).toContainText('not saved');
+  await page.getByRole('button', { name: 'Go back' }).click();
+
+  await page.getByRole('button', { name: 'Save', exact: true }).click();
+  await page.getByLabel('File name').fill(name);
+  await page.getByRole('dialog').getByRole('button', { name: 'Save' }).click();
+  await expect(page).toHaveURL(/fileId=/);
+  await expect(page.getByRole('main').getByRole('status')).toHaveText('Saved');
+  const stored = async () => {
+    const { spreadsheets } = await (await request.get(`${API_URL}/api/spreadsheets`, { headers })).json();
+    const { spreadsheet } = await (await request.get(`${API_URL}/api/spreadsheets/${spreadsheets.find((s) => s.name === name)._id}`, { headers })).json();
+    return JSON.stringify(spreadsheet.sheets);
+  };
+  expect(await stored()).toContain('Email');
+  // A second change goes to the same file, and a name in use is refused.
+  // Saving also takes the cell that is still being typed in.
+  await page.locator('.fortune-cell-area').click({ position: { x: 20, y: 30 } });
+  await page.keyboard.type('ada@example.com');
+  await page.getByRole('button', { name: 'Save', exact: true }).click();
+  await expect(page.getByRole('main').getByRole('status')).toHaveText('Saved');
+  await expect.poll(stored).toContain('ada@example.com');
+  // Opened again, the grid itself holds what was typed.
+  await page.reload();
+  await expect(page.getByRole('main').getByRole('status')).toHaveText('Saved');
+  await expect(page.locator('.fortune-fx-input')).toHaveText('Email');
+  expect(problems).toEqual([]);
+  await page.getByRole('button', { name: 'New', exact: true }).click();
+  await expect(page).toHaveURL(/roster-studio$/);
+  await page.getByRole('button', { name: 'Save', exact: true }).click();
+  await page.getByLabel('File name').fill(name);
+  await page.getByRole('dialog').getByRole('button', { name: 'Save' }).click();
+  await expect(page.getByRole('dialog').getByRole('alert')).toContainText('already have a file');
+});
+
+test('a file saved by the older Roster Studio, with its cells in a table only, opens with its contents', async ({ page, request }) => {
+  const cell = (v) => ({ v, m: v });
+  const res = await request.post(`${API_URL}/api/spreadsheets`, {
+    headers, data: { name: unique('Old'), sheets: [{ name: 'Sheet1', id: 's1', order: 0, status: 1, celldata: [], data: [[cell('Still here'), null], [null, cell('ada@example.com')]] }] },
+  });
+  await signIn(page, OTHER);
+  await page.goto(`/dashboard/roster-studio?fileId=${(await res.json()).spreadsheet._id}`);
+  await expect(page.locator('.fortune-fx-input')).toHaveText('Still here');
 });
 
 test('a 5,000-cell sheet can be saved and opened', async ({ page, request }) => {
@@ -57,24 +99,6 @@ test('a 5,000-cell sheet can be saved and opened', async ({ page, request }) => 
   const id = await saveSheet(request, name, Array.from({ length: 5000 }, (_, i) => [Math.floor(i / 10), i % 10, `value ${i}`]));
   await signIn(page, OTHER);
   await page.goto(`/dashboard/roster-studio?fileId=${id}`);
-  await expect(page.getByText(`Loaded "${name}" from cloud.`)).toBeVisible();
-});
-
-test('an Excel file can be imported for an email, and a broken one is explained', async ({ page }) => {
-  const book = XLSX.utils.book_new();
-  XLSX.utils.book_append_sheet(book, XLSX.utils.json_to_sheet([
-    { Email: 'ada@example.invalid', 'Start Date': 'Monday' }, { Email: 'not an address', 'Start Date': '' },
-  ]), 'People');
-  const file = (name, buffer) => ({ name, mimeType: 'application/octet-stream', buffer });
-  await signIn(page, OTHER);
-  await page.goto('/dashboard/templates/email-body');
-  const upload = page.locator('input[type=file][accept*=xls]').first();
-  await upload.setInputFiles(file('people.xlsx', XLSX.write(book, { type: 'buffer', bookType: 'xlsx' })));
-  await expect(page.getByText(/1 valid/).first()).toBeVisible();
-  await upload.setInputFiles(file('broken.xlsx', Buffer.from('PK\u0003\u0004 not a workbook')));
-  await expect(page.getByText(/Could not read "broken.xlsx"/)).toBeVisible();
-
-  await page.goto('/dashboard/bulk-campaign');
-  await main(page).locator('input[type=file]').first().setInputFiles(file('people.xlsx', XLSX.write(book, { type: 'buffer', bookType: 'xlsx' })));
-  await expect(page.getByText('Imported 2 rows from "people.xlsx".')).toBeVisible();
+  await expect(page.getByRole('main').getByText(name)).toBeVisible();
+  await expect(page.getByRole('main').getByRole('status')).toHaveText('Saved');
 });

@@ -1,6 +1,6 @@
 import { createRequire } from 'node:module';
 import { expect } from '@playwright/test';
-import { API_PORT } from './ports.mjs';
+import { API_PORT, MAIL_PORT, SMTP_PORT } from './ports.mjs';
 
 export const API_URL = `http://127.0.0.1:${API_PORT}`;
 export const OWNER = { email: 'owner@e2e.test', password: 'owner-pass' };
@@ -12,6 +12,7 @@ export const FRAME = { email: 'frame@e2e.test', password: 'frame-pass' };
 export const TODAY = { email: 'today@e2e.test', password: 'today-pass' };
 export const TIME = { email: 'time@e2e.test', password: 'time-pass' };
 export const FORMS = { email: 'forms@e2e.test', password: 'forms-pass' };
+export const EMAIL = { email: 'email@e2e.test', password: 'email-pass' };
 export const HIRING = { email: 'hiring@e2e.test', password: 'hiring-pass' };
 
 /** An open form of the person signed in on `page`: { id, answer(data) }. */
@@ -20,6 +21,23 @@ export async function openForm(page, title, templateType = 'student', toggles = 
   await api(page, `/drafts/${id}/activate`, { expiresAt: new Date(Date.now() + 86_400_000).toISOString() }, 'put');
   return { id, answer: (submittedData) => api(page, `/forms/${id}/submit`, { submittedData }) };
 }
+
+/** Connects the stand-in mail server as a sender of the person signed in on `page`. */
+export const addSender = (page, email = 'sender@e2e.test') => api(page, '/email/accounts', { email, authMethod: 'app_password', appPassword: 'e2e', smtpHost: '127.0.0.1', smtpPort: SMTP_PORT });
+
+/** What the mail server really got for an address: [{ headers, subject, html }]. */
+export async function mailbox(address) {
+  const raws = await (await fetch(`http://127.0.0.1:${MAIL_PORT}/?to=${encodeURIComponent(address)}`)).json();
+  const words = (text) => text.replace(/\?=\s+=\?/g, '?==?').replace(/=\?utf-8\?([bq])\?(.*?)\?=/gi, (_, kind, data) => (kind.toLowerCase() === 'b' ? Buffer.from(data, 'base64').toString() : quoted(data.replace(/_/g, ' '))));
+  return raws.map((raw) => {
+    const [head, ...body] = raw.split('\r\n\r\n');
+    const headers = Object.fromEntries(head.replace(/\r\n[ \t]+/g, ' ').split('\r\n').map((l) => [l.slice(0, l.indexOf(':')).toLowerCase(), words(l.slice(l.indexOf(':') + 2))]));
+    const text = body.join('\r\n\r\n');
+    const html = { 'quoted-printable': quoted, base64: (t) => Buffer.from(t, 'base64').toString() }[headers['content-transfer-encoding']]?.(text) ?? text;
+    return { headers, subject: headers.subject, html: html.trim() };
+  });
+}
+const quoted = (text) => Buffer.from(text.replace(/=\r\n/g, '').replace(/=([0-9A-F]{2})/g, (_, hex) => String.fromCharCode(parseInt(hex, 16))), 'latin1').toString();
 
 export async function signIn(page, user = OWNER) {
   await page.goto('/login');
