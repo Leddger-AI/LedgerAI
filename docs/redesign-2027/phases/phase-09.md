@@ -2,7 +2,7 @@
 
 **Goal:** Answers with their sources.
 
-**Status:** finished on 24 December 2026 on branch `claude/lucid-heisenberg-8i5p9h`, not live yet
+**Status:** live since 24 December 2026, pull request [88](https://github.com/Leddger-AI/LedgerAI/pull/88)
 
 ## Research behind it
 
@@ -74,7 +74,7 @@ Checked on 24 December 2026 on this project's local test setup.
 
 Screenshots: [before and after](../screenshots/phase-09-before-after.webp), [details](../screenshots/phase-09-details.webp), [phone](../screenshots/phase-09-phone.webp). "Before" and "after" use different test accounts, so their data differs. In the screenshots a stand-in writes the answer of the knowledge base, not Google Gemini.
 
-**Charts** (`src/ui/Chart.jsx`): columns and bars in one colour for all signed-in pages. Each value stands in words next to its bar or appears when the pointer is on it, and "Show as table" gives the same numbers as a table. Pie charts are gone, because they need colours to tell their parts apart. The public page `/analytics` keeps its old charts until its own phase.
+**Charts** (`src/ui/Chart.jsx`): columns and bars in one colour for all pages of the dashboard. Each value stands in words next to its bar or appears when the pointer is on it, and "Show as table" gives the same numbers as a table. Pie charts are gone, because they need colours to tell their parts apart. The older page `/analytics`, which needs a sign-in but is outside the dashboard, keeps its old charts until its own phase.
 
 **Recruiting analysis** (`src/pages/AnalysisPage.jsx`, `server/utils/recruitingFunnel.js`): how many reached each step, how many went on, are there now or left there. The steps come from the history of each candidate, so somebody rejected after an interview still counts for the interview. The page says when a candidate has no such history.
 
