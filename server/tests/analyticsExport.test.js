@@ -28,6 +28,8 @@ function createChain() {
     eq: jest.fn().mockReturnThis(),
     order: jest.fn().mockReturnThis(),
     limit: jest.fn().mockReturnThis(),
+    range: jest.fn().mockReturnThis(),
+    in: jest.fn().mockReturnThis(),
     single: jest.fn().mockResolvedValue(mockSupabaseQuery),
     count: jest.fn().mockReturnThis(),
     then: (resolve, reject) => Promise.resolve(mockSupabaseQuery).then(resolve, reject),
@@ -225,7 +227,7 @@ describe('analyticsExport utilities', () => {
       typeDistribution: [],
     };
     const csv = overviewToCsv(data);
-    expect(csv).toContain('Total Templates');
+    expect(csv).toContain('"Forms"');
     expect(csv).toContain('"3"');
     expect(csv).toContain('T1');
   });
@@ -242,7 +244,7 @@ describe('analyticsExport utilities', () => {
       submissions: [{ submissionId: 's1', submittedAt: new Date('2026-01-01'), submittedData: { name: 'Jane' } }],
     };
     const csv = templateToCsv(data);
-    expect(csv).toContain('Submission ID');
+    expect(csv).toContain('Answer ID');
     expect(csv).toContain('Jane');
   });
 
@@ -267,7 +269,7 @@ describe('GET /api/analytics/export/overview', () => {
     expect(res.status).toBe(200);
     expect(res.headers['content-type']).toContain('text/csv');
     expect(res.headers['content-disposition']).toContain('attachment');
-    expect(res.text).toContain('Total Templates');
+    expect(res.text).toContain('"Forms"');
   });
 
   test('returns JSON with application/json content-type', async () => {
@@ -307,7 +309,7 @@ describe('GET /api/analytics/export/overview', () => {
       .get('/api/analytics/export/overview?format=csv')
       .set('x-test-uid', 'test-user-uid');
     expect(res.status).toBe(200);
-    expect(res.text).toContain('Total Templates');
+    expect(res.text).toContain('"Forms"');
     expect(res.text).toContain('"0"');
   });
 });

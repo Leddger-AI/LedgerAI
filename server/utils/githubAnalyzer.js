@@ -162,7 +162,7 @@ async function analyzeTemplateGitHub(ownerUid, draftId) {
     .filter(Boolean)
     .map(username => {
       if (username.includes('github.com/')) {
-        return username.split('github.com/')[1].replace(/\/$/, '').trim();
+        return username.split('github.com/')[1].split(/[/?#]/)[0].trim();
       }
       return username.trim();
     })

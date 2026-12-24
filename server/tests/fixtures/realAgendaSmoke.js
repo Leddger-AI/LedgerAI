@@ -34,6 +34,31 @@ async function main() {
     await scheduler.cancelScheduledCampaign('first');
     assert.equal(await jobs.countDocuments({ name: 'send email campaign', 'data.campaignId': 'first' }), 0);
     assert.equal(await jobs.countDocuments({ name: 'send email campaign', 'data.campaignId': 'second' }), 1);
+
+    // Each report has its own job, and the first email comes after one interval.
+    const report = (id) => jobs.find({ name: 'send analytics report', 'data.reportId': id }).toArray();
+    await scheduler.scheduleAnalyticsReport('daily-one', 'daily');
+    await scheduler.scheduleAnalyticsReport('weekly-one', 'weekly');
+    await scheduler.scheduleAnalyticsReport('weekly-one', 'weekly');
+    const [daily, weekly] = [await report('daily-one'), await report('weekly-one')];
+    assert.deepEqual([daily.length, weekly.length], [1, 1]);
+    const daysAhead = ([job]) => Math.round((job.nextRunAt - Date.now()) / 86400000);
+    assert.deepEqual([daysAhead(daily), daysAhead(weekly)], [1, 7]);
+    await scheduler.cancelAnalyticsReport('daily-one');
+    assert.deepEqual([(await report('daily-one')).length, (await report('weekly-one')).length], [0, 1]);
+
+    // Reports from before shared one job; at the start each gets its own.
+    const mongoose = require('mongoose');
+    await mongoose.connect(memory.getUri());
+    const AnalyticsReport = require('../../models/AnalyticsReport');
+    const make = (status) => AnalyticsReport.create({ ownerUid: 'u', frequency: 'daily', scope: 'overview', recipientEmails: ['a@example.com'], status });
+    const [first, second, paused] = [await make('active'), await make('active'), await make('paused')];
+    await agenda.every('1 day', 'send analytics report', { reportId: String(second._id) }, { skipImmediate: true });
+    await scheduler.repairReportJobs();
+    await scheduler.repairReportJobs();
+    for (const [doc, count] of [[first, 1], [second, 1], [paused, 0]]) assert.equal((await report(String(doc._id))).length, count);
+    assert.equal(await jobs.countDocuments({ name: 'send analytics report', type: 'single' }), 0);
+    await mongoose.disconnect();
     process.stdout.write('REAL_AGENDA_OK\n');
   } finally {
     if (client) await client.close();

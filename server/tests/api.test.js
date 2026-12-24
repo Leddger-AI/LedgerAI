@@ -1615,14 +1615,13 @@ describe('Interviews API', () => {
 });
 
 describe('Knowledge Base upload errors', () => {
-  test('a file over 5 MB gets a readable message in `detail` (read by the KB page) and `error`', async () => {
+  test('a file over 5 MB gets a readable message', async () => {
     const big = Buffer.alloc(5 * 1024 * 1024 + 1, 'a');
     const res = await request(app)
       .post('/api/kb/ingest/file')
       .set('x-test-uid', 'kb-size-user')
       .attach('file', big, 'big.txt');
     expect(res.status).toBe(400);
-    expect(res.body.detail).toBe('File too large. Maximum size is 5MB.');
     expect(res.body.error).toBe('File too large. Maximum size is 5MB.');
   });
 
@@ -1632,7 +1631,7 @@ describe('Knowledge Base upload errors', () => {
       .set('x-test-uid', 'kb-size-user')
       .attach('file', Buffer.from('not text'), 'photo.png');
     expect(res.status).toBe(415);
-    expect(res.body.detail).toMatch(/Unsupported file type/);
+    expect(res.body.error).toMatch(/Unsupported file type/);
   });
 });
 

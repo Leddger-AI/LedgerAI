@@ -19,6 +19,8 @@ function createChain() {
     eq: jest.fn().mockReturnThis(),
     order: jest.fn().mockReturnThis(),
     limit: jest.fn().mockReturnThis(),
+    range: jest.fn().mockReturnThis(),
+    in: jest.fn().mockReturnThis(),
     single: jest.fn().mockResolvedValue(mockSupabaseQuery),
     count: jest.fn().mockReturnThis(),
     then: (resolve, reject) => Promise.resolve(mockSupabaseQuery).then(resolve, reject),
@@ -460,7 +462,7 @@ describe('GET /api/analytics/trends', () => {
       .set('x-test-uid', 'test-user-uid');
     expect(res.status).toBe(200);
     expect(Array.isArray(res.body.trends)).toBe(true);
-    expect(res.body.trends.length).toBeLessThanOrEqual(8); // 7 days + today
+    expect(res.body.trends).toHaveLength(7); // today and the 6 days before
     expect(Array.isArray(res.body.typeDistribution)).toBe(true);
     const studentType = res.body.typeDistribution.find(t => t.type === 'student');
     expect(studentType.count).toBe(1);

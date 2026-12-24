@@ -1,3 +1,6 @@
+// A stand-in for tests; ignored in production.
+const HOST = (process.env.NODE_ENV !== 'production' && process.env.TEST_GOOGLE_URL) || 'https://generativelanguage.googleapis.com';
+
 // Tried in order. The "-latest" aliases track Google's current Flash models,
 // so the app keeps working as older model IDs are retired (several fixed IDs
 // started returning 404). Lite first: it answers in ~2s for short prompts.
@@ -39,7 +42,7 @@ async function generateGeminiText({
   }
 
   for (const model of candidates) {
-    const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`;
+    const url = `${HOST}/v1beta/models/${model}:generateContent`;
     try {
       const res = await fetch(url, {
         method: 'POST',
