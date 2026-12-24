@@ -9,7 +9,7 @@ export default function EmailFrame({ email }) {
     if (page) frame.current.style.height = `${Math.min(page.scrollHeight, 460)}px`;
   };
   return (
-    <article className="em-mail" aria-label={`Email to ${email.to}`}>
+    <article className="em-mail" data-density="comfortable" aria-label={`Email to ${email.to}`}>
       <div className="em-mail-head">
         <strong>{email.subject || '(no subject)'}</strong>
         <span>To {email.to}</span>

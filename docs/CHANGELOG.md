@@ -128,3 +128,14 @@ See **[docs/email-scheduling-plan.md](./email-scheduling-plan.md)** for the full
 - **ScheduleView page:** Shows upcoming scheduled campaigns with countdown, recipient count, and cancel functionality.
 - **Send Campaign modal:** Added "Schedule" button next to "Send" — opens date/time picker, creates scheduled campaign via `POST /api/email/schedule`, Agenda job fires at scheduled time.
 - **New API endpoints:** `POST /api/email/schedule`, `GET /api/email/scheduled`, `DELETE /api/email/schedule/:campaignId`, `GET /api/email/send-log`, `GET /api/email/send-log/:campaignId`
+
+## Settings, sign-in and legal pages (24 December 2026)
+
+- Settings save at once with Undo. Compact density and less motion.
+- Senders can be connected with Google and are tested with a real email. Each connection shows its true state.
+- Password reset, clear sign-in errors, and signing out everywhere.
+- Privacy policy and terms rewritten and compared with the code.
+- **Fixed:** answers to forms were mailed to the server's own mailbox when the owner of the form had no sender.
+- Demo mode was removed.
+
+Details: [phase 10](redesign-2027/phases/phase-10.md).

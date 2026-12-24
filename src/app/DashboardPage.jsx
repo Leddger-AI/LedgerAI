@@ -33,15 +33,6 @@ const ScheduledPage = lazy(() => import('../pages/ScheduledPage.jsx'));
 export default function DashboardPage({ page, session, data }) {
   const { user } = session;
   const { meetings, alerts } = data;
-  const settings = {
-    user,
-    confidenceThreshold: data.confidenceThreshold,
-    onUpdateSettings: data.updateSettings,
-    onResetData: data.showEmpty,
-    onToggleDemo: session.toggleDemo,
-    demoActive: Boolean(user?.displayName?.includes('Demo Mode')),
-    onLogout: session.logout,
-  };
   return (
     page?.id === 'Home' ? (
       <TodayPage meetings={meetings} />
@@ -90,19 +81,19 @@ export default function DashboardPage({ page, session, data }) {
     ) : page?.id === 'Budgets' ? (
       <Budgets />
     ) : page?.id === 'SettingsProfile' ? (
-      <SettingsView section="profile" {...settings} onAvatarChange={session.changeAvatar} />
+      <SettingsView section="profile" user={user} onAvatarChange={session.changeAvatar} onNameChange={session.changeName} />
     ) : page?.id === 'SettingsDepartments' ? (
-      <SettingsView section="departments" {...settings} />
+      <SettingsView section="departments" />
     ) : page?.id === 'SettingsEmail' ? (
-      <SettingsView section="email" {...settings} />
+      <SettingsView section="email" />
     ) : page?.id === 'SettingsAI' ? (
-      <SettingsView section="ai" {...settings} />
+      <SettingsView section="ai" />
     ) : page?.id === 'SettingsIntegrations' ? (
-      <SettingsView section="integrations" {...settings} onMeetingsChanged={session.refresh} />
+      <SettingsView section="integrations" onMeetingsChanged={session.refresh} />
     ) : page?.id === 'SettingsAppearance' ? (
-      <SettingsView section="appearance" {...settings} />
+      <SettingsView section="appearance" />
     ) : page?.id === 'SettingsSecurity' ? (
-      <SettingsView section="security" {...settings} />
+      <SettingsView section="security" user={user} onLogout={session.logout} />
     ) : page?.id === 'ServerStatus' ? (
       <ServerStatus />
     ) : (

@@ -1,7 +1,12 @@
 /* The one place where colours, type, spacing, corners and motion are defined.
    Everything else uses these names. `npm run lint` rejects new colours
-   written anywhere else. Reasons: docs/redesign-2027/04-design-direction.md */
-:root {
+   written anywhere else. Reasons: docs/redesign-2027/04-design-direction.md
+
+   There is one theme. data-density and data-motion are set on <html> by index.html.
+   data-density="comfortable" on one element keeps its room on a compact page:
+   forms and emails look here as they do to the people who get them. */
+:root, [data-density='comfortable'] {
+  color-scheme: light; /* also on a device that is set to dark */
   /* Paper and ink */
   --paper: #F2E8D5;        /* page background, the brand cream */
   --surface: #FFFDF9;      /* cards, tables, inputs */
@@ -87,6 +92,7 @@
   --radius-control: 6px;
   --radius-card: 10px;
   --radius-full: 999px;
+  --backdrop: rgba(20, 20, 20, 0.45);
   --shadow-raised: 0 1px 2px rgba(20, 20, 20, 0.06), 0 4px 12px rgba(20, 20, 20, 0.06);
   --shadow-overlay: 0 12px 40px rgba(20, 20, 20, 0.18);
 
@@ -96,9 +102,31 @@
   --ease: cubic-bezier(0.4, 0, 0.2, 1);
 }
 
+/* Compact: more rows on one screen. Text keeps its size. */
+[data-density='compact'] {
+  --space-4: 12px;
+  --space-5: 16px;
+  --space-6: 24px;
+  --space-7: 32px;
+  --space-8: 40px;
+}
+
 @media (prefers-reduced-motion: reduce) {
   :root {
     --motion-fast: 0ms;
     --motion-panel: 0ms;
   }
 }
+/* The same for people who ask for it here instead of on their device. Only the
+   sign that something is loading still turns. */
+[data-motion='less'] {
+  --motion-fast: 0ms;
+  --motion-panel: 0ms;
+}
+[data-motion='less'] :is(*, *::before, *::after):not(.ui-spin, .spin) {
+  animation-duration: 0.01ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.01ms !important;
+  scroll-behavior: auto !important;
+}
+[data-motion='less'] .ui-spin { animation-duration: 2.4s; }

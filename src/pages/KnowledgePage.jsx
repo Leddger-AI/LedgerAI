@@ -5,14 +5,9 @@ import DocumentPanel from '../knowledge/DocumentPanel.jsx';
 import Documents from '../knowledge/Documents.jsx';
 import { Marked, WithSources } from '../knowledge/sources.jsx';
 import { api } from '../utils/api.js';
+import { withKey } from '../utils/geminiKey.js';
 import '../insights/insights.css';
 
-/** The person's own Gemini key from AI settings. It is kept in this browser only. */
-const withKey = () => {
-  let key = null;
-  try { key = localStorage.getItem('GEMINI_API_KEY')?.trim(); } catch { /* storage is blocked */ }
-  return key ? { 'X-Gemini-Api-Key': key } : undefined;
-};
 const settings = <Link className="ui-link" to="/dashboard/settings/ai">AI settings</Link>;
 
 /** What was found, and always where. */

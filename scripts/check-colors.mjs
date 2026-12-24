@@ -7,7 +7,7 @@ import { join } from 'node:path';
 // many lines each file may have: lower it when some go, never raise it.
 const ALLOWED = {
   'src/pages/DashboardHome.jsx': 14, // the illustration; phase 4 removes it
-  'src/pages/LoginDashboard.jsx': 4, // Google's logo
+  'src/account/SignIn.jsx': 4, // Google's logo
 };
 
 const HEX = /#(?:[0-9a-f]{8}|[0-9a-f]{6}|[0-9a-f]{3,4})(?![\w-])/i;

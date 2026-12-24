@@ -67,4 +67,25 @@ async function generateGeminiText({
   return null;
 }
 
-module.exports = { generateGeminiText, DEFAULT_MODELS, DEFAULT_TIMEOUT_MS };
+/** Tries a key with one tiny question: { ok, model } or { ok: false, reason }. */
+async function checkGeminiKey(key) {
+  let last = 0;
+  for (const model of DEFAULT_MODELS) {
+    let res;
+    try {
+      res = await fetch(`${HOST}/v1beta/models/${model}:generateContent`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key },
+        body: JSON.stringify({ contents: [{ parts: [{ text: 'Reply with the word OK.' }] }] }),
+        signal: AbortSignal.timeout(DEFAULT_TIMEOUT_MS),
+      });
+    } catch { continue; }
+    if (res.ok) return { ok: true, model };
+    if ([400, 401, 403].includes(res.status)) return { ok: false, reason: 'Google does not accept this key. Check that you copied all of it.' };
+    last = res.status;
+  }
+  if (last === 429) return { ok: false, reason: 'The key is right, but it has reached its limit at Google. Try again later.' };
+  return { ok: false, reason: 'Google did not answer. The key was not tested; try again in a minute.' };
+}
+
+module.exports = { checkGeminiKey, generateGeminiText, DEFAULT_MODELS, DEFAULT_TIMEOUT_MS };

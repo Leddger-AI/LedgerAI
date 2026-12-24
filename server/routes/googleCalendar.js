@@ -35,10 +35,12 @@ router.get('/google-calendar/auth', verifyToken, route('Failed to open Google', 
 // account. After "#" it stays out of server logs.
 router.get('/google-calendar/callback', (req, res) => {
   const { code, state } = req.query;
+  // Email senders come back here too, so Google needs to know only one address.
+  const [kind, page] = String(state).startsWith('sender.') ? ['sender', 'email'] : ['calendar', 'integrations'];
   const answer = typeof code === 'string' && typeof state === 'string'
-    ? { calendar_grant: code, calendar_state: state }
-    : { calendar_grant: '' };
-  res.redirect(`${safeFrontendUrl()}/dashboard/settings/integrations#${new URLSearchParams(answer)}`);
+    ? { [`${kind}_grant`]: code, [`${kind}_state`]: state }
+    : { [`${kind}_grant`]: '' };
+  res.redirect(`${safeFrontendUrl()}/dashboard/settings/${page}#${new URLSearchParams(answer)}`);
 });
 
 router.post('/google-calendar/connect', verifyToken, route('Google Calendar could not be connected. Please try again.', async (req, res) => {

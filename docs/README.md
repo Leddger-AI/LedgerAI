@@ -26,7 +26,7 @@ Each document below covers **Research & Problem Statement**, **Architecture & Pl
 
 | # | Document | Scope |
 |:---:|:---|:---|
-| 01 | [Authentication, Sessions & Keep-Alive](./features/01-authentication-and-sessions.md) | Supabase OAuth, Email/Password, Demo Mode, 90s proactive JWT refresh, 12h keep-alive hook |
+| 01 | [Authentication, Sessions & Keep-Alive](./features/01-authentication-and-sessions.md) | Supabase OAuth, Email/Password, 90s proactive JWT refresh, 12h keep-alive hook |
 | 02 | [Meeting Cost Intelligence, AI & Calendar](./features/02-meeting-cost-intelligence-and-ai.md) | Overview KPIs, Dynamic Calendar, Live Ticker, Gemini 3.8 Flash classifier, Attribution Queue & Splits |
 | 03 | [Projects, Teams & Budget Alerts](./features/03-projects-teams-and-budgets.md) | Projects CRUD, Team Members & Rates, Monthly Budgets, 80%/100% Automated Email Alerts |
 | 04 | [Form Builder & Preview Studio](./features/04-form-builder-and-preview-studio.md) | Student/Employee/Team builders, 16-block `@dnd-kit` Studio, Zod schemas, Drafts & Agenda activation |

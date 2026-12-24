@@ -1,6 +1,8 @@
 # 01 — Authentication, Sessions & Supabase Keep-Alive
 
-> **Status:** Production-Ready | **Files:** [`src/supabaseClient.js`](../../src/supabaseClient.js), [`src/supabaseAuth.js`](../../src/supabaseAuth.js), [`src/pages/LoginDashboard.jsx`](../../src/pages/LoginDashboard.jsx), [`server/middleware/auth.js`](../../server/middleware/auth.js), [`server/utils/supabaseKeepAlive.js`](../../server/utils/supabaseKeepAlive.js)
+> On 24 December 2026 the sign-in page moved to `src/account/SignIn.jsx`, and demo mode and `/auth/github` were removed. See [authentication flow](../authentication-flow.md).
+
+> **Status:** Production-Ready | **Files:** [`src/supabaseClient.js`](../../src/supabaseClient.js), [`src/supabaseAuth.js`](../../src/supabaseAuth.js), [`src/account/SignIn.jsx`](../../src/account/SignIn.jsx), [`server/middleware/auth.js`](../../server/middleware/auth.js), [`server/utils/supabaseKeepAlive.js`](../../server/utils/supabaseKeepAlive.js)
 
 ---
 
@@ -17,7 +19,6 @@
 flowchart LR
     User["User (/login)"] -->|Google / GitHub OAuth| SupAuth["Supabase Auth"]
     User -->|Email / Password| SupAuth
-    User -->|Try Demo Mode| Demo["Local Demo Session"]
     SupAuth -->|JWT + Session| LocalStorage["localStorage (persistSession: true)"]
     LocalStorage -->|getAuthToken() + 90s proactive refresh| API["Express API (server/index.js)"]
     API -->|verifyToken()| SupAdmin["Supabase Admin SDK"]

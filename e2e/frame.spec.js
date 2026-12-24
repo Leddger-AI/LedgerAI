@@ -133,7 +133,7 @@ test('a slow server shows the page shape, never zeros; a failing one says so', a
   // The menu works meanwhile, and pages without meetings do not wait.
   await page.getByRole('button', { name: 'Settings' }).click();
   await page.getByRole('link', { name: 'Appearance' }).click();
-  await expect(main.locator('.settings-card').first()).toBeVisible();
+  await expect(main.locator('.ui-card').first()).toBeVisible();
   await page.goBack();
 
   answer = 'fail';

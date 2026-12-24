@@ -19,7 +19,7 @@ function Preview({ title, blocks, styles, phone = false }) {
   const questions = visibleQuestions(blocks);
   const [tries, setTries] = useState(0);
   return (
-    <div className={`form-page fb-canvas ${phone ? 'fb-phone' : ''}`} style={lookOf(styles)}>
+    <div data-density="comfortable" className={`form-page fb-canvas ${phone ? 'fb-phone' : ''}`} style={lookOf(styles)}>
       {styles.customCSS && <style>{`@scope (.fb-canvas) { ${safeCss(styles.customCSS)} }`}</style>}
       <FormPaper
         key={`${tries} ${questions.map((q) => q.id)}`} title={title} level={2} questions={questions}
@@ -115,7 +115,7 @@ function Editor({ form: opened, onCreated }) {
                   <Field label="Form title" className="fb-title" maxLength={200} value={edit.title} onChange={(e) => setEdit({ ...edit, title: e.target.value })} />
                   {noEmail && <p className="ui-note">Without an email question, people who answer cannot be recognised or contacted in Sourcing.</p>}
                   {edit.blocks.length > 0 && (
-                    <div className="form-page fb-canvas" style={lookOf(edit.styles)}>
+                    <div data-density="comfortable" className="form-page fb-canvas" style={lookOf(edit.styles)}>
                       <div className="form-paper"><BlockList blocks={edit.blocks} open={open} setOpen={setOpen} setBlocks={setBlocks} /></div>
                     </div>
                   )}

@@ -124,7 +124,7 @@ button:is(.ui-col, .ui-bar) { cursor: pointer; }
   border-radius: var(--radius-card); background: var(--surface); color: var(--ink); box-shadow: var(--shadow-overlay);
   overscroll-behavior: contain; animation: ui-rise var(--motion-panel) var(--ease);
 }
-.ui-dialog::backdrop { background: rgba(20, 20, 20, 0.45); animation: ui-fade var(--motion-panel) var(--ease); }
+.ui-dialog::backdrop { background: var(--backdrop); animation: ui-fade var(--motion-panel) var(--ease); }
 .ui-dialog-inside { display: grid; gap: var(--space-4); padding: var(--space-5); }
 .ui-dialog-head { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); }
 .ui-dialog-title { font-size: var(--text-20); font-weight: 600; line-height: 1.3; }
@@ -153,6 +153,15 @@ button:is(.ui-col, .ui-bar) { cursor: pointer; }
 .ui-skeleton-line { height: 44px; border-radius: var(--radius-control); background: var(--wash-2); animation: ui-pulse 1.4s ease-in-out infinite alternate; }
 @keyframes ui-pulse { to { opacity: 0.45; } }
 
+/* Compact density, for a pointer. Fingers keep their room, below. */
+@media (pointer: fine) {
+  [data-density='compact'] :is(.ui-btn, .ui-input, .ui-tab) { min-height: 32px; }
+  [data-density='compact'] .ui-btn-icon { width: 32px; }
+  [data-density='compact'] .ui-input { padding-block: 5px; }
+  [data-density='compact'] .ui-input-icon { top: 8px; }
+  [data-density='compact'] .ui-table :is(th, td) { padding-block: var(--space-1); }
+}
+
 /* Only where a pointer can hover: on touch it would stick after a tap. */
 @media (hover: hover) {
   .ui-btn-primary:hover { background: var(--ink-hover); }
@@ -166,7 +175,7 @@ button:is(.ui-col, .ui-bar) { cursor: pointer; }
   .ui-col:hover .ui-col-value { visibility: visible; }
   .ui-col:hover .ui-col-bar { filter: brightness(0.9); }
   button.ui-bar:hover .ui-bar-name { text-decoration: underline; text-underline-offset: 3px; }
-  .ui-toast .ui-btn:hover { background: rgba(255, 255, 255, 0.16); color: var(--white); }
+  .ui-toast .ui-btn:hover { background: color-mix(in srgb, var(--white) 16%, transparent); color: var(--white); }
 }
 @media (max-width: 767px) {
   .ui-wide-only { display: none; }

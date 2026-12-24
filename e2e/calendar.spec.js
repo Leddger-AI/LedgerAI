@@ -40,10 +40,11 @@ test('a connected calendar brings meetings in, counts their hours, and can be di
   await expect(main(page).getByText('Homepage kickoff')).toHaveCount(0);
 
   await page.goto('/dashboard/settings/integrations');
-  page.once('dialog', (dialog) => dialog.accept());
-  await main(page).getByRole('button', { name: 'Disconnect', exact: true }).last().click();
+  await main(page).getByRole('button', { name: 'Disconnect', exact: true }).click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Disconnect' }).click();
   await expect(page.getByText('Google Calendar disconnected.')).toBeVisible();
   await expect(main(page).getByRole('button', { name: 'Connect Google Calendar' })).toBeVisible();
+  await expect(main(page).getByText('Not connected').first()).toBeVisible();
   expect(problems).toEqual([]);
 });
 
@@ -57,17 +58,19 @@ test('another sign-in is added to this account, and the only one cannot be remov
     identities = identities.filter((one) => !route.request().url().endsWith(one.identity_id));
     return route.fulfill({ json: {} });
   });
-  const card = (name) => main(page).locator('.settings-card').filter({ hasText: name });
+  const button = (name) => main(page).getByRole('button', { name });
 
-  await page.goto('/dashboard/settings/integrations');
-  await expect(card('Google sign-in').getByRole('button', { name: /Disconnect/ })).toBeDisabled();
-  await card('GitHub').getByRole('button', { name: /Connect/ }).click();
-  await expect(main(page)).toContainText('An administrator can allow manual linking');
+  await page.goto('/dashboard/settings/security');
+  await expect(button('Remove Google')).toBeDisabled();
+  await expect(main(page)).toContainText('Your only way to sign in, so it stays');
+  await button('Add GitHub').click();
+  await expect(page.getByText('Adding GitHub is turned off on this site.')).toBeVisible();
 
   identities = [identity('google'), identity('github')];
   await page.reload();
-  page.once('dialog', (dialog) => dialog.accept());
-  await card('GitHub').getByRole('button', { name: /Disconnect/ }).click();
-  await expect(card('Google sign-in').getByRole('button', { name: /Disconnect/ })).toBeDisabled();
+  await button('Remove GitHub').click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Remove' }).click();
+  await expect(button('Add GitHub')).toBeVisible();
+  await expect(button('Remove Google')).toBeDisabled();
   expect(identities.map((one) => one.provider)).toEqual(['google']);
 });

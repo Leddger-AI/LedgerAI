@@ -18,7 +18,10 @@ Leddger AI uses **Supabase Auth** for authentication with **Google OAuth** (redi
 |------|---------|
 | `src/supabaseClient.js` | Initializes the Supabase client with env vars |
 | `src/supabaseAuth.js` | Wraps all auth methods (login, logout, session, token helpers) |
-| `src/App.jsx` | Auth state listener, login/logout handlers, token management |
+| `src/app/useSession.js` | Auth state listener, signing in and out, tokens |
+| `src/account/SignIn.jsx` | `/login`: sign in, `?new` for a new account, `?reset` for a forgotten password |
+| `src/account/NewPassword.jsx` | `/reset-password`: choose a new password |
+| `src/utils/signInProblem.js` | Turns error codes into plain sentences |
 | `src/components/ProtectedRoute.jsx` | Route guard using `user` and `authReady` props |
 | `server/middleware/auth.js` | Backend JWT verification using Supabase service role key |
 
@@ -34,7 +37,6 @@ Leddger AI uses **Supabase Auth** for authentication with **Google OAuth** (redi
 - Supabase stores the session in `localStorage` (key: `sb-<project-ref>-auth-token`), which survives page reloads.
 - On mount, `getCurrentSession()` from `src/supabaseAuth.js` checks for an existing session and restores the React state (`setUser`, `setTokens`).
 - The `onAuthChange()` subscription (wrapping `supabase.auth.onAuthStateChange`) fires with an `INITIAL_SESSION` event on page load, ensuring the auth state is synchronized.
-- A `localStorage` fallback wrapper ensures the UI immediately registers demo mode users while the Supabase SDK initializes.
 
 ---
 
@@ -42,7 +44,7 @@ Leddger AI uses **Supabase Auth** for authentication with **Google OAuth** (redi
 
 Unlike Firebase's popup-based OAuth, Supabase uses a **redirect-based** flow:
 
-1. User clicks "Sign In with Google"
+1. User clicks "Continue with Google"
 2. `loginWithGoogleAndCalendar()` from `src/supabaseAuth.js` calls `supabase.auth.signInWithOAuth({ provider: 'google', scopes: '...' })`
 3. The browser navigates to Google's consent page
 4. User authenticates on Google's page
@@ -81,12 +83,15 @@ Google OAuth requires domain verification. The verification HTML file (`public/g
 
 ---
 
-## 5. Demo Mode Fallback
+## 5. Passwords and signing out
 
-To ensure the application remains testable during API outages or when Supabase isn't fully configured:
-- Created a robust `enterDemoMode` function.
-- This allows developers and reviewers to bypass the Google Auth redirect completely and populate the application state with mock user data (`photoURL`, `displayName`, etc.) to review UI components.
-- Demo mode sets `tokens.accessToken` to `'demo-supabase-access-token'` which the backend accepts in development bypass mode (when `SUPABASE_SERVICE_ROLE_KEY` is not set).
+- **Forgotten password:** `requestPasswordReset()` sends a link to `/dashboard`. The page says the same whether or not an account exists. Supabase then reports `PASSWORD_RECOVERY`, and `useSession.js` opens `/reset-password`. Supabase must allow `<site>/dashboard` as a redirect address.
+- **A link that expired or was used** comes back with an error in the address. The person sees why on `/login`.
+- **New passwords** need at least 12 characters. Existing ones keep working.
+- **Sign out** ends the session on this device. "Sign out everywhere" in Settings, Security ends all of them.
+- **A second way to sign in** (Settings, Security) needs "manual linking" to be on in Supabase. The last way cannot be removed.
+
+There is no demo mode any more (removed on 24 December 2026).
 
 ---
 

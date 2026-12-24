@@ -8,6 +8,7 @@ const RemovedCalendarEvent = require('../models/RemovedCalendarEvent');
 const { UNATTRIBUTED, fallbackClassifyMeeting } = require('./aiClassifier');
 const { checkBudgetAlerts } = require('./budgetAlerts');
 const { ReconnectNeeded, SyncTokenExpired, listEvents } = require('./googleCalendar');
+const { reviewBelow } = require('./userSettings');
 
 const DAY = 86_400_000;
 const PAST_DAYS = 90;
@@ -15,7 +16,6 @@ const FUTURE_DAYS = 60;
 // The window is fixed when a full sync runs, so it is run again to move it along.
 const FULL_SYNC_EVERY = 7 * DAY;
 const LOCK_FOR = 10 * 60_000;
-const REVIEW_BELOW = 70; // the same confidence as meetings added by hand
 const PAGE = 1000; // Supabase returns at most this many rows per request
 const SYNC_ALERT = 'calendar_sync';
 
@@ -102,9 +102,10 @@ const sameTitle = title => String(title || '').trim().toLowerCase();
  * that title, else words from the person's own projects. Nothing leaves the server.
  */
 async function projectChooser(ownerUid) {
-  const [projects, settled] = await Promise.all([
+  const [projects, settled, sureFrom] = await Promise.all([
     Project.find({ ownerUid, status: { $ne: 'Archived' } }).select('name code description').lean(),
     readAll(() => supabase.from('meetings').select('id,title,ai_project').eq('user_id', ownerUid).eq('requires_human_review', false)),
+    reviewBelow(ownerUid),
   ]);
   const names = new Set(projects.map(project => project.name));
   const before = new Map();
@@ -117,7 +118,7 @@ async function projectChooser(ownerUid) {
     const known = before.get(sameTitle(title));
     if (known) return { ai_project: known, ai_confidence: 95, requires_human_review: false };
     const guess = fallbackClassifyMeeting(title, '', projects);
-    return { ai_project: guess.project_name, ai_confidence: guess.confidence_score, requires_human_review: guess.confidence_score < REVIEW_BELOW };
+    return { ai_project: guess.project_name, ai_confidence: guess.confidence_score, requires_human_review: guess.confidence_score < sureFrom };
   };
 }
 

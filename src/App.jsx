@@ -8,22 +8,23 @@ import Navbar from './Navbar.jsx';
 import ToastHost from './ui/ToastHost.jsx';
 import ProtectedRoute from './components/ProtectedRoute.jsx';
 import SiteIntro from './components/SiteIntro.jsx';
-import LoginDashboard from './pages/LoginDashboard.jsx';
-import GitHubAuthRedirect from './pages/GitHubAuthRedirect.jsx';
+import SignIn from './account/SignIn.jsx';
+import { useAppliedAppearance } from './utils/appearance.js';
 
 const LandingPage = lazy(() => import('./LandingPage.jsx'));
 const RecruiterDashboard = lazy(() => import('./pages/RecruiterDashboard.jsx'));
 const StudentPortal = lazy(() => import('./pages/StudentPortal.jsx'));
 const AnalyticsEngine = lazy(() => import('./pages/AnalyticsEngine.jsx'));
 const Welcome = lazy(() => import('./pages/Welcome.jsx'));
-const PrivacyPolicy = lazy(() => import('./pages/PrivacyPolicy.jsx'));
-const TermsOfService = lazy(() => import('./pages/TermsOfService.jsx'));
+const NewPassword = lazy(() => import('./account/NewPassword.jsx'));
+const PrivacyPolicy = lazy(() => import('./account/PrivacyPolicy.jsx'));
+const TermsOfService = lazy(() => import('./account/TermsOfService.jsx'));
 const PublicFormView = lazy(() => import('./pages/PublicFormView.jsx'));
 const UnsubscribeView = lazy(() => import('./pages/UnsubscribeView.jsx'));
 // Development and browser tests only; a normal build leaves the page out.
 const DevUi = import.meta.env.DEV || import.meta.env.MODE === 'e2e' ? lazy(() => import('./ui/DevUi.jsx')) : null;
 
-const noNavbar = ['/welcome', '/login', '/auth/github', '/unsubscribe'];
+const noNavbar = ['/welcome', '/login', '/reset-password', '/privacy', '/terms', '/unsubscribe'];
 const noNavbarUnder = ['/dashboard', '/form/', '/dev/'];
 
 export default function App() {
@@ -43,6 +44,7 @@ export default function App() {
     }
   });
 
+  useAppliedAppearance(pathname);
   const signedIn = user && authReady;
   const toLogin = () => navigate('/login');
   const landing = <LandingPage onStartDashboard={toLogin} loading={loading} apiError={apiError} onClearError={session.clearError} />;
@@ -62,16 +64,13 @@ export default function App() {
           <Route path="/" element={signedIn ? <Navigate to="/dashboard" replace /> : landing} />
           <Route path="/security" element={landing} />
           <Route path="/login" element={signedIn ? <Navigate to="/dashboard" replace /> : (
-            <LoginDashboard
-              onGoogleLogin={session.loginGoogle}
-              onEmailLogin={session.loginEmail}
-              onEmailSignUp={session.signUpEmail}
-              onDemoMode={session.enterDemoMode}
-              error={apiError}
-              loading={loading}
+            <SignIn
+              onGoogle={session.loginGoogle} onGitHub={session.loginGitHub}
+              onSignIn={session.loginEmail} onSignUp={session.signUpEmail}
+              onClearError={session.clearError} error={apiError} loading={loading}
             />
           )} />
-          <Route path="/auth/github" element={<GitHubAuthRedirect onCompleteLogin={session.loginGitHub} loading={loading} />} />
+          <Route path="/reset-password" element={<NewPassword user={user} authReady={authReady} />} />
           <Route path="/welcome" element={<Welcome onStartDashboard={toLogin} />} />
           <Route path="/recruiter-flow" element={guarded(<RecruiterDashboard />)} />
           <Route path="/recruiter" element={guarded(<RecruiterDashboard />)} />
@@ -84,7 +83,7 @@ export default function App() {
           {DevUi && <Route path="/dev/ui" element={<DevUi />} />}
           {/* The frame waits for the sign-in check itself, so it is there from the first moment. */}
           <Route path="/dashboard/*" element={authReady && !user
-            ? <Navigate to="/" state={{ from: pathname }} replace />
+            ? <Navigate to={apiError ? '/login' : '/'} state={{ from: pathname }} replace />
             : <Frame session={session} data={data} />} />
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>

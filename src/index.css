@@ -13,7 +13,7 @@
 
   --color-cyan: var(--ink);
   --color-cyan-dim: var(--ink-2);
-  --color-cyan-glow: rgba(20, 20, 20, 0.14);
+  --color-cyan-glow: color-mix(in srgb, var(--ink) 14%, transparent);
   --color-blue: var(--ink);
   --color-purple: var(--ink-2);
   --color-pink: var(--bad-bright);
@@ -31,7 +31,7 @@
   --chart-orange-glow: rgba(249, 115, 22, 0.2);
 
   --transition-smooth: all var(--motion-panel) var(--ease);
-  --shadow-glow-cyan: 0 0 15px rgba(20, 20, 20, 0.14);
+  --shadow-glow-cyan: 0 0 15px color-mix(in srgb, var(--ink) 14%, transparent);
   --shadow-card: var(--shadow-raised);
 }
 

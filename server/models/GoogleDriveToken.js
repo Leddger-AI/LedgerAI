@@ -23,6 +23,8 @@ const GoogleDriveTokenSchema = new mongoose.Schema({
     type: Date,
     default: null,
   },
+  // When a file was last saved to this Drive.
+  lastSavedAt: { type: Date, default: null },
   connectedAt: {
     type: Date,
     default: Date.now,

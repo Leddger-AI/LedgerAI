@@ -18,6 +18,10 @@ export const USERS = {
   'email@e2e.test': { id: 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb', password: 'email-pass' },
   'insights@e2e.test': { id: 'cccccccc-cccc-4ccc-8ccc-cccccccccccc', password: 'insights-pass' },
   'knowledge@e2e.test': { id: 'dddddddd-dddd-4ddd-8ddd-dddddddddddd', password: 'knowledge-pass' },
+  'settings@e2e.test': { id: 'eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee', password: 'settings-pass' },
+  'leaving@e2e.test': { id: 'ffffffff-ffff-4fff-8fff-ffffffffffff', password: 'leaving-pass' },
+  'goodbye@e2e.test': { id: 'abababab-abab-4bab-8bab-abababababab', password: 'goodbye-pass' },
+  'unconfirmed@e2e.test': { id: '12121212-1212-4212-8212-121212121212', password: 'unconfirmed-pass', unconfirmed: true },
   'frame@e2e.test': { id: '66666666-6666-4666-8666-666666666666', password: 'frame-pass' },
 };
 
@@ -39,7 +43,8 @@ const b64 = (o) => Buffer.from(JSON.stringify(o)).toString('base64url');
 const publicUser = (email) => ({
   id: USERS[email].id, aud: 'authenticated', role: 'authenticated', email, email_confirmed_at: '2026-01-01T00:00:00Z',
   user_metadata: { full_name: email.split('@')[0] }, app_metadata: { provider: 'email' },
-  identities: [], created_at: '2026-01-01T00:00:00Z',
+  identities: [{ id: email, identity_id: `email-${USERS[email].id}`, user_id: USERS[email].id, provider: 'email', identity_data: { email }, last_sign_in_at: now() }],
+  created_at: '2026-01-01T00:00:00Z',
 });
 const sessionFor = (email) => {
   const exp = Math.floor(Date.now() / 1000) + 3600;
@@ -117,12 +122,30 @@ function handleAuth(req, url, body) {
       const email = String(body.refresh_token).replace('refresh:', '');
       return USERS[email] ? [200, sessionFor(email)] : [400, { error_code: 'refresh_token_not_found', msg: 'Invalid Refresh Token' }];
     }
+    if (USERS[body.email]?.unconfirmed) return [400, { error_code: 'email_not_confirmed', msg: 'Email not confirmed' }];
     return USERS[body.email]?.password === body.password
       ? [200, sessionFor(body.email)]
       : [400, { error_code: 'invalid_credentials', msg: 'Invalid login credentials' }];
   }
+  // Like the real one: the same answer whether or not the address has an account.
+  if (path === '/recover' || path === '/resend') return [200, {}];
+  if (path === '/signup') {
+    if (USERS[body.email]) return [422, { error_code: 'user_already_exists', msg: 'User already registered' }];
+    return [200, { id: randomUUID(), aud: 'authenticated', email: body.email, confirmation_sent_at: now(), identities: [] }];
+  }
+  // The end of the link in a "reset password" email.
+  if (path === '/e2e/recovery-link') {
+    const { access_token, refresh_token, expires_in, expires_at } = sessionFor(url.searchParams.get('email'));
+    return [200, { hash: new URLSearchParams({ access_token, refresh_token, expires_in, expires_at, token_type: 'bearer', type: 'recovery' }).toString() }];
+  }
+  if (path.startsWith('/admin/users/') && req.method === 'DELETE') {
+    const email = Object.keys(USERS).find((one) => USERS[one].id === path.split('/').pop());
+    delete USERS[email];
+    return [200, {}];
+  }
   if (path === '/user') {
     const user = userFromToken(req.headers.authorization);
+    if (user && req.method === 'PUT') USERS[user.email].password = body.password;
     return user ? [200, user] : [401, { msg: 'invalid JWT' }];
   }
   if (path === '/logout') return [204, null];

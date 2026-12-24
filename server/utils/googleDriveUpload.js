@@ -1,4 +1,5 @@
 const { Readable } = require('stream');
+const GoogleDriveToken = require('../models/GoogleDriveToken');
 const { getValidAccessToken } = require('./googleDriveOAuth');
 
 function getDriveClient(accessToken) {
@@ -30,6 +31,7 @@ async function uploadToDrive(ownerUid, content, filename, mimeType, convertToShe
     fields: 'id,webViewLink,name',
   });
 
+  await GoogleDriveToken.updateOne({ ownerUid }, { lastSavedAt: new Date() }).catch(() => {});
   return {
     id: file.data.id,
     name: file.data.name,

@@ -10,8 +10,8 @@ test('a wrong password is refused with a clear message', async ({ page }) => {
   await page.goto('/login');
   await page.getByLabel('Email').fill(OWNER.email);
   await page.getByLabel('Password').fill('not-the-password');
-  await page.getByRole('button', { name: 'Sign In with Email' }).click();
-  await expect(page.getByRole('alert')).toContainText('Invalid login credentials');
+  await page.getByRole('button', { name: 'Sign in', exact: true }).click();
+  await expect(page.getByRole('alert')).toContainText('The email address or the password is not right.');
   await expect(page).toHaveURL(/\/login$/);
 });
 
