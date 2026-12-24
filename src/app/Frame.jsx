@@ -77,7 +77,7 @@ export default function Frame({ session, data }) {
     <div className="frame">
       <a className="frame-skip" href="#page" onClick={(e) => { e.preventDefault(); main.current.focus(); }}>Skip to the page</a>
       <Sidebar page={page} user={user} alerts={data.activeAlerts} onSearch={() => setSearching(true)} />
-      <PhoneMenu page={page} alerts={data.activeAlerts} onSearch={() => setSearching(true)} />
+      <PhoneMenu page={page} user={user} alerts={data.activeAlerts} onSearch={() => setSearching(true)} />
       <main id="page" ref={main} tabIndex={-1} aria-label={title} className="dashboard-viewport">
         {!waiting && page?.needsData && data.failed && (
           <div role="alert" className="frame-notice">
@@ -87,7 +87,7 @@ export default function Frame({ session, data }) {
         )}
         <Suspense fallback={<PageSkeleton page={page} />}>{content}</Suspense>
       </main>
-      {searching && <SearchDialog onClose={() => setSearching(false)} />}
+      {searching && <SearchDialog user={user} onClose={() => setSearching(false)} />}
     </div>
   );
 }

@@ -9,6 +9,7 @@ const express = require('express');
 const mongoose = require('mongoose');
 const cors = require('cors');
 const verifyToken = require('./middleware/auth');
+const { isAdmin } = require('./middleware/admin');
 const supabase = require('./supabaseClient');
 const Spreadsheet = require('./models/Spreadsheet');
 const EmailDraft = require('./models/EmailDraft');
@@ -2646,6 +2647,7 @@ app.get('/api/user/profile', verifyToken, async (req, res) => {
       timezone: profile?.timezone || null,
       departments: profile?.departments || [],
       role: profile?.role || 'owner',
+      is_admin: isAdmin(req.user),
     });
   } catch (error) {
     console.error('Error fetching profile:', error);

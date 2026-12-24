@@ -63,6 +63,7 @@ textarea.ui-input { min-height: 96px; resize: vertical; }
 .ui-page-text { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); margin-top: var(--space-1); font-size: var(--text-14); color: var(--ink-2); }
 .ui-card { padding: var(--space-5); border: 1px solid var(--line); border-radius: var(--radius-card); background: var(--surface); }
 .ui-card-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-3); margin-bottom: var(--space-4); }
+.ui-card-head .ui-link { font-size: var(--text-14); }
 .ui-card-title { font-size: var(--text-16); font-weight: 600; line-height: 1.4; color: var(--ink); }
 .ui-stat { display: grid; gap: var(--space-1); }
 .ui-stat-label { font-size: var(--text-13); color: var(--ink-2); }

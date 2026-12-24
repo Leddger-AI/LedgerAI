@@ -1,4 +1,5 @@
 const { v4: uuidv4 } = require('uuid');
+const { requireAdmin } = require('../middleware/admin');
 
 /**
  * Main Command Center (Parent Orchestrator).
@@ -88,11 +89,14 @@ class MainCommandCenter {
       app.use(sub.router);
     }
 
-    app.get('/api/command-center/overview', verifyToken, (req, res) => {
+    // These show everyone's requests, so only an admin may read them.
+    app.use('/api/command-center', verifyToken, requireAdmin);
+
+    app.get('/api/command-center/overview', (req, res) => {
       res.json(this.getOverview());
     });
 
-    app.get('/api/command-center/tasks', verifyToken, (req, res) => {
+    app.get('/api/command-center/tasks', (req, res) => {
       const { domain, status, limit = 30 } = req.query;
       let tasks = this.recentTasks;
       if (domain) tasks = tasks.filter((t) => t.domain === domain);
@@ -100,7 +104,7 @@ class MainCommandCenter {
       res.json({ tasks: tasks.slice(0, Math.min(100, Number(limit) || 30)) });
     });
 
-    app.post('/api/command-center/research', verifyToken, async (req, res) => {
+    app.post('/api/command-center/research', async (req, res) => {
       try {
         const results = await this.runMultiDomainResearch(req.user.uid);
         res.json({

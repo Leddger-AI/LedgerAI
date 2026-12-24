@@ -1,16 +1,7 @@
 // The menu, the search box, and what is shown while a page is on its way.
 import { test, expect } from '@playwright/test';
-import { API_URL, FRAME, signIn, watchProblems } from './helpers.js';
+import { API_URL, FRAME, api, signIn, watchProblems } from './helpers.js';
 
-const api = async (page, path, data, method = 'post') => {
-  const token = await page.evaluate(() => {
-    const key = Object.keys(localStorage).find((k) => k.endsWith('-auth-token'));
-    return JSON.parse(localStorage.getItem(key)).access_token;
-  });
-  const res = await page.request[method](`${API_URL}/api${path}`, { headers: { Authorization: `Bearer ${token}` }, data });
-  expect(res.ok(), path).toBe(true);
-  return res.json();
-};
 // Inside the search box only: a page can have lists of its own.
 const options = (page, filter) => page.getByRole('listbox', { name: 'Results' }).getByRole('option', filter);
 const search = (page) => page.getByRole('combobox', { name: /Search pages/ });

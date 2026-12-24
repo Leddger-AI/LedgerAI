@@ -51,7 +51,7 @@ export default function Sidebar({ page, user, alerts, onSearch }) {
       </button>
 
       <nav className="frame-nav" aria-label="Main">
-        {pagesIn('Today').map(link)}
+        {pagesIn('Today', user).map(link)}
         {GROUPS.slice(1).map(({ id, icon: Icon }) => (
           <div key={id} className={id === 'Settings' ? 'frame-group frame-group-last' : 'frame-group'}>
             <button
@@ -67,7 +67,7 @@ export default function Sidebar({ page, user, alerts, onSearch }) {
               <ChevronDown size={14} aria-hidden="true" className="frame-chevron" />
             </button>
             <div id={`menu-${id}`} className="frame-sub" hidden={open !== id}>
-              {pagesIn(id).map(link)}
+              {pagesIn(id, user).map(link)}
             </div>
           </div>
         ))}

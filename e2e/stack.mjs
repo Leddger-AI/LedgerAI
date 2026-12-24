@@ -47,6 +47,7 @@ run(process.execPath, ['index.js'], {
     FRONTEND_URL: webUrl,
     CORS_ORIGINS: webUrl,
     PUBLIC_API_URL: apiUrl,
+    ADMIN_EMAILS: 'pages@e2e.test',
     // Only used by the calendar connection; ignored in production.
     GOOGLE_CLIENT_ID: 'e2e-client', GOOGLE_CLIENT_SECRET: 'e2e-secret', TEST_GOOGLE_URL: `http://127.0.0.1:${GOOGLE_PORT}`,
     GOOGLE_CALENDAR_REDIRECT_URI: `${apiUrl}/api/google-calendar/callback`,

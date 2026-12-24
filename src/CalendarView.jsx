@@ -1,10 +1,12 @@
 import { useState, useEffect, useMemo } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { Calendar as CalendarIcon, Clock, Plus, X, ChevronLeft, ChevronRight, Users, Loader2, AlertTriangle } from 'lucide-react';
 import { getAuthToken } from './supabaseAuth';
 import CalendarConnection from './components/CalendarConnection.jsx';
 import './pages/HomePages.css';
 import './CalendarView.css';
 import { PageHeader } from './ui';
+import { parseDay } from './app/meetingTime.js';
 
 const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000';
 const WEEKDAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
@@ -27,8 +29,10 @@ const colorFor = (name = '') => {
  */
 export default function CalendarView({ meetings = [], onAddMeeting, onMeetingsChanged }) {
   const today = new Date();
-  const [viewDate, setViewDate] = useState(() => new Date(today.getFullYear(), today.getMonth(), 1));
-  const [selectedDay, setSelectedDay] = useState(null);
+  // Today and Time overview link here with the day to show.
+  const wanted = parseDay(useSearchParams()[0].get('day'));
+  const [viewDate, setViewDate] = useState(() => new Date((wanted || today).getFullYear(), (wanted || today).getMonth(), 1));
+  const [selectedDay, setSelectedDay] = useState(wanted ? wanted.getDate() : null);
   const [showForm, setShowForm] = useState(false);
   const [projects, setProjects] = useState([]);
   const [saving, setSaving] = useState(false);

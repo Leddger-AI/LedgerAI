@@ -27,7 +27,7 @@ function normalizeUser(rawUser) {
 
 function keepCurrentAvatar(previous, rawUser) {
   const normalized = normalizeUser(rawUser);
-  if (previous?.id === normalized?.id) normalized.photoURL = previous.photoURL;
+  if (previous?.id === normalized?.id) Object.assign(normalized, { photoURL: previous.photoURL, isAdmin: previous.isAdmin });
   return normalized;
 }
 
@@ -90,7 +90,7 @@ export default function useSession(data) {
       if (!res.ok) return;
       const data = await res.json().catch(() => ({}));
       if (data && Object.hasOwn(data, 'avatar_url') && generation === avatarChangeGenerationRef.current) {
-        setUser((prev) => (prev && prev.id === userId ? { ...prev, photoURL: data.avatar_url || null } : prev));
+        setUser((prev) => (prev && prev.id === userId ? { ...prev, photoURL: data.avatar_url || null, isAdmin: data.is_admin === true } : prev));
       }
     } catch (_) { /* avatar is optional — never break auth */ }
   }, []);

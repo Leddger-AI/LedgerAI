@@ -3,12 +3,12 @@ import { useNavigate } from 'react-router-dom';
 import { Search } from 'lucide-react';
 import { getAuthToken } from '../supabaseAuth';
 import { Dialog } from '../ui';
-import { PAGES } from './pageList.js';
+import { pagesFor } from './pageList.js';
 
 const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000';
 const MOST_PER_KIND = 6;
 
-const pageItems = PAGES.map((p) => ({
+const pageItems = (user) => pagesFor(user).map((p) => ({
   kind: 'Pages', key: p.id, name: p.label, note: p.group === p.label ? '' : p.group, also: p.also, to: p.path,
 }));
 
@@ -58,7 +58,7 @@ function find(items, typed) {
 }
 
 /** Opens any page, project, candidate or form by typing part of its name. */
-export default function SearchDialog({ onClose }) {
+export default function SearchDialog({ user, onClose }) {
   const navigate = useNavigate();
   const id = useId();
   const listRef = useRef(null);
@@ -87,7 +87,7 @@ export default function SearchDialog({ onClose }) {
     return () => { live = false; };
   }, []);
 
-  const results = find([...pageItems, ...records], typed);
+  const results = find([...pageItems(user), ...records], typed);
   const current = Math.min(chosen, results.length - 1);
 
   useEffect(() => {
