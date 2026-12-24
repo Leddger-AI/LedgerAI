@@ -126,7 +126,7 @@ test('the queue works by keyboard alone, and decisions can be undone', async ({ 
   await page.goto('/dashboard/projects');
   await expect(main(page).getByRole('row').filter({ hasText: 'Beacon' }).getByRole('cell').nth(1)).toHaveText('2.5 h');
   await page.goto('/dashboard/reports');
-  await main(page).locator('select').filter({ hasText: 'All Time' }).selectOption('All Time');
+  await main(page).getByLabel('Period').selectOption('All meetings');
   await expect(main(page)).toContainText('Beacon 25%, Harbour 75%');
 
   // The last one: focus goes to the title, and Z still works from there.
