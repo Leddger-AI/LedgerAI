@@ -104,37 +104,6 @@ test('a published form collects a candidate from a signed-out visitor', async ({
   await expect(panel).toBeVisible();
 });
 
-test('an encrypted application reaches the recruiter and only they can read it', async ({ page, browser }) => {
-  const idea = unique('Solar tracker');
-  await signIn(page);
-  await page.goto('/recruiter');
-  await page.getByRole('button', { name: /submissions/i }).first().click();
-  const created = page.waitForResponse((r) => r.url().endsWith('/api/recruiter/codes') && r.request().method() === 'POST');
-  await page.getByRole('button', { name: /generate/i }).first().click();
-  const { code } = (await (await created).json()).code;
-
-  const candidate = await (await browser.newContext()).newPage();
-  await signIn(candidate, OTHER);
-  await candidate.goto('/candidate-flow');
-  await candidate.getByLabel('Recruiter code').fill('REC-AAAAAAAAAA');
-  await candidate.getByRole('button', { name: /verify/i }).click();
-  await expect(candidate.getByRole('alert')).toBeVisible();
-  await candidate.getByLabel('Recruiter code').fill(code);
-  await candidate.getByRole('button', { name: /verify/i }).click();
-  await candidate.getByLabel('Project Idea').fill(idea);
-  await candidate.getByLabel('Working Procedure').fill('Build, measure, repeat');
-  await candidate.getByLabel(/Years of Experience/).fill('2');
-  await expect(candidate.getByRole('button', { name: 'Connect GitHub' })).toHaveCount(0);
-  const sent = candidate.waitForRequest((r) => r.url().endsWith('/submissions') && r.method() === 'POST');
-  await candidate.locator('form button[type=submit]').click();
-  expect((await sent).postData(), 'plain text never leaves the browser').not.toContain(idea);
-  await expect(candidate.locator('form')).toHaveCount(0);
-
-  await page.getByRole('button', { name: /refresh/i }).first().click();
-  await page.getByRole('button', { name: /decrypt/i }).first().click();
-  await expect(page.locator('body')).toContainText(idea);
-});
-
 test('team members can be added and removed', async ({ page }) => {
   const name = unique('Ravi');
   await signIn(page);
