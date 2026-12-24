@@ -2,7 +2,7 @@
 
 **Goal:** A visitor understands the product in five seconds and sees the real thing.
 
-**Status:** not started
+**Status:** draft ready, 24 December 2026. The owner approves text and layout before it is built.
 
 ## Research behind it
 
@@ -10,6 +10,14 @@
 - [Scout Motors (Awwwards E-commerce of the Year 2025)](https://www.scoutmotors.com): One headline and one action per screen.
 - [Lando Norris (Awwwards Site of the Year 2025)](https://landonorris.com): One accent colour, single emphasised words.
 - [Cal.com](https://cal.com): Real interface pieces inside the headline.
+- [Nielsen Norman Group, homepage principles](https://www.nngroup.com/articles/homepage-design-principles/): Say who you are and what you do instead of a welcome text. So the headline names the two jobs, and Welcome goes.
+- [Nielsen Norman Group, scrolling and attention](https://www.nngroup.com/articles/scrolling-and-attention/) (2018): People spent about 57% of their viewing time above the fold and 74% in the first two screens. So the product itself is visible on the first screen.
+- [Nielsen Norman Group, illusion of completeness](https://www.nngroup.com/articles/illusion-of-completeness/): Something from below must show at the bottom edge, or people do not scroll. So the picture is cut by the edge of the screen.
+- [web.dev, rendering on the web](https://web.dev/articles/rendering-on-the-web) and [client-side rendering](https://web.dev/articles/client-side-rendering-of-html-and-interactivity): A page made when the site is built paints sooner than one made by a script. [Chrome, image priority](https://developer.chrome.com/docs/modern-web-guidance/guides/performance/optimize-image-priority): The largest picture must be found in the page itself, with high priority.
+- [LinkedIn, shareable pages](https://www.linkedin.com/help/linkedin/answer/46687): Title, description, address and a picture of at least 1200 x 627 are needed for a good link preview.
+- [GitHub, licensing a repository](https://docs.github.com/en/repositories/managing-your-repositorys-settings-and-features/customizing-your-repository/licensing-a-repository) and [Choose a License](https://choosealicense.com/no-permission/): Without a licence nobody may use, change or share the code, even when everybody can read it.
+
+What was looked for and not found: a study that compares screenshots with drawings on a first screen, and a 2026 award for a product page like this one. The choice for real screenshots follows the rule "real or absent" in [04](../04-design-direction.md).
 
 ## Pages
 
@@ -17,6 +25,61 @@
 |:--|:--|:--|
 | [Landing](../screenshots/landing.webp) `/` | Tours advertise features that do not exist (see 02-real-data-audit). 7 font families, 25 text colours, 18 text sizes. 1.7 MB of images. An intro of about 6-7 s plays first. | One honest story: what it does, real product screens, one call to action |
 | [Welcome](../screenshots/welcome.webp) `/welcome` | Dark theme that matches nothing else; calls the product "Ledger AI" | Folded into landing, or restyled in the shared theme |
+
+## Measured before
+
+The live page on 24 December 2026, three runs that differed by at most 0.1 s. Simulated phone: 1.6 Mbit/s, 150 ms delay, processor four times slower.
+
+| | Today | Goal |
+|:--|--:|--:|
+| Headline can be read | 10.2 s | under 2.5 s |
+| All files | 1,804 KB | under 700 KB |
+| Pictures | 856 KB | under 300 KB |
+| Opening video, loaded and prepared | 653 KB | 0 |
+
+The usual measure, "largest contentful paint", says 3.2 s today. It counts the opening video as content, so the page looks faster in it than it is.
+
+## The draft
+
+[Part 1](../screenshots/phase-12-draft-1.webp), [part 2](../screenshots/phase-12-draft-2.webp), [phone](../screenshots/phase-12-draft-phone.webp). The pictures of the product are real screens of LedgerAI with example data, and the page says so. There is one set for computers (173 KB together) and one for phones (115 KB); a visitor loads one of them.
+
+| Part | What it says | Idea behind it |
+|:--|:--|:--|
+| First screen | "One ledger for your team's time and hiring." | One promise, one button, the product below it |
+| The sum | "A one-hour meeting with six people takes six hours." | The one idea that makes LedgerAI different, shown as a page of a ledger |
+| Three jobs | Time, candidates, email | Three facts for each, beside the real screen |
+| Private applications | A box to type in. Beside it stands what the server would get | The built page will use the encryption code of the product itself, so it shows the claim instead of only saying it |
+| The code | Who built it, with what, and how it is checked | For people who want to look inside |
+| End | "Start with this week's meetings." | The same one button |
+
+**Other headlines:** "See where your team's time goes." (clearer, but leaves out hiring) or "Meetings, hiring and email in one honest ledger." (complete, but longer).
+
+**What goes:** the opening animation, the four tours, the wall where visitors add their GitHub name (nobody is on it), the Welcome page, the paper texture, and the videos in `public/`. `/welcome` leads to `/`, and `/security` to the part about private applications.
+
+**Two things people do not see:** the page is made when the site is built, so the text is there before any script. And it wakes the server, which sleeps when nobody uses it, so that signing in does not wait as long.
+
+### Each claim and where it works
+
+| The page says | Page in LedgerAI | Code |
+|:--|:--|:--|
+| Length times people, for every meeting | Time overview | `server/utils/meetingCost.js` |
+| Import from Google Calendar, read only | Calendar, Integrations | `server/utils/googleCalendar.js` (`calendar.events.readonly`) |
+| Suggests a project, you decide | Attribution queue | `server/utils/aiClassifier.js` |
+| Alert before a project goes over | Time budgets, Alerts | `server/utils/budgetAlerts.js` (at 80% and 100%) |
+| Everybody who applies appears on the board | Forms, Sourcing | `server/application_candidate_migration.sql` |
+| Video room and calendar invitation | Interviews | `server/utils/icsInvite.js` |
+| Where people drop out | Recruiting analysis | `server/utils/recruitingFunnel.js` |
+| Columns of a file become personal details | Emails, step People | `src/email/people.js` |
+| See the email of any person, send a test | Emails, step Review | `src/email/ReviewStep.jsx` |
+| Result for each address, send again | Sent | `src/pages/SentPage.jsx` |
+| Encrypted in the browser, one key | Private applications | `src/utils/portalCrypto.js` |
+| More than 600 tests on every change | GitHub Actions | `.github/workflows/ci.yml` (462 and 151 on 24 December 2026) |
+
+### For the owner to decide
+
+1. Are text and layout approved?
+2. **"Free and open source" is not true yet.** The code is public, but the repository has no licence. Either a licence is added, for example MIT, which needs the yes of everybody who wrote code. Or the page says "free, and the code is public".
+3. Which names stand under "Built by"? The draft uses the names from the history of the code.
 
 ## Work
 
