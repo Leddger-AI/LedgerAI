@@ -25,7 +25,6 @@
     "@fortune-sheet/react": "^1.0.4",
     "@supabase/supabase-js": "^2.112.2",
     "dompurify": "^3.4.15",
-    "framer-motion": "^12.40.0",
     "lucide-react": "^1.18.0",
     "luckyexcel": "^1.0.1",
     "papaparse": "^5.5.3",

@@ -141,10 +141,6 @@ const mongoConnectPromise = mongoose.connect(MONGODB_URI)
 .then(() => console.log('✅ MongoDB connection established via Mongoose'))
 .catch(err => console.error('❌ Failed to connect to MongoDB', err));
 
-mongoConnectPromise
-  .then(() => mongoose.connection.readyState === 1 && removeTestContributor(Collaborator))
-  .catch(err => console.error('Could not remove the test contributor:', err.message));
-
 let emailWorkerReconciled = false;
 
 // ==========================================
@@ -152,6 +148,9 @@ let emailWorkerReconciled = false;
 // ==========================================
 
 const { pingSupabase } = require('./utils/supabaseKeepAlive');
+
+// The front page calls this so that a server that sleeps is awake when somebody signs in.
+app.get('/api/awake', (_req, res) => res.sendStatus(204));
 
 app.get('/api/email/worker-health', (req, res) => {
   const ready = mongoose.connection.readyState === 1 && isAgendaReady() && emailWorkerReconciled;
@@ -3510,8 +3509,6 @@ const TeamMember = require('./models/TeamMember');
 const Interview = require('./models/Interview');
 const CandidateNote = require('./models/CandidateNote');
 const { meetingsHeld, measureTeam, attendedBy } = require('./utils/teamHours');
-const Collaborator = require('./models/Collaborator');
-const { isTestContributor, removeTestContributor } = require('./utils/testContributor');
 const { generateJitsiRoomUrl, buildInterviewIcs } = require('./utils/icsInvite');
 
 // ==========================================
@@ -3909,68 +3906,6 @@ app.get('/api/interviews/:id/ics', verifyToken, async (req, res) => {
   } catch (error) {
     console.error('Error generating .ics:', error);
     res.status(500).json({ error: 'Failed to generate .ics file' });
-  }
-});
-
-// ==========================================
-// OPEN-SOURCE COLLABORATOR NETWORK (@octokit/rest)
-// ==========================================
-
-app.get('/api/collaborators', async (req, res) => {
-  try {
-    const collaborators = await Collaborator.find({}).sort({ joinedAt: -1 }).limit(30).lean();
-    res.json({ collaborators });
-  } catch (error) {
-    console.error('Error fetching collaborators:', error);
-    res.status(500).json({ error: 'Failed to fetch collaborators' });
-  }
-});
-
-// Public on purpose: the landing page lets any visitor join the open-source
-// contributor wall. Only public GitHub profile data is stored, and each IP
-// may add at most 5 profiles per hour to keep the wall spam-free.
-app.post('/api/collaborators', publicRateLimit({ windowMs: 60 * 60 * 1000, max: 5 }), async (req, res) => {
-  try {
-    const raw = String(req.body.username || '').trim().replace(/^@/, '');
-    if (!raw || !/^[a-zA-Z0-9-]{1,39}$/.test(raw)) {
-      return res.status(400).json({ error: 'Valid GitHub username is required' });
-    }
-    if (isTestContributor(raw)) {
-      return res.status(400).json({ error: "That is GitHub's test account. Enter your own username." });
-    }
-
-    const { Octokit } = await import('@octokit/rest');
-    const octokit = new Octokit(process.env.GITHUB_TOKEN ? { auth: process.env.GITHUB_TOKEN } : {});
-    const { data: ghUser } = await octokit.rest.users.getByUsername({ username: raw });
-    const { data: repos } = await octokit.rest.repos.listForUser({
-      username: raw,
-      sort: 'updated',
-      per_page: 10,
-    });
-
-    const topLanguages = [...new Set(repos.map((r) => r.language).filter(Boolean))].slice(0, 5);
-    const collaborator = await Collaborator.findOneAndUpdate(
-      { username: ghUser.login.toLowerCase() },
-      {
-        username: ghUser.login.toLowerCase(),
-        name: ghUser.name || ghUser.login,
-        avatarUrl: ghUser.avatar_url,
-        profileUrl: ghUser.html_url,
-        bio: ghUser.bio || '',
-        publicRepos: ghUser.public_repos || 0,
-        followers: ghUser.followers || 0,
-        topLanguages,
-      },
-      { upsert: true, new: true, setDefaultsOnInsert: true }
-    );
-
-    res.status(201).json({ collaborator });
-  } catch (error) {
-    if (error.status === 404) {
-      return res.status(404).json({ error: 'GitHub user not found' });
-    }
-    console.error('Error adding collaborator:', error);
-    res.status(500).json({ error: 'Failed to fetch GitHub profile' });
   }
 });
 

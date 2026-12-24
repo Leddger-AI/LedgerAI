@@ -10,10 +10,9 @@ const loadedFonts = (page) => page.evaluate(async () => {
   return [...new Set([...document.fonts].filter((f) => f.status === 'loaded').map((f) => f.family.replace(/"/g, '')))].sort();
 });
 
-for (const path of ['/', '/login', '/welcome', '/privacy', '/terms']) {
+for (const path of ['/', '/login', '/privacy', '/terms']) {
   test(`${path} loads only our two fonts`, async ({ page }) => {
     const problems = watchProblems(page);
-    await page.addInitScript(() => sessionStorage.setItem('led_intro_seen', '1'));
     await page.goto(path);
     await page.waitForLoadState('networkidle');
     const fonts = await loadedFonts(page);

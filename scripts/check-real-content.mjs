@@ -9,7 +9,7 @@ const BANNED = [
   /plagiarism|AI match score|commit pulse|\d+% ?match/i,
   /RLS\s*(<br ?\/>)?\s*ON\b/,
   /military-grade/i,
-  /\bLeddger\b|\bLedger AI\b/, // the product name is LedgerAI
+  /\bLeddger\b(?!-AI\/)|\bLedger AI\b/, // the product name is LedgerAI; the GitHub account is Leddger-AI
 ];
 
 const files = (dir) => readdirSync(dir, { withFileTypes: true }).flatMap((entry) => (

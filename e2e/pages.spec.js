@@ -72,7 +72,6 @@ test('an unknown dashboard address says so instead of showing Today', async ({ p
 for (const [path, text] of Object.entries({
   '/': /ledd?ger/i,
   '/login': 'Continue with Google',
-  '/welcome': /ledd?ger/i,
   '/privacy': /privacy/i,
   '/terms': /terms/i,
 })) {

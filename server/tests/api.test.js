@@ -100,28 +100,17 @@ jest.mock('nodemailer', () => ({
 
 let mongoServer;
 let app;
-let contributorsAfterStart;
 
 beforeAll(async () => {
   mongoServer = await MongoMemoryServer.create();
   const mongoUri = mongoServer.getUri();
   await mongoose.connect(mongoUri);
 
-  const Collaborator = require('../models/Collaborator');
-  await Collaborator.create(['octocat', 'a-real-person'].map((username) => ({
-    username, avatarUrl: 'https://example.com/a.png', profileUrl: `https://example.com/${username}`,
-  })));
-
   // Load the app after mocks are set up, on this test's own database
   process.env.MONGODB_URI = mongoUri;
   app = require('../index.js');
   // Wait for mongoose connection promise in index.js
   await new Promise(resolve => setTimeout(resolve, 500));
-  // The clean-up runs in the background: wait for its result, not for a fixed time.
-  for (let i = 0; i < 100 && await Collaborator.exists({ username: 'octocat' }); i += 1) {
-    await new Promise(resolve => setTimeout(resolve, 100));
-  }
-  contributorsAfterStart = (await Collaborator.find({}).lean()).map((c) => c.username);
 });
 
 afterAll(async () => {
@@ -1636,15 +1625,13 @@ describe('Knowledge Base upload errors', () => {
   });
 });
 
-describe('Contributor wall', () => {
-  test("GitHub's test account cannot be added", async () => {
-    const res = await request(app).post('/api/collaborators').send({ username: '@OctoCat' });
-    expect(res.status).toBe(400);
-    expect(res.body.error).toMatch(/test account/);
+describe('Waking the server', () => {
+  test('the front page can call it without signing in', async () => {
+    expect((await request(app).get('/api/awake')).status).toBe(204);
   });
 
-  test('starting the server removed the test record and nothing else', () => {
-    expect(contributorsAfterStart).toEqual(['a-real-person']);
+  test('visitors can no longer add names', async () => {
+    expect((await request(app).post('/api/collaborators').send({ username: 'someone' })).status).toBe(404);
   });
 });
 
@@ -1658,12 +1645,12 @@ describe('CORS rejection', () => {
   });
 
   test('a listed origin gets the CORS header', async () => {
-    const res = await request(corsApp).get('/api/collaborators').set('Origin', 'http://allowed.test');
+    const res = await request(corsApp).get('/api/awake').set('Origin', 'http://allowed.test');
     expect(res.headers['access-control-allow-origin']).toBe('http://allowed.test');
   });
 
   test('another origin gets a JSON 403, not a 500', async () => {
-    const res = await request(corsApp).get('/api/collaborators').set('Origin', 'http://evil.example');
+    const res = await request(corsApp).get('/api/awake').set('Origin', 'http://evil.example');
     expect(res.status).toBe(403);
     expect(res.body.error).toBe('Origin not allowed');
     expect(res.headers['access-control-allow-origin']).toBeUndefined();

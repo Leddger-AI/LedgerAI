@@ -1,19 +1,16 @@
-import { lazy, Suspense, useState } from 'react';
-import { Navigate, Route, Routes, useLocation, useNavigate } from 'react-router-dom';
+import { lazy, Suspense, useEffect } from 'react';
+import { Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import './App.css';
 import Frame from './app/Frame.jsx';
 import useLedgerData from './app/useLedgerData.js';
 import useSession from './app/useSession.js';
-import Navbar from './Navbar.jsx';
+import LandingPage from './landing/LandingPage.jsx';
 import ToastHost from './ui/ToastHost.jsx';
-import SiteIntro from './components/SiteIntro.jsx';
 import SignIn from './account/SignIn.jsx';
 import { useAppliedAppearance } from './utils/appearance.js';
 import { applyWaiting } from './utils/applyReturn.js';
 
-const LandingPage = lazy(() => import('./LandingPage.jsx'));
 const ApplyPage = lazy(() => import('./pages/ApplyPage.jsx'));
-const Welcome = lazy(() => import('./pages/Welcome.jsx'));
 const NewPassword = lazy(() => import('./account/NewPassword.jsx'));
 const PrivacyPolicy = lazy(() => import('./account/PrivacyPolicy.jsx'));
 const TermsOfService = lazy(() => import('./account/TermsOfService.jsx'));
@@ -22,43 +19,24 @@ const UnsubscribeView = lazy(() => import('./pages/UnsubscribeView.jsx'));
 // Development and browser tests only; a normal build leaves the page out.
 const DevUi = import.meta.env.DEV || import.meta.env.MODE === 'e2e' ? lazy(() => import('./ui/DevUi.jsx')) : null;
 
-const noNavbar = ['/welcome', '/login', '/reset-password', '/privacy', '/terms', '/unsubscribe'];
-const noNavbarUnder = ['/dashboard', '/form/', '/apply', '/dev/'];
 // Pages from before they moved into the dashboard. Links to them are still around.
 const MOVED = { '/recruiter': '/dashboard/applications', '/recruiter-flow': '/dashboard/applications', '/candidate-flow': '/apply', '/analytics': '/dashboard/analysis' };
 
 export default function App() {
   const { pathname } = useLocation();
-  const navigate = useNavigate();
   const data = useLedgerData();
   const session = useSession(data);
   const { user, authReady, loading, apiError } = session;
 
-  // Brand intro: only on the landing page, once per browser session, so
-  // reloads and deep links (dashboard, login, forms) open instantly.
-  const [showIntro, setShowIntro] = useState(() => {
-    try {
-      return window.location.pathname === '/' && sessionStorage.getItem('led_intro_seen') !== '1';
-    } catch {
-      return false;
-    }
-  });
-
   useAppliedAppearance(pathname);
   const signedIn = user && authReady;
-  const toLogin = () => navigate('/login');
-  const landing = <LandingPage onStartDashboard={toLogin} loading={loading} apiError={apiError} onClearError={session.clearError} />;
+  // index.html hides the front page from people who are about to leave it for the dashboard.
+  useEffect(() => { if (authReady && !user) delete document.documentElement.dataset.opening; }, [authReady, user]);
+  const landing = <LandingPage problem={apiError} onClearProblem={session.clearError} />;
   const applying = signedIn && pathname === '/dashboard' && applyWaiting();
 
   return (
     <>
-      {showIntro && !pathname.startsWith('/form/') && (
-        <SiteIntro onDone={() => {
-          try { sessionStorage.setItem('led_intro_seen', '1'); } catch { /* private mode */ }
-          setShowIntro(false);
-        }} />
-      )}
-      {!noNavbar.includes(pathname) && !noNavbarUnder.some((p) => pathname.startsWith(p)) && <Navbar />}
       <Suspense fallback={<div role="status" style={{ minHeight: '100vh' }}><span className="ui-hidden">Opening the page</span></div>}>
         <Routes>
           <Route path="/" element={signedIn ? <Navigate to="/dashboard" replace /> : landing} />
@@ -71,7 +49,6 @@ export default function App() {
             />
           )} />
           <Route path="/reset-password" element={<NewPassword user={user} authReady={authReady} />} />
-          <Route path="/welcome" element={<Welcome onStartDashboard={toLogin} />} />
           {Object.entries(MOVED).map(([from, to]) => <Route key={from} path={from} element={<Navigate to={to} replace />} />)}
           <Route path="/apply/:code?" element={<ApplyPage user={user} authReady={authReady} />} />
           <Route path="/privacy" element={<PrivacyPolicy />} />

@@ -30,8 +30,8 @@ function Toast({ id, text, tone, undo }) {
 /** Rendered in App and in every open dialog; the newest one shows the messages. The regions exist before any message, or screen readers miss the first. */
 export default function ToastHost() {
   const place = useId();
-  const top = useSyncExternalStore(subscribe, topPlace);
-  const all = useSyncExternalStore(subscribe, current);
+  const top = useSyncExternalStore(subscribe, topPlace, topPlace);
+  const all = useSyncExternalStore(subscribe, current, current);
   useEffect(() => addPlace(place), [place]);
   const items = top === place ? all : [];
   const show = (bad) => items.filter((t) => (t.tone === 'bad') === bad).map((t) => <Toast key={t.id} {...t} />);
