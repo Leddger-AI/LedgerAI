@@ -92,11 +92,19 @@ export const signUpWithEmail = async (email, password) => {
   };
 };
 
-/**
- * Sign out the current user.
- */
-export const signOut = async () => {
-  const { error } = await supabase.auth.signOut();
+const orThrow = ({ data, error }) => { if (error) throw error; return data; };
+
+/** Sends a link that leads to /reset-password. The answer is the same whether or not the address has an account. */
+export const requestPasswordReset = async (email) => orThrow(await supabase.auth.resetPasswordForEmail(email, { redirectTo: `${window.location.origin}/dashboard` }));
+
+/** Sends the "confirm your address" email once more. */
+export const resendConfirmation = async (email) => orThrow(await supabase.auth.resend({ type: 'signup', email }));
+
+export const changePassword = async (password) => orThrow(await supabase.auth.updateUser({ password }));
+
+/** Signs out this browser, or every device with 'global'. */
+export const signOut = async (scope = 'local') => {
+  const { error } = await supabase.auth.signOut({ scope });
   if (error) {
     console.error('Sign-out error:', error);
     throw error;

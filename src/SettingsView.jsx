@@ -8,69 +8,23 @@ import SecuritySection from './settings/SecuritySection.jsx';
 import { PageHeader } from './ui';
 import './settings/settings.css';
 
-const TITLES = {
-  profile: 'Profile',
-  departments: 'Departments',
-  email: 'Email accounts',
-  ai: 'AI settings',
-  integrations: 'Integrations',
-  appearance: 'Appearance',
-  security: 'Security',
+const SECTIONS = {
+  profile: ['Profile', 'Who you are in LedgerAI.', ProfileSection],
+  departments: ['Departments', 'The departments you choose from. Changes save at once.', DepartmentsSection],
+  email: ['Email accounts', 'The addresses your emails are sent from.', EmailSection],
+  ai: ['AI settings', 'How suggestions are made, and when you are asked.', AISection],
+  integrations: ['Integrations', 'What LedgerAI is connected to, and when it last worked.', IntegrationsSection],
+  appearance: ['Appearance', 'How LedgerAI looks on this device. Changes show at once.', AppearanceSection],
+  security: ['Security', 'How you sign in, and what happens to your data.', SecuritySection],
 };
 
-function Section({
-  section = 'profile',
-  user,
-  onResetData,
-  onMeetingsChanged,
-  onToggleDemo,
-  demoActive,
-  confidenceThreshold = 60,
-  onUpdateSettings,
-  onLogout,
-  onAvatarChange,
-}) {
-  switch (section) {
-    case 'profile':
-      return <ProfileSection user={user} onAvatarChange={onAvatarChange} />;
-    case 'departments':
-      return <DepartmentsSection />;
-    case 'email':
-      return <EmailSection />;
-    case 'ai':
-      return (
-        <AISection
-          confidenceThreshold={confidenceThreshold}
-          onUpdateSettings={onUpdateSettings}
-        />
-      );
-    case 'integrations':
-      return <IntegrationsSection onMeetingsChanged={onMeetingsChanged} />;
-    case 'appearance':
-      return (
-        <AppearanceSection
-          demoActive={demoActive}
-          onToggleDemo={onToggleDemo}
-        />
-      );
-    case 'security':
-      return (
-        <SecuritySection
-          user={user}
-          onLogout={onLogout}
-          onResetData={onResetData}
-        />
-      );
-    default:
-      return <ProfileSection user={user} onAvatarChange={onAvatarChange} />;
-  }
-}
-
-export default function SettingsView(props) {
+/** One layout for every settings page: a heading, what the page is for, and cards. */
+export default function SettingsView({ section, ...props }) {
+  const [title, description, Section] = SECTIONS[section];
   return (
-    <div className="ui-stack">
-      <PageHeader title={TITLES[props.section]} />
-      <div><Section {...props} /></div>
+    <div className="ui-stack set">
+      <PageHeader title={title} description={description} />
+      <Section {...props} />
     </div>
   );
 }

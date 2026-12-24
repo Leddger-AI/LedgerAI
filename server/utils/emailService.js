@@ -80,13 +80,16 @@ const buildSubmissionEmailHtml = (formTitle, submittedData) => {
   `;
 };
 
-const sendFormSubmissionEmail = async (formTitle, submittedData) => {
+// Goes to the form's owner, from the server's own mailbox. Answers are personal
+// data, so nobody else may get them.
+const sendFormSubmissionEmail = async (formTitle, submittedData, to) => {
+  if (!to || !process.env.GOOGLE_EMAIL) return;
   try {
     const transporter = await createTransporter();
 
     const mailOptions = {
       from: process.env.GOOGLE_EMAIL,
-      to: process.env.GOOGLE_EMAIL,
+      to,
       subject: `New Form Submission: ${formTitle}`,
       html: buildSubmissionEmailHtml(formTitle, submittedData),
     };

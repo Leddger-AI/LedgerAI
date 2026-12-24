@@ -15,6 +15,8 @@ export const FORMS = { email: 'forms@e2e.test', password: 'forms-pass' };
 export const EMAIL = { email: 'email@e2e.test', password: 'email-pass' };
 export const INSIGHTS = { email: 'insights@e2e.test', password: 'insights-pass' };
 export const KNOWLEDGE = { email: 'knowledge@e2e.test', password: 'knowledge-pass' };
+export const SETTINGS = { email: 'settings@e2e.test', password: 'settings-pass' };
+export const LEAVING = { email: 'leaving@e2e.test', password: 'leaving-pass' };
 export const HIRING = { email: 'hiring@e2e.test', password: 'hiring-pass' };
 
 /** An open form of the person signed in on `page`: { id, answer(data) }. */
@@ -44,8 +46,8 @@ const quoted = (text) => Buffer.from(text.replace(/=\r\n/g, '').replace(/=([0-9A
 export async function signIn(page, user = OWNER) {
   await page.goto('/login');
   await page.getByLabel('Email').fill(user.email);
-  await page.getByLabel('Password').fill(user.password);
-  await page.getByRole('button', { name: 'Sign In with Email' }).click();
+  await page.getByLabel('Password', { exact: true }).fill(user.password);
+  await page.getByRole('button', { name: 'Sign in', exact: true }).click();
   await expect(page).toHaveURL(/\/dashboard$/);
   await expect(page.locator('main.dashboard-viewport')).toBeVisible();
 }

@@ -12,7 +12,7 @@ const STATE_MAX_AGE = 10 * 60_000;
 // Tests run against a stand-in for Google. Ignored in production.
 const google = (host, path) => `${(process.env.NODE_ENV !== 'production' && process.env.TEST_GOOGLE_URL) || `https://${host}`}${path}`;
 
-class ReconnectNeeded extends Error {}
+class ReconnectNeeded extends Error { name = 'ReconnectNeeded'; }
 class SyncTokenExpired extends Error {}
 
 const isConfigured = () => Boolean(process.env.GOOGLE_CLIENT_ID && process.env.GOOGLE_CLIENT_SECRET);
@@ -22,30 +22,30 @@ function redirectUri() {
   return `${process.env.SERVER_URL || `http://localhost:${process.env.PORT || 5000}`}/api/google-calendar/callback`;
 }
 
-// Ties the permission page to the person who opened it. "calendar" keeps it from
-// being used for another connection, such as Drive.
-function signState(ownerUid) {
-  const payload = `${Buffer.from(ownerUid).toString('base64url')}.${Date.now()}`;
-  return `${payload}.${hmacHash(`calendar:${payload}`)}`;
+// Ties the permission page to the person who opened it. `kind` keeps it from
+// being used for another connection.
+function signState(ownerUid, kind = 'calendar') {
+  const payload = `${kind}.${Buffer.from(ownerUid).toString('base64url')}.${Date.now()}`;
+  return `${payload}.${hmacHash(`google:${payload}`)}`;
 }
 
-function isStateFor(state, ownerUid) {
-  const [uid, time, signature, ...rest] = String(state || '').split('.');
-  if (!uid || !time || !signature || rest.length) return false;
-  const expected = hmacHash(`calendar:${uid}.${time}`);
+function isStateFor(state, ownerUid, kind = 'calendar') {
+  const [purpose, uid, time, signature, ...rest] = String(state || '').split('.');
+  if (purpose !== kind || !uid || !time || !signature || rest.length) return false;
+  const expected = hmacHash(`google:${kind}.${uid}.${time}`);
   if (signature.length !== expected.length || !crypto.timingSafeEqual(Buffer.from(signature), Buffer.from(expected))) return false;
   return Buffer.from(uid, 'base64url').toString() === ownerUid && Date.now() - Number(time) < STATE_MAX_AGE;
 }
 
-function permissionUrl(ownerUid) {
+function permissionUrl(ownerUid, kind = 'calendar', scopes = SCOPES) {
   return google('accounts.google.com', `/o/oauth2/v2/auth?${new URLSearchParams({
     client_id: process.env.GOOGLE_CLIENT_ID,
     redirect_uri: redirectUri(),
     response_type: 'code',
-    scope: SCOPES.join(' '),
+    scope: scopes.join(' '),
     access_type: 'offline',
     prompt: 'consent',
-    state: signState(ownerUid),
+    state: signState(ownerUid, kind),
   })}`);
 }
 
@@ -140,6 +140,6 @@ async function disconnect(ownerUid) {
 }
 
 module.exports = {
-  ReconnectNeeded, SyncTokenExpired, EVENTS_SCOPE,
+  ReconnectNeeded, SyncTokenExpired, EVENTS_SCOPE, google, redirectUri, tokenRequest, emailFrom,
   isConfigured, signState, isStateFor, permissionUrl, connect, listEvents, disconnect,
 };

@@ -199,7 +199,7 @@ export default function RosterPage() {
       />
       <input ref={picker} type="file" hidden aria-label="Excel or CSV file" accept=".xlsx,.csv" onChange={(e) => { const [picked] = e.target.files; e.target.value = ''; if (picked) replace(() => read(picked)); }} />
       {error && <p role="alert" className="roster-error">{error}</p>}
-      <div ref={frame} className="roster-grid">
+      <div ref={frame} className="roster-grid" data-theme="light">
         <Workbook
           key={version} ref={holdGrid} data={sheets} lang="en" allowEdit showToolbar showFormulaBar showSheetTabs
           toolbarItems={TOOLBAR} cellContextMenu={CELL_MENU} sheetTabContextMenu={TAB_MENU}

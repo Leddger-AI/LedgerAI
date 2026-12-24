@@ -1,5 +1,5 @@
 import { Component } from 'react';
-import '../pages/HomePages.css';
+import '../ui/ui.css';
 
 const RELOADED_AT = 'led_reloaded_at';
 const failedToDownload = (error) => /dynamically imported module|module script|preload CSS/i.test(error?.message || '');
@@ -26,11 +26,11 @@ export default class ErrorScreen extends Component {
   render() {
     if (!this.state.error) return this.props.children;
     return (
-      <main style={{ minHeight: '100dvh', display: 'grid', placeItems: 'center', padding: '16px' }}>
-        <div className="home-card" role="alert" style={{ maxWidth: '420px' }}>
-          <h1 style={{ fontSize: '18px', marginBottom: '8px' }}>This page could not be opened</h1>
-          <p style={{ fontSize: '14px', marginBottom: '16px' }}>{failedToDownload(this.state.error) ? 'Part of it did not download. Check your connection, then reload.' : 'Something went wrong on this page. Reloading usually helps.'}</p>
-          <button type="button" className="home-btn primary" onClick={() => window.location.reload()}>Reload</button>
+      <main style={{ minHeight: '100dvh', display: 'grid', placeItems: 'center', padding: 'var(--space-4)' }}>
+        <div className="ui-card ui-stack" role="alert" style={{ maxWidth: '420px' }}>
+          <h1 className="ui-card-title">This page could not be opened</h1>
+          <p>{failedToDownload(this.state.error) ? 'Part of it did not download. Check your connection, then reload.' : 'Something went wrong on this page. Reloading usually helps.'}</p>
+          <button type="button" className="ui-btn ui-btn-primary" onClick={() => window.location.reload()}>Reload</button>
         </div>
       </main>
     );

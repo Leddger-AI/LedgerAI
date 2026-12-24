@@ -321,7 +321,7 @@ export default function CalendarPage({ meetings, onAddMeeting, onMeetingsChanged
           </>
         )}
       />
-      <div className="ui-card cal-connect"><CalendarConnection onChanged={onMeetingsChanged} /></div>
+      <CalendarConnection onChanged={onMeetingsChanged} />
 
       {isMonth && (
         <div className="cal-two">

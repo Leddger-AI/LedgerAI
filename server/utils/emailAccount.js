@@ -1,4 +1,5 @@
 const { decrypt } = require('./crypto');
+const { connectedTransport, isConnected } = require('./googleSender');
 const { resolveSmtpHost } = require('./smtpHost');
 
 // Some hosts, such as Render's free plan, block the ports that app passwords
@@ -7,6 +8,7 @@ const APP_PASSWORD_REFUSED = 'This server cannot send with app passwords. Connec
 const canSend = (account) => account.authMethod === 'oauth2' || process.env.EMAIL_TRANSPORT !== 'gmail_api';
 
 async function buildTransporterFromAccount(account) {
+  if (isConnected(account)) return connectedTransport(account);
   if (account.authMethod === 'oauth2') {
     const { google } = require('googleapis');
     const OAuth2 = google.auth.OAuth2;
@@ -53,6 +55,14 @@ async function buildTransporterFromAccount(account) {
   }
 }
 
+/** Why a test email did not go out, in words the person can act on. */
+function explainSendError(error) {
+  if (error.name === 'ReconnectNeeded' || /invalid_grant/.test(error.message)) return 'Google no longer accepts this connection. Connect the address again.';
+  if (error.code === 'EAUTH' || [401, 403, 535].includes(error.responseCode)) return 'The mail server refused the sign-in. Check the address and its password or permission.';
+  if (['ETIMEDOUT', 'ECONNECTION', 'ESOCKET', 'ECONNREFUSED', 'EDNS'].includes(error.code)) return 'The mail server could not be reached. Check its name and port.';
+  return `The test email was not sent: ${error.message}`;
+}
+
 async function resolveEmailAccount(EmailAccount, ownerUid, accountId) {
   if (accountId) {
     return EmailAccount.findOne({ _id: accountId, ownerUid });
@@ -61,4 +71,4 @@ async function resolveEmailAccount(EmailAccount, ownerUid, accountId) {
     || await EmailAccount.findOne({ ownerUid }).sort({ createdAt: 1 });
 }
 
-module.exports = { APP_PASSWORD_REFUSED, canSend, buildTransporterFromAccount, resolveEmailAccount };
+module.exports = { APP_PASSWORD_REFUSED, canSend, buildTransporterFromAccount, explainSendError, resolveEmailAccount };

@@ -1,12 +1,14 @@
 // The parts of Google this app uses, held in memory, for tests: the permission
-// page, tokens, the calendar's event list with sync tokens, and Gemini.
+// page, tokens, the calendar's event list with sync tokens, Gmail's sending,
+// the Drive check and Gemini.
 const http = require('node:http');
 
 const EVENTS_SCOPE = 'https://www.googleapis.com/auth/calendar.events.readonly';
 const fresh = () => ({
-  email: 'calendar@example.invalid', scope: EVENTS_SCOPE, pageSize: 2500,
+  email: 'calendar@example.invalid', scope: null, asked: EVENTS_SCOPE, pageSize: 2500,
   events: new Map(), version: 1, oldestToken: 1,
   tokenError: null, calendarStatus: 200, aiAnswers: null,
+  driveStatus: 200, sendStatus: 200, aiKeyStatus: 200, sent: [],
   revoked: [], lists: [], aiRequests: [],
 });
 let state = fresh();
@@ -38,8 +40,9 @@ function listEvents(query) {
 
 function answer(req, url, body) {
   if (url.pathname === '/__set') { setGoogle(JSON.parse(body)); return [200, {}]; }
-  if (url.pathname === '/__state') return [200, { revoked: state.revoked, lists: state.lists, aiRequests: state.aiRequests }];
+  if (url.pathname === '/__state') return [200, { revoked: state.revoked, lists: state.lists, aiRequests: state.aiRequests, sent: state.sent }];
   if (url.pathname === '/o/oauth2/v2/auth') { // as if the person agreed
+    state.asked = url.searchParams.get('scope');
     const back = new URL(url.searchParams.get('redirect_uri'));
     back.search = new URLSearchParams({ code: 'fake-code', state: url.searchParams.get('state') });
     return [302, back.href];
@@ -49,7 +52,7 @@ function answer(req, url, body) {
     const grant = new URLSearchParams(body).get('grant_type');
     const idToken = `x.${Buffer.from(JSON.stringify({ email: state.email })).toString('base64url')}.x`;
     return [200, {
-      access_token: 'fake-access', expires_in: 3600, scope: state.scope,
+      access_token: 'fake-access', expires_in: 3600, scope: state.scope ?? state.asked,
       ...(grant === 'authorization_code' && { refresh_token: 'fake-refresh', id_token: idToken }),
     }];
   }
@@ -60,10 +63,17 @@ function answer(req, url, body) {
     state.lists.push(Object.fromEntries(url.searchParams));
     return listEvents(url.searchParams);
   }
+  if (url.pathname === '/gmail/v1/users/me/messages/send') {
+    if (state.sendStatus !== 200) return [state.sendStatus, { error: { message: 'made to fail' } }];
+    state.sent.push(Buffer.from(JSON.parse(body).raw, 'base64url').toString());
+    return [200, { id: `sent-${state.sent.length}` }];
+  }
+  if (url.pathname === '/drive/v3/about') return [state.driveStatus, { user: { emailAddress: 'drive@example.invalid' } }];
   if (url.pathname.startsWith('/v1beta/models/')) {
     const request = JSON.parse(body);
     state.aiRequests.push({ path: url.pathname, body: request });
     const prompt = request.contents[0].parts[0].text;
+    if (prompt.startsWith('Reply with the word OK')) return state.aiKeyStatus === 200 ? [200, { candidates: [{ content: { parts: [{ text: 'OK' }] } }] }] : [state.aiKeyStatus, {}];
     if (prompt.startsWith('Answer the question')) return answerQuestion(prompt);
     if (!state.aiAnswers) return [500, {}];
     const { projects, meetings } = JSON.parse(request.contents[0].parts[0].text);

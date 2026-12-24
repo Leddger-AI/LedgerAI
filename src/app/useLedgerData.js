@@ -1,11 +1,13 @@
 import { useCallback, useRef, useState } from 'react';
 import { toast } from '../ui';
 import { getAuthToken, refreshAuthToken } from '../supabaseAuth';
+import { withKey } from '../utils/geminiKey.js';
 import { projectLabel } from './meetingTime.js';
 
 const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000';
 
-export const DEMO_TOKEN = 'demo-access-token';
+// Only the local email test signs in with this (src/supabaseAuth.js).
+export const LOCAL_TEST_TOKEN = 'demo-access-token';
 
 const toMeeting = (m, idx) => ({
   id: m.id || idx,
@@ -45,12 +47,12 @@ async function readList(name, token) {
   }
 }
 
-async function send(path, method, body) {
+async function send(path, method, body, headers) {
   const token = await getAuthToken();
-  if (!token || token === DEMO_TOKEN) return null;
+  if (!token || token === LOCAL_TEST_TOKEN) return null;
   return fetch(`${API_BASE_URL}${path}`, {
     method,
-    headers: { Authorization: `Bearer ${token}`, ...(body ? { 'Content-Type': 'application/json' } : {}) },
+    headers: { ...headers, Authorization: `Bearer ${token}`, ...(body ? { 'Content-Type': 'application/json' } : {}) },
     ...(body ? { body: JSON.stringify(body) } : {}),
   });
 }
@@ -59,7 +61,6 @@ async function send(path, method, body) {
 export default function useLedgerData() {
   const [meetings, setMeetings] = useState([]);
   const [alerts, setAlerts] = useState([]);
-  const [confidenceThreshold, setConfidenceThreshold] = useState(60);
 
   const [ready, setReady] = useState(false); // both lists have loaded once
   const [failed, setFailed] = useState(false); // the last load did not work
@@ -75,7 +76,7 @@ export default function useLedgerData() {
 
   /** Loads both lists. Resolves to false when the session has ended. */
   const load = useCallback(async (token) => {
-    if (token === DEMO_TOKEN) {
+    if (token === LOCAL_TEST_TOKEN) {
       setReady(true);
       return true;
     }
@@ -91,12 +92,6 @@ export default function useLedgerData() {
     return true;
   }, []);
 
-  /** Empties the lists on screen; nothing is being loaded. */
-  const showEmpty = useCallback(() => {
-    clear();
-    setReady(true);
-  }, [clear]);
-
   const saveMeeting = async ({ title, startTime, endTime, durationMinutes, attendeesCount, people = [], project, review }) => {
     const res = await send('/api/meetings', 'POST', {
       title,
@@ -107,7 +102,7 @@ export default function useLedgerData() {
       attendees: Array.from({ length: Math.max(attendeesCount, people.length) }, (_, i) => people[i] || { name: `Attendee ${i + 1}` }),
       // A chosen project is final; otherwise the AI suggests one for review
       ...(project ? { aiProject: project, aiConfidence: 100, requiresHumanReview: false } : review ? { requiresHumanReview: true } : {}),
-    });
+    }, withKey());
     if (!res) throw new Error('Sign in to save meetings');
     if (!res.ok) throw new Error('Failed to save meeting');
   };
@@ -173,14 +168,10 @@ export default function useLedgerData() {
     }
   };
 
-  const updateSettings = (settings) => {
-    if (settings.confidenceThreshold !== undefined) setConfidenceThreshold(settings.confidenceThreshold);
-  };
-
   const activeAlerts = alerts.filter((a) => !a.resolved).length;
 
   return {
-    meetings, alerts, activeAlerts, confidenceThreshold, ready, failed,
-    clear, showEmpty, load, saveMeeting, decide, removeMeeting, setAlertResolved, updateSettings,
+    meetings, alerts, activeAlerts, ready, failed,
+    clear, load, saveMeeting, decide, removeMeeting, setAlertResolved,
   };
 }

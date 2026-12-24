@@ -22,7 +22,7 @@ function Notice({ title, icon, children, look }) {
   const heading = useRef(null);
   useEffect(() => { heading.current.focus(); window.scrollTo(0, 0); }, []);
   return (
-    <main className="form-page" style={look}>
+    <main data-theme="light" className="form-page" style={look}>
       <div className="form-paper form-notice">
         {icon}
         <h1 className="form-paper-title" ref={heading} tabIndex={-1}>{title}</h1>
@@ -107,7 +107,7 @@ export default function PublicFormView() {
   if (failed) return <Notice key="failed" title="The form could not be loaded"><p>Check your connection. The server can also need a minute to wake up.</p><button type="button" className="form-btn" onClick={() => { setFailed(false); load(); }}>Try again</button></Notice>;
   if (!ready) {
     return (
-      <main className="form-page">
+      <main data-theme="light" className="form-page">
         <div className="form-paper" role="status">
           <p>Loading the form…</p>
           {slow && <p>This can take up to a minute when nobody has used it for a while.</p>}
@@ -118,7 +118,7 @@ export default function PublicFormView() {
   if (sent) return <Sent title={form.title} questions={ready.questions} answers={sent} look={ready.look} />;
   if (ready.needsFile) return <Notice title={form.title} look={ready.look}><p>This form asks for a file, and files cannot be sent here yet. Please contact the person who sent you the link.</p></Notice>;
   return (
-    <main className="form-page" style={ready.look}>
+    <main data-theme="light" className="form-page" style={ready.look}>
       {ready.css && <style>{ready.css}</style>}
       <FormPaper title={form.title} questions={ready.questions} kept={ready.kept} onValues={(values) => keepAnswers(draftId, values)} onSend={send}>
         <footer className="form-foot">

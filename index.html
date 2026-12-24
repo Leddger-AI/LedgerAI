@@ -8,6 +8,20 @@
     <link rel="prefetch" href="/animations/starting.webm" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="google-site-verification" content="tuj7B37PtyOC0-5IW_v4z429_hJ6dQpX0xKPxsIDUKM" />
+    <script>
+      // Before the first paint, so a dark page never flashes light. src/utils/appearance.js
+      // calls it again. Public pages have one look; forms and emails always stay light.
+      window.applyAppearance = (path) => {
+        let saved = {};
+        try { saved = JSON.parse(localStorage.getItem('appearance')) || {}; } catch { /* storage is blocked */ }
+        const ours = /^\/(dashboard|login|reset-password|privacy|terms)(\/|$)/.test(path);
+        const dark = saved.theme === 'dark' || (saved.theme === 'device' && matchMedia('(prefers-color-scheme: dark)').matches);
+        Object.assign(document.documentElement.dataset, {
+          theme: ours && dark ? 'dark' : 'light', density: (ours && saved.density) || 'comfortable', motion: saved.motion || 'device',
+        });
+      };
+      window.applyAppearance(location.pathname);
+    </script>
     <title>LedgerAI — Meeting Time &amp; Recruiting</title>
   </head>
   <body>

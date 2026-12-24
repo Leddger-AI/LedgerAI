@@ -850,11 +850,12 @@ describe('Forms & Submissions API', () => {
       expect(res.status).toBe(400);
     });
 
-    test('F11: falls back to legacy sendFormSubmissionEmail path when the form owner has no EmailAccount (issue #18)', async () => {
+    test('F11: an owner without a connected sender still gets the answers, at their own address (issue #18)', async () => {
       const futureExpiry = new Date(Date.now() + 86400000).toISOString();
       mockSupabaseQuery.data = {
         draft_id: 'd1',
         user_id: 'test-user-uid',
+        email: 'form-owner@example.com',
         title: 'Active Form',
         status: 'active',
         expires_at: futureExpiry,
@@ -868,7 +869,7 @@ describe('Forms & Submissions API', () => {
       expect(res.status).toBe(200);
 
       const { sendFormSubmissionEmail } = require('../utils/emailService');
-      expect(sendFormSubmissionEmail).toHaveBeenCalledWith('Active Form', { name: 'John' });
+      expect(sendFormSubmissionEmail).toHaveBeenCalledWith('Active Form', { name: 'John' }, 'form-owner@example.com');
       expect(mockSendMail).not.toHaveBeenCalled();
     });
   });

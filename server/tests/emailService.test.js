@@ -55,7 +55,7 @@ describe('emailService (issue #19 regression)', () => {
 
   describe('sendFormSubmissionEmail', () => {
     test('ES1: builds the transporter from env vars only — no encrypted-credential path exists anymore', async () => {
-      await sendFormSubmissionEmail('Test Form', { name: 'Jane' });
+      await sendFormSubmissionEmail('Test Form', { name: 'Jane' }, 'owner@example.com');
 
       expect(mockCreateTransport).toHaveBeenCalledWith(
         expect.objectContaining({
@@ -70,39 +70,28 @@ describe('emailService (issue #19 regression)', () => {
       );
     });
 
-    test('ES2: sends mail from and to the platform GOOGLE_EMAIL address', async () => {
-      await sendFormSubmissionEmail('Test Form', { name: 'Jane' });
+    test('ES2: sends from the platform address to the owner of the form', async () => {
+      await sendFormSubmissionEmail('Test Form', { name: 'Jane' }, 'owner@example.com');
 
       expect(mockSendMail).toHaveBeenCalledWith(
         expect.objectContaining({
           from: 'platform@leddger.ai',
-          to: 'platform@leddger.ai',
+          to: 'owner@example.com',
           subject: 'New Form Submission: Test Form',
         })
       );
     });
 
-    test('ES3: ignores legacy extra arguments (recruiterEmail/emailConfig no longer exist)', async () => {
-      const legacyEmailConfigShape = {
-        email: 'someone-else@example.com',
-        authMethod: 'app_password',
-        appPassword: { encrypted: 'x', iv: 'y', tag: 'z' },
-      };
-
-      await sendFormSubmissionEmail('Test Form', { name: 'Jane' }, 'ignored@example.com', legacyEmailConfigShape);
-
-      // Still authenticates from env vars — the (now-removed) encrypted
-      // credential object passed here is never touched, so it can't break
-      // SMTP/OAuth2 auth the way #19 described.
-      expect(mockSendMail).toHaveBeenCalledWith(
-        expect.objectContaining({ from: 'platform@leddger.ai', to: 'platform@leddger.ai' })
-      );
+    test('ES3: answers never go to the platform mailbox when the owner has no address', async () => {
+      await sendFormSubmissionEmail('Test Form', { name: 'Jane' });
+      await sendFormSubmissionEmail('Test Form', { name: 'Jane' }, null);
+      expect(mockSendMail).not.toHaveBeenCalled();
     });
 
     test('ES4: swallows transporter errors instead of throwing (fire-and-forget safety)', async () => {
       mockSendMail.mockRejectedValueOnce(new Error('SMTP down'));
 
-      await expect(sendFormSubmissionEmail('Test Form', { name: 'Jane' })).resolves.toBeUndefined();
+      await expect(sendFormSubmissionEmail('Test Form', { name: 'Jane' }, 'owner@example.com')).resolves.toBeUndefined();
     });
   });
 

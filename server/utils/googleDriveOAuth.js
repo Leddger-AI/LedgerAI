@@ -1,5 +1,6 @@
 const GoogleDriveToken = require('../models/GoogleDriveToken');
 const { encrypt, decrypt } = require('./crypto');
+const { google, isConfigured } = require('./googleCalendar');
 
 const SCOPES = ['https://www.googleapis.com/auth/drive.file'];
 
@@ -153,14 +154,25 @@ async function revokeTokens(ownerUid) {
   await GoogleDriveToken.deleteOne({ ownerUid });
 }
 
+/** Asks Google whether the saved permission still works, instead of only looking whether one is saved. */
 async function getDriveStatus(ownerUid) {
+  const available = isConfigured();
   const tokenDoc = await GoogleDriveToken.findOne({ ownerUid }).lean();
-  if (!tokenDoc) return { connected: false };
-  return {
-    connected: true,
-    email: tokenDoc.googleEmail,
-    connectedAt: tokenDoc.connectedAt,
-  };
+  if (!tokenDoc) return { available, connected: false };
+  const status = { available, connected: true, email: tokenDoc.googleEmail, connectedAt: tokenDoc.connectedAt, lastSavedAt: tokenDoc.lastSavedAt || null };
+  try {
+    const response = await fetch(google('www.googleapis.com', '/drive/v3/about?fields=user(emailAddress)'), {
+      headers: { Authorization: `Bearer ${await getValidAccessToken(ownerUid)}` }, signal: AbortSignal.timeout(8000),
+    });
+    if (response.status === 401) return { ...status, needsReconnect: true };
+    if (!response.ok) return { ...status, unchecked: true };
+    const email = (await response.json()).user?.emailAddress || status.email;
+    if (email !== status.email) await GoogleDriveToken.updateOne({ ownerUid }, { googleEmail: email });
+    return { ...status, email };
+  } catch (error) {
+    const refused = /invalid_grant/.test(`${error.message} ${error.response?.data?.error}`);
+    return { ...status, ...(refused ? { needsReconnect: true } : { unchecked: true }) };
+  }
 }
 
 module.exports = {

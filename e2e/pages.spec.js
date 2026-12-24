@@ -71,7 +71,7 @@ test('an unknown dashboard address says so instead of showing Today', async ({ p
 
 for (const [path, text] of Object.entries({
   '/': /ledd?ger/i,
-  '/login': 'Sign In with Email',
+  '/login': 'Continue with Google',
   '/welcome': /ledd?ger/i,
   '/privacy': /privacy/i,
   '/terms': /terms/i,
@@ -98,7 +98,7 @@ test('a page file that does not download is tried again, then explained', async 
   let failures = 1;
   await page.route(/PrivacyPolicy.*\.js/, (route) => (failures-- > 0 ? route.abort() : route.continue()));
   await page.goto('/privacy');
-  await expect(page.getByRole('heading', { name: /Privacy Policy/ }).first()).toBeVisible();
+  await expect(page.getByRole('heading', { name: /Privacy policy/ }).first()).toBeVisible();
 
   await page.evaluate(() => sessionStorage.clear());
   failures = Infinity;
@@ -108,5 +108,5 @@ test('a page file that does not download is tried again, then explained', async 
   await expect(page.getByRole('alert')).toContainText('did not download');
   failures = 0;
   await page.getByRole('button', { name: 'Reload' }).click();
-  await expect(page.getByRole('heading', { name: /Privacy Policy/ }).first()).toBeVisible();
+  await expect(page.getByRole('heading', { name: /Privacy policy/ }).first()).toBeVisible();
 });

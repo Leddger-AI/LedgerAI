@@ -29,7 +29,6 @@ const {
   getTemplateTypeDistribution,
 } = require('./utils/analyticsUtils');
 const { mirrorForms } = require('./utils/analyticsMirror');
-const KnowledgeDocument = require('./models/KnowledgeDocument');
 const {
   buildOverviewExportData,
   overviewToCsv,
@@ -53,16 +52,18 @@ const {
 const { safeFrontendUrl } = require('./utils/frontendUrl');
 const { uploadCSVToDrive, uploadJSONToDrive } = require('./utils/googleDriveUpload');
 const { encrypt } = require('./utils/crypto');
-const { APP_PASSWORD_REFUSED, canSend, buildTransporterFromAccount, resolveEmailAccount } = require('./utils/emailAccount');
+const { APP_PASSWORD_REFUSED, canSend, buildTransporterFromAccount, explainSendError, resolveEmailAccount } = require('./utils/emailAccount');
 const { validateSmtpSettings } = require('./utils/smtpHost');
 const { canonicalizeTemplate, isValidEmail } = require('./utils/emailTemplate');
 const EmailSuppression = require('./models/EmailSuppression');
-const MeetingRate = require('./models/MeetingRate');
 const MeetingSplit = require('./models/MeetingSplit');
 const ProjectBudget = require('./models/ProjectBudget');
-const CalendarConnection = require('./models/CalendarConnection');
 const RemovedCalendarEvent = require('./models/RemovedCalendarEvent');
 const { logAudit } = require('./utils/audit');
+const { readUserData, deleteUserData } = require('./utils/userData');
+const { reviewBelow } = require('./utils/userSettings');
+const { isConfigured: googleIsConfigured } = require('./utils/googleCalendar');
+const { isConnected: isGoogleSender } = require('./utils/googleSender');
 const { sendFormSubmissionEmail, buildSubmissionEmailHtml, sendOtpEmail, escapeHtml } = require('./utils/emailService');
 const { createOtpChallenge, verifyOtpChallenge } = require('./utils/otp');
 const { scheduleCampaign, cancelScheduledCampaign, stopAgenda, getAgenda, isAgendaReady, scheduleDraftActivation, cancelDraftActivation, scheduleAnalyticsReport, cancelAnalyticsReport } = require('./scheduler');
@@ -121,6 +122,7 @@ const mainCommandCenter = new MainCommandCenter()
 app.commandCenter = mainCommandCenter;
 app.use(mainCommandCenter.dispatchMiddleware());
 mainCommandCenter.mountAll(app, verifyToken);
+app.use('/api', require('./routes/account'));
 app.use('/api', require('./routes/googleCalendar'));
 app.use('/api', require('./routes/insights'));
 app.use('/api', require('./routes/knowledge'));
@@ -270,64 +272,14 @@ app.get('/api/audit-log', verifyToken, async (req, res) => {
 
 /**
  * GET /api/user/export (DSR Article 15)
- * One JSON with all user data across Supabase + Mongo.
+ * One JSON with everything kept about the person. `missing` names the parts
+ * that could not be read just now, so an incomplete file never looks complete.
  */
 app.get('/api/user/export', verifyToken, async (req, res) => {
   try {
-    const uid = req.user.uid;
-    const tables = ['profiles', 'form_drafts', 'form_submissions', 'meetings', 'alerts', 'candidates', 'email_send_log'];
-    const dump = {};
-    for (const t of tables) {
-      try {
-        const key = t === 'profiles' ? 'id' : 'user_id';
-        const { data } = await supabase.from(t).select('*').eq(key, uid).limit(1000);
-        dump[t] = data || [];
-      } catch (_) {
-        dump[t] = [];
-      }
-    }
-    const AuditLog = require('./models/AuditLog');
-    const GoogleDriveToken = require('./models/GoogleDriveToken');
-    const [emailDrafts, emailCampaigns, suppressions, rates, audits,
-      templates, submissions, splits, budgets, sheets, reports, accounts, driveTokens,
-      projects, teamMembers, interviews, knowledgeDocuments, calendarConnections, candidateNotes] = await Promise.all([
-      EmailDraft.find({ ownerUid: uid }).lean().catch(() => []),
-      EmailCampaign.find({ ownerUid: uid }).lean().catch(() => []),
-      EmailSuppression.find({ ownerUid: uid }).lean().catch(() => []),
-      MeetingRate.find({ ownerUid: uid }).lean().catch(() => []),
-      AuditLog.find({ ownerUid: uid }).sort({ createdAt: -1 }).limit(1000).lean().catch(() => []),
-      TemplateData.find({ ownerUid: uid }).lean().catch(() => []),
-      TemplateSubmission.find({ ownerUid: uid }).lean().catch(() => []),
-      MeetingSplit.find({ ownerUid: uid }).lean().catch(() => []),
-      ProjectBudget.find({ ownerUid: uid }).lean().catch(() => []),
-      Spreadsheet.find({ ownerUid: uid }).lean().catch(() => []),
-      AnalyticsReport.find({ ownerUid: uid }).lean().catch(() => []),
-      // Credentials are left out: the file is downloaded and may be shared.
-      EmailAccount.find({ ownerUid: uid }).select('-appPassword -refreshToken -clientSecret').lean().catch(() => []),
-      GoogleDriveToken.find({ ownerUid: uid }).select('-accessToken -refreshToken').lean().catch(() => []),
-      Project.find({ ownerUid: uid }).lean().catch(() => []),
-      TeamMember.find({ ownerUid: uid }).lean().catch(() => []),
-      Interview.find({ ownerUid: uid }).lean().catch(() => []),
-      KnowledgeDocument.find({ ownerUid: uid }).lean().catch(() => []),
-      CalendarConnection.find({ ownerUid: uid }).select('-accessToken -refreshToken -syncToken').lean().catch(() => []),
-      CandidateNote.find({ ownerUid: uid }).lean().catch(() => []),
-    ]);
-    dump.emailDrafts = emailDrafts;
-    dump.emailCampaigns = emailCampaigns;
-    dump.suppressions = suppressions;
-    dump.meetingRates = rates;
-    dump.auditLog = audits;
-    dump.templates = templates;
-    dump.templateSubmissions = submissions;
-    dump.meetingSplits = splits;
-    dump.projectBudgets = budgets;
-    dump.spreadsheets = sheets;
-    dump.analyticsReports = reports;
-    dump.emailAccounts = accounts;
-    dump.googleDriveTokens = driveTokens;
-    Object.assign(dump, { projects, teamMembers, interviews, knowledgeDocuments, calendarConnections, candidateNotes });
-    logAudit(uid, 'dsr.export', 'user', uid, { tables: Object.keys(dump) });
-    res.json({ user_id: uid, exported_at: new Date().toISOString(), data: dump });
+    const { data, missing } = await readUserData(req.user.uid);
+    logAudit(req.user.uid, 'dsr.export', 'user', req.user.uid, { tables: Object.keys(data) });
+    res.json({ user_id: req.user.uid, exported_at: new Date().toISOString(), ...(missing.length && { missing }), data });
   } catch (error) {
     console.error('Error exporting user data:', error);
     res.status(500).json({ error: 'Failed to export user data' });
@@ -1019,7 +971,8 @@ app.post('/api/forms/:draftId/submit', submitLimiter, async (req, res) => {
         .then(() => console.log('✅ Submission email sent!'))
         .catch(err => console.error('❌ Error sending submission email', err));
     } else {
-      sendFormSubmissionEmail(draft.title, labelled);
+      const { data: owner } = await supabase.from('profiles').select('email').eq('id', draft.user_id).single();
+      sendFormSubmissionEmail(draft.title, labelled, owner?.email);
     }
 
     res.json({ message: 'Form submitted successfully!' });
@@ -1493,11 +1446,10 @@ const getUserProjectsForAI = (ownerUid) => Project.find({ ownerUid, status: { $n
 
 app.post('/api/meetings', verifyToken, async (req, res) => {
   try {
-    const { title, description, startTime, endTime, durationMinutes, attendees, aiProject, aiConfidence, requiresHumanReview, confidenceThreshold } = req.body;
+    const { title, description, startTime, endTime, durationMinutes, attendees, aiProject, aiConfidence, requiresHumanReview } = req.body;
     let resolvedProject = aiProject;
     let resolvedConfidence = aiConfidence;
     let resolvedReview = requiresHumanReview;
-    const threshold = Number(confidenceThreshold) || 70;
     if (!title || !String(title).trim()) {
       return res.status(400).json({ error: 'title is required' });
     }
@@ -1514,7 +1466,7 @@ app.post('/api/meetings', verifyToken, async (req, res) => {
       resolvedProject = classified.project_name;
       resolvedConfidence = classified.confidence_score;
       if (resolvedReview === undefined) {
-        resolvedReview = classified.confidence_score < threshold;
+        resolvedReview = classified.confidence_score < await reviewBelow(req.user.uid);
       }
     }
 
@@ -1545,11 +1497,10 @@ app.post('/api/meetings', verifyToken, async (req, res) => {
 
 app.post('/api/meetings/classify', verifyToken, async (req, res) => {
   try {
-    const { meetingId, title, description, durationMinutes, attendeesCount, confidenceThreshold } = req.body;
+    const { meetingId, title, description, durationMinutes, attendeesCount } = req.body;
     if (!title && !meetingId) {
       return res.status(400).json({ error: 'title or meetingId is required' });
     }
-    const threshold = Number(confidenceThreshold) || 70;
     const result = await classifyMeeting({
       title: title || '',
       description: description || '',
@@ -1558,7 +1509,7 @@ app.post('/api/meetings/classify', verifyToken, async (req, res) => {
       apiKey: req.headers['x-gemini-api-key'],
       projects: await getUserProjectsForAI(req.user.uid),
     });
-    const requiresHumanReview = result.confidence_score < threshold;
+    const requiresHumanReview = result.confidence_score < await reviewBelow(req.user.uid);
 
     if (meetingId) {
       await supabase
@@ -2040,6 +1991,9 @@ function formatAccountResponse(account) {
     isDefault: account.isDefault,
     isActive: account.isActive,
     canSend: canSend(account),
+    google: isGoogleSender(account),
+    checkedAt: account.checkedAt || null,
+    checkError: account.checkError || null,
     hasAppPassword: !!account.appPassword,
     hasRefreshToken: !!account.refreshToken,
     hasClientSecret: !!account.clientSecret,
@@ -2050,7 +2004,7 @@ app.get('/api/email/accounts', verifyToken, async (req, res) => {
   try {
     await migrateLegacyEmailConfig(req.user.uid);
     const accounts = await EmailAccount.find({ ownerUid: req.user.uid }).sort({ isDefault: -1, createdAt: 1 });
-    res.json({ accounts: accounts.map(formatAccountResponse), appPasswords: canSend({ authMethod: 'app_password' }) });
+    res.json({ accounts: accounts.map(formatAccountResponse), appPasswords: canSend({ authMethod: 'app_password' }), google: googleIsConfigured() });
   } catch (error) {
     console.error('Error fetching email accounts:', error);
     res.status(500).json({ error: 'Failed to fetch email accounts' });
@@ -2124,6 +2078,7 @@ app.put('/api/email/accounts/:id', verifyToken, async (req, res) => {
     if (refreshToken) account.refreshToken = encrypt(refreshToken);
     if (clientId) account.clientId = clientId;
     if (clientSecret) account.clientSecret = encrypt(clientSecret);
+    if (appPassword || refreshToken || clientId || clientSecret || smtpHost || smtpPort) Object.assign(account, { checkedAt: null, checkError: null });
     account.updatedAt = new Date();
 
     await account.save();
@@ -2180,6 +2135,7 @@ app.put('/api/email/accounts/:id/default', verifyToken, async (req, res) => {
   }
 });
 
+// Sends one email from the address to itself, and remembers how that went.
 app.post('/api/email/accounts/:id/test', verifyToken, async (req, res) => {
   try {
     if (!isValidObjectId(req.params.id)) {
@@ -2190,18 +2146,25 @@ app.post('/api/email/accounts/:id/test', verifyToken, async (req, res) => {
       return res.status(404).json({ error: 'Email account not found' });
     }
 
-    const transporter = await buildTransporterFromAccount(account);
-    await transporter.sendMail({
-      from: account.email,
-      to: account.email,
-      subject: 'LedgerAI — Test Email',
-      html: '<p>This is a test email from LedgerAI. Your email account configuration is working correctly!</p>',
-    });
-
-    res.json({ message: 'Test email sent successfully' });
+    let checkError = null;
+    try {
+      const transporter = await buildTransporterFromAccount(account);
+      await transporter.sendMail({
+        from: account.email,
+        to: account.email,
+        subject: 'LedgerAI test email',
+        html: '<p>This is the test email you asked LedgerAI to send. Emails from this address work.</p>',
+      });
+    } catch (error) {
+      console.error('Test email failed:', error.message);
+      checkError = explainSendError(error);
+    }
+    await EmailAccount.updateOne({ _id: account._id }, { checkedAt: new Date(), checkError });
+    if (checkError) return res.status(502).json({ error: checkError });
+    res.json({ message: 'Test email sent', to: account.email });
   } catch (error) {
     console.error('Error sending test email:', error);
-    res.status(500).json({ error: 'Failed to send test email: ' + error.message });
+    res.status(500).json({ error: 'The test email could not be sent. Please try again.' });
   }
 });
 
@@ -2963,50 +2926,25 @@ app.post('/api/user/send-otp', verifyToken, async (req, res) => {
 // Deletes everything a person saved, for both endpoints below. Their profile and
 // sign-in are handled there.
 async function wipeUserData(userId) {
-  const deleted = { supabase: [], mongodb: [], cloudinary: [] };
-
   // First, while the saved tokens still exist: withdraw access at Google.
   try { await revokeTokens(userId); } catch { /* non-fatal */ }
   try { await require('./utils/googleCalendar').disconnect(userId); } catch { /* non-fatal */ }
 
-  for (const table of ['form_drafts', 'form_submissions', 'meetings', 'alerts', 'candidates', 'email_send_log']) {
-    const { error } = await supabase.from(table).delete().eq('user_id', userId);
-    if (!error) deleted.supabase.push(table);
-  }
-
-  // Every collection that belongs to a person. A failure is reported per
-  // collection, so a partial wipe is visible.
-  const RecruiterSubmission = require('./models/RecruiterSubmission');
-  const owned = [
-    EmailAccount, EmailConfig, EmailDraft, EmailCampaign, EmailSuppression,
-    MeetingRate, MeetingSplit, ProjectBudget, CalendarConnection, RemovedCalendarEvent,
-    Project, TeamMember, Interview, CandidateNote, KnowledgeDocument,
-    require('./models/AuditLog'), Spreadsheet, AnalyticsReport, TemplateData, TemplateSubmission,
-    require('./models/GoogleDriveToken'), require('./models/RecruiterCode'), RecruiterSubmission,
-  ].map(model => [model.modelName, model, { ownerUid: userId }]);
-  for (const [name, model, filter] of [
-    ...owned,
-    // Applications this user sent to other recruiters as a candidate.
-    ['RecruiterSubmission sent', RecruiterSubmission, { submitterUid: userId }],
-    ['User', require('./models/User'), { firebaseUid: userId }],
-  ]) {
+  const { deleted, failed } = await deleteUserData(userId);
+  const cloudinary = configureCloudinary();
+  if (cloudinary) {
     try {
-      const result = await model.deleteMany(filter);
-      deleted.mongodb.push(`${name} (${result.deletedCount})`);
-    } catch (e) {
-      deleted.mongodb.push(`${name} (ERROR: ${e.message})`);
+      await cloudinary.uploader.destroy(`avatars/${userId}`);
+      deleted.cloudinary = [`avatars/${userId}`];
+    } catch (error) {
+      console.error('Deleting the photo failed:', error.message);
+      failed.push('photo');
     }
   }
-
-  try {
-    const cloudinary = configureCloudinary();
-    if (cloudinary) {
-      await cloudinary.uploader.destroy(`avatars/${userId}`);
-      deleted.cloudinary.push('avatars/' + userId);
-    }
-  } catch { /* non-fatal */ }
-  return deleted;
+  return { deleted, failed };
 }
+
+const notAllDeleted = (failed) => ({ error: `Not everything could be deleted. Still there: ${failed.join(', ')}. Ask for a new code and try again.`, failed });
 
 // DELETE /api/user/data — wipe all user data from Supabase + MongoDB + Cloudinary (keeps auth account)
 app.delete('/api/user/data', verifyToken, async (req, res) => {
@@ -3027,15 +2965,19 @@ app.delete('/api/user/data', verifyToken, async (req, res) => {
       return res.status(status).json({ error });
     }
 
-    const deleted = await wipeUserData(userId);
+    const { deleted, failed } = await wipeUserData(userId);
 
     // Reset profile (keep row, clear data)
-    await supabase.from('profiles').update({
+    const { error: profileError } = await supabase.from('profiles').update({
       display_name: null,
       avatar_url: null,
       departments: [],
       updated_at: new Date().toISOString(),
     }).eq('id', userId);
+    if (profileError) failed.push('profile');
+    // On its own: databases made before the time zone column do not have it.
+    await supabase.from('profiles').update({ timezone: null }).eq('id', userId);
+    if (failed.length) return res.status(500).json(notAllDeleted(failed));
     deleted.supabase.push('profiles (reset)');
 
     res.json({ success: true, deleted });
@@ -3064,7 +3006,9 @@ app.delete('/api/user/account', verifyToken, async (req, res) => {
       return res.status(status).json({ error });
     }
 
-    const deleted = await wipeUserData(userId);
+    const { deleted, failed } = await wipeUserData(userId);
+    // Keep the sign-in, or the person could not come back to finish.
+    if (failed.length) return res.status(500).json(notAllDeleted(failed));
 
     await supabase.from('profiles').delete().eq('id', userId);
     deleted.supabase.push('profiles (deleted)');

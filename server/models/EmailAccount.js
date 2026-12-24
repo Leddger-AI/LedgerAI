@@ -51,6 +51,9 @@ const EmailAccountSchema = new mongoose.Schema({
     type: Boolean,
     default: true,
   },
+  // The last test email: when, and what went wrong (null if it was sent).
+  checkedAt: { type: Date, default: null },
+  checkError: { type: String, default: null },
   createdAt: {
     type: Date,
     default: Date.now,

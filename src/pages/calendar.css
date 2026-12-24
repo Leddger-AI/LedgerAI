@@ -1,7 +1,4 @@
 /* Calendar: week, month, and the list of days on a phone. */
-.cal-connect { padding-block: var(--space-3); }
-.cal-connect div.calendar-connection { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-2) var(--space-4); min-height: 44px; }
-.cal-connect p.calendar-connection { display: flex; align-items: center; min-height: 44px; }
 .cal-form { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-4); }
 .cal-actions { display: flex; }
 .cal-team { display: flex; flex-wrap: wrap; gap: var(--space-1) var(--space-4); max-height: 132px; overflow-y: auto; margin: 0; padding: 0; border: 0; }

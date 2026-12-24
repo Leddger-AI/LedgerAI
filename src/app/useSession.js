@@ -10,7 +10,12 @@ import {
   signOut as supabaseSignOut,
   signUpWithEmail,
 } from '../supabaseAuth';
-import { DEMO_TOKEN } from './useLedgerData.js';
+import { signInProblem } from '../utils/signInProblem.js';
+import { LOCAL_TEST_TOKEN } from './useLedgerData.js';
+
+// How the page was opened. A sign-in or reset link that no longer works says so
+// after "#"; the Supabase client removes that before anything else can read it.
+const openedWith = new URLSearchParams(window.location.hash.slice(1));
 
 const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000';
 
@@ -27,7 +32,7 @@ function normalizeUser(rawUser) {
 
 function keepCurrentAvatar(previous, rawUser) {
   const normalized = normalizeUser(rawUser);
-  if (previous?.id === normalized?.id) Object.assign(normalized, { photoURL: previous.photoURL, isAdmin: previous.isAdmin });
+  if (previous?.id === normalized?.id) Object.assign(normalized, { photoURL: previous.photoURL, displayName: previous.displayName, isAdmin: previous.isAdmin });
   return normalized;
 }
 
@@ -69,7 +74,7 @@ export default function useSession(data) {
 
   const refresh = async () => {
     const token = await getAuthToken();
-    if (token && token !== DEMO_TOKEN) await loadData(token);
+    if (token && token !== LOCAL_TEST_TOKEN) await loadData(token);
   };
 
   /** Saves a meeting, then reloads: the server calculates person-hours and budget alerts. */
@@ -78,10 +83,9 @@ export default function useSession(data) {
     await refresh();
   };
 
-  // Merge Supabase profiles.avatar_url (Cloudinary) into session user.
-  // Auth metadata alone never carries the uploaded avatar, so without this
-  // the menu falls back to initials after every refresh.
-  const mergeProfileAvatar = useCallback(async (accessToken, userId) => {
+  // The photo and name chosen in Settings. The sign-in itself only knows what
+  // Google or GitHub said.
+  const mergeProfile = useCallback(async (accessToken, userId) => {
     const generation = avatarChangeGenerationRef.current;
     try {
       const res = await fetch(`${API_BASE_URL}/api/user/profile`, {
@@ -90,15 +94,17 @@ export default function useSession(data) {
       if (!res.ok) return;
       const data = await res.json().catch(() => ({}));
       if (data && Object.hasOwn(data, 'avatar_url') && generation === avatarChangeGenerationRef.current) {
-        setUser((prev) => (prev && prev.id === userId ? { ...prev, photoURL: data.avatar_url || null, isAdmin: data.is_admin === true } : prev));
+        setUser((prev) => (prev && prev.id === userId ? { ...prev, photoURL: data.avatar_url || null, displayName: data.display_name || prev.displayName, isAdmin: data.is_admin === true } : prev));
       }
-    } catch (_) { /* avatar is optional — never break auth */ }
+    } catch (_) { /* the page works without them */ }
   }, []);
 
   const changeAvatar = useCallback((url) => {
     avatarChangeGenerationRef.current += 1;
     setUser((prev) => (prev ? { ...prev, photoURL: url || null } : prev));
   }, []);
+
+  const changeName = useCallback((name) => setUser((prev) => (prev ? { ...prev, displayName: name || prev.email } : prev)), []);
 
   // The dashboard opens at once; meetings and the photo arrive when they arrive.
   // Pages that show meetings wait for `data.ready`.
@@ -109,10 +115,16 @@ export default function useSession(data) {
     setUser((previous) => keepCurrentAvatar(previous, authUser));
     setAuthReady(true);
     loadData(token);
-    mergeProfileAvatar(token, authUser.id);
+    mergeProfile(token, authUser.id);
   };
 
   useEffect(() => {
+    const refused = openedWith.get('error_code') || openedWith.get('error');
+    if (refused) {
+      setApiError(signInProblem({ code: refused }));
+      openedWith.delete('error_code');
+      openedWith.delete('error'); // App shows the sign-in page, with the message
+    }
     // No session here is not an answer yet: after Google or GitHub sign-in it
     // comes through onAuthChange a moment later.
     getCurrentSession().then((session) => {
@@ -137,23 +149,18 @@ export default function useSession(data) {
         enter(session.user, session.access_token);
         return;
       }
+      // The link from a "reset password" email signs in, only to choose a new one.
+      if (event === 'PASSWORD_RECOVERY' && session?.user) {
+        enter(session.user, session.access_token);
+        navigate('/reset-password', { replace: true });
+        return;
+      }
       if (event === 'TOKEN_REFRESHED' && session?.user) {
         setUser((previous) => keepCurrentAvatar(previous, session.user));
         setAuthReady(true);
         return;
       }
-      if (!session) {
-        const localUser = localStorage.getItem('authUser');
-        if (localUser && localUser.includes('Demo Mode')) {
-          try {
-            setUser(JSON.parse(localUser));
-            data.showEmpty();
-          } catch {
-            localStorage.removeItem('authUser');
-          }
-        }
-        setAuthReady(true);
-      }
+      if (!session) setAuthReady(true);
     });
 
     return () => subscription.unsubscribe();
@@ -182,21 +189,10 @@ export default function useSession(data) {
     setLoading(true);
     setApiError(null);
     try {
-      // Supabase OAuth redirects — this call returns after redirect
-      // The actual session is picked up by onAuthChange listener
-      await start();
-      // After redirect, session will be set by the auth state change listener
-      return true;
+      await start(); // The browser goes to Google or GitHub; onAuthChange gets the answer.
     } catch (err) {
       console.error(`${provider} login error:`, err);
-      if (err.message?.includes('popup') || err.message?.includes('cancelled')) {
-        return false;
-      } else if (err.message?.includes('provider') || err.message?.includes('not enabled')) {
-        setApiError(`${provider} Sign-In is not enabled in your Supabase project.`);
-      } else {
-        setApiError("Authentication failed: " + err.message);
-      }
-      return false;
+      setApiError(signInProblem(err, provider));
     } finally {
       setLoading(false);
     }
@@ -205,26 +201,10 @@ export default function useSession(data) {
   const loginGoogle = () => loginWith('Google', loginWithGoogleAndCalendar);
   const loginGitHub = () => loginWith('GitHub', loginWithGitHub);
 
-  const enterDemoMode = () => {
-    const demoUser = {
-      displayName: "Sarah Jenkins (Demo Mode)",
-      photoURL: "https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=100&h=100&q=80",
-      email: "demo@ledgerai.co"
-    };
-    setUser(demoUser);
-    localStorage.setItem('authUser', JSON.stringify(demoUser));
-    data.showEmpty();
-  };
-
-  const toggleDemo = () => {
-    if (user?.displayName?.includes('Demo Mode')) setUser(null);
-    else enterDemoMode();
-  };
-
   return {
     user, authReady, loading, apiError,
     clearError: () => setApiError(null),
-    loginEmail, signUpEmail, loginGoogle, loginGitHub, logout, enterDemoMode, toggleDemo,
-    changeAvatar, refresh, addMeeting,
+    loginEmail, signUpEmail, loginGoogle, loginGitHub, logout,
+    changeAvatar, changeName, refresh, addMeeting,
   };
 }
