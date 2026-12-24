@@ -3,10 +3,12 @@
 // gets dist/app.html, the empty page the app draws into (public/_redirects).
 import { existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
+import { gzipSync } from 'node:zlib';
 import { createServer } from 'vite';
 import react from '@vitejs/plugin-react';
 
 const EMPTY = '<div id="root"></div>';
+const TEXT = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css' }; // sent compressed
 const FONTS = /^(inter|outfit)-latin-wght-normal-.*\.woff2$/;
 
 export default function prerender() {
@@ -33,10 +35,16 @@ export default function prerender() {
     },
     // The preview, which the browser tests use, answers like public/_redirects does on Netlify.
     configurePreviewServer(server) {
-      server.middlewares.use((req, _res, next) => {
+      const packed = {};
+      server.middlewares.use((req, res, next) => {
         const { pathname } = new URL(req.url, 'http://preview');
         if (pathname !== '/' && !existsSync(inDist(`.${decodeURIComponent(pathname)}`))) req.url = '/app.html';
-        next();
+        const file = req.url === '/' ? '/index.html' : new URL(req.url, 'http://preview').pathname;
+        const type = TEXT[path.extname(file)];
+        if (!type || !req.headers['accept-encoding']?.includes('gzip')) return next();
+        packed[file] ||= gzipSync(readFileSync(inDist(`.${file}`)));
+        res.writeHead(200, { 'Content-Type': `${type}; charset=utf-8`, 'Content-Encoding': 'gzip', 'Cache-Control': 'no-cache' });
+        return res.end(packed[file]);
       });
     },
   };

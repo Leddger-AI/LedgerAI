@@ -113,6 +113,19 @@ export default function RosterPage() {
     };
   }, []);
 
+  // A screen has one main part, and that is the page. The grid says it of itself too, once it is drawn.
+  useEffect(() => {
+    const watch = new MutationObserver(() => {
+      const cells = frame.current?.querySelector('main:not([role])');
+      if (!cells) return;
+      cells.setAttribute('role', 'group');
+      cells.setAttribute('aria-label', 'Cells');
+      watch.disconnect();
+    });
+    watch.observe(frame.current, { childList: true, subtree: true });
+    return () => watch.disconnect();
+  }, [version]);
+
   // The grid takes a cell only when Enter is pressed. Somebody who types and
   // then clicks Save, or another page, means that cell too.
   useEffect(() => {
@@ -176,8 +189,8 @@ export default function RosterPage() {
     } catch (e) { setError(`Could not import "${picked.name}". ${e.message}`); }
     setBusy(null);
   };
-  const saveCopy = () => {
-    try { downloadSheets(grid.current.getAllSheets(), file.name || 'Sheet'); } catch (e) { toast(e.message, { tone: 'bad' }); }
+  const saveCopy = async () => {
+    try { await downloadSheets(grid.current.getAllSheets(), file.name || 'Sheet'); } catch (e) { toast(e.message, { tone: 'bad' }); }
   };
   const state = busy === 'load' ? 'Opening…' : changed ? 'Not saved yet' : file.id ? 'Saved' : 'Make a list of people, or import one';
 
@@ -199,7 +212,7 @@ export default function RosterPage() {
       />
       <input ref={picker} type="file" hidden aria-label="Excel or CSV file" accept=".xlsx,.csv" onChange={(e) => { const [picked] = e.target.files; e.target.value = ''; if (picked) replace(() => read(picked)); }} />
       {error && <p role="alert" className="roster-error">{error}</p>}
-      <div ref={frame} className="roster-grid">
+      <div ref={frame} className="roster-grid" role="region" aria-label="Spreadsheet">
         <Workbook
           key={version} ref={holdGrid} data={sheets} lang="en" allowEdit showToolbar showFormulaBar showSheetTabs
           toolbarItems={TOOLBAR} cellContextMenu={CELL_MENU} sheetTabContextMenu={TAB_MENU}

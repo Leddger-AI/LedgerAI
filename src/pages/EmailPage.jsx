@@ -114,6 +114,7 @@ function Composer({ draft: opened, accounts: known, appPasswords, stopped, onCre
     going > MOST_PEOPLE && { step: 'people', text: `One mailing can go to ${MOST_PEOPLE} people.`, action: 'Change the list' },
     going > 0 && checked.unfilled.length > 0 && { step: 'people', text: `Nothing fills ${checked.unfilled.map(wordsOf).join(', ')}.`, action: 'Choose a column' },
   ].filter(Boolean);
+  const saveText = saving ? 'Saving…' : stored ? 'Your message is saved.' : 'Not saved yet. It is saved with your first change.';
   const lacks = (id) => missing.some((m) => m.step === id);
   const notes = {
     sender: account?.email || 'Not connected', message: subject.trim() || 'No subject yet',
@@ -127,7 +128,7 @@ function Composer({ draft: opened, accounts: known, appPasswords, stopped, onCre
     <div className="ui-stack">
       <PageHeader
         title={opened._id ? 'Edit email' : 'New email'}
-        description={<span role="status">{error ? '' : saving ? 'Saving…' : stored ? 'Your message is saved.' : 'Not saved yet. It is saved with your first change.'}</span>}
+        description={<span role="status">{!error && <span key={saveText} className="ui-soft">{saveText}</span>}</span>}
         actions={<Button kind="quiet" to="/dashboard/email">All emails</Button>}
       />
       {error && <div role="alert" className="em-notice em-notice-bad"><span>Changes not saved: {error}</span><Button onClick={() => flush().catch(() => {})}>Try again</Button></div>}

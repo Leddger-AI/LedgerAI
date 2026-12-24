@@ -1,12 +1,20 @@
 import { useRef } from 'react';
 import './email.css';
 
+const MOST = 460; // pixels high; longer emails scroll
+
 /** One email as the person gets it. The frame runs no scripts and opens no links. */
 export default function EmailFrame({ email }) {
   const frame = useRef(null);
   const fit = () => {
     const page = frame.current?.contentDocument?.documentElement;
-    if (page) frame.current.style.height = `${Math.min(page.scrollHeight, 460)}px`;
+    if (!page) return;
+    const box = frame.current;
+    box.style.height = `${Math.min(page.scrollHeight, MOST)}px`;
+    // The keyboard stops here only to scroll a long email. CSS cannot see that focus from outside.
+    box.tabIndex = page.scrollHeight > MOST ? 0 : -1;
+    box.contentWindow.onfocus = () => { box.dataset.focus = 'true'; };
+    box.contentWindow.onblur = () => { delete box.dataset.focus; };
   };
   return (
     <article className="em-mail" data-density="comfortable" aria-label={`Email to ${email.to}`}>

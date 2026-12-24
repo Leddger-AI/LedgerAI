@@ -21,6 +21,8 @@ export const RECRUITER = { email: 'recruiter@e2e.test', password: 'recruiter-pas
 export const APPLICANT = { email: 'applicant@e2e.test', password: 'applicant-pass' };
 export const IMPORTER = { email: 'importer@e2e.test', password: 'importer-pass' };
 export const HIRING = { email: 'hiring@e2e.test', password: 'hiring-pass' };
+export const KEYS = { email: 'keys@e2e.test', password: 'keys-pass' };
+export const SPEED = { email: 'speed@e2e.test', password: 'speed-pass' };
 
 /** An open form of the person signed in on `page`: { id, answer(data) }. */
 export async function openForm(page, title, templateType = 'student', toggles = { fullName: true, collegeEmail: true, github: true }) {
@@ -89,14 +91,14 @@ export const api = async (page, path, data, method = 'post') => {
   return res.json();
 };
 
-// WCAG 2.1 A and AA with axe-core: contrast, names, labels, roles. The
+// WCAG 2.2 A and AA with axe-core: contrast, names, labels, roles, room to tap. The
 // spreadsheet is another project's component and draws on a canvas.
 const AXE = createRequire(import.meta.url).resolve('axe-core/axe.min.js');
 export async function unreadable(page) {
   await page.addScriptTag({ path: AXE });
   return page.evaluate(async () => {
     const { violations } = await window.axe.run({ exclude: [['.fortune-container']] }, {
-      runOnly: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'], resultTypes: ['violations'],
+      runOnly: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'], resultTypes: ['violations'],
       // Experimental, and wrong for controls that wrap a picture of a form field.
       rules: { 'label-content-name-mismatch': { enabled: false } },
     });

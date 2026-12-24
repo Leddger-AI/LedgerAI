@@ -1,6 +1,6 @@
-import { useEffect, useRef } from 'react';
+import { useLayoutEffect, useRef } from 'react';
 import { Bell, CalendarX, Check, CircleAlert, TriangleAlert } from 'lucide-react';
-import { Button, Card, EmptyState, PageHeader } from '../ui';
+import { Button, Card, EmptyState, PageHeader, useMoves } from '../ui';
 import './time.css';
 
 // What an alert is about, and where it is dealt with. The server makes the first three.
@@ -16,7 +16,7 @@ const dateOf = (a) => (a.created_at ? new Date(a.created_at).toLocaleDateString(
 function Row({ alert, children }) {
   const { icon: Icon, tone } = KINDS[alert.type] || OTHER;
   return (
-    <li className="time-alert" data-id={alert.id}>
+    <li data-row={alert.id} className="time-alert">
       <Icon size={20} aria-hidden="true" className={`time-alert-${tone}`} />
       <div className="time-row-text">
         <strong>{alert.title}</strong>
@@ -36,8 +36,9 @@ export default function AlertsPage({ alerts, onSetResolved }) {
   const title = useRef(null);
   const next = useRef(null);
 
+  useMoves(page);
   // The resolved row is gone; the keyboard goes on with the one after it.
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (next.current === null) return;
     const rows = page.current.querySelectorAll('.time-inbox > li');
     (rows[Math.min(next.current, rows.length - 1)]?.querySelector('button') || title.current)?.focus();

@@ -73,7 +73,7 @@ function Stopped({ rows, setRows }) {
     <div className="ui-stack">
       {rows.length ? (
         <>
-          <div className="em-notice" style={{ background: 'var(--wash)' }}><span>These people are skipped whenever you send. Everybody who uses the unsubscribe link in an email is added here.</span>{open}</div>
+          <div className="em-notice em-notice-quiet"><span>These people are skipped whenever you send. Everybody who uses the unsubscribe link in an email is added here.</span>{open}</div>
           <Table
             caption="People who get no emails" rows={rows} getKey={(r) => r.email}
             columns={[
@@ -207,7 +207,7 @@ function SentOne({ id }) {
         description={<><span role="status"><Badge tone={status.tone}>{status.label}</Badge></span> <span>From {campaign.snapshot?.senderEmail || 'your default sender'}, {dayAndTime(campaign.startedAt || campaign.createdAt)}</span></>}
         actions={<>{back}{campaign.draftId?._id && <Button icon={PenLine} to={`/dashboard/email?draft=${campaign.draftId._id}`}>Use this message again</Button>}</>}
       />
-      {campaign.status === 'queued' && <div className="em-notice" style={{ background: 'var(--wash)' }}><span>Sending starts within half a minute. You can leave this page.</span></div>}
+      {campaign.status === 'queued' && <div className="em-notice em-notice-quiet"><span>Sending starts within half a minute. You can leave this page.</span></div>}
       {done && campaign.lastError && <div role="alert" className="em-notice em-notice-bad"><span>Sending stopped: {campaign.lastError}</span></div>}
       {notSent.length + unclear.length > 0 && (
         <div className={`em-notice ${notSent.length ? 'em-notice-bad' : ''}`}>

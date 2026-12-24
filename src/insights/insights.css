@@ -33,7 +33,7 @@
 .kb-source mark, .kb-text mark { padding: 0; background: none; color: inherit; font-weight: 600; text-decoration: underline; text-decoration-color: var(--accent-bright); text-decoration-thickness: 2px; text-underline-offset: 3px; }
 .kb-text { white-space: pre-wrap; overflow-wrap: anywhere; color: var(--ink); }
 .kb-text .kb-here { scroll-margin-block: 30vh; border-radius: 4px; background: var(--warn-wash); outline: none; box-shadow: 0 0 0 3px var(--warn-wash); }
-.kb-advanced > summary { width: fit-content; font-size: var(--text-14); font-weight: 600; cursor: pointer; }
+.kb-advanced > summary { width: fit-content; padding-block: var(--space-1); font-size: var(--text-14); font-weight: 600; cursor: pointer; }
 .kb-advanced > form { max-width: 640px; margin-top: var(--space-4); }
 .kb-problems { display: grid; gap: var(--space-1); margin: 0; padding-left: var(--space-5); }
 

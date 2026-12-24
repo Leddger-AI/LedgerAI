@@ -29,7 +29,7 @@ export default function InterviewRow({ interview: i, onChange, inPanel = false, 
   const about = `interview with ${i.candidateName}`;
   const facts = [i.role, formatLength(i.durationMinutes || 45), waiting && !over && (i.inviteSent ? 'invitation sent' : 'no invitation sent')].filter(Boolean).join(' · ');
   return (
-    <li className="hire-row">
+    <li className="hire-row" data-row={i._id}>
       <span className="hire-time">{withDay ? dayAndTime(i.scheduledAt) : clockTime(i.scheduledAt)}</span>
       <span className="time-row-text">
         {!inPanel && <strong>{i.candidateId ? <Link className="ui-link" to={`/dashboard/sourcing?candidate=${i.candidateId}`}>{i.candidateName}</Link> : i.candidateName}</strong>}

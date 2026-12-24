@@ -56,6 +56,7 @@ test('the spreadsheet opens on cell A1', async ({ page }) => {
   await signIn(page, OTHER);
   await page.goto('/dashboard/roster-studio');
   await expect(page.locator('.fortune-name-box')).toHaveText('A1');
+  await expect(page.getByRole('main')).toHaveCount(1); // the grid would be a second one
 });
 
 test('the unsubscribe page is a plain page with one button', async ({ page }) => {

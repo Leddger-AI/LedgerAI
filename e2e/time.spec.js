@@ -129,11 +129,10 @@ test('the queue works by keyboard alone, and decisions can be undone', async ({ 
   await main(page).getByLabel('Period').selectOption('All meetings');
   await expect(main(page)).toContainText('Beacon 25%, Harbour 75%');
 
-  // The last one: focus goes to the title, and Z still works from there.
+  // The last one: focus goes to the good news, and Z still works from there.
   await page.goto('/dashboard/attribution');
   await rows.nth(0).getByRole('button', { name: /^Accept/ }).click();
-  await expect(main(page).getByRole('heading', { name: 'Nothing to review' })).toBeVisible();
-  await expect(main(page).getByRole('heading', { level: 1 })).toBeFocused();
+  await expect(main(page).getByRole('heading', { name: 'The queue is empty' })).toBeFocused();
   await expect(page.getByText('First: Harbour')).toBeVisible();
   await page.keyboard.press('z');
   await expect(rows).toHaveCount(1);

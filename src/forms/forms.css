@@ -11,7 +11,7 @@
   background: var(--paper-bg); color: var(--paper-text); font-family: var(--form-font, var(--font-body)); font-size: var(--text-16); line-height: 1.5;
   container-type: inline-size;
 }
-.form-page :is(a, button, input, select, textarea, summary):focus-visible { outline: 2px solid var(--paper-text); outline-offset: 2px; }
+.form-page :is(a, button, input, select, textarea, summary):focus-visible, .form-page input:is([type^='date'], [type='time']):focus-within { outline: 2px solid var(--paper-text); outline-offset: 2px; }
 .form-paper { display: grid; gap: var(--space-4); max-width: 640px; margin: 0 auto; }
 .form-paper > * { min-width: 0; }
 .form-paper-title { font-size: clamp(26px, 7cqi, 36px); font-weight: 650; line-height: 1.2; letter-spacing: -0.01em; overflow-wrap: anywhere; outline: none; }

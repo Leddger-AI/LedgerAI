@@ -1,5 +1,3 @@
-import * as XLSX from 'xlsx';
-
 // A cell's value for export. Numbers stay numbers so they can still be summed;
 // dates use their displayed text, because the raw value is only a serial number.
 function cellValue(cell) {
@@ -31,9 +29,10 @@ function excelSheetName(name, index, taken) {
   return unique;
 }
 
-/** Downloads the sheets as an .xlsx file. Throws if there is nothing to export. */
-export function downloadSheets(sheets, fileName) {
+/** Downloads the sheets as an .xlsx file. Fails if there is nothing to export. */
+export async function downloadSheets(sheets, fileName) {
   if (!Array.isArray(sheets) || sheets.length === 0) throw new Error('This file has no sheets to export.');
+  const XLSX = await import('xlsx'); // large, so only when somebody downloads a file
   const workbook = XLSX.utils.book_new();
   const taken = new Set();
   sheets.forEach((sheet, index) => {

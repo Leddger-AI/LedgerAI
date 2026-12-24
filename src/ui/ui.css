@@ -6,11 +6,20 @@
 .ui-toolbar > :not(:first-child) { flex-shrink: 0; }
 .ui-stack { display: grid; gap: var(--space-5); }
 .ui-stack > * { min-width: 0; }
+/* One message that is the whole page */
+.ui-alone { display: grid; place-items: center; min-height: 100dvh; padding: var(--space-4); }
+.ui-alone > .ui-card { max-width: 420px; }
+.ui-alone h1 { font-size: var(--text-20); }
+.ui-alone .ui-btn { min-height: 48px; }
 .ui-note { font-size: var(--text-13); line-height: 1.5; color: var(--ink-3); }
 .ui-note-bad { color: var(--bad); }
+/* Words that changed, such as "Saving" to "Saved". */
+.ui-soft { animation: ui-fade var(--motion-panel) var(--ease); }
+.ui-note-after { margin-top: var(--space-3); }
 .ui-spin { animation: ui-spin 0.8s linear infinite; }
 @keyframes ui-spin { to { transform: rotate(360deg); } }
-:is(.ui-btn, .ui-input, .ui-switch, .ui-tab, .ui-tabpanel, .ui-link, .ui-col, .ui-bar):focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+:is(.ui-btn, .ui-input, .ui-switch, .ui-tab, .ui-tabpanel, .ui-link, .ui-col, .ui-bar, .ui-table-wrap):focus-visible,
+.ui-input:is([type^='date'], [type='time']):focus-within { outline: 2px solid var(--accent); outline-offset: 2px; } /* the calendar button inside is part of the field */
 
 /* Button */
 .ui-btn {
@@ -18,7 +27,8 @@
   min-height: 36px; padding: 0 var(--space-3);
   border: 1px solid transparent; border-radius: var(--radius-control); background: transparent; color: var(--ink);
   font-size: var(--text-14); font-weight: 600; line-height: 1.2; text-decoration: none; cursor: pointer;
-  transition: background-color var(--motion-fast) var(--ease), border-color var(--motion-fast) var(--ease);
+  transition: background-color var(--motion-fast) var(--ease), border-color var(--motion-fast) var(--ease), transform var(--motion-fast) var(--ease);
+  -webkit-tap-highlight-color: transparent;
 }
 .ui-btn svg { flex-shrink: 0; }
 .ui-btn-icon { width: 36px; padding: 0; }
@@ -27,6 +37,8 @@
 .ui-btn-quiet { color: var(--ink-2); }
 .ui-btn-danger { background: var(--bad); color: var(--white); }
 .ui-btn:disabled, .ui-btn[aria-disabled='true'] { opacity: 0.55; cursor: not-allowed; }
+/* A press shows at once, also under a finger, where there is no hover. */
+.ui-btn:not(:disabled, [aria-disabled='true']):active { transform: scale(0.98); transition-duration: 0s; }
 
 /* Field, Select, Switch */
 .ui-field { display: grid; gap: 6px; min-width: 0; }
@@ -63,7 +75,7 @@ textarea.ui-input { min-height: 96px; resize: vertical; }
 .ui-page-text { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); margin-top: var(--space-1); font-size: var(--text-14); color: var(--ink-2); }
 .ui-card { padding: var(--space-5); border: 1px solid var(--line); border-radius: var(--radius-card); background: var(--surface); }
 .ui-card-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-3); margin-bottom: var(--space-4); }
-.ui-card-head .ui-link { font-size: var(--text-14); }
+.ui-card-head .ui-link { padding-block: var(--space-1); font-size: var(--text-14); }
 .ui-card-title { font-size: var(--text-16); font-weight: 600; line-height: 1.4; color: var(--ink); }
 .ui-stat { display: grid; align-content: start; gap: var(--space-1); }
 .ui-stat-label { font-size: var(--text-13); color: var(--ink-2); }
@@ -145,9 +157,18 @@ button:is(.ui-col, .ui-bar) { cursor: pointer; }
 .ui-toast .ui-btn:focus-visible { outline-color: var(--white); outline-offset: -2px; }
 .ui-toast-bad { background: var(--bad); }
 
+/* The one celebration: the attribution queue is empty, and you emptied it. */
+.ui-done { width: 72px; height: 72px; overflow: visible; }
+.ui-done circle { fill: var(--good-wash); stroke: var(--good); stroke-width: 2; animation: ui-pop 320ms var(--ease) both; transform-origin: center; }
+.ui-done .check { fill: none; stroke: var(--good); stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 1; animation: ui-draw 240ms var(--ease) 160ms both; }
+.ui-done .rays path { stroke: var(--accent-bright); stroke-width: 3; stroke-linecap: round; stroke-dasharray: 1 2; animation: ui-ray 480ms var(--ease) 240ms both; }
+@keyframes ui-pop { from { opacity: 0; transform: scale(0.7); } }
+@keyframes ui-draw { from { stroke-dashoffset: 1; } }
+@keyframes ui-ray { from { stroke-dashoffset: 1; } to { stroke-dashoffset: -1; } }
+
 /* Empty state and Skeleton */
 .ui-empty { display: grid; justify-items: center; gap: var(--space-2); padding: var(--space-8) var(--space-5); border: 1px dashed var(--line-2); border-radius: var(--radius-card); text-align: center; color: var(--ink-2); font-size: var(--text-14); line-height: 1.5; }
-.ui-empty p { max-width: 44ch; }
+.ui-empty p { max-width: 44ch; text-wrap: balance; }
 .ui-empty .ui-btn { margin-top: var(--space-2); }
 .ui-empty-bad { color: var(--bad); }
 .ui-skeleton { display: grid; gap: var(--space-3); }
@@ -178,8 +199,11 @@ button:is(.ui-col, .ui-bar) { cursor: pointer; }
   button.ui-bar:hover .ui-bar-name { text-decoration: underline; text-underline-offset: 3px; }
   .ui-toast .ui-btn:hover { background: color-mix(in srgb, var(--white) 16%, transparent); color: var(--white); }
 }
+.ui-btn-primary:not([aria-disabled='true']):active { background: var(--ink-2); }
+:is(.ui-btn-secondary, .ui-btn-quiet):not(:disabled, [aria-disabled='true']):active { background: var(--line); }
 @media (max-width: 767px) {
   .ui-wide-only { display: none; }
+  .ui-card .ui-cols { margin-inline: -14px; } /* 12 weeks, each at least 24px wide for a finger */
   .ui-col-skip-phone, .ui-cols-tight:not(:has(.ui-col:hover)) .ui-col-value:not(.top) { visibility: hidden; }
   .ui-table :is(th, td) { padding-inline: var(--space-2); }
   .ui-table :is(th, td):first-child { padding-left: var(--space-3); }
@@ -191,10 +215,6 @@ button:is(.ui-col, .ui-bar) { cursor: pointer; }
   .ui-btn-icon { width: 44px; }
   .ui-input { font-size: var(--text-16); }
   .ui-input-icon { top: 14px; }
-}
-@media (prefers-reduced-motion: reduce) {
-  .ui-skeleton-line { animation: none; }
-  .ui-spin { animation-duration: 2.4s; }
 }
 /* On paper: no controls, and nothing cut in two that can stay in one piece. */
 @media print {

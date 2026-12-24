@@ -4,6 +4,7 @@ import { CloudOff } from 'lucide-react';
 import { Button, EmptyState, PageHeader, Skeleton } from '../ui';
 import DashboardPage from './DashboardPage.jsx';
 import PhoneMenu from './PhoneMenu.jsx';
+import { preload } from './pageCode.js';
 import SearchDialog from './SearchDialog.jsx';
 import Sidebar from './Sidebar.jsx';
 import { movedTo, pageAt } from './pageList.js';
@@ -35,6 +36,9 @@ export default function Frame({ session, data }) {
     document.title = `${title} · LedgerAI`;
     return () => { document.title = 'LedgerAI'; };
   }, [title]);
+
+  // Its code comes at the same time as the meetings, not after them.
+  useEffect(() => { preload(page); }, [page]);
 
   // Another page starts at its top, and the keyboard continues from there.
   useEffect(() => {

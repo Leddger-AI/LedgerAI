@@ -30,7 +30,7 @@
 .dashboard-viewport > :not(.roster) { max-width: 1400px; margin-left: auto; margin-right: auto; }
 .dashboard-viewport :is(h1, h2, h3) { overflow-wrap: anywhere; }
 /* Older pages do not space their parts themselves yet. */
-.dashboard-viewport :not(.ui-stack, .home-page) > .ui-page-head { margin-bottom: var(--space-5); }
+.dashboard-viewport :not(.ui-stack) > .ui-page-head { margin-bottom: var(--space-5); }
 .frame-notice { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-3); margin-bottom: var(--space-5); padding: var(--space-3) var(--space-4); border-radius: var(--radius-control); background: var(--warn-wash); font-size: var(--text-14); }
 
 /* Sidebar */
@@ -109,7 +109,6 @@
   .frame-result { padding-block: var(--space-3); }
   .frame-side .frame-link { min-height: 44px; }
 }
-@media (prefers-reduced-motion: reduce) { .frame-chevron { transition: none; } }
 
 /* On paper there is only the page. */
 @media print {

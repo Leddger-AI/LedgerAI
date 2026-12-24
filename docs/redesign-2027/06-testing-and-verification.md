@@ -7,7 +7,9 @@
 | Code rules | `npm run lint` | No errors |
 | Backend | `npm test --prefix server` | All pass |
 | Browser | `npm run test:e2e` | All pass, on every dashboard page |
-| Build | `npm run build` | No errors |
+| Build | `npm run build` | No errors, and no page over its size limit |
+| Speed | Part of the browser tests | Web Vitals goals on landing, Today, Sourcing and a form (lab) |
+| Unused code | Part of `npm run lint` | No unused colours, styles or packages |
 | Real data | Added in phase 0 | No mock or placeholder values in `src/` |
 | Look | Screenshots at 1440, 768 and 390 px, empty and filled account | Owner approves |
 

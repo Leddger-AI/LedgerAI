@@ -1,11 +1,13 @@
 import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
 import prerender from './scripts/prerender.mjs'
+import sizeLimits from './scripts/size-limits.mjs'
 
 // https://vite.dev/config/
 export default defineConfig({
-  plugins: [react(), prerender()],
+  plugins: [react(), sizeLimits(), prerender()],
   build: {
+    chunkSizeWarningLimit: 3000, // scripts/size-limits.mjs has a limit for each page
     rollupOptions: {
       output: {
         // Only the core React runtime gets a named, long-cached chunk.

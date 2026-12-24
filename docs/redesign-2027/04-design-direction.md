@@ -36,7 +36,7 @@ Every text and background pair must reach 4.5:1 contrast, checked by the existin
 | Spacing | 4, 8, 12, 16, 24, 32, 48, 64, 96 px |
 | Corners | 6 (controls), 10 (cards), full (pills) |
 | Shadows | none, raised, overlay |
-| Motion | 120 ms for feedback, 200 ms for panels. Off when the device asks for reduced motion |
+| Motion | 120 ms for feedback, 200 ms for panels and for rows that change place. Starts at once, then settles. Off when the device or the person asks for less motion |
 
 **Fonts:** Inter for everything in the app, with tabular digits for numbers. One display font for public headlines and the largest numbers: Outfit, already in use. Poppins, Syne and Space Grotesk are removed. Fonts are served from our own site.
 

@@ -1,5 +1,3 @@
-import Papa from 'papaparse';
-
 const READ_TIMEOUT_MS = 20000;
 
 /** Text files are UTF-8 today; older Excel versions write the Windows alphabet. */
@@ -18,7 +16,10 @@ function decode(buffer) {
  */
 export async function readWorkbook(file) {
   const buffer = await file.arrayBuffer();
-  if (/\.(csv|tsv|txt)$/i.test(file.name)) return Papa.parse(decode(buffer), { skipEmptyLines: 'greedy' }).data;
+  if (/\.(csv|tsv|txt)$/i.test(file.name)) {
+    const { default: Papa } = await import('papaparse');
+    return Papa.parse(decode(buffer), { skipEmptyLines: 'greedy' }).data;
+  }
   const worker = new Worker(new URL('./readWorkbook.worker.js', import.meta.url), { type: 'module' });
   let timer;
   try {

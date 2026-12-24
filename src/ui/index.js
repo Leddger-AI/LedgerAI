@@ -6,5 +6,6 @@ export { default as Table } from './Table.jsx';
 export { default as Tabs } from './Tabs.jsx';
 export { Dialog, SidePanel } from './Dialog.jsx';
 export { toast } from './toast.js';
+export { default as useMoves } from './useMoves.js';
 export { default as Confirm } from './Confirm.jsx';
 export { Bars, ChartCard, Columns } from './Chart.jsx';

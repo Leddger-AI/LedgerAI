@@ -1,176 +1,28 @@
-/* Older names, kept while pages are redesigned one by one. They all point at
-   src/styles/tokens.css. Phase 13 removes them; do not use them in new code. */
-:root {
-  --bg-main: var(--paper);
-  --bg-card: var(--surface);
-  --bg-card-hover: var(--wash);
-  --bg-secondary: var(--wash);
-  --border-color: var(--line);
-  --border-hover: var(--line-2);
-  --text-primary: var(--ink);
-  --text-secondary: var(--ink-2);
-  --text-muted: var(--ink-3);
-
-  --color-cyan: var(--ink);
-  --color-cyan-dim: var(--ink-2);
-  --color-cyan-glow: color-mix(in srgb, var(--ink) 14%, transparent);
-  --color-blue: var(--ink);
-  --color-purple: var(--ink-2);
-  --color-pink: var(--bad-bright);
-
-  --color-success: var(--good);
-  --color-success-glow: var(--good-wash);
-  --color-warning: var(--warn);
-  --color-warning-glow: var(--warn-wash);
-  --color-danger: var(--bad);
-  --color-danger-glow: var(--bad-wash);
-
-  --chart-green: var(--good-bright);
-  --chart-green-glow: rgba(22, 163, 74, 0.2);
-  --chart-orange: var(--orange);
-  --chart-orange-glow: rgba(249, 115, 22, 0.2);
-
-  --transition-smooth: all var(--motion-panel) var(--ease);
-  --shadow-glow-cyan: 0 0 15px color-mix(in srgb, var(--ink) 14%, transparent);
-  --shadow-card: var(--shadow-raised);
-}
-
+/* The ground every page stands on. Colours and sizes: src/styles/tokens.css. */
 * {
   box-sizing: border-box;
   margin: 0;
   padding: 0;
+  scrollbar-width: thin;
 }
 
-/* FortuneSheet expects content-box for its internal scroll calculations */
-[class^="fortune-"] *,
-[class^="fortune-"] *::before,
-[class^="fortune-"] *::after,
-[class^="luckysheet-"] *,
-[class^="luckysheet-"] *::before,
-[class^="luckysheet-"] *::after {
-  box-sizing: content-box;
-}
+html { scrollbar-color: var(--ink-4) transparent; }
 
 body {
   background-color: var(--paper);
-  color: var(--text-primary);
+  color: var(--ink);
   font-family: var(--font-body);
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
-  margin: 0;
 }
 
 /* Browsers give form controls their own font unless told otherwise. */
-button, input, select, textarea {
-  font-family: inherit;
-}
+button, input, select, textarea { font-family: inherit; }
 
-@keyframes pulse-cyan {
-  0%, 100% {
-    opacity: 0.6;
-    box-shadow: 0 0 8px rgba(20, 20, 20, 0.35);
-  }
-  50% {
-    opacity: 1;
-    box-shadow: 0 0 16px rgba(20, 20, 20, 0.7);
-  }
-}
-
-@keyframes pulse-purple {
-  0%, 100% {
-    opacity: 0.6;
-    box-shadow: 0 0 8px rgba(74, 74, 74, 0.35);
-  }
-  50% {
-    opacity: 1;
-    box-shadow: 0 0 16px rgba(74, 74, 74, 0.7);
-  }
-}
-
-@keyframes pulse-danger {
-  0%, 100% {
-    opacity: 0.7;
-    transform: scale(1);
-  }
-  50% {
-    opacity: 1;
-    transform: scale(1.08);
-  }
-}
-
-.pulse-cyan-dot {
-  width: 8px;
-  height: 8px;
-  background-color: var(--color-cyan);
-  border-radius: 50%;
-  animation: pulse-cyan 2s infinite ease-in-out;
-}
-
-.pulse-purple-dot {
-  width: 8px;
-  height: 8px;
-  background-color: var(--color-purple);
-  border-radius: 50%;
-  animation: pulse-purple 2s infinite ease-in-out;
-}
-
-.pulse-danger-dot {
-  width: 8px;
-  height: 8px;
-  background-color: var(--color-pink);
-  border-radius: 50%;
-  animation: pulse-danger 1.5s infinite ease-in-out;
-}
-
-/* Glassmorphism panel class */
-.glass-panel {
-  background: var(--bg-card);
-  border: 1px solid var(--border-color);
-  border-radius: 12px;
-  box-shadow: var(--shadow-card);
-  transition: var(--transition-smooth);
-}
-
-.glass-panel:hover {
-  border-color: var(--border-hover);
-  background: var(--bg-card-hover);
-}
-
-/* Hide scrollbars visually but keep scroll functionality */
-*::-webkit-scrollbar {
-  width: 0;
-  height: 0;
-}
-
-* {
-  -ms-overflow-style: none;
-  scrollbar-width: none;
-}
-
-/* Restore native scrollbars inside FortuneSheet to prevent scroll calculation issues */
-[class^="fortune-"] ::-webkit-scrollbar,
-[class^="luckysheet-"] ::-webkit-scrollbar {
-  width: auto;
-  height: auto;
-}
-
-[class^="fortune-"] *,
-[class^="luckysheet-"] * {
-  -ms-overflow-style: auto;
+/* The spreadsheet works out its own scrolling, with these. */
+:is([class^='fortune-'], [class^='luckysheet-']) *,
+:is([class^='fortune-'], [class^='luckysheet-']) *::before,
+:is([class^='fortune-'], [class^='luckysheet-']) *::after {
+  box-sizing: content-box;
   scrollbar-width: auto;
 }
-
-/* Visually hidden but available to screen readers */
-.sr-only {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  padding: 0;
-  margin: -1px;
-  overflow: hidden;
-  clip: rect(0, 0, 0, 0);
-  white-space: nowrap;
-  border: 0;
-}
-
-/* These draw no box of their own, so show where the keyboard is. */

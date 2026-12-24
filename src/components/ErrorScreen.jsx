@@ -26,8 +26,8 @@ export default class ErrorScreen extends Component {
   render() {
     if (!this.state.error) return this.props.children;
     return (
-      <main style={{ minHeight: '100dvh', display: 'grid', placeItems: 'center', padding: 'var(--space-4)' }}>
-        <div className="ui-card ui-stack" role="alert" style={{ maxWidth: '420px' }}>
+      <main className="ui-alone">
+        <div className="ui-card ui-stack" role="alert">
           <h1 className="ui-card-title">This page could not be opened</h1>
           <p>{failedToDownload(this.state.error) ? 'Part of it did not download. Check your connection, then reload.' : 'Something went wrong on this page. Reloading usually helps.'}</p>
           <button type="button" className="ui-btn ui-btn-primary" onClick={() => window.location.reload()}>Reload</button>
