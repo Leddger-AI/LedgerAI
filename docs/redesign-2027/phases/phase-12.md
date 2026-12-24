@@ -2,7 +2,7 @@
 
 **Goal:** A visitor understands the product in five seconds and sees the real thing.
 
-**Status:** built on 24 December 2026, waiting to be merged
+**Status:** live since 24 December 2026, [pull request 91](https://github.com/Leddger-AI/LedgerAI/pull/91)
 
 ## Research behind it
 
@@ -118,14 +118,14 @@ Screenshots: [before and after](../screenshots/phase-12-before-after.webp), [the
 
 ### Measured after
 
-The same simulated phone, three runs with the same result. **This is a local copy, so the way to a real server is missing.** The live site has to be measured again after the merge.
+The same simulated phone on the live site after the merge, three runs. The slowest one counts.
 
-| | Before (live) | After (local) | Goal |
+| | Before | After | Goal |
 |:--|--:|--:|--:|
-| Headline can be read | 10.2 s | 0.7 s | under 2.5 s |
-| Largest picture on the first screen | not measured | 1.4 s | under 2.5 s |
-| Files on opening the page | 1,804 KB | 283 KB | under 700 KB |
-| Pictures on opening the page | 856 KB | 42 KB | under 300 KB |
+| Headline can be read | 10.2 s | 0.9 s | under 2.5 s |
+| Largest picture on the first screen | not measured | 1.9 s | under 2.5 s |
+| Files on opening the page | 1,804 KB | 281 KB | under 700 KB |
+| Pictures on opening the page | 856 KB | 43 KB | under 300 KB |
 
 Whoever reads to the end loads three more pictures. A browser test keeps all of them together under 300 KB.
 

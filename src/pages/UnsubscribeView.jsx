@@ -22,15 +22,15 @@ export default function UnsubscribeView() {
     } catch (err) { setError(err.message); setStatus('idle'); }
   };
 
-  return <main style={{ minHeight: '100vh', display: 'grid', placeItems: 'center', padding: 24, background: 'var(--paper)' }}>
-    <section style={{ maxWidth: 460, width: '100%', padding: 32, borderRadius: 16, background: 'var(--surface)' }}>
-      <h1 style={{ marginBottom: 12 }}>Email preferences</h1>
-      {status === 'done' ? <p>You have been unsubscribed from this sender.</p> : <>
-        <p>Stop receiving campaign emails from this sender.</p>
+  return (
+    <main className="ui-alone">
+      <section className="ui-card ui-stack">
+        <h1 className="ui-card-title">Email preferences</h1>
+        <p role="status">{status === 'done' ? 'You have been unsubscribed from this sender.' : 'Stop receiving emails that this sender sends to many people at once.'}</p>
         {!token && <p role="alert">This unsubscribe link is incomplete. Open it again from the email you received.</p>}
         {error && <p role="alert">{error}</p>}
-        <Button kind="primary" style={{ minHeight: 48 }} disabled={!token} busy={status === 'loading'} onClick={unsubscribe}>Unsubscribe</Button>
-      </>}
-    </section>
-  </main>;
+        {status !== 'done' && <Button kind="primary" disabled={!token} busy={status === 'loading'} onClick={unsubscribe}>Unsubscribe</Button>}
+      </section>
+    </main>
+  );
 }

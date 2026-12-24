@@ -1,6 +1,6 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { CalendarClock, Plus } from 'lucide-react';
-import { Button, Card, Dialog, EmptyState, PageHeader, Skeleton } from '../ui';
+import { Button, Card, Dialog, EmptyState, PageHeader, Skeleton, useMoves } from '../ui';
 import InterviewForm from '../components/InterviewForm.jsx';
 import InterviewRow from '../components/InterviewRow.jsx';
 import { api } from '../utils/api.js';
@@ -32,6 +32,8 @@ export default function InterviewsPage() {
     (e) => setFailed(e.message),
   ), []);
   useEffect(() => { load(); }, [load]);
+  const page = useRef(null);
+  useMoves(page);
   const put = (changed) => setData((d) => ({ ...d, interviews: [...d.interviews.filter((i) => i._id !== changed._id), changed] }));
 
   let content;
@@ -65,7 +67,7 @@ export default function InterviewsPage() {
   }
 
   return (
-    <div className="ui-stack">
+    <div className="ui-stack" ref={page}>
       <PageHeader
         title="Interviews" description="Your video interviews by day, in your own time zone."
         actions={<Button kind="primary" icon={Plus} disabled={!data} onClick={() => setBooking(true)}>Book interview</Button>}

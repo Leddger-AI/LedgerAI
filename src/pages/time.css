@@ -2,7 +2,7 @@
 .time-two { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr)); gap: var(--space-5); align-items: start; }
 .time-two > * { min-width: 0; }
 :is(.time-row, .time-figure, .time-hero-number, .time-records h2):focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: var(--radius-control); }
-.time-records h2 { outline: none; }
+:is(.time-records h2, .time-done-title) { outline: none; }
 
 /* Today */
 .time-hero { padding-block: var(--space-2) var(--space-4); }

@@ -1,6 +1,5 @@
 import { lazy, Suspense, useEffect } from 'react';
 import { Navigate, Route, Routes, useLocation } from 'react-router-dom';
-import './App.css';
 import Frame from './app/Frame.jsx';
 import useLedgerData from './app/useLedgerData.js';
 import useSession from './app/useSession.js';

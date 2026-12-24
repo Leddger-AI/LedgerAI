@@ -179,15 +179,15 @@ export default function MessageStep({ edit, setEdit, columns }) {
       </div>
       <div className="ui-stack">
         <Card title="Make it personal">
-          <p className="ui-note" style={{ marginBottom: 'var(--space-3)' }}>Click a detail to put it where your cursor is. Everybody gets their own.</p>
+          <p className="ui-note em-hint">Click a detail to put it where your cursor is. Everybody gets their own.</p>
           <div className="em-chips">
             {[...offers].map(([id, label]) => <Button key={id} aria-label={`Insert ${label}`} onMouseDown={(e) => e.preventDefault()} onClick={() => insert(id)}>{label}</Button>)}
           </div>
-          <p className="ui-note" style={{ marginTop: 'var(--space-3)' }}>The columns of your list appear here when you have chosen the people.</p>
+          <p className="ui-note ui-note-after">The columns of your list appear here when you have chosen the people.</p>
         </Card>
         <Card title="Your message in numbers">
-          <dl className="em-facts">{facts.map(([name, value]) => <div key={name} style={{ display: 'contents' }}><dt>{name}</dt><dd>{value}</dd></div>)}</dl>
-          {check.filtered.length > 0 && <p className="ui-note" style={{ marginTop: 'var(--space-3)' }}>Spam filters often react to: {check.filtered.join(', ')}.</p>}
+          <dl className="em-facts">{facts.map(([name, value]) => <div key={name}><dt>{name}</dt><dd>{value}</dd></div>)}</dl>
+          {check.filtered.length > 0 && <p className="ui-note ui-note-after">Spam filters often react to: {check.filtered.join(', ')}.</p>}
         </Card>
       </div>
     </div>

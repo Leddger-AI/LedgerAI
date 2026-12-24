@@ -1,105 +1,12 @@
-import { lazy } from 'react';
 import { Compass } from 'lucide-react';
 import { Button, EmptyState } from '../ui';
-
-// Pages load on demand, so the first screen downloads less code.
-const ProjectsPage = lazy(() => import('../pages/ProjectsPage.jsx'));
-const TeamPage = lazy(() => import('../pages/TeamPage.jsx'));
-const CalendarPage = lazy(() => import('../pages/CalendarPage.jsx'));
-const AlertsPage = lazy(() => import('../pages/AlertsPage.jsx'));
-const SettingsView = lazy(() => import('../SettingsView.jsx'));
-const FilesView = lazy(() => import('../FilesView.jsx'));
-const InterviewsPage = lazy(() => import('../pages/InterviewsPage.jsx'));
-const ExportPage = lazy(() => import('../pages/ExportPage.jsx'));
-const KnowledgePage = lazy(() => import('../pages/KnowledgePage.jsx'));
-const ReportsPage = lazy(() => import('../pages/ReportsPage.jsx'));
-const SourcingPage = lazy(() => import('../pages/SourcingPage.jsx'));
-const ApplicationsPage = lazy(() => import('../pages/ApplicationsPage.jsx'));
-const RosterPage = lazy(() => import('../pages/RosterPage.jsx'));
-const EmailPage = lazy(() => import('../pages/EmailPage.jsx'));
-const AnalysisPage = lazy(() => import('../pages/AnalysisPage.jsx'));
-const FormAnalyticsPage = lazy(() => import('../pages/FormAnalyticsPage.jsx'));
-const AttributionQueue = lazy(() => import('../pages/AttributionQueue.jsx'));
-const LiveTicker = lazy(() => import('../pages/LiveTicker.jsx'));
-const Budgets = lazy(() => import('../pages/Budgets.jsx'));
-const TimeOverview = lazy(() => import('../pages/TimeOverview.jsx'));
-const TodayPage = lazy(() => import('../pages/TodayPage.jsx'));
-const ServerStatus = lazy(() => import('../pages/ServerStatus.jsx'));
-const FormsPage = lazy(() => import('../pages/FormsPage.jsx'));
-const FormBuilderPage = lazy(() => import('../pages/FormBuilderPage.jsx'));
-const SentPage = lazy(() => import('../pages/SentPage.jsx'));
-const ScheduledPage = lazy(() => import('../pages/ScheduledPage.jsx'));
+import { CODE } from './pageCode.js';
 
 /** The content of one dashboard page. `page` is an entry of pageList.js, or undefined. */
 export default function DashboardPage({ page, session, data }) {
-  const { user } = session;
-  const { meetings, alerts } = data;
-  return (
-    page?.id === 'Home' ? (
-      <TodayPage meetings={meetings} />
-    ) : page?.id === 'Command Center' ? (
-      <TimeOverview meetings={meetings} />
-    ) : page?.id === 'Knowledge Base' ? (
-      <KnowledgePage />
-    ) : page?.id === 'Forms' ? (
-      <FormsPage />
-    ) : page?.id === 'Form Builder' ? (
-      <FormBuilderPage />
-    ) : page?.id === 'Projects' ? (
-      <ProjectsPage meetings={meetings} onDecide={data.decide} onMeetingsChanged={session.refresh} />
-    ) : page?.id === 'Teams' ? (
-      <TeamPage />
-    ) : page?.id === 'Calendar' ? (
-      <CalendarPage meetings={meetings} onAddMeeting={session.addMeeting} onMeetingsChanged={session.refresh} onDecide={data.decide} onDelete={data.removeMeeting} />
-    ) : page?.id === 'Reports' ? (
-      <ReportsPage meetings={meetings} />
-    ) : page?.id === 'Sourcing' ? (
-      <SourcingPage />
-    ) : page?.id === 'Applications' ? (
-      <ApplicationsPage />
-    ) : page?.id === 'Roster Studio' ? (
-      <RosterPage />
-    ) : page?.id === 'Files' ? (
-      <FilesView />
-    ) : page?.id === 'Meet' ? (
-      <InterviewsPage />
-    ) : page?.id === 'Export' ? (
-      <ExportPage />
-    ) : page?.id === 'Emails' ? (
-      <EmailPage />
-    ) : page?.id === 'Sent' ? (
-      <SentPage />
-    ) : page?.id === 'Schedule' ? (
-      <ScheduledPage />
-    ) : page?.id === 'Template Analytics' ? (
-      <FormAnalyticsPage />
-    ) : page?.id === 'Analysis' ? (
-      <AnalysisPage />
-    ) : page?.id === 'Alerts' ? (
-      <AlertsPage alerts={alerts} onSetResolved={data.setAlertResolved} />
-    ) : page?.id === 'Attribution' ? (
-      <AttributionQueue meetings={meetings} onDecide={data.decide} />
-    ) : page?.id === 'Live Ticker' ? (
-      <LiveTicker key={user?.id} uid={user?.id || 'demo'} onAddMeeting={session.addMeeting} />
-    ) : page?.id === 'Budgets' ? (
-      <Budgets />
-    ) : page?.id === 'SettingsProfile' ? (
-      <SettingsView section="profile" user={user} onAvatarChange={session.changeAvatar} onNameChange={session.changeName} />
-    ) : page?.id === 'SettingsDepartments' ? (
-      <SettingsView section="departments" />
-    ) : page?.id === 'SettingsEmail' ? (
-      <SettingsView section="email" />
-    ) : page?.id === 'SettingsAI' ? (
-      <SettingsView section="ai" />
-    ) : page?.id === 'SettingsIntegrations' ? (
-      <SettingsView section="integrations" onMeetingsChanged={session.refresh} />
-    ) : page?.id === 'SettingsAppearance' ? (
-      <SettingsView section="appearance" />
-    ) : page?.id === 'SettingsSecurity' ? (
-      <SettingsView section="security" user={user} onLogout={session.logout} />
-    ) : page?.id === 'ServerStatus' ? (
-      <ServerStatus />
-    ) : (
+  const code = CODE[page?.id];
+  if (!code) {
+    return (
       <EmptyState
         icon={Compass}
         level={1}
@@ -108,6 +15,8 @@ export default function DashboardPage({ page, session, data }) {
       >
         This page doesn&apos;t exist. Use the menu or search to find what you need.
       </EmptyState>
-    )
-  );
+    );
+  }
+  const { key, ...props } = code.props({ session, data });
+  return <code.Part key={key} {...props} />;
 }

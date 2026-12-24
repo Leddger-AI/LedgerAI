@@ -163,7 +163,8 @@ test('Files: list, search, sort, delete, and room left', async ({ page }) => {
   for (const width of [768, 375]) {
     await page.setViewportSize({ width, height: 800 });
     expect(await main.evaluate((el) => el.scrollWidth - el.clientWidth), `${width}px`).toBeLessThanOrEqual(1);
-    await expect(button(page, 'Delete Roster 1')).toBeInViewport({ ratio: 1 });
+    expect(await main.locator('.ui-table-wrap').evaluate((el) => el.scrollWidth - el.clientWidth), `the last buttons are not cut off at ${width}px`).toBeLessThanOrEqual(1);
+    await expect(button(page, 'Delete Roster 1')).toBeVisible();
   }
   expect(problems.filter((p) => !p.startsWith('api 500: DELETE'))).toEqual([]);
 });

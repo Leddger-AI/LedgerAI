@@ -17,8 +17,8 @@ export default function Legal({ title, date, short, sections, other }) {
           <a className="legal-brand" href="/"><img src="/logo.webp" alt="" width="32" height="32" />LedgerAI</a>
           <a className="ui-link" href={other.path}>{other.title}</a>
         </header>
-        <div className="legal-title">
-          <h1>{title}</h1>
+        <div className="legal-title" role="region" aria-labelledby="legal-name">
+          <h1 id="legal-name">{title}</h1>
           <p className="legal-date">Last changed on <time dateTime={date}>{new Date(`${date}T12:00:00`).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' })}</time></p>
         </div>
         <nav className="legal-nav" aria-labelledby="legal-parts">

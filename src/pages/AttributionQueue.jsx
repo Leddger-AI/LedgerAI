@@ -1,6 +1,6 @@
-import { useEffect, useRef, useState } from 'react';
+import { useLayoutEffect, useRef, useState } from 'react';
 import { Check, FolderPlus, Scale } from 'lucide-react';
-import { Button, EmptyState, PageHeader } from '../ui';
+import { Button, EmptyState, PageHeader, useMoves } from '../ui';
 import ProjectForm from '../components/ProjectForm.jsx';
 import useProjects from '../app/useProjects.js';
 import { NO_PROJECT, clockTime, formatHours, formatLength, projectOf } from '../app/meetingTime.js';
@@ -15,12 +15,33 @@ function about(m) {
   return `${when} · ${formatLength(m.minutes)} · ${m.attendeeCount} ${m.attendeeCount === 1 ? 'person' : 'people'} · ${formatHours(m.hours)}`;
 }
 
+/** Shown once somebody has worked through the queue: what they settled, and where to see it. */
+function AllDone({ meetings, titleRef }) {
+  const hours = formatHours(meetings.reduce((sum, m) => sum + m.hours, 0));
+  return (
+    <div className="ui-empty">
+      <svg className="ui-done" viewBox="0 0 72 72" aria-hidden="true">
+        <g className="rays">
+          {[0, 45, 90, 135, 180, 225, 270, 315].map((turn) => <path key={turn} pathLength="1" d="M36 6V-4" transform={`rotate(${turn} 36 36)`} />)}
+        </g>
+        <circle cx="36" cy="36" r="24" />
+        <path className="check" pathLength="1" d="M26 37l7 7 13-15" />
+      </svg>
+      <h2 className="ui-card-title time-done-title" ref={titleRef} tabIndex={-1}>The queue is empty</h2>
+      <p>You settled {meetings.length === 1 ? 'one meeting' : `${meetings.length} meetings`}: {hours} now {meetings.length === 1 ? 'counts' : 'count'} for the right project.</p>
+      <Button to="/dashboard/command-center">See the time per project</Button>
+    </div>
+  );
+}
+
 /** The meetings whose project needs a person's decision, and nothing else. */
 export default function AttributionQueue({ meetings, onDecide }) {
   const { names, failed } = useProjects();
   const [open, setOpen] = useState(null); // { id, split }
   const page = useRef(null);
   const title = useRef(null);
+  const done = useRef(null);
+  const [touched, setTouched] = useState([]); // the ids of what was decided here
   const focusNext = useRef(null); // the place in the list, or the id of the meeting, to go to next
   const undos = useRef([]);
 
@@ -31,34 +52,39 @@ export default function AttributionQueue({ meetings, onDecide }) {
   const canSplit = names?.length > 1;
   const canAccept = (m) => projectOf(m) !== NO_PROJECT;
 
+  const settled = meetings.filter((m) => touched.includes(m.id) && m.status !== 'needs_review');
+  useMoves(page);
+
   const focusRow = (row) => row?.querySelector('button:not(:disabled)')?.focus();
-  const rows = () => [...page.current.querySelectorAll('li[data-id]')];
+  const rows = () => [...page.current.querySelectorAll('li[data-row]')];
 
   // The decided row is gone, so the keyboard moves to the one that took its place.
-  useEffect(() => {
+  useLayoutEffect(() => {
     const next = focusNext.current;
     if (next === null) return;
     const all = rows();
-    const row = typeof next === 'number' ? all[Math.min(next, all.length - 1)] : all.find((r) => r.dataset.id === next);
+    const row = typeof next === 'number' ? all[Math.min(next, all.length - 1)] : all.find((r) => r.dataset.row === next);
     if (row) focusRow(row);
-    else if (typeof next === 'number') title.current?.focus();
+    else if (typeof next === 'number') (done.current || title.current)?.focus();
     else return; // not back in the list yet
     focusNext.current = null;
   });
 
-  const decide = async (m, choice) => {
+  const decide = (m, choice) => {
     setOpen(null);
+    setTouched((ids) => [...ids, m.id]);
     focusNext.current = queue.findIndex((q) => q.id === m.id);
-    const undo = await onDecide(m, choice);
-    if (undo) undos.current.push({ id: m.id, undo });
+    undos.current.push({ id: m.id, saving: onDecide(m, choice) });
   };
 
-  const undoLast = () => {
+  // Z right after a decision waits until that is saved.
+  const undoLast = async () => {
     while (undos.current.length) {
-      const { id, undo } = undos.current.pop();
+      const { id, saving } = undos.current.pop();
+      const undo = await saving;
       focusNext.current = String(id);
-      if (undo()) return;
-      focusNext.current = null; // undone already, from the message
+      if (undo?.()) return;
+      focusNext.current = null; // not saved, or undone already from the message
     }
   };
 
@@ -99,7 +125,7 @@ export default function AttributionQueue({ meetings, onDecide }) {
         </EmptyState>
       )}
 
-      {queue.length === 0 ? (
+      {queue.length === 0 && settled.length > 0 ? <AllDone meetings={settled} titleRef={done} /> : queue.length === 0 ? (
         <EmptyState icon={Scale} title={meetings.length ? 'Nothing to review' : 'No meetings yet'} action={<Button to="/dashboard/calendar">Open calendar</Button>}>
           {meetings.length ? 'Every meeting has a project you agreed with.' : 'Meetings you add, time or import come here when it is not clear which project they belong to.'}
         </EmptyState>
@@ -110,13 +136,15 @@ export default function AttributionQueue({ meetings, onDecide }) {
           </p>
           <ul className="time-list ui-card time-queue" aria-describedby="queue-keys">
             {queue.map((m) => {
-              const name = m.title || 'Untitled meeting';
+              const title = m.title || 'Untitled meeting';
+              // The weekly meetings have one title, so a button alone would not say which week it is for.
+              const name = queue.some((other) => other !== m && other.title === m.title) ? `${title}, ${about(m).split(' · ')[0]}` : title;
               const isOpen = open?.id === m.id;
               return (
-                <li key={m.id} data-id={m.id}>
+                <li key={m.id} data-row={m.id}>
                   <div className="time-queue-row">
                     <div className="time-row-text">
-                      <strong>{name}</strong>
+                      <strong>{title}</strong>
                       <span>{about(m)}</span>
                       <span>{canAccept(m) ? <>Suggested: <b>{projectOf(m)}</b>{m.confidence > 0 && `, ${Math.round(m.confidence)}% sure`}</> : 'No project fits its title'}</span>
                     </div>

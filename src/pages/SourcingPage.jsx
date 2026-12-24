@@ -1,7 +1,7 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { FileText, Search, Users } from 'lucide-react';
-import { Badge, Button, EmptyState, Field, PageHeader, SidePanel, Skeleton, Table, Tabs, toast } from '../ui';
+import { Badge, Button, EmptyState, Field, PageHeader, SidePanel, Skeleton, Table, Tabs, toast, useMoves } from '../ui';
 import ImportCandidates from '../components/ImportCandidates.jsx';
 import CandidatePanel, { Answers } from '../components/CandidatePanel.jsx';
 import { api } from '../utils/api.js';
@@ -18,6 +18,8 @@ const columnOf = (c) => (c.status === 'needs_contact_review' ? 'new' : c.status)
 /** Cards by stage. Drag a card with a mouse, or open it and choose its status. */
 function Board({ people, hrefOf, onStatus }) {
   const [over, setOver] = useState(null);
+  const board = useRef(null);
+  useMoves(board);
   const drop = (stage) => (e) => {
     e.preventDefault();
     setOver(null);
@@ -25,7 +27,7 @@ function Board({ people, hrefOf, onStatus }) {
     if (person && columnOf(person) !== stage) onStatus(person, stage);
   };
   return (
-    <div className="hire-board" role="group" aria-label="Candidates by stage" tabIndex={0}>
+    <div ref={board} className="hire-board" role="group" aria-label="Candidates by stage" tabIndex={0}>
       {COLUMNS.map(({ id, label }) => {
         const list = people.filter((c) => columnOf(c) === id);
         return (
@@ -38,7 +40,7 @@ function Board({ people, hrefOf, onStatus }) {
             <h2>{label} <span>{list.length}</span></h2>
             <ul>
               {list.map((c) => (
-                <li key={c.id}>
+                <li key={c.id} data-row={c.id}>
                   <Link to={hrefOf(c)} className="hire-card" onDragStart={(e) => { e.dataTransfer.setData('text/x-candidate', c.id); e.dataTransfer.effectAllowed = 'move'; }}>
                     <strong>{nameOf(c)}</strong>
                     {c.form && <span>{c.form}</span>}
@@ -96,6 +98,16 @@ export default function SourcingPage() {
   }, [data]);
 
   const openId = params.get('candidate');
+  // Closing the panel gives the keyboard back to the card it came from. When the
+  // card is in another column by now, it is a new one, and has to be found.
+  const lastOpen = useRef(null);
+  useEffect(() => {
+    if (openId) lastOpen.current = openId;
+    else if (lastOpen.current) {
+      if (document.activeElement === document.body) document.querySelector(`[data-row="${CSS.escape(lastOpen.current)}"] a`)?.focus();
+      lastOpen.current = null;
+    }
+  }, [openId]);
   const tab = params.get('tab') === 'answers' ? 'answers' : 'candidates';
   const view = ['board', 'list'].includes(params.get('view')) ? params.get('view') : narrow ? 'list' : 'board';
   const withParams = (values) => {

@@ -65,7 +65,7 @@ export default function FilesView() {
     setDownloading(file._id);
     try {
       const { spreadsheet } = await api(file._id);
-      downloadSheets(spreadsheet.sheets, file.name);
+      await downloadSheets(spreadsheet.sheets, file.name);
     } catch {
       toast(`Could not download "${file.name}". Try again.`, { tone: 'bad' });
     } finally {

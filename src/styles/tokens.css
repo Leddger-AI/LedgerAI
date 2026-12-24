@@ -28,36 +28,13 @@
 
   /* Status: always together with a word or an icon */
   --good: #15803D;
-  --good-bright: #16A34A;
   --good-wash: #EAF6EC;
-  --good-line: #A9D9B6;
   --warn: #B45309;
   --warn-bright: #F59E0B;
   --warn-wash: #FDF3D7;
   --bad: #B91C1C;
-  --bad-bright: #DC2626;
   --bad-wash: #FDEDEA;
   --bad-line: #F5C6C0;
-
-  /* Hues older pages still use. Each page phase replaces them. */
-  --teal: #0E9384;         /* bars and icons */
-  --teal-dark: #0B7468;    /* text */
-  --teal-wash: #E6F5F3;
-  --blue: #1D4ED8;
-  --blue-wash: #EFF6FF;
-  --indigo: #4F46E5;
-  --indigo-wash: #EEF2FF;
-  --violet: #7C3AED;
-  --pink: #DB2777;
-  --orange: #F97316;
-
-  /* Charts, in the order series are added */
-  --chart-1: var(--teal);
-  --chart-2: var(--accent-bright);
-  --chart-3: var(--warn-bright);
-  --chart-4: var(--indigo);
-  --chart-5: var(--ink-3);
-  --chart-6: var(--pink);
 
   /* Type */
   --font-body: 'Inter Variable', system-ui, -apple-system, 'Segoe UI', sans-serif;
@@ -88,13 +65,12 @@
   --radius-card: 10px;
   --radius-full: 999px;
   --backdrop: rgba(20, 20, 20, 0.45);
-  --shadow-raised: 0 1px 2px rgba(20, 20, 20, 0.06), 0 4px 12px rgba(20, 20, 20, 0.06);
   --shadow-overlay: 0 12px 40px rgba(20, 20, 20, 0.18);
 
   /* Motion */
   --motion-fast: 120ms;
   --motion-panel: 200ms;
-  --ease: cubic-bezier(0.4, 0, 0.2, 1);
+  --ease: cubic-bezier(0.2, 0, 0, 1); /* starts at once, then settles */
 }
 
 /* Compact: more rows on one screen. Text keeps its size. */
@@ -106,22 +82,20 @@
   --space-8: 40px;
 }
 
+/* Less motion: asked for on the device, or here under Appearance (data-motion).
+   Everything is in its last place at once. Only the sign that something is
+   loading still turns, slowly. */
 @media (prefers-reduced-motion: reduce) {
-  :root {
-    --motion-fast: 0ms;
-    --motion-panel: 0ms;
+  :root { --motion-fast: 0ms; --motion-panel: 0ms; }
+  *:not(.ui-spin), *::before, *::after {
+    animation-duration: 0.01ms !important; animation-delay: 0s !important; animation-iteration-count: 1 !important;
+    transition: none !important; scroll-behavior: auto !important;
   }
+  .ui-spin { animation-duration: 2.4s; }
 }
-/* The same for people who ask for it here instead of on their device. Only the
-   sign that something is loading still turns. */
-[data-motion='less'] {
-  --motion-fast: 0ms;
-  --motion-panel: 0ms;
-}
-[data-motion='less'] :is(*, *::before, *::after):not(.ui-spin, .spin) {
-  animation-duration: 0.01ms !important;
-  animation-iteration-count: 1 !important;
-  transition-duration: 0.01ms !important;
-  scroll-behavior: auto !important;
+[data-motion='less'] { --motion-fast: 0ms; --motion-panel: 0ms; }
+[data-motion='less'] *:not(.ui-spin), [data-motion='less'] *::before, [data-motion='less'] *::after {
+  animation-duration: 0.01ms !important; animation-delay: 0s !important; animation-iteration-count: 1 !important;
+  transition: none !important; scroll-behavior: auto !important;
 }
 [data-motion='less'] .ui-spin { animation-duration: 2.4s; }

@@ -131,9 +131,9 @@ export default function ReviewStep({ accountId, checked, missing, goTo, store, o
             <Button type="submit" kind="primary" icon={later ? CalendarClock : Send} busy={busy === 'send'} disabled={tooMany || busy === 'test'}>{later ? 'Schedule' : 'Send'} {emails(willSend)}</Button>
             <Button icon={FlaskConical} busy={busy === 'test'} disabled={busy === 'send'} onClick={test}>Send a test to me</Button>
           </form>
-          {tooMany && <p role="alert" className="ui-note ui-note-bad" style={{ marginTop: 'var(--space-3)' }}>You can send {preview.leftToday.toLocaleString('en-US')} more today. Schedule these for tomorrow, or choose fewer people.</p>}
-          {error && <p role="alert" className="ui-note ui-note-bad" style={{ marginTop: 'var(--space-3)' }}>{error}</p>}
-          <p className="ui-note" style={{ marginTop: 'var(--space-3)' }}>{later ? `Time zone: ${timeZone().replace(/_/g, ' ')}. Until then you can change the time, edit or cancel it under Scheduled emails.` : 'Emails that are sent cannot be called back.'} The test goes to {preview.from} only.</p>
+          {tooMany && <p role="alert" className="ui-note ui-note-bad ui-note-after">You can send {preview.leftToday.toLocaleString('en-US')} more today. Schedule these for tomorrow, or choose fewer people.</p>}
+          {error && <p role="alert" className="ui-note ui-note-bad ui-note-after">{error}</p>}
+          <p className="ui-note ui-note-after">{later ? `Time zone: ${timeZone().replace(/_/g, ' ')}. Until then you can change the time, edit or cancel it under Scheduled emails.` : 'Emails that are sent cannot be called back.'} The test goes to {preview.from} only.</p>
         </Card>
       )}
     </div>

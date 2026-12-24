@@ -82,7 +82,7 @@ function Editor({ form: opened, onCreated }) {
     <div className="ui-stack">
       <PageHeader
         title={title}
-        description={<><Badge tone={state.tone}>{state.label}</Badge> <span>{kindOf(form)}</span> {editable ? <span role="status">{error ? '' : saveText}</span> : <span>{datesOf(form)}</span>}</>}
+        description={<><Badge tone={state.tone}>{state.label}</Badge> <span>{kindOf(form)}</span> {editable ? <span role="status">{!error && <span key={saveText} className="ui-soft">{saveText}</span>}</span> : <span>{datesOf(form)}</span>}</>}
         actions={(
           <>
             {state.id === 'live' && <Button icon={CircleStop} onClick={() => setDialog('end')}>Close now</Button>}
