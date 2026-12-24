@@ -4,12 +4,11 @@ import { motion } from 'framer-motion';
 
 const NAV_LINKS = [
   { label: 'Overview', path: '/' },
-  { label: 'Recruiter Flow', path: '/recruiter-flow' },
-  { label: 'Candidate Flow', path: '/candidate-flow' },
+  { label: 'Apply with a code', path: '/apply' },
   { label: 'Security', path: '/security' }
 ];
 
-const hiddenRoutes = ['/how-it-works', '/analytics', '/privacy', '/terms'];
+const hiddenRoutes = ['/how-it-works', '/privacy', '/terms'];
 
 export default function Navbar() {
   const location = useLocation();
@@ -80,7 +79,7 @@ export default function Navbar() {
     <div className="cz-pebble-nav-container" style={positionStyle}>
       <nav className={`cz-pebble-nav ${isFloating ? 'floating' : 'inline'}`}>
         {NAV_LINKS.map(item => {
-          const isActive = location.pathname === item.path || (item.path === '/recruiter-flow' && location.pathname === '/recruiter');
+          const isActive = location.pathname === item.path;
           return (
             <Link 
               key={item.path} 

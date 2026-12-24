@@ -29,6 +29,7 @@ export const PAGES = [
   { id: 'Teams', path: '/dashboard/teams', label: 'Team', group: 'Time', also: 'members people' },
 
   { id: 'Sourcing', path: '/dashboard/sourcing', label: 'Sourcing', group: 'Hiring', also: 'candidates applicants applications' },
+  { id: 'Applications', path: '/dashboard/applications', label: 'Private applications', group: 'Hiring', also: 'recruiter encrypted resume cv code link key candidate flow' },
   { id: 'Meet', path: '/dashboard/meet', label: 'Interviews', group: 'Hiring', also: 'meet video jitsi schedule' },
 
   { id: 'Forms', path: '/dashboard/forms', label: 'Forms', group: 'Forms', also: 'drafts scheduled active live ended links templates' },
@@ -40,7 +41,7 @@ export const PAGES = [
   { id: 'Roster Studio', path: '/dashboard/roster-studio', label: 'Roster Studio', group: 'Email', also: 'spreadsheet excel people list' },
   { id: 'Files', path: '/dashboard/files', label: 'Files', group: 'Email', also: 'uploads spreadsheets' },
 
-  { id: 'Analysis', path: '/dashboard/analysis', label: 'Recruiting analysis', group: 'Insights', also: 'pipeline funnel stages' },
+  { id: 'Analysis', path: '/dashboard/analysis', label: 'Recruiting analysis', group: 'Insights', also: 'pipeline funnel stages import csv' },
   { id: 'Template Analytics', path: '/dashboard/template-analytics', label: 'Form analytics', group: 'Insights', also: 'template submissions' },
   { id: 'Reports', path: '/dashboard/reports', label: 'Reports', group: 'Insights', needsData: true, also: 'print pdf csv' },
   { id: 'Export', path: '/dashboard/export', label: 'Export', group: 'Insights', also: 'download csv' },

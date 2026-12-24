@@ -14,6 +14,7 @@ const ExportPage = lazy(() => import('../pages/ExportPage.jsx'));
 const KnowledgePage = lazy(() => import('../pages/KnowledgePage.jsx'));
 const ReportsPage = lazy(() => import('../pages/ReportsPage.jsx'));
 const SourcingPage = lazy(() => import('../pages/SourcingPage.jsx'));
+const ApplicationsPage = lazy(() => import('../pages/ApplicationsPage.jsx'));
 const RosterPage = lazy(() => import('../pages/RosterPage.jsx'));
 const EmailPage = lazy(() => import('../pages/EmailPage.jsx'));
 const AnalysisPage = lazy(() => import('../pages/AnalysisPage.jsx'));
@@ -54,6 +55,8 @@ export default function DashboardPage({ page, session, data }) {
       <ReportsPage meetings={meetings} />
     ) : page?.id === 'Sourcing' ? (
       <SourcingPage />
+    ) : page?.id === 'Applications' ? (
+      <ApplicationsPage />
     ) : page?.id === 'Roster Studio' ? (
       <RosterPage />
     ) : page?.id === 'Files' ? (

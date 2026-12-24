@@ -120,6 +120,7 @@ button:is(.ui-col, .ui-bar) { cursor: pointer; }
 
 /* Dialog and SidePanel */
 .ui-dialog {
+  text-align: start;
   width: min(460px, calc(100vw - 32px)); max-height: calc(100dvh - 32px); margin: auto; padding: 0; border: 0;
   border-radius: var(--radius-card); background: var(--surface); color: var(--ink); box-shadow: var(--shadow-overlay);
   overscroll-behavior: contain; animation: ui-rise var(--motion-panel) var(--ease);

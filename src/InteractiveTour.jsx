@@ -52,7 +52,7 @@ export default function InteractiveTour() {
       <TourSection
         theme="tour-dark"
         title="1. Set Up the" highlight="Application"
-        description="Write your instructions, choose which profile links to ask for, and create an access code to share with candidates."
+        description="Write your instructions, choose which profile links to ask for, and make a link to share with candidates."
       >
         <div className="it-campaign-builder">
           <PanelHeader title="Form settings" subtitle="Example" />

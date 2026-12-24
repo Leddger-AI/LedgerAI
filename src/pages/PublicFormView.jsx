@@ -1,7 +1,7 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
-import { CircleCheck } from 'lucide-react';
 import FormPaper from '../forms/FormPaper.jsx';
+import { Loading, Notice, Sent } from '../forms/Notice.jsx';
 import { forgetAnswers, keepAnswers, keptAnswers } from '../forms/answers.js';
 import { isUpload, questionOf, readForm, visibleQuestions } from '../forms/formModel.js';
 import { lookOf, safeCss } from '../forms/formLook.js';
@@ -17,44 +17,11 @@ const CLOSED = {
   ended: () => ['This form is closed', 'It no longer takes answers. Ask the person who sent you the link if you can still take part.'],
 };
 
-/** A message in place of the form. The keyboard and screen readers start at its title. */
-function Notice({ title, icon, children, look }) {
-  const heading = useRef(null);
-  useEffect(() => { heading.current.focus(); window.scrollTo(0, 0); }, []);
-  return (
-    <main className="form-page" style={look}>
-      <div className="form-paper form-notice">
-        {icon}
-        <h1 className="form-paper-title" ref={heading} tabIndex={-1}>{title}</h1>
-        {children}
-      </div>
-    </main>
-  );
-}
-
-function Sent({ title, questions, answers, look }) {
-  const given = questions.filter((q) => answers[q.id] !== undefined);
-  const words = (q) => {
-    if (typeof answers[q.id] === 'boolean') return answers[q.id] ? 'Yes' : 'No';
-    return q.options.find((o) => o.value === answers[q.id])?.label || answers[q.id];
-  };
-  return (
-    <Notice title="Your answers were sent" look={look} icon={<CircleCheck size={44} aria-hidden="true" className="form-done" />}>
-      <p>“{title}” has arrived. You do not need to do anything else, and you can close this page.</p>
-      <details className="form-copy">
-        <summary>See what you sent</summary>
-        <dl>{given.map((q) => <div key={q.id}><dt>{q.label}</dt><dd>{words(q)}</dd></div>)}</dl>
-      </details>
-    </Notice>
-  );
-}
-
 export default function PublicFormView() {
   const { draftId } = useParams();
   const [form, setForm] = useState(null);
   const [closed, setClosed] = useState(null);
   const [failed, setFailed] = useState(false);
-  const [slow, setSlow] = useState(false);
   const [sent, setSent] = useState(null);
   const url = `${API_BASE_URL}/api/forms/${encodeURIComponent(draftId)}`;
 
@@ -68,8 +35,6 @@ export default function PublicFormView() {
     } catch { setFailed(true); }
   }, [url]);
   useEffect(() => { load(); }, [load]);
-  // The server may have to wake up first. Say so instead of looking stuck.
-  useEffect(() => { const t = setTimeout(() => setSlow(true), 4000); return () => clearTimeout(t); }, []);
   useEffect(() => {
     if (!form) return undefined;
     document.title = form.title;
@@ -105,17 +70,14 @@ export default function PublicFormView() {
     return <Notice title={title}><p>{text}</p></Notice>;
   }
   if (failed) return <Notice key="failed" title="The form could not be loaded"><p>Check your connection. The server can also need a minute to wake up.</p><button type="button" className="form-btn" onClick={() => { setFailed(false); load(); }}>Try again</button></Notice>;
-  if (!ready) {
+  if (!ready) return <Loading>Loading the form…</Loading>;
+  if (sent) {
     return (
-      <main className="form-page">
-        <div className="form-paper" role="status">
-          <p>Loading the form…</p>
-          {slow && <p>This can take up to a minute when nobody has used it for a while.</p>}
-        </div>
-      </main>
+      <Sent title="Your answers were sent" questions={ready.questions} answers={sent} look={ready.look}>
+        <p>“{form.title}” has arrived. You do not need to do anything else, and you can close this page.</p>
+      </Sent>
     );
   }
-  if (sent) return <Sent title={form.title} questions={ready.questions} answers={sent} look={ready.look} />;
   if (ready.needsFile) return <Notice title={form.title} look={ready.look}><p>This form asks for a file, and files cannot be sent here yet. Please contact the person who sent you the link.</p></Notice>;
   return (
     <main className="form-page" style={ready.look}>
