@@ -182,20 +182,14 @@ test('candidates move by mouse and by keyboard, and a refused move goes back', a
   await fits(page);
 });
 
-test('answers of a team form can be read, and only open forms offer a link', async ({ page }) => {
+test('answers of a team form can be read', async ({ page }) => {
   const title = unique('Team charter');
   const form = await openForm(page, title, 'team', { teamTitle: true, teamLead: true, department: true, teamObjective: true });
   await form.answer({ teamTitle: 'Harbour crew', teamLead: 'Lin', department: 'Design', teamObjective: 'Ship it' });
-  await api(page, '/drafts', { title: `${title} draft`, templateType: 'team', config: {} });
   await page.goto('/dashboard/sourcing');
   await page.getByRole('tab', { name: /^Other answers/ }).click();
   await page.getByRole('button', { name: `Open the answers to ${title}` }).click();
   await expect(page.getByRole('dialog')).toContainText('Harbour crew');
-  await page.keyboard.press('Escape');
-  await page.getByRole('tab', { name: /^Forms/ }).click();
-  await expect(main(page).getByRole('row').filter({ hasText: title }).filter({ hasNotText: 'draft' })).toContainText('Open');
-  await expect(page.getByRole('button', { name: `Copy the link of ${title}`, exact: true })).toBeVisible();
-  await expect(page.getByRole('button', { name: `Copy the link of ${title} draft` })).toHaveCount(0);
 });
 
 test('interviews: book, calendar file, outcome and undo', async ({ page }) => {

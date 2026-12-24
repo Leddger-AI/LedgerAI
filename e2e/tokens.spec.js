@@ -36,11 +36,11 @@ test('buttons and fields use the page font, not the browser default', async ({ p
 
 test('form builder switches that are on can be seen', async ({ page }) => {
   await signIn(page, OTHER);
-  await page.goto('/dashboard/templates/employee');
-  const on = page.locator('.tb-switch.on').first();
+  await page.goto('/dashboard/forms/builder?start=employee');
+  await page.getByRole('button', { name: 'Edit Full Name' }).click();
+  const on = page.getByRole('switch', { name: 'Needs an answer' });
   await expect(on).toBeVisible();
   await expect(on).toHaveCSS('background-color', 'rgb(20, 20, 20)');
-  await expect(page.locator('.device-toggle-btn.active').first()).toHaveCSS('background-color', 'rgb(20, 20, 20)');
 });
 
 // pages.spec.js checks nearly empty pages. Chips, links and charts only

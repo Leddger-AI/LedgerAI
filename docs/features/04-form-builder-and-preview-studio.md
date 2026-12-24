@@ -1,5 +1,7 @@
 # 04 — Form Builder, Preview Studio & Draft Scheduling
 
+> **Replaced on 24 December 2026.** The pages described here are now one list and one builder. See [Phase 7: Forms](../redesign-2027/phases/phase-07.md). The text below is kept as history.
+
 > **Status:** Production-Ready | **Files:** [`src/pages/PreviewStudio.jsx`](../../src/pages/PreviewStudio.jsx), [`src/pages/StudentTemplateBuilder.jsx`](../../src/pages/StudentTemplateBuilder.jsx), [`src/pages/EmployeeTemplateBuilder.jsx`](../../src/pages/EmployeeTemplateBuilder.jsx), [`src/pages/TeamTemplateBuilder.jsx`](../../src/pages/TeamTemplateBuilder.jsx), [`src/pages/DraftsView.jsx`](../../src/pages/DraftsView.jsx), [`src/pages/PublicFormView.jsx`](../../src/pages/PublicFormView.jsx), [`src/utils/formSchema.js`](../../src/utils/formSchema.js)
 
 ---

@@ -7,11 +7,8 @@ import { API_URL, signIn, unreadable, watchProblems, PAGES } from './helpers.js'
 // The app's own list, so a page cannot be added without being tested.
 const paths = pageList.map((p) => p.path);
 
-// These have a design of their own until phase 7.
-const OWN_TITLE = /templates\/(student|employee|team|studio)$/;
-
 test('the page list covers the whole dashboard', () => {
-  expect(paths.length).toBeGreaterThanOrEqual(37);
+  expect(paths.length).toBeGreaterThanOrEqual(32);
 });
 
 for (const path of paths) {
@@ -47,7 +44,7 @@ for (const path of paths) {
     await expect(main.locator('h1'), 'one title').toHaveCount(1);
     const moved = await page.evaluate(() => window.moved);
     expect(moved.reduce((sum, m) => sum + m.by, 0), `moved while loading: ${JSON.stringify(moved)}`).toBeLessThan(0.005);
-    if (!OWN_TITLE.test(path)) expect(await page.evaluate(() => [...window.titleWas]), 'the title stays in one place').toHaveLength(1);
+    expect(await page.evaluate(() => [...window.titleWas]), 'the title stays in one place').toHaveLength(1);
     await expect(main).not.toContainText('Page not found');
     expect((await main.innerText()).trim().length, 'page has content').toBeGreaterThan(40);
     expect(await unreadable(page), 'readable').toEqual([]);

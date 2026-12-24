@@ -11,6 +11,7 @@ export const FILES = { email: 'files@e2e.test', password: 'files-pass' };
 export const FRAME = { email: 'frame@e2e.test', password: 'frame-pass' };
 export const TODAY = { email: 'today@e2e.test', password: 'today-pass' };
 export const TIME = { email: 'time@e2e.test', password: 'time-pass' };
+export const FORMS = { email: 'forms@e2e.test', password: 'forms-pass' };
 export const HIRING = { email: 'hiring@e2e.test', password: 'hiring-pass' };
 
 /** An open form of the person signed in on `page`: { id, answer(data) }. */

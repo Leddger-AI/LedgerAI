@@ -65,20 +65,14 @@ test('a published form collects a candidate from a signed-out visitor', async ({
   const applicant = unique('Asha');
   await signIn(page);
 
-  await page.goto('/dashboard/templates/student');
-  await page.locator('#tb-form-title').fill(title);
-  await page.getByRole('button', { name: /save/i }).first().click();
-
-  await page.goto('/dashboard/templates/drafts');
-  await main(page).getByText(title).first().click();
-  const activated = page.waitForResponse((r) => r.url().endsWith('/activate') && r.request().method() === 'PUT');
-  await main(page).getByRole('button', { name: 'Activate & Generate Link' }).click();
-  const activation = await (await activated).json();
-  expect(activation.error).toBeUndefined();
-  const id = activation.draft.draftId;
+  await page.goto('/dashboard/forms/builder?start=student');
+  await page.getByLabel('Form title').fill(title);
+  await page.getByRole('button', { name: 'Publish', exact: true }).click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Publish' }).click();
+  const link = await page.getByRole('dialog', { name: 'Your form is live' }).getByRole('link', { name: 'Open the form' }).getAttribute('href');
 
   const visitor = await (await browser.newContext()).newPage();
-  await visitor.goto(`/form/${encodeURIComponent(title)}/${id}`);
+  await visitor.goto(link);
   await expect(visitor.getByRole('heading', { name: title })).toBeVisible();
   for (const input of await visitor.locator('form input:not([type=radio]):not([type=checkbox]), form textarea').all()) {
     const [type, label] = [await input.getAttribute('type'), await input.evaluate((e) => e.labels?.[0]?.textContent || '')];
@@ -88,9 +82,9 @@ test('a published form collects a candidate from a signed-out visitor', async ({
     else if (type === 'date') await input.fill('2026-12-01');
     else await input.fill('Sample answer');
   }
-  for (const select of await visitor.locator('form select').all()) await select.selectOption({ index: 1 });
-  await visitor.getByRole('button', { name: 'Submit form' }).click();
-  await expect(visitor.getByText('Application received')).toBeVisible();
+  await visitor.getByRole('radio', { name: '4' }).check();
+  await visitor.getByRole('button', { name: 'Send answers' }).click();
+  await expect(visitor.getByRole('heading', { name: 'Your answers were sent' })).toBeVisible();
 
   await page.goto('/dashboard/sourcing');
   await main(page).getByRole('link', { name: applicant }).click();

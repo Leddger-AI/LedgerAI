@@ -654,7 +654,7 @@ describe('Forms & Submissions API', () => {
       const res = await request(app).get('/api/forms/d1');
 
       expect(res.status).toBe(403);
-      expect(res.body.error).toContain('goes live');
+      expect(res.body).toMatchObject({ reason: 'early', opensAt: futureDate }); // shown in the visitor's own time zone
     });
 
     test('F4: auto-activates scheduled form when go-live time has arrived', async () => {

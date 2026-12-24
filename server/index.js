@@ -18,7 +18,7 @@ const EmailCampaign = require('./models/EmailCampaign');
 const EmailAccount = require('./models/EmailAccount');
 const TemplateData = require('./models/TemplateData');
 const TemplateSubmission = require('./models/TemplateSubmission');
-const { unsupportedRequiredField, validateSubmission, candidateIdentity } = require('./utils/publicFormFields');
+const { unsupportedRequiredField, validateSubmission, labelledAnswers, candidateIdentity } = require('./utils/publicFormFields');
 const AnalyticsReport = require('./models/AnalyticsReport');
 const {
   getOverviewStats,
@@ -346,14 +346,34 @@ app.get('/api/user/retention', verifyToken, async (req, res) => {
   });
 });
 
+/** A stored form as the app receives it. */
+const draftView = (d) => ({
+  draftId: d.draft_id,
+  title: d.title,
+  config: d.config,
+  templateType: d.template_type,
+  status: d.status,
+  goesLiveAt: d.goes_live_at || null,
+  expiresAt: d.expires_at,
+  createdAt: d.created_at
+});
+const TEMPLATE_TYPES = ['student', 'employee', 'team', 'unknown'];
+const isFormTitle = (title) => typeof title === 'string' && title.trim() !== '' && title.length <= 200;
+
 /**
  * POST /api/drafts
  * Create a new form draft (requires auth)
  */
 app.post('/api/drafts', verifyToken, async (req, res) => {
   try {
-    const { title, config, templateType } = req.body;
-    
+    const { title, templateType } = req.body || {};
+    if (!isFormTitle(title)) return res.status(400).json({ error: 'Give the form a title of at most 200 characters.' });
+    if (templateType !== undefined && !TEMPLATE_TYPES.includes(templateType)) return res.status(400).json({ error: 'Unknown kind of form' });
+    if (req.body.config !== undefined && (typeof req.body.config !== 'object' || req.body.config === null || Array.isArray(req.body.config))) {
+      return res.status(400).json({ error: 'config must be an object' });
+    }
+    const config = sanitizeDraftConfig(req.body.config);
+
     const draftId = uuidv4();
 
     const { data: newDraft, error: draftError } = await supabase
@@ -387,7 +407,7 @@ app.post('/api/drafts', verifyToken, async (req, res) => {
       { upsert: true, new: true }
     ).catch(err => console.error('MongoDB sync error (TemplateData):', err));
 
-    res.json({ message: 'Draft created', draftId: newDraft.draft_id });
+    res.json({ message: 'Draft created', draftId: newDraft.draft_id, draft: draftView(newDraft) });
     logAudit(req.user.uid, 'draft.created', 'form_draft', newDraft.draft_id, { title });
   } catch (error) {
     console.error('Error creating draft:', error);
@@ -409,20 +429,40 @@ app.get('/api/drafts', verifyToken, async (req, res) => {
     
     if (draftsError) throw draftsError;
     
-    const mapped = (drafts || []).map(d => ({
-      draftId: d.draft_id,
-      title: d.title,
-      config: d.config,
-      templateType: d.template_type,
-      status: d.status,
-      goesLiveAt: d.goes_live_at || null,
-      expiresAt: d.expires_at,
-      createdAt: d.created_at
-    }));
+    const mapped = (drafts || []).map(draftView);
     res.json({ drafts: mapped });
   } catch (error) {
     console.error('Error fetching drafts:', error);
     res.status(500).json({ error: 'Failed to fetch drafts' });
+  }
+});
+
+/**
+ * GET /api/drafts/answers
+ * How many answers each of the person's forms has, and when the last one came:
+ * { answers: { [draftId]: { count, lastAt } } }. Forms without answers are left out.
+ */
+app.get('/api/drafts/answers', verifyToken, async (req, res) => {
+  try {
+    const answers = {};
+    // The database sends at most a part of a long list at once.
+    for (let from = 0, total = 1; from < total;) {
+      const { data, count, error } = await supabase
+        .from('form_submissions')
+        .select('draft_id,submitted_at', { count: 'exact' })
+        .eq('user_id', req.user.uid)
+        .order('submitted_at', { ascending: true })
+        .range(from, from + 999);
+      if (error) throw error;
+      if (!data?.length) break;
+      for (const { draft_id: id, submitted_at: lastAt } of data) answers[id] = { count: (answers[id]?.count || 0) + 1, lastAt };
+      from += data.length;
+      total = count ?? 0;
+    }
+    res.json({ answers });
+  } catch (error) {
+    console.error('Error counting answers:', error);
+    res.status(500).json({ error: 'The answers could not be counted.' });
   }
 });
 
@@ -474,6 +514,8 @@ app.patch('/api/drafts/:draftId', verifyToken, async (req, res) => {
     if (config !== undefined && (typeof config !== 'object' || config === null || Array.isArray(config))) {
       return res.status(400).json({ error: 'config must be an object' });
     }
+    if (title !== undefined && !isFormTitle(title)) return res.status(400).json({ error: 'Give the form a title of at most 200 characters.' });
+    if (templateType !== undefined && !TEMPLATE_TYPES.includes(templateType)) return res.status(400).json({ error: 'Unknown kind of form' });
 
     const { data: draft, error: findError } = await supabase
       .from('form_drafts')
@@ -528,15 +570,7 @@ app.patch('/api/drafts/:draftId', verifyToken, async (req, res) => {
     res.json({
       message: 'Draft updated',
       draftId: updated.draft_id,
-      draft: {
-        draftId: updated.draft_id,
-        title: updated.title,
-        config: updated.config,
-        templateType: updated.template_type,
-        status: updated.status,
-        expiresAt: updated.expires_at,
-        createdAt: updated.created_at
-      }
+      draft: draftView(updated)
     });
   } catch (error) {
     console.error('Error updating draft:', error);
@@ -632,19 +666,42 @@ app.put('/api/drafts/:draftId/activate', verifyToken, async (req, res) => {
 
     res.json({ 
       message: 'Draft activated', 
-      draft: {
-        draftId: updated.draft_id,
-        title: updated.title,
-        config: updated.config,
-        templateType: updated.template_type,
-        status: updated.status,
-        expiresAt: updated.expires_at,
-        createdAt: updated.created_at
-      }
+      draft: draftView(updated)
     });
   } catch (error) {
     console.error('Error activating draft:', error);
     res.status(500).json({ error: 'Failed to activate draft' });
+  }
+});
+
+/**
+ * PUT /api/drafts/:draftId/end
+ * Close a live form now. Its answers stay, and it can be published again.
+ */
+app.put('/api/drafts/:draftId/end', verifyToken, async (req, res) => {
+  try {
+    const now = new Date();
+    const { data: updated, error } = await supabase
+      .from('form_drafts')
+      .update({ status: 'expired', expires_at: now.toISOString(), updated_at: now.toISOString() })
+      .eq('draft_id', req.params.draftId)
+      .eq('user_id', req.user.uid)
+      .eq('status', 'active')
+      .select('*')
+      .maybeSingle();
+    if (error) throw error;
+    if (!updated) return res.status(404).json({ error: 'This form is not live.' });
+
+    await TemplateData.findOneAndUpdate(
+      { draftId: req.params.draftId },
+      { status: 'expired', expiresAt: now, updatedAt: now, $setOnInsert: { ownerUid: req.user.uid, title: updated.title } },
+      { upsert: true }
+    ).catch(err => console.error('MongoDB sync error (end):', err));
+    logAudit(req.user.uid, 'draft.ended', 'form_draft', req.params.draftId, { title: updated.title });
+    res.json({ message: 'Form ended', draft: draftView(updated) });
+  } catch (error) {
+    console.error('Error ending form:', error);
+    res.status(500).json({ error: 'The form could not be ended.' });
   }
 });
 
@@ -663,16 +720,7 @@ app.get('/api/drafts/scheduled', verifyToken, async (req, res) => {
 
     if (error) throw error;
 
-    const drafts = (data || []).map(d => ({
-      draftId: d.draft_id,
-      title: d.title,
-      config: d.config,
-      templateType: d.template_type,
-      status: d.status,
-      goesLiveAt: d.goes_live_at,
-      expiresAt: d.expires_at,
-      createdAt: d.created_at
-    }));
+    const drafts = (data || []).map(draftView);
 
     res.json({ drafts });
   } catch (error) {
@@ -753,22 +801,13 @@ app.put('/api/drafts/:draftId/schedule', verifyToken, async (req, res) => {
     // Sync scheduled status to MongoDB mirror (was previously Supabase-only)
     await TemplateData.findOneAndUpdate(
       { draftId: req.params.draftId },
-      { status: 'scheduled', expiresAt: expiryDate, updatedAt: new Date() },
+      { status: 'scheduled', expiresAt: expiryDate, updatedAt: new Date(), $setOnInsert: { ownerUid: req.user.uid, title: updated.title } },
       { upsert: true }
     ).catch(err => console.error('MongoDB sync error (schedule):', err));
 
     res.json({
       message: 'Draft scheduled',
-      draft: {
-        draftId: updated.draft_id,
-        title: updated.title,
-        config: updated.config,
-        templateType: updated.template_type,
-        status: updated.status,
-        goesLiveAt: updated.goes_live_at,
-        expiresAt: updated.expires_at,
-        createdAt: updated.created_at
-      }
+      draft: draftView(updated)
     });
   } catch (error) {
     console.error('Error scheduling draft:', error);
@@ -819,21 +858,13 @@ app.delete('/api/drafts/:draftId/schedule', verifyToken, async (req, res) => {
     // Sync cancelled status back to MongoDB mirror
     await TemplateData.findOneAndUpdate(
       { draftId: req.params.draftId },
-      { status: 'draft', expiresAt: null, updatedAt: new Date() },
+      { status: 'draft', expiresAt: null, updatedAt: new Date(), $setOnInsert: { ownerUid: req.user.uid, title: updated.title } },
       { upsert: true }
     ).catch(err => console.error('MongoDB sync error (unschedule):', err));
 
     res.json({
       message: 'Schedule cancelled',
-      draft: {
-        draftId: updated.draft_id,
-        title: updated.title,
-        config: updated.config,
-        templateType: updated.template_type,
-        status: updated.status,
-        expiresAt: updated.expires_at,
-        createdAt: updated.created_at
-      }
+      draft: draftView(updated)
     });
   } catch (error) {
     console.error('Error cancelling draft schedule:', error);
@@ -846,6 +877,8 @@ app.delete('/api/drafts/:draftId/schedule', verifyToken, async (req, res) => {
  * Fetch public form config (no auth required)
  */
 app.get('/api/forms/:draftId', async (req, res) => {
+  // Browsers keep a 410 for good, so a form that is opened again would stay closed for them.
+  res.set('Cache-Control', 'no-store');
   try {
     let { data: draft, error: findError } = await supabase
       .from('form_drafts')
@@ -854,16 +887,16 @@ app.get('/api/forms/:draftId', async (req, res) => {
       .single();
     
     if (findError || !draft) {
-      return res.status(404).json({ error: 'Form not found' });
+      return res.status(404).json({ error: 'Form not found', reason: 'missing' });
     }
 
     if (draft.status === 'draft' || !draft.expires_at) {
-      return res.status(403).json({ error: 'This form link is not yet active.' });
+      return res.status(403).json({ error: 'This form link is not yet active.', reason: 'closed' });
     }
 
     // Scheduled but not yet time to go live
     if (draft.status === 'scheduled' && draft.goes_live_at && new Date() < new Date(draft.goes_live_at)) {
-      return res.status(403).json({ error: `This form link goes live at ${new Date(draft.goes_live_at).toLocaleString()}.` });
+      return res.status(403).json({ error: 'This form is not open yet.', reason: 'early', opensAt: draft.goes_live_at });
     }
 
     // Fallback: scheduled and time has arrived but Agenda hasn't fired yet — auto-activate
@@ -872,7 +905,7 @@ app.get('/api/forms/:draftId', async (req, res) => {
       if (activated) draft = activated;
       else {
         const latest = await supabase.from('form_drafts').select('*').eq('draft_id', req.params.draftId).single();
-        if (latest.error || !latest.data) return res.status(404).json({ error: 'Form not found' });
+        if (latest.error || !latest.data) return res.status(404).json({ error: 'Form not found', reason: 'missing' });
         draft = latest.data;
       }
     }
@@ -884,10 +917,10 @@ app.get('/api/forms/:draftId', async (req, res) => {
           .update({ status: 'expired', updated_at: new Date().toISOString() })
           .eq('draft_id', req.params.draftId);
       }
-      return res.status(410).json({ error: 'This form link has expired.' });
+      return res.status(410).json({ error: 'This form link has expired.', reason: 'ended' });
     }
 
-    if (draft.status !== 'active') return res.status(403).json({ error: 'This form link is not yet active.' });
+    if (draft.status !== 'active') return res.status(403).json({ error: 'This form link is not yet active.', reason: 'closed' });
 
     res.json({ title: draft.title, config: draft.config, templateType: draft.template_type });
   } catch (error) {
@@ -928,11 +961,11 @@ app.post('/api/forms/:draftId/submit', submitLimiter, async (req, res) => {
       .single();
     
     if (findError || !draft) {
-      return res.status(404).json({ error: 'Form not found' });
+      return res.status(404).json({ error: 'Form not found', reason: 'missing' });
     }
 
     if (new Date() > new Date(draft.expires_at) || draft.status === 'expired') {
-      return res.status(410).json({ error: 'This form link has expired.' });
+      return res.status(410).json({ error: 'This form link has expired.', reason: 'ended' });
     }
 
     if (draft.status === 'scheduled' && draft.goes_live_at && new Date() >= new Date(draft.goes_live_at)) {
@@ -940,11 +973,11 @@ app.post('/api/forms/:draftId/submit', submitLimiter, async (req, res) => {
       if (activated) draft = activated;
       else {
         const latest = await supabase.from('form_drafts').select('*').eq('draft_id', req.params.draftId).single();
-        if (latest.error || !latest.data) return res.status(404).json({ error: 'Form not found' });
+        if (latest.error || !latest.data) return res.status(404).json({ error: 'Form not found', reason: 'missing' });
         draft = latest.data;
       }
     }
-    if (draft.status !== 'active') return res.status(403).json({ error: 'This form is not currently active' });
+    if (draft.status !== 'active') return res.status(403).json({ error: 'This form is not currently active', reason: 'closed' });
     const validationError = validateSubmission(draft.template_type, draft.config, submittedData);
     if (validationError) return res.status(400).json({ error: validationError });
 
@@ -968,6 +1001,7 @@ app.post('/api/forms/:draftId/submit', submitLimiter, async (req, res) => {
       submittedData,
     }).catch(err => console.error('MongoDB sync error (TemplateSubmission):', err));
 
+    const labelled = labelledAnswers(draft.template_type, draft.config, submittedData);
     // Fire and forget email (don't await so user gets fast response)
     const ownerAccount = await resolveEmailAccount(EmailAccount, draft.user_id, null).catch(() => null);
     if (ownerAccount) {
@@ -976,12 +1010,12 @@ app.post('/api/forms/:draftId/submit', submitLimiter, async (req, res) => {
           from: ownerAccount.email,
           to: ownerAccount.email,
           subject: `New Form Submission: ${draft.title}`,
-          html: buildSubmissionEmailHtml(draft.title, submittedData),
+          html: buildSubmissionEmailHtml(draft.title, labelled),
         }))
         .then(() => console.log('✅ Submission email sent!'))
         .catch(err => console.error('❌ Error sending submission email', err));
     } else {
-      sendFormSubmissionEmail(draft.title, submittedData);
+      sendFormSubmissionEmail(draft.title, labelled);
     }
 
     res.json({ message: 'Form submitted successfully!' });

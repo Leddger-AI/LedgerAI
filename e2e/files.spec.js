@@ -78,39 +78,3 @@ test('an Excel file can be imported for an email, and a broken one is explained'
   await main(page).locator('input[type=file]').first().setInputFiles(file('people.xlsx', XLSX.write(book, { type: 'buffer', bookType: 'xlsx' })));
   await expect(page.getByText('Imported 2 rows from "people.xlsx".')).toBeVisible();
 });
-
-test('Preview Studio keeps every edit, and says when one is not saved', async ({ page, request }) => {
-  const title = unique('Studio form');
-  await signIn(page, OTHER);
-  await page.goto('/dashboard/templates/student');
-  await page.locator('#tb-form-title').fill(title);
-  const created = page.waitForResponse((r) => /\/api\/drafts/.test(r.url()) && r.request().method() === 'POST');
-  await page.getByRole('button', { name: /save/i }).first().click();
-  expect((await created).ok()).toBe(true);
-  const drafts = async () => (await (await request.get(`${API_URL}/api/drafts`, { headers })).json()).drafts;
-  const id = (await drafts()).find((d) => d.title === title).draftId;
-  const stored = async () => JSON.stringify((await drafts()).find((d) => d.draftId === id).config);
-
-  await page.goto('/dashboard/templates/studio');
-  await page.getByLabel('Saved draft').selectOption(id);
-  const colour = page.getByPlaceholder('#37352f');
-  // The first save is slow; the second edit is made while it is still running.
-  let slow = true;
-  await page.route(`${API_URL}/api/drafts/${id}`, async (route) => {
-    if (route.request().method() === 'PATCH' && slow) { slow = false; await new Promise((r) => setTimeout(r, 1500)); }
-    await route.fallback();
-  });
-  const first = page.waitForRequest((r) => r.url().endsWith(id) && r.method() === 'PATCH');
-  await colour.fill('#111111');
-  await first;
-  await colour.fill('#123456');
-  await expect.poll(stored).toContain('#123456');
-
-  await page.route(`${API_URL}/api/drafts/${id}`, (route) => route.fulfill({ status: 500, json: { error: 'Database unavailable' } }));
-  await colour.fill('#222222');
-  await expect(page.getByText('Changes not saved: Database unavailable')).toBeVisible();
-  await page.unroute(`${API_URL}/api/drafts/${id}`);
-  await colour.fill('#333333');
-  await expect.poll(stored).toContain('#333333');
-  await expect(page.getByText('Changes not saved')).toHaveCount(0);
-});

@@ -1,5 +1,7 @@
 # Drafts Dashboard & Expiry Scheduling Architecture
 
+> **Replaced on 24 December 2026.** The pages described here are now one list and one builder. See [Phase 7: Forms](./redesign-2027/phases/phase-07.md). The text below is kept as history.
+
 This document tracks the UI/UX redesign and backend refactoring to move public form expiration logic out of the template builders and into a dedicated Drafts management interface.
 
 ## 1. Objective

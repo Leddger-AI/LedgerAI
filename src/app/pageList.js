@@ -31,13 +31,8 @@ export const PAGES = [
   { id: 'Sourcing', path: '/dashboard/sourcing', label: 'Sourcing', group: 'Hiring', also: 'candidates applicants applications' },
   { id: 'Meet', path: '/dashboard/meet', label: 'Interviews', group: 'Hiring', also: 'meet video jitsi schedule' },
 
-  { id: 'Student Template', path: '/dashboard/templates/student', label: 'Student form', group: 'Forms', also: 'template builder new form' },
-  { id: 'Employee Template', path: '/dashboard/templates/employee', label: 'Employee form', group: 'Forms', also: 'template builder new form' },
-  { id: 'Team Template', path: '/dashboard/templates/team', label: 'Team form', group: 'Forms', also: 'template builder new form' },
-  { id: 'Preview Studio', path: '/dashboard/templates/studio', label: 'Preview Studio', group: 'Forms', also: 'design theme' },
-  { id: 'Drafts', path: '/dashboard/templates/drafts', label: 'Drafts', group: 'Forms', also: 'saved forms' },
-  { id: 'Active Links', path: '/dashboard/templates/active', label: 'Active forms', group: 'Forms', also: 'live links' },
-  { id: 'Scheduled Forms', path: '/dashboard/templates/scheduled', label: 'Scheduled forms', group: 'Forms' },
+  { id: 'Forms', path: '/dashboard/forms', label: 'Forms', group: 'Forms', also: 'drafts scheduled active live ended links templates' },
+  { id: 'Form Builder', path: '/dashboard/forms/builder', label: 'Form builder', group: 'Forms', also: 'new form student employee team template preview studio design' },
 
   { id: 'Email Automation', path: '/dashboard/email-automation', label: 'Email automation', group: 'Email', also: 'send write templates' },
   { id: 'Email Body', path: '/dashboard/templates/email-body', label: 'Email body', group: 'Email', also: 'write editor message' },
@@ -62,6 +57,22 @@ export const PAGES = [
   { id: 'SettingsSecurity', path: '/dashboard/settings/security', label: 'Security', group: 'Settings', also: 'sign out log out password delete account' },
   { id: 'ServerStatus', path: '/dashboard/settings/server', label: 'Server status', group: 'Settings', adminOnly: true, also: 'requests latency admin' },
 ];
+
+// Addresses from before the seven form pages became two.
+const MOVED = {
+  '/dashboard/templates/student': '/dashboard/forms/builder?start=student',
+  '/dashboard/templates/employee': '/dashboard/forms/builder?start=employee',
+  '/dashboard/templates/team': '/dashboard/forms/builder?start=team',
+  '/dashboard/templates/studio': '/dashboard/forms/builder',
+  '/dashboard/templates/drafts': '/dashboard/forms?show=draft',
+  '/dashboard/templates/active': '/dashboard/forms?show=live',
+  '/dashboard/templates/scheduled': '/dashboard/forms?show=scheduled',
+};
+/** Where an old address leads now, with its own ?draft= when it has one. */
+export function movedTo({ pathname, search }) {
+  const to = MOVED[pathname.replace(/\/+$/, '')];
+  return to && (to.includes('?') ? to : to + search);
+}
 
 const byPath = new Map(PAGES.map((p) => [p.path, p]));
 

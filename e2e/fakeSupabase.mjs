@@ -14,6 +14,7 @@ export const USERS = {
   'today@e2e.test': { id: '77777777-7777-4777-8777-777777777777', password: 'today-pass' },
   'time@e2e.test': { id: '88888888-8888-4888-8888-888888888888', password: 'time-pass' },
   'hiring@e2e.test': { id: '99999999-9999-4999-8999-999999999999', password: 'hiring-pass' },
+  'forms@e2e.test': { id: 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', password: 'forms-pass' },
   'frame@e2e.test': { id: '66666666-6666-4666-8666-666666666666', password: 'frame-pass' },
 };
 

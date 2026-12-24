@@ -1,12 +1,12 @@
 import { Suspense, useEffect, useRef, useState } from 'react';
-import { useLocation } from 'react-router-dom';
+import { Navigate, useLocation } from 'react-router-dom';
 import { CloudOff } from 'lucide-react';
 import { Button, EmptyState, PageHeader, Skeleton } from '../ui';
 import DashboardPage from './DashboardPage.jsx';
 import PhoneMenu from './PhoneMenu.jsx';
 import SearchDialog from './SearchDialog.jsx';
 import Sidebar from './Sidebar.jsx';
-import { pageAt } from './pageList.js';
+import { movedTo, pageAt } from './pageList.js';
 import './frame.css';
 
 /** A page that is on its way: its real title, at its final place, above grey lines. */
@@ -22,7 +22,7 @@ function PageSkeleton({ page }) {
 /** The menu and the page beside it. It stays on screen while pages change and load. */
 export default function Frame({ session, data }) {
   const { user } = session;
-  const { pathname } = useLocation();
+  const { pathname, search } = useLocation();
   const main = useRef(null);
   const lastPath = useRef(pathname);
   const [searching, setSearching] = useState(false);
@@ -53,6 +53,9 @@ export default function Frame({ session, data }) {
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   }, []);
+
+  const moved = movedTo({ pathname, search });
+  if (moved) return <Navigate to={moved} replace />;
 
   const waiting = !user || (page?.needsData && !data.ready);
   const retry = <Button onClick={session.refresh}>Try again</Button>;
