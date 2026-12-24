@@ -10,6 +10,9 @@ const recruiterSubmissionSchema = new mongoose.Schema({
   wrappedKey: { type: String, required: true },
   iv: { type: String, required: true },
   ciphertext: { type: String, required: true },
+  // The resume, encrypted with the same AES key and an iv of its own. Its name is
+  // part of the answers. Leave `data` out of every query that does not need it.
+  resume: { type: new mongoose.Schema({ iv: String, data: Buffer, size: Number }, { _id: false }), default: null },
 }, { timestamps: true });
 
 // One application per candidate per code; resubmitting replaces it.

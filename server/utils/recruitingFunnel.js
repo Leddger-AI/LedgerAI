@@ -2,6 +2,7 @@
 // somebody who was rejected after an interview still counts for that step.
 const STEPS = ['new', 'screening', 'interview', 'offer', 'hired'];
 const CLOSED = ['rejected', 'withdrawn'];
+const STATUSES = [...STEPS, ...CLOSED, 'needs_contact_review'];
 const DAY = 86_400_000;
 
 /**
@@ -26,8 +27,9 @@ function recruitingFunnel(candidates, moves) {
     for (let i = 0; i <= at; i += 1) steps[i].reached += 1;
     steps[at][closed ? 'left' : 'here'] += 1;
     if (candidate.status === 'hired') {
-      const hiredAt = own.findLast((m) => m.meta?.status === 'hired')?.createdAt || candidate.updated_at || candidate.created_at;
-      days.push(Math.max(0, new Date(hiredAt) - new Date(candidate.created_at)) / DAY);
+      // Somebody who was already hired when they were added says nothing about the time it took.
+      const hiredAt = own.findLast((m) => m.meta?.status === 'hired')?.createdAt || candidate.updated_at;
+      if (own.length || new Date(hiredAt) > new Date(candidate.created_at)) days.push(Math.max(0, new Date(hiredAt) - new Date(candidate.created_at)) / DAY);
     }
   }
   return {
@@ -40,4 +42,4 @@ function recruitingFunnel(candidates, moves) {
   };
 }
 
-module.exports = { recruitingFunnel };
+module.exports = { recruitingFunnel, STATUSES };

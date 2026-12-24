@@ -7,7 +7,7 @@ class FormsSourcingCommand extends SubCommandCenter {
     super({
       name: 'FormsSourcing',
       description: 'Form drafts, scheduling, public form submissions, candidate sourcing, and Jitsi/ICS interviews',
-      prefixes: ['/api/drafts', '/api/forms', '/api/submissions', '/api/candidates', '/api/interviews'],
+      prefixes: ['/api/drafts', '/api/forms', '/api/submissions', '/api/candidates', '/api/interviews', '/api/recruiter'],
     });
   }
 

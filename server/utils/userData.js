@@ -8,7 +8,8 @@ const PAGE = 1000; // Supabase returns at most this many rows per request
 const TABLES = ['form_drafts', 'form_submissions', 'meetings', 'alerts', 'candidates', 'email_send_log'];
 
 // [name in the download, model, fields left out of the download]. Passwords and
-// access keys stay out: the file sits on a disk and may be shared.
+// access keys stay out: the file sits on a disk and may be shared. So do resumes,
+// which are large and encrypted: a recruiter saves those from the application.
 const COLLECTIONS = [
   ['settings', 'UserSettings'],
   ['emailAccounts', 'EmailAccount', '-appPassword -refreshToken -clientSecret'],
@@ -32,11 +33,11 @@ const COLLECTIONS = [
   ['templates', 'TemplateData'],
   ['templateSubmissions', 'TemplateSubmission'],
   ['recruiterCodes', 'RecruiterCode'],
-  ['applicationsReceived', 'RecruiterSubmission'],
+  ['applicationsReceived', 'RecruiterSubmission', '-resume.data'],
   ['auditLog', 'AuditLog'],
 ].map(([key, name, without]) => ({ key, name, without, filter: (ownerUid) => ({ ownerUid }) }));
 // Applications this person sent to other recruiters as a candidate.
-COLLECTIONS.push({ key: 'applicationsSent', name: 'RecruiterSubmission', filter: (submitterUid) => ({ submitterUid }) });
+COLLECTIONS.push({ key: 'applicationsSent', name: 'RecruiterSubmission', without: '-resume.data', filter: (submitterUid) => ({ submitterUid }) });
 
 async function readTable(table, column, userId) {
   const rows = [];
