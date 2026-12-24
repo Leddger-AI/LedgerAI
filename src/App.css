@@ -217,30 +217,6 @@
   z-index: 100;
 }
 
-.form-label {
-  font-size: 12px;
-  font-weight: 600;
-  text-transform: uppercase;
-  color: var(--text-secondary);
-  letter-spacing: 0.05em;
-}
-
-.form-select {
-  width: 100%;
-  height: 42px;
-  background-color: var(--bg-main);
-  border: 1px solid var(--border-color);
-  border-radius: 8px;
-  padding: 0 12px;
-  color: var(--text-primary);
-  font-size: 14px;
-}
-
-.form-select:focus {
-  outline: none;
-  border-color: var(--color-cyan-dim);
-}
-
 @keyframes spin {
   from {
     transform: rotate(0deg);
@@ -298,17 +274,9 @@
   .section-header { flex-wrap: wrap; }
   .email-editor-container { padding: 0; }
 
-  /* Builder layers panel: long field names truncate */
-  .layers-row,
-  .layers-name { min-width: 0; }
-  .layers-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-
   /* Settings forms */
   .settings-card { padding: 16px; }
 }
 
 /* Visually-hidden labels inside scrolling tables must not widen the page */
 .table-scroll { position: relative; }
-@media (max-width: 992px) {
-  .tb-category { grid-template-columns: minmax(0, 1fr); }
-}

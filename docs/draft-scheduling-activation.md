@@ -1,5 +1,7 @@
 # Draft Scheduling & Activation Feature
 
+> **Replaced on 24 December 2026.** The pages described here are now one list and one builder. See [Phase 7: Forms](./redesign-2027/phases/phase-07.md). The text below is kept as history.
+
 ## Overview
 Extended the Drafts page to allow scheduling when a draft's public form link becomes active, in addition to the existing expiry scheduling. Uses Agenda.js for reliable job scheduling with fallback auto-activation logic.
 

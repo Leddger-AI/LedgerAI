@@ -1,0 +1,117 @@
+/* A form as visitors see it, and the builder around it. The names .form-paper,
+   .form-field, .form-label, .form-input, .form-textarea, .form-help, .form-btn
+   and .canvas-* are used in the CSS that owners saved with their forms;
+   :where() keeps our rules no stronger than theirs. */
+.form-page {
+  --paper-text: var(--form-text, var(--ink)); --paper-bg: var(--form-bg, var(--surface));
+  --quiet-text: color-mix(in srgb, var(--paper-text) 78%, var(--paper-bg));
+  --edge: color-mix(in srgb, var(--paper-text) 58%, var(--paper-bg));
+  min-height: 100dvh; padding: var(--space-6) var(--space-4) calc(var(--space-7) + env(safe-area-inset-bottom));
+  border-top: 8px solid var(--form-accent, var(--ink));
+  background: var(--paper-bg); color: var(--paper-text); font-family: var(--form-font, var(--font-body)); font-size: var(--text-16); line-height: 1.5;
+  container-type: inline-size;
+}
+.form-page :is(a, button, input, select, textarea, summary):focus-visible { outline: 2px solid var(--paper-text); outline-offset: 2px; }
+.form-paper { display: grid; gap: var(--space-4); max-width: 640px; margin: 0 auto; }
+.form-paper > * { min-width: 0; }
+.form-paper-title { font-size: clamp(26px, 7cqi, 36px); font-weight: 650; line-height: 1.2; letter-spacing: -0.01em; overflow-wrap: anywhere; outline: none; }
+.form-paper-subtitle, .form-help, .form-foot { font-size: var(--text-14); color: var(--quiet-text); }
+.form-grid-2 { display: grid; gap: var(--form-gap, var(--space-5)) var(--space-4); margin-top: var(--space-2); }
+.form-field { display: grid; align-content: start; gap: var(--space-2); min-width: 0; margin: 0; padding: 0; border: 0; }
+.form-field > * { min-width: 0; }
+.form-label { padding: 0; font-size: var(--text-16); font-weight: 600; overflow-wrap: anywhere; }
+fieldset .form-label { margin-bottom: var(--space-2); }
+.form-star { color: inherit; font-weight: 700; }
+:where(.form-page) :is(.form-input, .form-textarea) {
+  width: 100%; min-height: 48px; padding: 11px 14px; border: 1px solid var(--edge); border-radius: var(--form-radius, 8px);
+  background: transparent; color: inherit; font: inherit; font-size: var(--text-16);
+}
+:where(.form-page) .form-textarea { min-height: 120px; resize: vertical; }
+:where(.form-page) select.form-input option { background: var(--paper-bg); color: var(--paper-text); }
+:where(.form-page) :is(.form-input, .form-textarea)::placeholder { color: var(--quiet-text); }
+:where(.form-page) [aria-invalid]:is(.form-input, .form-textarea) { border: 2px solid var(--form-error, var(--bad)); padding: 10px 13px; }
+.form-options { display: grid; gap: var(--space-2); }
+.form-option { display: flex; align-items: center; gap: var(--space-3); min-height: 48px; padding: 10px 14px; border: 1px solid var(--edge); border-radius: var(--form-radius, 8px); cursor: pointer; overflow-wrap: anywhere; }
+.form-option > span { min-width: 0; }
+.form-option input { flex: none; width: 20px; height: 20px; margin: 0; accent-color: var(--form-accent, var(--ink)); }
+.form-option:has(:checked) { border-color: var(--paper-text); box-shadow: inset 0 0 0 1px var(--paper-text); }
+.form-rating { display: grid; grid-template-columns: repeat(auto-fit, minmax(48px, 1fr)); gap: var(--space-2); max-width: 420px; }
+.form-rating .form-option { position: relative; justify-content: center; padding: 0; font-weight: 600; }
+.form-rating .form-option input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
+.form-rating .form-option:has(:checked) { border-color: transparent; background: var(--form-accent, var(--ink)); box-shadow: none; color: var(--form-on-accent, var(--white)); }
+.form-rating .form-option:has(:focus-visible) { outline: 2px solid var(--paper-text); outline-offset: 2px; }
+.form-clear { justify-self: start; min-height: 32px; padding: 0; border: 0; background: none; color: inherit; font: inherit; font-size: var(--text-14); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+/* On their own light ground, so they can be read on every background an owner may choose. */
+.form-error, .form-summary { border-radius: 6px; background: var(--bad-wash); color: var(--bad); font-size: var(--text-14); font-weight: 600; }
+.form-error { display: flex; align-items: center; gap: var(--space-2); padding: 6px 10px; }
+.form-error svg { flex: none; }
+.form-summary { display: grid; gap: var(--space-2); padding: var(--space-4); border: 2px solid var(--bad); font-weight: 400; }
+.form-summary h2 { font-size: var(--text-16); font-weight: 700; }
+.form-summary ul { margin: 0; padding-left: 20px; }
+.form-summary li { padding-block: 3px; overflow-wrap: anywhere; }
+.form-summary a { color: inherit; font-weight: 700; }
+.form-note { display: flex; flex-wrap: wrap; align-items: center; gap: 0 var(--space-3); padding: 10px 14px; border: 1px solid var(--edge); border-radius: var(--form-radius, 8px); font-size: var(--text-14); }
+.form-end { display: grid; gap: var(--space-3); margin-top: var(--space-2); }
+:where(.form-page) .form-btn {
+  width: 100%; min-height: 54px; padding: 12px 20px; border: 0; border-radius: var(--form-radius, 8px);
+  background: var(--form-accent, var(--ink)); color: var(--form-on-accent, var(--white)); font: inherit; font-size: 17px; font-weight: 650; cursor: pointer;
+}
+:where(.form-page) .form-btn[aria-disabled] { opacity: 0.7; cursor: progress; }
+.form-foot { display: grid; gap: var(--space-1); margin-top: var(--space-4); padding-top: var(--space-4); border-top: 1px solid color-mix(in srgb, var(--paper-text) 20%, var(--paper-bg)); }
+.form-foot a { color: inherit; }
+.form-notice { align-content: center; min-height: 60dvh; }
+.form-done { color: var(--form-accent, var(--good)); }
+.form-copy summary { width: fit-content; padding-block: var(--space-3); font-weight: 600; cursor: pointer; }
+.form-copy dl { display: grid; gap: var(--space-3); margin: 0; }
+.form-copy dt { font-size: var(--text-14); color: var(--quiet-text); }
+.form-copy dd { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+.canvas-heading { margin-top: var(--space-3); font-size: 21px; font-weight: 650; line-height: 1.3; overflow-wrap: anywhere; }
+.canvas-paragraph { white-space: pre-line; overflow-wrap: anywhere; }
+.canvas-divider { width: 100%; margin: 0; border: 0; border-top: 1px solid var(--edge); }
+/* Measured by the form's own width, so the phone preview in the builder is right too. */
+@container (min-width: 560px) {
+  .form-grid-2 { grid-template-columns: 1fr 1fr; }
+  .form-grid-2 > :not(.half) { grid-column: 1 / -1; }
+}
+
+/* Starting templates */
+.fb-starts { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(240px, 100%), 1fr)); gap: var(--space-3); }
+.fb-start { display: grid; align-content: start; gap: var(--space-1); padding: var(--space-4); border: 1px solid var(--line); border-radius: var(--radius-card); background: var(--surface); color: var(--ink-2); font-size: var(--text-14); line-height: 1.5; text-decoration: none; }
+.fb-start strong { font-size: var(--text-16); font-weight: 600; color: var(--ink); }
+
+/* Builder */
+.fb-canvas { min-height: 0; border: 1px solid var(--line); border-top: 8px solid var(--form-accent, var(--ink)); border-radius: var(--radius-card); }
+.fb-canvas > .form-paper { gap: var(--space-3); }
+.fb-title input { font-size: var(--text-20); font-weight: 600; }
+.fb-list { display: grid; gap: var(--space-2); margin: 0; padding: 0; list-style: none; }
+.fb-block { position: relative; border: 1px solid transparent; border-radius: var(--radius-card); }
+.fb-block[data-open] { border-color: var(--paper-text); }
+.fb-block[data-moving] { z-index: 1; opacity: 0.6; }
+.fb-look { position: relative; padding: var(--space-3) 44px var(--space-3) var(--space-3); }
+.fb-look[data-hidden] > [inert] { opacity: 0.45; }
+.fb-open { position: absolute; inset: 0; width: 100%; border: 0; border-radius: inherit; background: none; cursor: pointer; }
+.fb-grip { position: absolute; top: var(--space-2); right: var(--space-2); display: grid; place-items: center; width: 32px; height: 32px; color: var(--quiet-text); cursor: grab; touch-action: none; }
+.fb-edit { display: grid; gap: var(--space-4); padding: var(--space-4); border-radius: 0 0 var(--radius-card) var(--radius-card); background: var(--wash); color: var(--ink); font-family: var(--font-body); font-size: var(--text-14); }
+:is(.fb-add, .fb-edit, .fb-design) summary { width: fit-content; padding-block: var(--space-2); font-size: var(--text-14); font-weight: 600; cursor: pointer; }
+.fb-pair { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: var(--space-3); }
+.fb-add { display: grid; gap: var(--space-3); }
+.fb-add h2 { font-size: var(--text-16); font-weight: 600; }
+.fb-design { display: grid; gap: var(--space-5); }
+.fb-swatches { display: flex; flex-wrap: wrap; gap: var(--space-2); margin: 0; padding: 0; border: 0; }
+.fb-swatches legend { margin-bottom: var(--space-2); }
+.fb-swatch { position: relative; width: 40px; height: 40px; border: 2px solid transparent; border-radius: var(--radius-full); background-clip: padding-box; cursor: pointer; }
+.fb-swatch:has(:checked) { border-color: var(--ink); box-shadow: inset 0 0 0 3px var(--surface); }
+.fb-swatch:has(:focus-visible) { outline: 2px solid var(--accent); outline-offset: 2px; }
+.fb-swatch input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+.fb-design input[type='color'] { height: 40px; padding: 4px; }
+.fb-design input[type='range'] { padding: 0; accent-color: var(--ink); }
+.fb-code textarea { min-height: 90px; font-family: var(--font-mono); font-size: var(--text-13); }
+.fb-phone { max-width: 375px; margin-inline: auto; }
+.fb-problems { margin: 0; padding-left: 20px; }
+.fb-notice { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-3); padding: var(--space-3) var(--space-4); border: 1px solid var(--line-2); border-radius: var(--radius-card); background: var(--wash-2); font-size: var(--text-14); }
+@media (min-width: 1100px) { .fb-design { grid-template-columns: 300px minmax(0, 1fr); align-items: start; } }
+@media (hover: hover) {
+  .fb-start:hover { border-color: var(--ink-3); }
+  .fb-block:not([data-open]):hover { border-color: var(--edge); }
+  :where(.form-page) .form-btn:hover { filter: brightness(1.12); }
+}

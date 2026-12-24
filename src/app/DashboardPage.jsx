@@ -25,16 +25,11 @@ const Budgets = lazy(() => import('../pages/Budgets.jsx'));
 const TimeOverview = lazy(() => import('../pages/TimeOverview.jsx'));
 const TodayPage = lazy(() => import('../pages/TodayPage.jsx'));
 const ServerStatus = lazy(() => import('../pages/ServerStatus.jsx'));
-const PreviewStudio = lazy(() => import('../pages/PreviewStudio.jsx'));
-const StudentTemplateBuilder = lazy(() => import('../pages/StudentTemplateBuilder.jsx'));
-const EmployeeTemplateBuilder = lazy(() => import('../pages/EmployeeTemplateBuilder.jsx'));
-const TeamTemplateBuilder = lazy(() => import('../pages/TeamTemplateBuilder.jsx'));
-const ActiveLinksView = lazy(() => import('../pages/ActiveLinksView.jsx'));
+const FormsPage = lazy(() => import('../pages/FormsPage.jsx'));
+const FormBuilderPage = lazy(() => import('../pages/FormBuilderPage.jsx'));
 const EmailBodyEditor = lazy(() => import('../pages/EmailBodyEditor.jsx'));
 const SentView = lazy(() => import('../pages/SentView.jsx'));
 const ScheduleView = lazy(() => import('../pages/ScheduleView.jsx'));
-const ScheduledFormsView = lazy(() => import('../pages/ScheduledFormsView.jsx'));
-const DraftsView = lazy(() => import('../pages/DraftsView.jsx'));
 
 /** The content of one dashboard page. `page` is an entry of pageList.js, or undefined. */
 export default function DashboardPage({ page, session, data }) {
@@ -56,22 +51,12 @@ export default function DashboardPage({ page, session, data }) {
       <TimeOverview meetings={meetings} />
     ) : page?.id === 'Knowledge Base' ? (
       <KnowledgeBase />
-    ) : page?.id === 'Student Template' ? (
-      <StudentTemplateBuilder />
-    ) : page?.id === 'Employee Template' ? (
-      <EmployeeTemplateBuilder />
-    ) : page?.id === 'Team Template' ? (
-      <TeamTemplateBuilder />
+    ) : page?.id === 'Forms' ? (
+      <FormsPage />
+    ) : page?.id === 'Form Builder' ? (
+      <FormBuilderPage />
     ) : page?.id === 'Email Body' ? (
       <EmailBodyEditor />
-    ) : page?.id === 'Drafts' ? (
-      <DraftsView />
-    ) : page?.id === 'Active Links' ? (
-      <ActiveLinksView />
-    ) : page?.id === 'Scheduled Forms' ? (
-      <ScheduledFormsView />
-    ) : page?.id === 'Preview Studio' ? (
-      <PreviewStudio />
     ) : page?.id === 'Projects' ? (
       <ProjectsPage meetings={meetings} onDecide={data.decide} onMeetingsChanged={session.refresh} />
     ) : page?.id === 'Teams' ? (

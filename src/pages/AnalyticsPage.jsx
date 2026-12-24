@@ -7,6 +7,7 @@ import {
   ResponsiveContainer, AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip,
   PieChart, Pie, Cell,
 } from 'recharts';
+import { useSearchParams } from 'react-router-dom';
 import { getAuthToken } from '../supabaseAuth';
 import TemplateDetailAnalytics from './TemplateDetailAnalytics';
 import AnalyticsExportMenu from '../components/AnalyticsExportMenu';
@@ -29,7 +30,10 @@ export default function AnalyticsPage() {
   const [syncResult, setSyncResult] = useState(null);
   const [driveLoading, setDriveLoading] = useState(false);
   const [driveResult, setDriveResult] = useState(null);
-  const [selectedDraftId, setSelectedDraftId] = useState(null);
+  // ?form=<id> opens one form, so its answers have an address.
+  const [params, setParams] = useSearchParams();
+  const selectedDraftId = params.get('form');
+  const setSelectedDraftId = (id) => setParams(id ? { form: id } : {});
   const [dateRange, setDateRange] = useState(30);
 
   const fetchOverview = useCallback(async () => {

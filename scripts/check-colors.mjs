@@ -7,8 +7,6 @@ import { join } from 'node:path';
 // many lines each file may have: lower it when some go, never raise it.
 const ALLOWED = {
   'src/ExcelCampaignGrid.jsx': 9, // theme values the grid library calculates with
-  'src/components/InspectorField.jsx': 2, // default of a colour picker
-  'src/pages/PreviewStudio.jsx': 3, // colours a person can choose for a form
   'src/pages/DashboardHome.jsx': 14, // the illustration; phase 4 removes it
   'src/pages/LoginDashboard.jsx': 4, // Google's logo
 };

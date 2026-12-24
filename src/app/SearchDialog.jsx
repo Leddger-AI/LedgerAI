@@ -32,7 +32,7 @@ const RECORDS = [
     kind: 'Forms',
     path: '/api/drafts',
     items: ({ drafts = [] }) => drafts.map((d) => ({
-      key: d.draftId, name: d.title || 'Untitled form', note: d.status, to: `/dashboard/templates/studio?draft=${d.draftId}`,
+      key: d.draftId, name: d.title || 'Untitled form', note: d.status, to: `/dashboard/forms/builder?draft=${d.draftId}`,
     })),
   },
 ];

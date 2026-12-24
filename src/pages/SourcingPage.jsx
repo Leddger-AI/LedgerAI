@@ -1,10 +1,10 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
-import { Link2, Plus, Search, Users } from 'lucide-react';
+import { FileText, Search, Users } from 'lucide-react';
 import { Badge, Button, EmptyState, Field, PageHeader, SidePanel, Skeleton, Table, Tabs, toast } from '../ui';
 import CandidatePanel, { Answers } from '../components/CandidatePanel.jsx';
 import { api } from '../utils/api.js';
-import { blockToField, migrateToBlocks } from '../utils/formSchema.js';
+import { labelsOf } from '../forms/formModel.js';
 import { STAGES, byTime, dayAndTime, isClosed, isUpcoming, nameOf, shortDate, stageLabel } from '../app/hiring.js';
 import './time.css';
 import './hiring.css';
@@ -13,8 +13,6 @@ const COLUMNS = STAGES.slice(0, 5);
 const MOST = 500; // the server sends at most this many
 const toneOf = (status) => ({ hired: 'good', needs_contact_review: 'warn' }[status] || 'plain');
 const columnOf = (c) => (c.status === 'needs_contact_review' ? 'new' : c.status);
-// Only an active form accepts answers; the link of another one shows an error.
-const isLive = (form) => form.status === 'active' && !(form.expiresAt && new Date(form.expiresAt) <= new Date());
 
 /** Cards by stage. Drag a card with a mouse, or open it and choose its status. */
 function Board({ people, hrefOf, onStatus }) {
@@ -71,27 +69,6 @@ function PeopleTable({ people, hrefOf, caption }) {
   );
 }
 
-function Forms({ forms, answersOf }) {
-  const copy = (form) => {
-    const link = `${window.location.origin}/form/${encodeURIComponent(form.title)}/${form.draftId}`;
-    (navigator.clipboard ? navigator.clipboard.writeText(link) : Promise.reject(new Error('no clipboard')))
-      .then(() => toast(`Link copied: ${form.title}.`), () => toast(`The link could not be copied. It is ${link}`, { tone: 'bad' }));
-  };
-  if (!forms.length) return <EmptyState title="No forms yet" action={<Button to="/dashboard/templates/student">Create a form</Button>}>People apply through a form. Each answer to a student form becomes a candidate.</EmptyState>;
-  const kinds = { student: 'Student form', employee: 'Employee form', team: 'Team form' };
-  return (
-    <Table
-      caption="Forms" rows={forms} getKey={(f) => f.draftId}
-      columns={[
-        { key: 'title', label: 'Form', render: (f) => <span className="time-row-text"><span><Link className="ui-link" to={`/dashboard/templates/studio?draft=${f.draftId}`}>{f.title || 'Untitled form'}</Link></span><span className="time-under">{kinds[f.templateType] || 'Form'}</span></span> },
-        { key: 'status', label: 'Status', tight: true, render: (f) => (isLive(f) ? <Badge tone="good">Open</Badge> : <Badge>{f.status === 'active' ? 'Expired' : (f.status || 'draft').replace(/^./, (x) => x.toUpperCase())}</Badge>) },
-        { key: 'answers', label: 'Answers', number: true, render: (f) => answersOf(f.draftId).toLocaleString() },
-        { key: 'link', label: 'Link', hideLabel: true, tight: true, render: (f) => isLive(f) && <Button kind="quiet" icon={Link2} iconOnly label={`Copy the link of ${f.title}`} onClick={() => copy(f)} /> },
-      ]}
-    />
-  );
-}
-
 /** Candidates from application to offer. ?candidate=<id> opens one beside the list. */
 export default function SourcingPage() {
   const [params, setParams] = useSearchParams();
@@ -118,7 +95,7 @@ export default function SourcingPage() {
   }, [data]);
 
   const openId = params.get('candidate');
-  const tab = ['forms', 'answers'].includes(params.get('tab')) ? params.get('tab') : 'candidates';
+  const tab = params.get('tab') === 'answers' ? 'answers' : 'candidates';
   const view = ['board', 'list'].includes(params.get('view')) ? params.get('view') : narrow ? 'list' : 'board';
   const withParams = (values) => {
     const next = new URLSearchParams(params);
@@ -140,13 +117,8 @@ export default function SourcingPage() {
     }
   };
   const setInterview = (changed) => setData((d) => d && ({ ...d, interviews: [...d.interviews.filter((i) => i._id !== changed._id), changed] }));
-  const labelOf = (draftId, key) => {
-    const form = data?.forms.find((f) => f.draftId === draftId);
-    if (!form) return key;
-    try {
-      return migrateToBlocks(form.templateType || 'student', form.config || {}).blocks.map(blockToField).find((f) => f.id === key)?.label || key;
-    } catch { return key; }
-  };
+  const labels = useMemo(() => Object.fromEntries((data?.forms || []).map((form) => [form.draftId, labelsOf(form)])), [data]);
+  const labelOf = (draftId, key) => labels[draftId]?.[key] || key;
 
   let content;
   if (failed && !data) content = <EmptyState tone="bad" title="Candidates could not be loaded" action={<Button onClick={load}>Try again</Button>}>{failed}</EmptyState>;
@@ -157,7 +129,7 @@ export default function SourcingPage() {
     const closed = found.filter(isClosed);
     const others = data.submissions.filter((s) => !s.candidateId);
     const candidates = people.length === 0 ? (
-      <EmptyState icon={Users} title="No candidates yet" action={<Button to="/dashboard/templates/student">Create a form</Button>}>
+      <EmptyState icon={Users} title="No candidates yet" action={<Button to="/dashboard/forms/builder?start=student">Create a form</Button>}>
         Share the link of a student form. Everyone who fills it in appears here.
       </EmptyState>
     ) : (
@@ -189,7 +161,6 @@ export default function SourcingPage() {
         label="Sourcing" value={tab} onChange={(id) => go({ tab: id === 'candidates' ? null : id })}
         tabs={[
           { id: 'candidates', label: `Candidates (${people.length})`, content: candidates },
-          { id: 'forms', label: `Forms (${data.forms.length})`, content: <Forms forms={data.forms} answersOf={(id) => data.submissions.filter((s) => s.draftId === id).length} /> },
           {
             id: 'answers', label: `Other answers (${others.length})`,
             content: others.length === 0 ? <EmptyState title="No other answers">Answers to employee and team forms appear here. They do not become candidates.</EmptyState> : (
@@ -210,7 +181,7 @@ export default function SourcingPage() {
 
   return (
     <div className="ui-stack">
-      <PageHeader title="Sourcing" description="Everyone who applied, from the first answer to the offer." actions={<Button kind="primary" icon={Plus} to="/dashboard/templates/student">New form</Button>} />
+      <PageHeader title="Sourcing" description="Everyone who applied, from the first answer to the offer." actions={<Button icon={FileText} to="/dashboard/forms">Forms</Button>} />
       {content}
       {openId && (
         <CandidatePanel

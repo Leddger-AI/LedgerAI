@@ -2,7 +2,7 @@
 
 **Goal:** From candidate to interview in one place, with measured team hours.
 
-**Status:** built and tested, not yet live
+**Status:** live since 24 December 2026, pull request [85](https://github.com/Leddger-AI/LedgerAI/pull/85)
 
 ## Research behind it
 

@@ -79,7 +79,8 @@ function validateSubmission(templateType, config, data) {
       const values = Array.isArray(value) ? value : [value];
       if (values.some(v => !options.includes(v))) return `Invalid option for ${f.label || f.id}`;
     }
-    if (templateType === 'team' && f.id === 'department' && config.deptInputMode === 'dropdown'
+    // A dropdown brings its own choices, checked above.
+    if (templateType === 'team' && f.id === 'department' && f.type !== 'dropdown' && config.deptInputMode === 'dropdown'
       && Array.isArray(config.selectedDepartments) && !config.selectedDepartments.includes(value)) return 'Invalid department';
   }
   return null;
@@ -97,4 +98,16 @@ function candidateIdentity(data, config = {}) {
   };
 }
 
-module.exports = { publicFields, unsupportedRequiredField, validateSubmission, candidateIdentity };
+/** The answers under the words the person read, for the email to the owner. */
+function labelledAnswers(templateType, config, data) {
+  const fields = publicFields(templateType, config || {});
+  const named = {};
+  for (const [id, value] of Object.entries(data)) {
+    const label = fields.find(f => f.id === id)?.label || id;
+    const answer = typeof value === 'boolean' ? (value ? 'Yes' : 'No') : value;
+    named[label in named ? `${label} (${id})` : label] = answer;
+  }
+  return named;
+}
+
+module.exports = { labelledAnswers, publicFields, unsupportedRequiredField, validateSubmission, candidateIdentity };

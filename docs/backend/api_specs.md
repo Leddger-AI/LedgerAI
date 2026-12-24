@@ -65,13 +65,20 @@ Below are the HTTP endpoints exposed by the Leddger AI backend server (default: 
 ### `POST /api/drafts` (Protected)
 * **Description**: Creates a new form draft in the Supabase `form_drafts` table.
 * **Headers**: `Authorization: Bearer <Supabase_Access_Token>`
-* **Request Body**: `{ "title": "Team Builder", "config": { ... }, "templateType": "team" }`
-* **Response**: `{ "draftId": "uuid", "message": "Draft saved" }`
+* **Request Body**: `{ "title": "Team Builder", "config": { ... }, "templateType": "team" }`. The title has 1 to 200 characters; the type is `student`, `employee`, `team` or `unknown`.
+* **Response**: `{ "draftId": "uuid", "draft": { ... } }`
 
 ### `GET /api/drafts` (Protected)
 * **Description**: Lists all drafts for the authenticated user from Supabase.
 * **Headers**: `Authorization: Bearer <Supabase_Access_Token>`
 * **Response**: `{ "drafts": [{ "draft_id": "...", "title": "...", "status": "draft", ... }] }`
+
+### `GET /api/drafts/answers` (Protected)
+* **Description**: How many answers each of the user's forms has, and when the last one came. Forms without answers are left out.
+* **Response**: `{ "answers": { "<draftId>": { "count": 3, "lastAt": "2026-12-24T10:00:00Z" } } }`
+
+### `PUT /api/drafts/:draftId/end` (Protected)
+* **Description**: Closes a live form at once. Its status becomes `expired`. Returns 404 if the form is not live.
 
 ### `DELETE /api/drafts/:draftId` (Protected)
 * **Description**: Deletes a draft from Supabase.
@@ -83,7 +90,7 @@ Below are the HTTP endpoints exposed by the Leddger AI backend server (default: 
 * **Request Body**: `{ "expiresAt": "2026-12-31T23:59:59Z" }`
 
 ### `GET /api/forms/:draftId` (Public)
-* **Description**: Fetches a draft by ID for public form rendering. Returns 410 if expired, 403 if not yet activated.
+* **Description**: Fetches a draft by ID for public form rendering. Returns 404, 403 or 410 with a `reason`: `missing`, `closed` (not published), `early` (with `opensAt`) or `ended`. Never cached.
 * **Response**: `{ "draft": { "title": "...", "config": { ... } } }`
 
 ### `POST /api/forms/:draftId/submit` (Public)

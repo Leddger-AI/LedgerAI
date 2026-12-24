@@ -36,7 +36,8 @@ test('any page, project or form opens from search with only the keyboard', async
   await page.keyboard.type('survey');
   await expect(options(page, { name: /Lighthouse survey/ })).toBeVisible();
   await page.keyboard.press('Enter');
-  await expect(page.getByLabel('Saved draft')).toHaveValue(form.draftId);
+  await expect(page.getByRole('heading', { level: 1, name: 'Lighthouse survey' })).toBeVisible();
+  await expect(page).toHaveURL(new RegExp(form.draftId));
 
   // Arrow keys choose, and wrap around; Escape leaves everything as it was.
   await page.keyboard.press('Control+k');
@@ -48,7 +49,7 @@ test('any page, project or form opens from search with only the keyboard', async
   await expect(options(page, { selected: true })).toHaveText(first.replace(/\n/g, ''));
   await page.keyboard.press('Escape');
   await expect(search(page)).toHaveCount(0);
-  await expect(page).toHaveURL(/studio/);
+  await expect(page).toHaveURL(/builder/);
   expect(problems).toEqual([]);
 });
 

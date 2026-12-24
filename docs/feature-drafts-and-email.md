@@ -1,5 +1,7 @@
 # Feature: Drafts, Temporary Links, & Email Automation
 
+> **Replaced on 24 December 2026.** The pages described here are now one list and one builder. See [Phase 7: Forms](./redesign-2027/phases/phase-07.md). The text below is kept as history.
+
 This document outlines the architecture, data models, and logic implemented to support the creation of form drafts, temporary public links, and automated email notifications in the Leddger AI platform.
 
 ## 1. Overview

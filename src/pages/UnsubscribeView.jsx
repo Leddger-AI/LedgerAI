@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import './TemplateBuilder.css';
+import { Button } from '../ui';
 
 const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000';
 
@@ -29,7 +29,7 @@ export default function UnsubscribeView() {
         <p>Stop receiving campaign emails from this sender.</p>
         {!token && <p role="alert">This unsubscribe link is incomplete. Open it again from the email you received.</p>}
         {error && <p role="alert">{error}</p>}
-        <button type="button" className="form-btn submit" disabled={!token || status === 'loading'} onClick={unsubscribe}>{status === 'loading' ? 'Unsubscribing...' : 'Unsubscribe'}</button>
+        <Button kind="primary" style={{ minHeight: 48 }} disabled={!token} busy={status === 'loading'} onClick={unsubscribe}>Unsubscribe</Button>
       </>}
     </section>
   </main>;
