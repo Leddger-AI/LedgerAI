@@ -2,7 +2,7 @@
 
 **Goal:** Record, sort and limit meeting time without friction.
 
-**Status:** finished on 24 December 2026, except the test with a real Google account; not live until its branch is merged
+**Status:** finished on 24 December 2026, except the test with a real Google account; live since the same day ([pull request 84](https://github.com/Leddger-AI/LedgerAI/pull/84))
 
 ## Research behind it
 
