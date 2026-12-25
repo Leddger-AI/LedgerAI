@@ -1,6 +1,5 @@
 import { getAuthToken } from '../supabaseAuth';
-
-const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000';
+import { server } from './server.js';
 
 /** Calls the API as the signed-in person. Throws an Error with a message that
     can be shown as it is. Pass `token` inside a sign-in callback, where the
@@ -11,7 +10,7 @@ export async function api(path, { method = 'GET', body, headers, token: givenTok
   const asJson = body !== undefined && !(body instanceof FormData);
   let response;
   try {
-    response = await fetch(`${API_BASE_URL}/api${path}`, {
+    response = await server(`/api${path}`, {
       method,
       headers: { ...headers, Authorization: `Bearer ${token}`, ...(asJson && { 'Content-Type': 'application/json' }) },
       body: asJson ? JSON.stringify(body) : body,
@@ -37,7 +36,7 @@ export function saveFile(blob, name) {
 /** Saves a file from the API on the person's device. */
 export async function download(path, name) {
   const token = await getAuthToken();
-  const response = await fetch(`${API_BASE_URL}/api${path}`, { headers: { Authorization: `Bearer ${token}` } }).catch(() => null);
+  const response = await server(`/api${path}`, { headers: { Authorization: `Bearer ${token}` } }).catch(() => null);
   if (!response?.ok) throw new Error('The file could not be downloaded. Try again.');
   saveFile(await response.blob(), name);
 }

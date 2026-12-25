@@ -2,9 +2,8 @@ import { useCallback, useRef, useState } from 'react';
 import { toast } from '../ui';
 import { getAuthToken, refreshAuthToken } from '../supabaseAuth';
 import { withKey } from '../utils/geminiKey.js';
+import { server } from '../utils/server.js';
 import { projectLabel } from './meetingTime.js';
-
-const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000';
 
 // Only the local email test signs in with this (src/supabaseAuth.js).
 export const LOCAL_TEST_TOKEN = 'demo-access-token';
@@ -29,7 +28,7 @@ const toAlert = (a) => ({
   id: a.id, type: a.type, title: a.title, desc: a.description, resolved: a.resolved, created_at: a.created_at,
 });
 
-const get = (path, token) => fetch(`${API_BASE_URL}${path}`, { headers: { Authorization: `Bearer ${token}` } });
+const get = (path, token) => server(path, { headers: { Authorization: `Bearer ${token}` } });
 
 /** Reads one list. `expired`: the session has ended. `failed`: keep what is on screen. */
 async function readList(name, token) {
@@ -50,7 +49,7 @@ async function readList(name, token) {
 async function send(path, method, body, headers) {
   const token = await getAuthToken();
   if (!token || token === LOCAL_TEST_TOKEN) return null;
-  return fetch(`${API_BASE_URL}${path}`, {
+  return server(path, {
     method,
     headers: { ...headers, Authorization: `Bearer ${token}`, ...(body ? { 'Content-Type': 'application/json' } : {}) },
     ...(body ? { body: JSON.stringify(body) } : {}),

@@ -7,6 +7,7 @@ import PhoneMenu from './PhoneMenu.jsx';
 import { preload } from './pageCode.js';
 import SearchDialog from './SearchDialog.jsx';
 import Sidebar from './Sidebar.jsx';
+import { useWaking } from '../utils/server.js';
 import { movedTo, pageAt } from './pageList.js';
 import './frame.css';
 
@@ -27,6 +28,7 @@ export default function Frame({ session, data }) {
   const main = useRef(null);
   const lastPath = useRef(pathname);
   const [searching, setSearching] = useState(false);
+  const waking = useWaking();
 
   // Unknown addresses have no page and show "Page not found", not Today.
   const page = pageAt(pathname);
@@ -85,6 +87,7 @@ export default function Frame({ session, data }) {
       <Sidebar page={page} user={user} alerts={data.activeAlerts} onSearch={() => setSearching(true)} />
       <PhoneMenu page={page} user={user} alerts={data.activeAlerts} onSearch={() => setSearching(true)} />
       <main id="page" ref={main} tabIndex={-1} aria-label={title} className="dashboard-viewport">
+        <div aria-live="polite">{waking && <p className="frame-notice">The server is waking up. It sleeps when nobody uses LedgerAI, and needs up to a minute.</p>}</div>
         {!waiting && page?.needsData && data.failed && (
           <div role="alert" className="frame-notice">
             <span>Could not refresh your meetings. This is what was loaded earlier.</span>

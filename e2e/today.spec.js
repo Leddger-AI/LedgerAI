@@ -124,6 +124,36 @@ test('a budget near or over its limit is on Today; a failed load says so', async
   await expect(near.getByRole('alert')).toContainText('could not be loaded');
 });
 
+test('while the free server wakes up the dashboard says so; a busy server is not called asleep', async ({ page }) => {
+  await signIn(page, TODAY);
+  const notice = page.getByText('The server is waking up.');
+  let held = Promise.withResolvers();
+  await page.route(`${API_URL}/**`, async (route) => { await held.promise; await route.continue(); });
+  await page.reload();
+  await expect(main(page).getByText('Loading Today')).toBeAttached();
+  await expect(notice).toHaveCount(0); // not for a normal wait
+  await expect(notice).toBeVisible({ timeout: 8000 });
+  expect(await unreadable(page)).toEqual([]);
+  held.resolve();
+  await expect(notice).toHaveCount(0);
+  await expect(main(page).getByText('Loading Today')).toHaveCount(0);
+
+  held = Promise.withResolvers();
+  await page.getByRole('link', { name: 'Time budgets' }).first().click();
+  await expect(main(page).locator('.ui-skeleton:visible')).toHaveCount(1);
+  await page.waitForTimeout(4500);
+  await expect(notice).toHaveCount(0);
+  held.resolve();
+});
+
+test('the sign-in page and the page for a code wake the server', async ({ page }) => {
+  for (const path of ['/login', '/apply']) {
+    const awake = page.waitForResponse(`${API_URL}/api/awake`);
+    await page.goto(path);
+    expect((await awake).status()).toBe(204);
+  }
+});
+
 test('server status is for the admin only', async ({ page, browser }) => {
   await signIn(page, PAGES);
   const menu = page.getByRole('navigation', { name: 'Main', exact: true });

@@ -2,7 +2,7 @@
 
 Research, audit and plan for redesigning every page, inspired by award-winning sites and using only real data.
 
-**Status: phases 0 to 12 are live. Phase 13 is built and tested. Phase 14 has not been started.**
+**Status: phases 0 to 13 are live. Phase 14 is built as far as possible without the owner's accounts.**
 
 | File | What it answers |
 |:--|:--|
@@ -11,7 +11,8 @@ Research, audit and plan for redesigning every page, inspired by award-winning s
 | [03 Award research](./03-award-research.md) | Which sites were studied, what did they win, and what do we learn? With sources |
 | [04 Design direction](./04-design-direction.md) | What will LedgerAI look and feel like? |
 | [05 Implementation plan](./05-implementation-plan.md) | In what order is it built? |
-| [06 Testing](./06-testing-and-verification.md) | How do we prove that each page works? |
+| [06 Testing](./06-testing-and-verification.md) | How do we prove that each page works? With the live checklist |
+| [Case study](./case-study.md) | What was the problem, what was decided, and what came out? One page |
 
 ## Phases
 
