@@ -9,6 +9,7 @@ import { questionsOf } from '../applications/applicationModel.js';
 import { CODE, forgetApply, rememberApply } from '../utils/applyReturn.js';
 import { encryptForRecruiter } from '../utils/portalCrypto.js';
 import { api } from '../utils/api.js';
+import { wakeServer } from '../utils/server.js';
 import { moment } from '../forms/formState.js';
 import '../forms/forms.css';
 
@@ -27,6 +28,7 @@ function EnterCode() {
   const navigate = useNavigate();
   const [typed, setTyped] = useState('');
   const [error, setError] = useState(null);
+  useEffect(wakeServer, []);
   const go = (e) => {
     e.preventDefault();
     // People paste the whole link too.

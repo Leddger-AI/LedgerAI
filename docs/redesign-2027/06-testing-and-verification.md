@@ -19,57 +19,59 @@ Browser tests use stand-ins for Supabase and Google. These need a real account o
 
 ## Live checklist (phase 14)
 
-For each page: opens, shows the account's own data, main action works, still there after a reload, works on a phone.
+The pages as they are now. The older addresses lead to them. The browser tests open every page below, except that sign-in, email, Google and the photo are stand-ins there. This list is for the live site with real accounts.
 
-| Page | Address | Opens | Own data | Action | Reload | Phone | Date |
-|:--|:--|:-:|:-:|:-:|:-:|:-:|:--|
-| Landing | `/` | | | | | | |
-| Sign in | `/login` | | | | | | |
-| Welcome | `/welcome` | | | | | | |
-| Privacy policy | `/privacy` | | | | | | |
-| Terms | `/terms` | | | | | | |
-| Email preferences | `/unsubscribe` | | | | | | |
-| Public form | `/form/:title/:id` | | | | | | |
-| Recruiter flow | `/recruiter` | | | | | | |
-| Candidate flow | `/candidate-flow` | | | | | | |
-| CSV analytics | `/analytics` | | | | | | |
-| Home | `/dashboard` | | | | | | |
-| Command Center | `/dashboard/command-center` | | | | | | |
-| Attribution queue | `/dashboard/attribution` | | | | | | |
-| Live timer | `/dashboard/live-ticker` | | | | | | |
-| Time budgets | `/dashboard/budgets` | | | | | | |
-| Alerts | `/dashboard/alerts` | | | | | | |
-| Calendar | `/dashboard/calendar` | | | | | | |
-| Projects | `/dashboard/projects` | | | | | | |
-| Teams | `/dashboard/teams` | | | | | | |
-| Sourcing | `/dashboard/sourcing` | | | | | | |
-| Meet | `/dashboard/meet` | | | | | | |
-| Student template | `/dashboard/templates/student` | | | | | | |
-| Employee template | `/dashboard/templates/employee` | | | | | | |
-| Team template | `/dashboard/templates/team` | | | | | | |
-| Drafts | `/dashboard/templates/drafts` | | | | | | |
-| Active forms | `/dashboard/templates/active` | | | | | | |
-| Scheduled forms | `/dashboard/templates/scheduled` | | | | | | |
-| Preview Studio | `/dashboard/templates/studio` | | | | | | |
-| Email | `/dashboard/email-automation` | | | | | | |
-| Email body | `/dashboard/templates/email-body` | | | | | | |
-| Bulk campaign | `/dashboard/bulk-campaign` | | | | | | |
-| Roster Studio | `/dashboard/roster-studio` | | | | | | |
-| Files | `/dashboard/files` | | | | | | |
-| Sent | `/dashboard/sent` | | | | | | |
-| Schedule | `/dashboard/schedule` | | | | | | |
-| Recruiting analysis | `/dashboard/analysis` | | | | | | |
-| Template analytics | `/dashboard/template-analytics` | | | | | | |
-| Reports | `/dashboard/reports` | | | | | | |
-| Export | `/dashboard/export` | | | | | | |
-| Knowledge base | `/dashboard/knowledge-base` | | | | | | |
-| Profile | `/dashboard/settings/profile` | | | | | | |
-| Departments | `/dashboard/settings/departments` | | | | | | |
-| Email accounts | `/dashboard/settings/email` | | | | | | |
-| AI settings | `/dashboard/settings/ai` | | | | | | |
-| Integrations | `/dashboard/settings/integrations` | | | | | | |
-| Appearance | `/dashboard/settings/appearance` | | | | | | |
-| Security | `/dashboard/settings/security` | | | | | | |
+"Seen live" was filled in on 25 December 2026 without an account. The other boxes need the owner: page opens, shows your own data, the action works, it is still there after a reload, and it works on a phone.
+
+### Without an account
+
+| Page | Address | What to do | Seen live | Owner |
+|:--|:--|:--|:-:|:-:|
+| Landing | `/` | Try the encryption box, follow every link | yes | |
+| Sign in | `/login` | A wrong password is explained; Google button leads to Google | yes | |
+| Privacy policy | `/privacy` | Read | yes | |
+| Terms | `/terms` | Read | yes | |
+| Email preferences | `/unsubscribe` | Opens; nothing was unsubscribed | yes | |
+| Apply with a code | `/apply` | A wrong link is explained | yes | |
+| Public form | `/form/…` | Send an answer to your own form |  | |
+| Private application | `/apply/<code>` | Apply with a second account, then read it under Private applications |  | |
+
+### With the owner's account
+
+| Page | Address | What to do | Works | Phone | Date |
+|:--|:--|:--|:-:|:-:|:--|
+| Today | `/dashboard` | The next steps match your week | | | |
+| Alerts | `/dashboard/alerts` | Resolve one, then undo | | | |
+| Time overview | `/dashboard/command-center` | The person-hours match your calendar | | | |
+| Calendar | `/dashboard/calendar` | Add a real meeting; connect Google Calendar | | | |
+| Attribution queue | `/dashboard/attribution` | Give a meeting its project | | | |
+| Live timer | `/dashboard/live-ticker` | Time a meeting and save it | | | |
+| Time budgets | `/dashboard/budgets` | Set a limit for one project | | | |
+| Projects | `/dashboard/projects` | Add your real projects | | | |
+| Team | `/dashboard/teams` | Add one person | | | |
+| Sourcing | `/dashboard/sourcing` | Move a candidate, write a note | | | |
+| Private applications | `/dashboard/applications` | Make a link, keep the key file | | | |
+| Interviews | `/dashboard/meet` | Plan one with yourself | | | |
+| Forms | `/dashboard/forms` | Publish and end one | | | |
+| Form builder | `/dashboard/forms/builder` | Make a form and open its link | | | |
+| Emails | `/dashboard/email` | Send one to your own address | | | |
+| Scheduled emails | `/dashboard/schedule` | Plan one to your own address, see when it arrives | | | |
+| Sent | `/dashboard/sent` | The email is listed as sent | | | |
+| Roster Studio | `/dashboard/roster-studio` | Open an older sheet, change and save it | | | |
+| Files | `/dashboard/files` | Export one to Google Drive | | | |
+| Recruiting analysis | `/dashboard/analysis` | The numbers match Sourcing | | | |
+| Form analytics | `/dashboard/template-analytics` | The answers are counted | | | |
+| Reports | `/dashboard/reports` | Print one | | | |
+| Export | `/dashboard/export` | Download one and open it | | | |
+| Knowledge base | `/dashboard/knowledge-base` | Add a document and ask a question, with a Gemini key | | | |
+| Profile | `/dashboard/settings/profile` | Upload a photo | | | |
+| Departments | `/dashboard/settings/departments` | Add one | | | |
+| Email accounts | `/dashboard/settings/email` | Connect your Gmail address | | | |
+| AI settings | `/dashboard/settings/ai` | Check your Gemini key | | | |
+| Integrations | `/dashboard/settings/integrations` | Connect Google Drive | | | |
+| Appearance | `/dashboard/settings/appearance` | Change the density | | | |
+| Security | `/dashboard/settings/security` | Sign out and in again, once with GitHub | | | |
+| Server status | `/dashboard/settings/server` | Needs `ADMIN_EMAILS` on Render | | | |
 
 ---
 [Back to the plan index](./README.md)

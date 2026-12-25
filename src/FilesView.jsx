@@ -4,9 +4,9 @@ import { Link } from 'react-router-dom';
 import { FileSpreadsheet, Search, Trash2, Download, Plus, AlertTriangle } from 'lucide-react';
 import { getAuthToken } from './supabaseAuth';
 import { downloadSheets } from './utils/sheetExport';
+import { server } from './utils/server.js';
 import { Badge, Button, Dialog, EmptyState, Field, PageHeader, Select, Skeleton, Table, toast } from './ui';
 
-const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000';
 const NEW_FILE = '/dashboard/roster-studio';
 const SORTS = [
   { value: 'updatedAt', label: 'Last changed' },
@@ -36,7 +36,7 @@ function formatAgo(date) {
 async function api(path, options = {}) {
   const token = await getAuthToken();
   if (!token) throw Object.assign(new Error('Signed out'), { status: 401 });
-  const res = await fetch(`${API_BASE_URL}/api/spreadsheets/${path}`, { ...options, headers: { Authorization: `Bearer ${token}` } });
+  const res = await server(`/api/spreadsheets/${path}`, { ...options, headers: { Authorization: `Bearer ${token}` } });
   if (!res.ok) throw Object.assign(new Error(`Request failed: ${res.status}`), { status: res.status });
   return res.json();
 }

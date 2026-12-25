@@ -1,9 +1,9 @@
 import { useEffect } from 'react';
 import { Link, useLocation, useNavigationType } from 'react-router-dom';
+import { wakeServer } from '../utils/server.js';
 import SealedText from './SealedText.jsx';
 import './landing.css';
 
-const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000';
 const CODE = 'https://github.com/Leddger-AI/LedgerAI';
 
 // Real screens of LedgerAI with example data. [width, height] on a computer, then on a phone.
@@ -67,7 +67,7 @@ export default function LandingPage({ problem, onClearProblem }) {
   }, [pathname, arrived]);
 
   // The free server sleeps when nobody uses it. Waking it now saves the wait at the sign-in.
-  useEffect(() => { fetch(`${API_BASE_URL}/api/awake`).catch(() => {}); }, []);
+  useEffect(wakeServer, []);
 
   return (
     <div className="landing">
