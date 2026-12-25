@@ -2,7 +2,7 @@
 
 **Goal:** Prove it with real services, then show it.
 
-**Status:** the part that needs no account is built and tested. The live checklist waits for the owner.
+**Status:** the part that needs no account is live since 25 December 2026 ([pull request 93](https://github.com/Leddger-AI/LedgerAI/pull/93)). The live checklist waits for the owner.
 
 ## Research behind it
 

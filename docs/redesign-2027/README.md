@@ -2,7 +2,7 @@
 
 Research, audit and plan for redesigning every page, inspired by award-winning sites and using only real data.
 
-**Status: phases 0 to 13 are live. Phase 14 is built as far as possible without the owner's accounts.**
+**Status: phases 0 to 13 are live. Phase 14 is live as far as it can be done without the owner's accounts.**
 
 | File | What it answers |
 |:--|:--|
