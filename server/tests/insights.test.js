@@ -3,6 +3,7 @@ const request = require('supertest');
 const { USER_ID, someoneElse, useRealApi, getApp, send, ok, insert } = require('./realApi');
 const { recruitingFunnel } = require('../utils/recruitingFunnel');
 const { csvCell } = require('../utils/csv');
+const AuditLog = require('../models/AuditLog');
 
 useRealApi();
 const me = { Authorization: `Bearer x.${Buffer.from(JSON.stringify({ email: 'owner@e2e.test' })).toString('base64url')}.x` };
@@ -12,6 +13,9 @@ describe('Recruiting numbers', () => {
   test('count how far each candidate came, also those who left', async () => {
     const add = (name, more) => insert('candidates', { name, email: `${name}@example.com`, status: 'new', created_at: new Date(Date.now() - 10 * 86_400_000).toISOString(), ...more });
     const move = async ({ id }, ...stages) => { for (const status of stages) await ok('patch', `/candidates/${id}`, { status }); };
+    // A slow database: whoever gets an answer must still find the move in the numbers.
+    const write = AuditLog.create.bind(AuditLog);
+    const slow = jest.spyOn(AuditLog, 'create').mockImplementation(async (...args) => { await new Promise((r) => { setTimeout(r, 200); }); return write(...args); });
     await add('waits');
     await add('nomail', { status: 'needs_contact_review' });
     await move(await add('rejected-late'), 'screening', 'interview', 'rejected');
@@ -20,7 +24,7 @@ describe('Recruiting numbers', () => {
     await move(await add('hired'), 'screening', 'interview', 'offer', 'hired');
     await move(await add('moved-back'), 'hired', 'screening');
     await insert('candidates', { user_id: '99999999-9999-4999-8999-999999999999', name: 'not mine', status: 'hired' });
-    await new Promise((r) => { setTimeout(r, 100); }); // the log is written after the answer
+    slow.mockRestore();
 
     const data = await ok('get', '/analysis/recruiting');
     expect(data.total).toBe(7);

@@ -1084,7 +1084,8 @@ app.patch('/api/candidates/:id', verifyToken, async (req, res) => {
       .eq('id', req.params.id).eq('user_id', req.user.uid).select('*').maybeSingle();
     if (error) throw error;
     if (!data) return res.status(404).json({ error: 'Candidate not found' });
-    logAudit(req.user.uid, 'candidate.status_updated', 'candidate', req.params.id, { status });
+    // The recruiting numbers are counted from these entries.
+    await logAudit(req.user.uid, 'candidate.status_updated', 'candidate', req.params.id, { status });
     res.json({ candidate: { id: data.id, name: data.name, email: data.email, status: data.status,
       createdAt: data.created_at, updatedAt: data.updated_at } });
   } catch (error) {
