@@ -5,7 +5,7 @@ import { AuthClient } from '@supabase/auth-js';
 const defaultSupabaseUrl = 'https://tcoxhlhxhsqktztlwqvw.supabase.co';
 const defaultAnonKey = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InRjb3hobGh4aHNxa3R6dGx3cXZ3Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODYzNjQ2MDksImV4cCI6MjEwMTk0MDYwOX0.q3asDVQaAoCedrDr1xINCrZP7bjg8bcUGY-JXMGzdzo';
 
-const supabaseUrl = import.meta.env.VITE_SUPABASE_URL || defaultSupabaseUrl;
+export const supabaseUrl = import.meta.env.VITE_SUPABASE_URL || defaultSupabaseUrl;
 const supabaseAnonKey = import.meta.env.VITE_SUPABASE_ANON_KEY || defaultAnonKey;
 
 if (!import.meta.env.VITE_SUPABASE_URL || !import.meta.env.VITE_SUPABASE_ANON_KEY) {

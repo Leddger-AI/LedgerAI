@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { expect } from '@playwright/test';
 import { API_PORT, MAIL_PORT, SMTP_PORT } from './ports.mjs';
@@ -93,9 +94,11 @@ export const api = async (page, path, data, method = 'post') => {
 
 // WCAG 2.2 A and AA with axe-core: contrast, names, labels, roles, room to tap. The
 // spreadsheet is another project's component and draws on a canvas.
-const AXE = createRequire(import.meta.url).resolve('axe-core/axe.min.js');
+const AXE = readFileSync(createRequire(import.meta.url).resolve('axe-core/axe.min.js'), 'utf8');
+/** Not as a script on the page: the site's own policy blocks those, as it should. */
+export const addAxe = (page) => page.evaluate(AXE);
 export async function unreadable(page) {
-  await page.addScriptTag({ path: AXE });
+  await addAxe(page);
   return page.evaluate(async () => {
     const { violations } = await window.axe.run({ exclude: [['.fortune-container']] }, {
       runOnly: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'], resultTypes: ['violations'],
