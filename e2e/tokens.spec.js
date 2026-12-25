@@ -1,9 +1,6 @@
 // Colours and fonts come from src/styles/tokens.css and really reach the page.
-import { createRequire } from 'node:module';
 import { test, expect } from '@playwright/test';
-import { signIn, watchProblems, OTHER, FILLED, API_URL } from './helpers.js';
-
-const AXE = createRequire(import.meta.url).resolve('axe-core/axe.min.js');
+import { addAxe, signIn, watchProblems, OTHER, FILLED, API_URL } from './helpers.js';
 
 const loadedFonts = (page) => page.evaluate(async () => {
   await document.fonts.ready;
@@ -66,7 +63,7 @@ test('text is readable on pages that hold data', async ({ page }) => {
     await page.goto(`/dashboard/${path}`);
     await expect(page.locator('main.dashboard-viewport').getByText(text).first()).toBeVisible();
     await page.waitForLoadState('networkidle');
-    await page.addScriptTag({ path: AXE });
+    await addAxe(page);
     const pale = await page.evaluate(async () => (
       (await window.axe.run(document, { runOnly: ['color-contrast'], resultTypes: ['violations'] }))
         .violations.flatMap((v) => v.nodes.map((n) => n.target.join(' ')))));

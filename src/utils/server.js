@@ -1,6 +1,6 @@
 import { useSyncExternalStore } from 'react';
 
-const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000';
+export const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000';
 
 // The free server sleeps after 15 minutes without visitors and needs up to a
 // minute to wake up. Who waits for that is told so. A server that has answered a

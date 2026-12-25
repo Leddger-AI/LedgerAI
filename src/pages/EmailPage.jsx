@@ -246,11 +246,14 @@ export default function EmailPage() {
   // A new email gets its address when it is first saved. The composer stays open meanwhile.
   const [created, setCreated] = useState(null);
   if (!draftId) return <Drafts />;
-  const own = draftId === 'new' ? `new ${created?.id}` : draftId;
+  // It is stored a moment before the address changes. Until then "new" is still this email, not the next one.
+  if (created && !created.arrived && created.id === draftId) setCreated({ ...created, arrived: true });
+  const next = created && !created.arrived ? created.key : `new ${created?.id}`;
+  const own = draftId === 'new' ? next : draftId;
   return (
     <Opened
       key={created?.id === draftId ? created.key : own} draftId={draftId} sheetId={params.get('file')}
-      onCreated={(id) => { setCreated({ id, key: own }); setParams((now) => { const next = new URLSearchParams(now); next.set('draft', id); next.delete('file'); return next; }, { replace: true }); }}
+      onCreated={(id) => { setCreated({ id, key: own }); setParams((now) => { const address = new URLSearchParams(now); address.set('draft', id); address.delete('file'); return address; }, { replace: true }); }}
     />
   );
 }

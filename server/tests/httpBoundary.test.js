@@ -125,3 +125,19 @@ test('an email account cannot be saved or edited to point at an internal server'
   expect((await request(app).put(edit).set(auth).send({ smtpPort: 27017 })).status).toBe(400);
   expect((await request(app).put(edit).set(auth).send({ smtpHost: 'smtp.example.com', smtpPort: 465 })).status).toBe(200);
 });
+
+test('no answer can run, be framed, or say what the server is built with', async () => {
+  for (const res of [await request(app).get('/api/awake'), await request(app).get('/api/no-such-address'), await request(app).get('/api/projects')]) {
+    expect(res.headers).toMatchObject({
+      'content-security-policy': "default-src 'none'; frame-ancestors 'none'", 'x-content-type-options': 'nosniff', 'referrer-policy': 'no-referrer',
+    });
+    expect(res.headers['x-powered-by']).toBeUndefined();
+  }
+});
+
+test('an unknown address and a broken one answer with data, not with a page', async () => {
+  const unknown = await request(app).get('/api/no-such-address');
+  expect([unknown.status, unknown.body]).toEqual([404, { error: 'This address does not exist.' }]);
+  const broken = await request(app).get('/api/drafts/%E0%A4%A').set(auth);
+  expect([broken.status, broken.body]).toEqual([400, { error: 'The request could not be read.' }]);
+});

@@ -71,6 +71,18 @@ const { v4: uuidv4, validate: isUuid } = require('uuid');
 const { runStartupChecks } = require('./startupCheck');
 
 const app = express();
+// This server answers with data and files, never with a page: nothing in an answer
+// may run, be guessed to be another kind of file, or be shown inside another site.
+app.disable('x-powered-by');
+app.use((req, res, next) => {
+  res.set({
+    'Content-Security-Policy': "default-src 'none'; frame-ancestors 'none'",
+    'X-Content-Type-Options': 'nosniff',
+    'Referrer-Policy': 'no-referrer',
+    'Strict-Transport-Security': 'max-age=31536000',
+  });
+  next();
+});
 // CORS: explicit CORS_ORIGINS wins. In production without it, fall back to
 // FRONTEND_URL so the API is never open to every website by accident.
 // Locally (no NODE_ENV=production) all origins stay allowed for dev.
@@ -3910,6 +3922,8 @@ app.get('/api/interviews/:id/ics', verifyToken, async (req, res) => {
   }
 });
 
+app.use((req, res) => res.status(404).json({ error: 'This address does not exist.' }));
+
 // Central error handler — maps multer upload errors (fileFilter rejections,
 // size limits) to JSON 400s instead of Express's default HTML stack page.
 app.use((err, req, res, next) => {
@@ -3931,7 +3945,10 @@ app.use((err, req, res, next) => {
   if (err.message === 'Not allowed by CORS') {
     return res.status(403).json({ error: 'Origin not allowed' });
   }
-  return next(err);
+  if (res.headersSent) return next(err);
+  const status = err.status >= 400 && err.status < 500 ? err.status : 500;
+  if (status === 500) console.error('Request failed:', err);
+  return res.status(status).json({ error: status === 500 ? 'Something went wrong on the server. Try again.' : 'The request could not be read.' });
 });
 
 if (require.main === module) {

@@ -7,6 +7,7 @@ import { Button, Confirm, Dialog, Field, PageHeader, toast } from '../ui';
 import { api } from '../utils/api.js';
 import { downloadSheets } from '../utils/sheetExport.js';
 import { readWorkbook } from '../utils/readWorkbook.js';
+import { withShownText } from '../utils/excelFormats.js';
 import './roster.css';
 
 // Only what the grid component really does. No currency button: LedgerAI is
@@ -44,9 +45,9 @@ function importFile(file) {
     });
   }
   // The Excel reader is large, so it is only fetched for an import.
-  return import('luckyexcel').then(({ default: LuckyExcel }) => new Promise((resolve, reject) => {
+  return Promise.all([import('luckyexcel'), import('xlsx')]).then(([{ default: LuckyExcel }, { SSF }]) => new Promise((resolve, reject) => {
     const fail = () => reject(new Error('It is not an .xlsx or .csv file that can be read.'));
-    LuckyExcel.transformExcelToLucky(file, ({ sheets }) => (sheets?.length ? resolve(sheets) : fail()), fail);
+    LuckyExcel.transformExcelToLucky(file, ({ sheets }) => (sheets?.length ? resolve(withShownText(sheets, SSF)) : fail()), fail);
   }));
 }
 

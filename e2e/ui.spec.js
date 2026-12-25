@@ -1,12 +1,10 @@
 // The shared parts in src/ui, on the development page that shows them all, and
 // the Files page, the first one built only from them.
-import { createRequire } from 'node:module';
 import { test, expect } from '@playwright/test';
-import { signIn, watchProblems, API_URL, FILES } from './helpers.js';
+import { addAxe, signIn, watchProblems, API_URL, FILES } from './helpers.js';
 
-const AXE = createRequire(import.meta.url).resolve('axe-core/axe.min.js');
 const barriers = async (page) => {
-  if (!await page.evaluate(() => Boolean(window.axe))) await page.addScriptTag({ path: AXE });
+  if (!await page.evaluate(() => Boolean(window.axe))) await addAxe(page);
   return page.evaluate(async () => (await window.axe.run(document, {
     runOnly: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'], resultTypes: ['violations'],
   })).violations.flatMap((v) => v.nodes.map((n) => `${v.id}: ${n.target.join(' ')}`)));
