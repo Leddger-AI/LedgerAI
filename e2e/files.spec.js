@@ -102,3 +102,46 @@ test('a 5,000-cell sheet can be saved and opened', async ({ page, request }) => 
   await expect(page.getByRole('main').getByText(name)).toBeVisible();
   await expect(page.getByRole('main').getByRole('status')).toHaveText('Saved');
 });
+
+for (const [locale, short] of [['en-US', '01/15/2027'], ['de-DE', '15.01.2027']]) test(`dates, percentages and numbers of an Excel file look the same in the sheet, in an email and in the download (${locale})`, async ({ browser }) => {
+  const page = await browser.newPage({ locale });
+  const problems = watchProblems(page);
+  const name = unique('Dates');
+  const book = XLSX.utils.book_new();
+  const sheet = XLSX.utils.aoa_to_sheet([
+    ['Name', 'Email', 'Interview', 'Start', 'Share', 'Hours', 'Code'],
+    ['Ada', 'ada@example.com', { t: 'n', v: 46402.5, z: 'dd.mm.yyyy hh:mm' }, { t: 'n', v: 46402, z: 'm/d/yy' }, { t: 'n', v: 0.25, z: '0%' }, 12.5, '00123'],
+  ]);
+  XLSX.utils.book_append_sheet(book, sheet, 'People');
+  const file = { name: `${name}.xlsx`, mimeType: 'application/octet-stream', buffer: XLSX.write(book, { type: 'buffer', bookType: 'xlsx' }) };
+  await signIn(page, OTHER);
+  await page.goto('/dashboard/roster-studio');
+  await page.getByLabel('Excel or CSV file').setInputFiles(file);
+  await expect(page.getByText('Not saved yet')).toBeVisible();
+
+  // In Excel again they are real dates and numbers, and the empty rest of the grid is not in the file.
+  const download = page.waitForEvent('download');
+  await page.getByRole('button', { name: 'Download', exact: true }).click();
+  const back = XLSX.read(readFileSync(await (await download).path())).Sheets.People;
+  expect(back['!ref']).toBe('A1:G2');
+  expect(XLSX.utils.sheet_to_json(back, { header: 1 })[1]).toEqual(['Ada', 'ada@example.com', 46402.5, 46402, 0.25, 12.5, '00123']);
+  const words = ['15.01.2027 12:00', short, '25%', '12.5', '00123']; // the short date is written the way the computer is set
+  expect(XLSX.utils.sheet_to_json(back, { header: 1, raw: false })[1].slice(2)).toEqual(words);
+
+  // What fills the places in an email, from the sheet and then straight from the file.
+  await page.getByRole('button', { name: 'Email these people' }).click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Save' }).click();
+  await expect(page).toHaveURL(/file=[a-f0-9]{24}/);
+  const step = (label) => page.getByRole('navigation', { name: 'Steps' }).getByRole('button', { name: label });
+  await step('Message').click();
+  await page.getByLabel('Subject').fill('{{interview}}, {{start}}, {{share}}, {{hours}}, {{code}}');
+  await step('People').click();
+  const filled = page.locator('.em-example strong');
+  await expect(filled).toHaveText(words);
+  await page.getByRole('button', { name: 'Choose another list' }).click();
+  await expect(filled).toHaveCount(0);
+  await page.getByLabel('File with people').setInputFiles(file);
+  await expect(filled).toHaveText(words);
+  expect(problems).toEqual([]);
+  await page.close();
+});
