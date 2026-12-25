@@ -52,6 +52,11 @@ Checked on 25 December 2026 on this project's local test setup, with stand-ins f
 - Whoever still waits longer than 4 seconds reads why, on every dashboard page ([picture](../screenshots/phase-14-waking.webp)). If the server answered in the last 14 minutes it is awake, only busy, and the notice stays away (`src/utils/server.js`).
 - One wake-up was measured on the live site: 24 seconds.
 
+**Kept awake since 25 December 2026.** While the server slept, emails, forms and reports planned for a time went out late, and Google Calendar was not read. Now a free job on [cron-job.org](https://cron-job.org/faq/), in the owner's account, opens `/api/awake` every 10 minutes. Before the job had run, the server needed 12 seconds to answer. Later it was left alone for 23 minutes, twice, and answered in 0.5 and 0.7 seconds.
+
+- This uses up to 744 of Render's 750 free hours a month. A second free service in the same Render workspace would use up the rest, and then Render stops all of them until the next month.
+- If the job stops, nothing breaks: the server sleeps again, and the notice above explains the wait.
+
 **Recruiting numbers could miss a move.** A backend test failed on `main` after two merges. The server answered before a candidate's move was in the history, and the recruiting numbers are counted from that history. If the server had stopped in that moment, the move would have been missing for good. Now it is stored first. The test uses a slow database on purpose, so it would find this again.
 
 **How the tests were tested:** three mistakes made on purpose in the notice and the waking, and the old order of storing. All were found.
@@ -59,7 +64,7 @@ Checked on 25 December 2026 on this project's local test setup, with stand-ins f
 **Still open, for the owner**
 
 - The [live checklist](../06-testing-and-verification.md) with real accounts
-- **Emails, forms and reports planned for a time go out late when the server sleeps**, and Google Calendar is not read in that time. They wait until somebody opens LedgerAI. Either a free monitor calls `/api/awake` every 10 minutes, which uses nearly all free hours of the month, or the server moves to a paid plan.
+- See one planned email arrive on time
 - A run with a real screen reader
 
 

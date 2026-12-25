@@ -52,7 +52,7 @@ The times are from a simulated slow phone on the live site, not from real visito
 
 - There are no numbers from real users yet, so nothing here says that teams save time.
 - Nobody has gone through it with a real screen reader. Keyboard use and contrast are tested automatically.
-- The server is on a free plan. After 15 quiet minutes it sleeps, and the next visitor waits up to a minute.
+- The server is on a free plan. A job keeps it awake; if that job stops, the first visitor after a quiet time waits up to a minute.
 
 ## Who did what
 
