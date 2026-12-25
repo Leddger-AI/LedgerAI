@@ -22,6 +22,9 @@ award research with sources, design direction and a 15-phase implementation plan
 ---
 
 ## 1. Complete Feature Documentation (`docs/features/`)
+
+> These files describe LedgerAI before the redesign of December 2026. The ideas and data still hold, but names of pages and files have changed. For how a page works today, read its [redesign phase](./redesign-2027/README.md).
+
 Each document below covers **Research & Problem Statement**, **Architecture & Plan**, **Database Schema**, **API Reference**, **Implementation Details**, and **Tests**:
 
 | # | Document | Scope |

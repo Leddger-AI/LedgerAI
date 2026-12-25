@@ -37,7 +37,7 @@ The price: whoever loses the key file cannot open the applications any more. The
 | Files on opening the front page | 1,804 KB | 252 KB |
 | Styling written straight into pages | 1,174 | 19 |
 | Dashboard pages with one clear main heading | 2 of 37 | all |
-| Automatic browser tests | 67 | 171 |
+| Automatic browser tests | 67 | 175 |
 
 The times are from a simulated slow phone on the live site, not from real visitors.
 

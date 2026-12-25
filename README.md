@@ -1,160 +1,115 @@
-# 📊 ai.leddger — HR Cost Intelligence & Meeting Analytics Engine
+# LedgerAI
 
-`ai.leddger` is an AI-powered SaaS analytics dashboard and backend platform designed to track, audit, and analyze the human resource cost burden associated with calendar meetings.
+**One ledger for a team's time and hiring.** LedgerAI shows where meeting time goes, in person-hours, and follows every candidate from the first form to the job.
 
----
+[Live site](https://leddger-ai.netlify.app) · [Case study](docs/redesign-2027/case-study.md) · [Documentation](docs/README.md)
 
-## 🎯 Project Overview
+![The time overview of LedgerAI with example data](public/landing/time.webp)
 
-*   **What is the project about?** An automated SaaS platform that connects to corporate calendar systems (Google Calendar) to analyze meeting frequencies, durations, and participant list details.
-*   **Who is it for?** HR Operations, finance directors, team leads, and executives who need visibility into organizational time expenditure and meeting costs.
-*   **What problem does it solve?** It shines a light on "meeting overhead"—the hidden corporate cost sink of unproductive or unattributed calendar hours.
-*   **How does it help the user?** By calculating the financial cost of every meeting based on attendees' average rates, classifying meetings into project codes via AI, and highlighting budget anomalies.
+## What it does
 
----
+**Time**
+- Imports meetings from Google Calendar (read only), or you add them by hand or with a timer
+- Counts person-hours: 4 people in a meeting of 45 minutes are 3 hours
+- Suggests a project for each meeting. What is unclear waits in a queue that works by keyboard alone
+- Warns at 80% and 100% of a project's budget in hours
 
-## 🚀 Key Features
+**Hiring**
+- Forms with a builder and a public link. Every answer becomes a candidate on a board
+- Interviews with a video room and a calendar invitation
+- Private applications: encrypted on the candidate's own device, and only the recruiter has the key
 
-### 1. SaaS Analytics Dashboard UI
-*   **KPI Metrics:** Real-time tracking of *Total Meeting Cost* (with dynamic sparklines), *AI Attribution Accuracy*, *Anomalies Detected*, and *Unattributed Hours*.
-*   **Visualizations:** Expenditure by project (grouped bar chart), top project spend weights, and chronological area charts showing cost trends.
-*   **Granular Calendar Ledger:** Table lists recent meetings, showing titles, durations, attendee counts, estimated costs, and AI project tags with options for manual re-tagging.
+**Email**
+- Personal emails to a list from Excel, CSV or the built-in spreadsheet
+- A review of the real emails before anything is sent, and a result for each address after
 
-### 2. Dual-Database Authentication Flow
-*   Powered by **Supabase Auth** and **Google OAuth** (redirect-based).
-*   Extracts a **Supabase Access Token** (JWT, verifies client identity to the backend) and a **Google Provider Token** (authorizes the backend to query read-only calendar events for the past 7 days).
-*   User data (profiles, drafts, submissions, meetings, alerts) stored in **Supabase (PostgreSQL)** with Row Level Security.
-*   Spreadsheet data stored in **MongoDB** with a 20-file limit per user.
+**Insights**
+- Reports, a hiring funnel, and exports as CSV, Excel, JSON and PDF
+- A knowledge base that answers with the source of each answer
 
-### 3. AI Cost Attribution Classifier
-*   Classifies meetings into project categories (`Project Phoenix`, `Client ABC Onboarding`, `Q4 Marketing Strategy`, `Internal Operations`) based on descriptions and titles.
-*   Uses **Gemini 2.5 Flash** with custom system instructions.
-*   Features a **graceful heuristic fallback** mapping keywords if the Gemini API key is missing or calls fail.
+LedgerAI counts time, not money, and shows no invented numbers: a page without data says so.
 
-### 4. Spreadsheet Cloud Storage with 20-File Limit
-*   Save FortuneSheet workbooks to MongoDB cloud storage.
-*   Load, update, and delete saved spreadsheets.
-*   **20-file limit** per user — when reached, users must export files locally and delete them from the cloud.
-*   Export-before-delete flow ensures data is never lost.
+## How it is built
 
-### 5. Row-Level Security (RLS)
-*   Strict data isolation is enforced at the Supabase (PostgreSQL) database layer.
-*   RLS policies ensure users can only access their own profiles, drafts, submissions, meetings, alerts, and candidates.
-*   Backend uses a service role key that bypasses RLS for administrative operations.
-
-### 6. Knowledge Base Ingestion API
-*   **Document Ingestion:** Processes PDF, DOCX, and TXT files, breaking content into semantic chunks using a custom token-aware `RecursiveTextSplitter`.
-*   **Slack Thread Ingestion:** Parses multi-turn conversations, formats timestamps/usernames, and indexes them with AI-generated tag metadata.
-
----
-
-## 🛠️ Technology Stack
-
-*   **Frontend:** React 19, Vite, own SVG and CSS charts, Lucide React (Icons), FortuneSheet (Spreadsheet), Vanilla CSS (Glassmorphism & animations).
-*   **Auth:** Supabase Auth (Google OAuth redirect flow, email/password).
-*   **Backend:** Node.js, Express 5, Supabase JS SDK (JWT verification), Google APIs (Calendar sync), Nodemailer (email notifications).
-*   **Databases:** Supabase (PostgreSQL) for user/auth data, MongoDB (Mongoose) for spreadsheet data.
-*   **AI:** Google Gemini 2.5 Flash (project attribution classifier).
-
----
-
-## ⚙️ Environment Variables
-
-### Frontend `.env` (project root)
-
-```ini
-# Supabase (frontend — uses anon key, subject to RLS)
-VITE_SUPABASE_URL=https://your-project.supabase.co
-VITE_SUPABASE_ANON_KEY=your-anon-public-key
-
-# API server URL
-VITE_API_URL=http://localhost:5000
+```mermaid
+flowchart LR
+  B[Browser<br>React 19, Vite] -->|sign in| S[(Supabase<br>accounts, meetings,<br>forms, candidates)]
+  B -->|data| A[Server<br>Express 5]
+  A --> S
+  A --> M[(MongoDB<br>projects, emails, files,<br>documents, job queue)]
+  A --> G[Google<br>Calendar, Drive,<br>Gmail, Gemini]
 ```
 
-### Backend `server/.env`
+| Part | Where |
+|:--|:--|
+| Pages | `src/pages`, with one folder for each area beside it |
+| Shared parts and design tokens | `src/ui`, `src/styles/tokens.css` |
+| Server | `server/index.js`, `server/routes`, `server/utils` |
+| Planned emails and reports | `server/scheduler.js` |
+| Tests | `server/tests` and `e2e` |
 
-```ini
-# Supabase (backend — uses service role key, bypasses RLS)
-SUPABASE_URL=https://your-project.supabase.co
-SUPABASE_SERVICE_ROLE_KEY=your-service-role-secret-key
+The website runs on Netlify and the server on Render. Gemini, Google Drive and Calendar are optional.
 
-# MongoDB (for Spreadsheet storage)
-MONGODB_URI=mongodb+srv://your-connection-string
+## Try it without any account
 
-# Server
-PORT=5000
+You need Node.js 22.
 
-# Email (Gmail OAuth2 — for form submission notifications)
-GOOGLE_CLIENT_ID=your-google-client-id
-GOOGLE_CLIENT_SECRET=your-google-client-secret
-GOOGLE_REFRESH_TOKEN=your-google-refresh-token
-GOOGLE_EMAIL=your-email@gmail.com
+```bash
+npm install
 ```
 
-> **⚠️ CRITICAL:** Never expose the `SUPABASE_SERVICE_ROLE_KEY` in frontend code. Only use `VITE_SUPABASE_ANON_KEY` in the frontend.
+```bash
+node e2e/stack.mjs
+```
 
----
+This starts the real server and the real website with stand-ins for Supabase, Google and the mail server, and a database in memory. Nothing leaves your computer, and nothing is kept. Open http://127.0.0.1:5492 and sign in with `owner@e2e.test` and `owner-pass`. The first start downloads a MongoDB program.
 
-## ⚡ Quick Start
+## Run it with your own services
 
-### Prerequisites
+1. Create a [Supabase](https://supabase.com) project and run `server/supabase_schema.sql` in its SQL editor.
+2. Create a MongoDB database.
+3. Copy `server/.env.example` to `server/.env` and fill it in. The file explains each value.
+4. Create `.env` in the main folder:
 
-1. Create a Supabase project at [https://app.supabase.com](https://app.supabase.com)
-2. Run the SQL schema: copy `server/supabase_schema.sql` into Supabase Dashboard → SQL Editor → Run
-3. Enable Google OAuth in Supabase Dashboard → Authentication → Providers → Google
-4. Configure environment variables (see above)
-
-### Backend Setup
-1. The backend is in the `server/` directory and auto-installs via `postinstall`:
-   ```bash
-   npm install
-   ```
-2. Start the backend:
-   ```bash
-   npm run dev:backend
-   ```
-   Or from the server directory:
-   ```bash
-   cd server && node index.js
+   ```ini
+   VITE_SUPABASE_URL=https://your-project.supabase.co
+   VITE_SUPABASE_ANON_KEY=your-public-anon-key
+   VITE_API_URL=http://localhost:5000
    ```
 
-### Frontend Setup
-1. Install dependencies from the root directory:
-   ```bash
-   npm install
-   ```
-2. Start the development client:
+5. Start both parts, then open http://localhost:5173:
+
    ```bash
    npm run dev
    ```
-   This runs both frontend (Vite on `http://localhost:5173`) and backend (Node.js on `http://localhost:5000`) concurrently.
 
----
+The key named `SUPABASE_SERVICE_ROLE_KEY` opens every account's data. It belongs only in `server/.env`, never in the website.
 
-### Tests
-- Backend: `npm test`
-- Browser (every page, plus the main journeys): `npm run test:e2e`. It runs the real API and frontend against in-memory stand-ins for MongoDB and Supabase, so it needs no keys and touches no real data. First time only: `npx playwright install chromium`.
+## Tests
 
----
+```bash
+npm run lint
+```
 
-## 📚 Documentation
+```bash
+npm test
+```
 
-### Migration Guides
-- [Supabase Migration Overview](docs/migration/supabase-migration-overview.md)
-- [Supabase Auth — Frontend](docs/migration/supabase-auth-frontend.md)
-- [Supabase Auth — Backend](docs/migration/supabase-auth-backend.md)
-- [Dual-Database Architecture](docs/migration/dual-database-architecture.md)
-- [Spreadsheet Cloud Storage & 20-File Limit](docs/migration/spreadsheet-cloud-storage.md)
-- [Meetings & Alerts Persistence](docs/migration/meetings-alerts-supabase.md)
-- [Supabase Setup Guide](docs/migration/supabase-setup-guide.md)
+```bash
+npm run test:e2e
+```
 
-### Architecture & Features
-- [Authentication Flow](docs/authentication-flow.md)
-- [API Endpoints](docs/backend/api_specs.md)
-- [Drafts & Email Automation](docs/feature-drafts-and-email.md)
-- [Drafts Dashboard Architecture](docs/drafts-dashboard-architecture.md)
-- [Frontend Features](docs/frontend/features.md)
-- [GitHub Integration](docs/frontend/github_integration.md)
-- [Sidebar Architecture](docs/sidebar-architecture.md)
-- [UI Layout Refactor](docs/ui-layout-refactor.md)
-- [Production Deployment](docs/deployment/production_deployment.md)
+The browser tests open every page, check it for accessibility (WCAG 2.2 A and AA) and go through the main journeys, also without a mouse. For their first run, get the browser with `npx playwright install chromium`. All tests run for every pull request, without keys or real data.
+
+## Security
+
+- The server checks the owner of every record. A test with two accounts proves that neither can read or change the other's data.
+- Passwords and tokens for sending email are stored encrypted.
+- The site's own policy blocks scripts from other places and sending data to unknown addresses.
+- Everybody can download their data, and delete it with their account.
+
+## Who built it
+
+[Lakshya Chitkul](https://github.com/ChitkulLakshya), [Eeshitha Gone](https://github.com/eesha264) and [thanmayeereddykotha](https://github.com/thanmayeereddykotha). The [history of the code](https://github.com/Leddger-AI/LedgerAI/graphs/contributors) shows who wrote what. The redesign of December 2026 was written with Claude Code, an AI tool; the [case study](docs/redesign-2027/case-study.md) says how.
+
+The code can be read by everybody. It has no licence yet, so please ask before you use it.
