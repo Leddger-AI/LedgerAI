@@ -262,6 +262,26 @@ test('sending again goes only to people who did not get it, and once', async ({ 
   await expect(button(page, 'Send again')).toHaveCount(0);
 });
 
+test('a new email keeps its people and the cursor when it is saved for the first time', async ({ page }) => {
+  await signIn(page, EMAIL);
+  await page.goto('/dashboard/email');
+  for (const name of ['First', 'Second']) { // the second one starts from a page that already made one
+    await page.getByRole('link', { name: 'Emails', exact: true }).click();
+    await page.getByRole('link', { name: 'New email' }).first().click();
+    await expect(page).toHaveURL(/draft=new/);
+    await step(page, 'People').click();
+    await expect(step(page, 'People')).toContainText('Nobody yet');
+    await upload(page, csv([['Name', 'Email'], ['Ada', 'ada@example.com'], ['Alan', 'alan@example.com']]));
+    await expect(step(page, 'People')).toContainText('2 people');
+    await step(page, 'Message').click();
+    await page.getByLabel('Subject').pressSequentially(name);
+    await expect(page).toHaveURL(/draft=[a-f0-9]{24}/);
+    await page.keyboard.type(' email');
+    await expect(page.getByLabel('Subject')).toHaveValue(`${name} email`);
+    await expect(step(page, 'People')).toContainText('2 people');
+  }
+});
+
 test('a list made in Roster Studio becomes the people of an email, and stays chosen', async ({ page }) => {
   await sender(page);
   const [ada, alan] = ['ada', 'alan'].map(unique);
