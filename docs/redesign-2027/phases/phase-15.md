@@ -22,7 +22,7 @@ The owner found it plain, without movement, and "like a copy of ZYNC", their oth
 - The notebook must not look like the background. It has a **black cloth cover, orange page edges and smooth white pages**; only the wall has the paper grain.
 - "Even we can't read it" is shown as it happens: the visitor's own message is locked, arrives at us, is opened by us and stays unreadable.
 - One more scene that is unlike the others: the **hourglass**.
-- "Built by us" shows seven people, all the same size. The owner gave the roles; two are still open.
+- "Built by us" shows seven people, all the same size. The owner gave the roles.
 - That LedgerAI is free and its code is public is said on the first screen too.
 
 ## References
@@ -96,7 +96,7 @@ Names and numbers are examples, and the page says so.
 - [x] Works with the keyboard, with less motion and without 3D (`e2e/landing.spec.js`)
 - [x] Colours only from `src/styles/tokens.css`, unchanged
 - [x] Fits upright and on its side, from a small phone to a large monitor (`e2e/landing.spec.js`)
-- [ ] The owner has given roles for V Sai Karthik and Manasa, and everybody agrees to be on the page
+- [ ] Everybody has agreed to be on the page, with this role
 
 ---
 [Back to the plan index](../README.md)

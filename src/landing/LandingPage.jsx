@@ -19,8 +19,8 @@ const BUILDERS = [
   ['Thanmayee Reddy Kotha', 'thanmayeereddykotha', 'Front-end developer'],
   ['Prabhakar Aditya', 'Prabhakar-aditya', 'Quality and testing'],
   ['Prakash', 'prakash76b', 'Brand and motion designer'],
-  ['V Sai Karthik', 'saikarthik1314'],
-  ['Manasa', 'manasavadd'],
+  ['V Sai Karthik', 'saikarthik1314', 'Researcher'],
+  ['Manasa', 'manasavadd', 'Researcher'],
 ];
 
 const Start = () => <Link className="landing-button" to="/login?new">Start free</Link>;
@@ -76,7 +76,7 @@ export default function LandingPage({ problem, onClearProblem }) {
               {BUILDERS.map(([name, account, role]) => (
                 <li key={account}>
                   <a href={`https://github.com/${account}`}><img src={`/landing/people/${account}.webp`} alt="" width="200" height="200" loading="lazy" /><strong>{name}</strong></a>
-                  {role && <span>{role}</span>}
+                  <span>{role}</span>
                 </li>
               ))}
             </ul>
