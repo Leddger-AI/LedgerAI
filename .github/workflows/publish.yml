@@ -1,0 +1,42 @@
+name: Publish the website
+
+# The website only changes when somebody presses "Run workflow" here. Saving to main
+# publishes nothing: Cloudflare builds the branch "live", and this moves it to where main
+# is. One press is one build. See docs/deployment/production_deployment.md.
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  actions: read
+
+concurrency:
+  group: publish
+
+jobs:
+  publish:
+    name: Move live to main
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+      - name: Only a version that passed every test
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          result=$(gh run list --workflow ci.yml --branch main --commit "$(git rev-parse HEAD)" --limit 1 --json conclusion --jq '.[0].conclusion')
+          if [ "$result" != success ]; then
+            echo "::error::The tests of the newest version have not passed (${result:-still running or not started}). Nothing was published."
+            exit 1
+          fi
+      - name: Publish
+        run: |
+          if [ "$(git rev-parse HEAD)" = "$(git rev-parse --verify --quiet origin/live)" ]; then
+            echo "::notice::This version is already published. Nothing to do."
+          else
+            git push origin HEAD:refs/heads/live
+            echo "::notice::Cloudflare builds $(git log -1 --format='%h %s') now."
+          fi

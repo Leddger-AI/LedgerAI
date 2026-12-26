@@ -65,7 +65,7 @@ const sections = [
       <p>These companies store or carry data for us. They may do that in other countries than yours.</p>
       <dl>
         <dt>Supabase and MongoDB</dt><dd>The databases, and signing in.</dd>
-        <dt>Netlify and Render</dt><dd>The website and the server.</dd>
+        <dt>Netlify, Cloudflare and Render</dt><dd>The first two deliver the website, the third runs the server.</dd>
         <dt>Cloudinary</dt><dd>A profile photo that you upload.</dd>
         <dt>Google</dt><dd>Only what you connect, Gemini as described above, and the emails that LedgerAI itself sends, such as codes.</dd>
         <dt>Jitsi</dt><dd>Interviews take place in a video room at meet.jit.si. The address of the room contains the candidate&apos;s name, and their rules apply there.</dd>
@@ -102,5 +102,5 @@ const sections = [
 ];
 
 export default function PrivacyPolicy() {
-  return <Legal title="Privacy policy" date="2026-12-24" short={short} sections={sections} other={{ path: '/terms', title: 'Terms of service' }} />;
+  return <Legal title="Privacy policy" date="2026-12-26" short={short} sections={sections} other={{ path: '/terms', title: 'Terms of service' }} />;
 }

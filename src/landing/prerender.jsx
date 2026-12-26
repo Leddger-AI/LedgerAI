@@ -6,7 +6,6 @@ import App from '../App.jsx';
 import { loadFront } from './front.js';
 import ErrorScreen from '../components/ErrorScreen.jsx';
 
-const SITE = 'https://leddger-ai.netlify.app';
 const TITLE = 'LedgerAI: one ledger for your team’s time and hiring';
 const TEXT = 'See what your meetings really take in person-hours, follow every candidate from first form to hired, and send the emails in between. Free, and the code is public.';
 
@@ -23,15 +22,15 @@ export async function body() {
 }
 
 /** What search engines and link previews read, and what the browser should fetch first. */
-export const head = (fonts, files) => `
+export const head = (site, fonts, files) => `
     <meta name="description" content="${TEXT}" />
-    <link rel="canonical" href="${SITE}/" />
+    <link rel="canonical" href="${site}/" />
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content="LedgerAI" />
-    <meta property="og:url" content="${SITE}/" />
+    <meta property="og:url" content="${site}/" />
     <meta property="og:title" content="${TITLE}" />
     <meta property="og:description" content="${TEXT}" />
-    <meta property="og:image" content="${SITE}/landing/share.jpg" />
+    <meta property="og:image" content="${site}/landing/share.jpg" />
     <meta property="og:image:width" content="1200" />
     <meta property="og:image:height" content="630" />
     <meta property="og:image:alt" content="One ledger for your team’s time and hiring. Beside it a black notebook and slips of paper." />

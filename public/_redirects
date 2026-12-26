@@ -1,1 +1,20 @@
-/*    /app.html   200
+# The addresses of the app (the routes in src/App.jsx). They get dist/app.html, the empty
+# page the app draws into; "/" gets the front page. Any other address gets 404.html, which
+# is the same empty page, and the app goes on to the front page from there.
+# There is no rule for "/*": Cloudflare applies rules before it looks for a file, so that
+# one would take the place of every script and picture. e2e/pages.spec.js checks the list.
+/dashboard        /app  200
+/login            /app  200
+/reset-password   /app  200
+/security         /app  200
+/apply            /app  200
+/unsubscribe      /app  200
+/privacy          /app  200
+/terms            /app  200
+/recruiter        /app  200
+/recruiter-flow   /app  200
+/candidate-flow   /app  200
+/analytics        /app  200
+/dashboard/*      /app  200
+/apply/*          /app  200
+/form/*           /app  200
