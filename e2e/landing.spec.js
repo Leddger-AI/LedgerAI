@@ -182,11 +182,12 @@ const SCREENS = {
   'two parts': [[1024, 672], [1180, 746], [1280, 657], [1366, 954], [1920, 1010], [2560, 1300]],
   'one part': [[320, 568], [344, 780], [390, 700], [430, 860], [768, 954], [820, 1100], [1024, 1290], [667, 331], [844, 340], [932, 380], [960, 540], [717, 660]],
 };
+// One test for each: a machine without a graphics card needs seconds to draw the book again after each change.
 for (const [layout, screens] of Object.entries(SCREENS)) {
-  test(`the tablet fits every screen with room for ${layout}`, async ({ page }) => {
-    await page.goto('/');
-    const wrong = [];
-    for (const [width, height] of screens) {
+  for (const [width, height] of screens) {
+    test(`the tablet fits ${width} × ${height}, a screen with room for ${layout}`, async ({ page }) => {
+      await page.goto('/');
+      const wrong = [];
       await page.setViewportSize({ width, height });
       await page.waitForTimeout(100); // keepPlace.js goes back to where the visitor was
       await expect(page.locator('.landing-demo')).toHaveAttribute('data-mode', layout === 'one part' ? 'flip' : 'turn');
@@ -220,9 +221,9 @@ for (const [layout, screens] of Object.entries(SCREENS)) {
       await page.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' }));
       const free = await page.locator('.landing-free').boundingBox();
       if (free.y + free.height > height) wrong.push(`${width} × ${height}: the first screen is cut off, ${Math.round(free.y + free.height)}`);
-    }
-    expect(wrong).toEqual([]);
-  });
+      expect(wrong).toEqual([]);
+    });
+  }
 }
 
 test('turning the device keeps the place on the page', async ({ page }) => {
@@ -395,8 +396,10 @@ test.describe('the logo that comes together first', () => {
   test('closes with Skip, a click anywhere and any key', async ({ browser }) => {
     for (const close of [(page) => page.getByRole('button', { name: 'Skip' }).click(), (page) => page.mouse.click(40, 300), (page) => page.keyboard.press('Escape')]) {
       const { page, intro } = await visit(browser);
+      await page.route('**/book3d*', (route) => route.abort()); // not looked at here, and it keeps a slow machine busy
       await page.goto('/');
       await expect(intro).toBeVisible();
+      await intro.locator('video').evaluate((video) => video.pause()); // or it may end by itself before the click
       await close(page);
       await expect(intro).toHaveCount(0, { timeout: 1000 });
       await expect(page).toHaveURL('/');
