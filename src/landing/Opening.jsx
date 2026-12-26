@@ -22,7 +22,7 @@ export default function Opening({ children }) {
       frame = near && !document.hidden ? requestAnimationFrame(tick) : 0;
       const passed = Math.min(0.05, (now - before) / 1000); before = now;
       const box = room.getBoundingClientRect();
-      const goal = Math.min(1, Math.max(0, -box.top / (box.height - window.innerHeight || 1)));
+      const goal = Math.min(1, Math.max(0, -box.top / (box.height - canvas.current.offsetHeight || 1)));
       const still = isPaused();
       if (still && Math.abs(goal - shown) < 0.0005 && arrive === 1) return; // nothing to draw
       shown += (goal - shown) * (1 - Math.exp(-passed * 9));

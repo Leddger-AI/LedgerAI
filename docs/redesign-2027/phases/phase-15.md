@@ -22,7 +22,7 @@ The owner found it plain, without movement, and "like a copy of ZYNC", their oth
 - The notebook must not look like the background. It has a **black cloth cover, orange page edges and smooth white pages**; only the wall has the paper grain.
 - "Even we can't read it" is shown as it happens: the visitor's own message is locked, arrives at us, is opened by us and stays unreadable.
 - One more scene that is unlike the others: the **hourglass**.
-- "Built by us" shows five people in one row, all the same size, each with a role. The founder comes first, without being set apart.
+- "Built by us" shows seven people, all the same size. The owner gave the roles; two are still open.
 - That LedgerAI is free and its code is public is said on the first screen too.
 
 ## References
@@ -60,7 +60,22 @@ The storyboard is the first sketch. The notebook became black after it, and the 
 | 6. The hourglass | 60 grains, one for each hour of a budget, fall and pile up; a bell rings at 80% | Add meetings, start a new month (the glass turns over) | The warning at 80% of a monthly budget (`server/utils/budgetAlerts.js`) | `Hourglass.jsx`, `sand.js` |
 | 7. Private | A message is locked, sealed, opened by us and opened by the recruiter | Write a message, press any step | The same code that locks real applications (`src/utils/portalCrypto.js`) | `Sealed.jsx` |
 
-On a large screen the notebook of scenes 2 to 4 stays in its place and its pages turn while you scroll. On a phone it has one page, and the scenes follow each other. Names and numbers are examples, and the page says so.
+## Every screen size
+
+The space on the screen decides, not the kind of device. Turning a phone or tablet gives the other layout at once, and `keepPlace.js` keeps the visitor at the same part of the page.
+
+| Space | Notebook | Examples (visible area) |
+|:--|:--|:--|
+| Wide and high: from 1000 × 600, on its side | Open with two pages, title above | Computer, 1180 × 746 tablet on its side |
+| Upright, from 540 high | **One page as large as the screen allows; the paper turns over the spine at the left edge** | 390 × 700 phone, 820 × 1100 tablet |
+| On its side, but narrower than 1000 or lower than 600 | One page, title beside it | 844 × 340 phone on its side, 717 × 660 folding phone |
+| Anything smaller | The scenes follow each other without turning pages | A phone with its keyboard open |
+
+- Everything on the paper is measured in `--e`, the size of its letters. The page decides how large that is, so it looks the same on 320 pixels and on 2560.
+- On single pages each half has to make sense alone. The people and the slider therefore have their sum on the same page, and the form and the hiring steps play one after the other.
+- `e2e/landing.spec.js` opens all pages on 18 sizes and checks that nothing is cut off, hidden, too small or wider than the screen.
+
+Names and numbers are examples, and the page says so.
 
 ## How it is built
 
@@ -80,7 +95,8 @@ On a large screen the notebook of scenes 2 to 4 stays in its place and its pages
 - [ ] Scrolling is smooth on a real phone (only a person with a phone can judge this)
 - [x] Works with the keyboard, with less motion and without 3D (`e2e/landing.spec.js`)
 - [x] Colours only from `src/styles/tokens.css`, unchanged
-- [ ] The owner has confirmed the names and roles of the last two people
+- [x] Fits upright and on its side, from a small phone to a large monitor (`e2e/landing.spec.js`)
+- [ ] The owner has given roles for V Sai Karthik and Manasa, and everybody agrees to be on the page
 
 ---
 [Back to the plan index](../README.md)

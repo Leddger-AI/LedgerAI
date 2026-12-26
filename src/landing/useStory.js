@@ -24,12 +24,14 @@ export function useSeen(place, options = { threshold: 0.35 }) {
   return seen;
 }
 
+const ALL = [0, Infinity];
 /**
  * Plays a scene: `beats` are the lengths of its steps in milliseconds. The page from
  * the build, and everybody who wants less movement, gets the last step at once.
- * `go(step)` jumps and stays there, because now somebody else is in charge.
+ * `go(step)` jumps and stays there, because now somebody else is in charge. `range` is the
+ * first and last step to play: on a phone the notebook shows one page, which is half of a scene.
  */
-export default function useStory(beats, playing) {
+export default function useStory(beats, playing, [first, end] = ALL) {
   const last = beats.length - 1;
   const [step, setStep] = useState(last);
   const [held, setHeld] = useState(false);
@@ -38,10 +40,11 @@ export default function useStory(beats, playing) {
 
   useEffect(() => {
     if (!playing || held || stopped || wantsCalm()) return undefined;
-    const wait = started.current ? beats[step] : 60;
-    const timer = setTimeout(() => { setStep(started.current ? (step + 1) % beats.length : 0); started.current = true; }, wait);
+    const inside = started.current && step >= first && step <= end;
+    const next = !inside || step === Math.min(last, end) ? first : step + 1;
+    const timer = setTimeout(() => { setStep(next); started.current = true; }, inside ? beats[step] : 60);
     return () => clearTimeout(timer);
-  }, [playing, held, stopped, step, beats]);
+  }, [playing, held, stopped, step, beats, first, end, last]);
 
   const go = useCallback((to) => { started.current = true; setHeld(true); setStep(to); }, []);
   return { step, go, held, release: useCallback(() => setHeld(false), []) };

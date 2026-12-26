@@ -1,9 +1,10 @@
-import { useEffect } from 'react';
+import { useEffect, useRef } from 'react';
 import { Link, useLocation, useNavigationType } from 'react-router-dom';
 import { wakeServer } from '../utils/server.js';
 import Hourglass from './Hourglass.jsx';
 import Letters from './Letters.jsx';
 import Notebook from './Notebook.jsx';
+import keepPlace from './keepPlace.js';
 import Opening from './Opening.jsx';
 import Pause from './Pause.jsx';
 import Sealed from './Sealed.jsx';
@@ -13,11 +14,13 @@ const CODE = 'https://github.com/Leddger-AI/LedgerAI';
 
 // Their GitHub pictures, kept here so that a visitor's browser does not have to ask GitHub for them.
 const BUILDERS = [
-  ['Lakshya Chitkul', 'ChitkulLakshya', 'Founder, full-stack developer'],
+  ['Lakshya Chitkul', 'ChitkulLakshya', 'Full-stack developer'],
   ['Eeshitha Gone', 'eesha264', 'UI/UX designer'],
   ['Thanmayee Reddy Kotha', 'thanmayeereddykotha', 'Front-end developer'],
   ['Prabhakar Aditya', 'Prabhakar-aditya', 'Quality and testing'],
-  ['prakash76b', 'prakash76b', 'Brand and logo'],
+  ['Prakash', 'prakash76b', 'Brand and motion designer'],
+  ['V Sai Karthik', 'saikarthik1314'],
+  ['Manasa', 'manasavadd'],
 ];
 
 const Start = () => <Link className="landing-button" to="/login?new">Start free</Link>;
@@ -35,8 +38,11 @@ export default function LandingPage({ problem, onClearProblem }) {
   // The free server sleeps when nobody uses it. Waking it now saves the wait at the sign-in.
   useEffect(wakeServer, []);
 
+  const page = useRef(null);
+  useEffect(() => keepPlace(page.current), []);
+
   return (
-    <div className="landing">
+    <div className="landing" ref={page}>
       <header className="landing-wide landing-top">
         <Link className="landing-brand" to="/"><img src="/logo.webp" alt="" width="30" height="30" />LedgerAI</Link>
         <nav aria-label="Main">
@@ -70,7 +76,7 @@ export default function LandingPage({ problem, onClearProblem }) {
               {BUILDERS.map(([name, account, role]) => (
                 <li key={account}>
                   <a href={`https://github.com/${account}`}><img src={`/landing/people/${account}.webp`} alt="" width="200" height="200" loading="lazy" /><strong>{name}</strong></a>
-                  <span>{role}</span>
+                  {role && <span>{role}</span>}
                 </li>
               ))}
             </ul>

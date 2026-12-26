@@ -14,6 +14,7 @@ const OVER = 0.07; // how far the cover stands out
 const GUTTER = 0.26; // how quickly a page comes up out of the middle
 const STEPS = 28;
 const LEAVES = 7;
+const FLIPS = [[0.34, 0.48], [0.54, 0.68]]; // a phone shows one page at a time: when each of its two leaves turns
 
 const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
 const part = (x, a, b) => clamp((x - a) / (b - a));
@@ -127,6 +128,7 @@ export async function createBook(canvas) {
   const before = [['Checkout workshop', '6 h'], ['Support handover', '2 h'], ['Roadmap', '4 h']];
   const left = picture(...PAGE, (pen, w, h) => ruled(pen, w, h, 'Wednesday', before, '12 h'));
   const right = picture(...PAGE, (pen, w, h) => ruled(pen, w, h, 'Tuesday', before.slice(1), null));
+  const second = picture(...PAGE, (pen, w, h) => ruled(pen, w, h, 'Wednesday', before, '12 h'));
   const last = picture(...PAGE, (pen, w, h, n = 0) => ruled(pen, w, h, 'Thursday', SLIPS.slice(0, n).map((s) => s.row), n === SLIPS.length ? '9 h' : null));
 
   const cloth = picture(1024, 1400, (pen, w, h) => {
@@ -165,12 +167,12 @@ export async function createBook(canvas) {
   const mirrored = left.clone(); mirrored.wrapS = 1000; mirrored.repeat.x = -1; mirrored.needsUpdate = true; keep(mirrored); // 1000: repeat
   const piles = { right: pile(right), left: pile(mirrored) };
   piles.left.look.side = BackSide;
-  const faces = [material({ map: right, side: FrontSide }), material({ map: mirrored, side: BackSide })];
+  const behind = material({ map: mirrored, side: BackSide });
   const leaves = Array.from({ length: LEAVES }, () => {
     const paperSheet = sheet();
+    const front = material({ map: right, side: FrontSide });
     keep(paperSheet.geometry);
-    const it = { bend: paperSheet.bend, parts: faces.map((look) => { const m = new Mesh(paperSheet.geometry, look); m.castShadow = true; m.receiveShadow = true; m.frustumCulled = false; middle.add(m); return m; }) };
-    return it;
+    return { front, bend: paperSheet.bend, parts: [front, behind].map((look) => { const m = new Mesh(paperSheet.geometry, look); m.castShadow = true; m.receiveShadow = true; m.frustumCulled = false; middle.add(m); return m; }) };
   });
 
   // Loose slips of paper: a meeting, an application, an email.
@@ -195,10 +197,12 @@ export async function createBook(canvas) {
   scene.add(sun);
 
   let narrow = false;
+  let low = false; // a phone on its side
   const size = () => {
     const { clientWidth: w, clientHeight: h } = canvas;
     if (!w || !h) return;
-    narrow = w < h * 0.95;
+    narrow = w < h; // upright, as in landing.css
+    low = w > h * 1.9;
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, narrow ? 1.75 : 2));
     renderer.setSize(w, h, false);
     camera.aspect = w / h;
@@ -221,8 +225,9 @@ export async function createBook(canvas) {
     middle.position.x = mix(-WIDE / 2, THICK / 2, open);
     middle.position.z = -THICK / 2;
 
-    const each = leaves.map((_, i) => clamp((turned * (LEAVES * 0.55 + 1) - i * 0.55)));
-    const moved = each.reduce((sum, t) => sum + t, 0) / LEAVES / 2;
+    const each = narrow ? FLIPS.map(([a, b]) => part(progress, a, b)) : leaves.map((_, i) => clamp((turned * (LEAVES * 0.55 + 1) - i * 0.55)));
+    const fronts = narrow ? [right, second] : leaves.map(() => right);
+    const moved = each.reduce((sum, t) => sum + t, 0) / each.length / 2;
     const root = [mix(0, -THICK / 2, open), mix(THICK, 0.03, open)];
     const heights = [mix(THICK, THICK * (1 - moved), open), 0.012 + THICK * moved];
     const rise = heights.map((h) => Math.max(0, h - root[1]) / GUTTER);
@@ -231,35 +236,37 @@ export async function createBook(canvas) {
     piles.right.bend(curve(root, toRight));
     piles.left.bend(curve(root, toLeft));
     piles.left.parts.forEach((p) => { p.visible = each.some((t) => t >= 1); });
-    piles.right.look.map = each[LEAVES - 1] > 0 ? last : right;
+    piles.right.look.map = [...fronts, last][narrow ? each.filter((t) => t > 0).length : each.at(-1) > 0 ? LEAVES : 0];
     leaves.forEach((leaf, i) => {
-      const t = each[i];
+      const t = each[i] ?? 0;
       const shown = t > 0 && t < 1;
+      if (shown) leaf.front.map = fronts[i];
       leaf.parts.forEach((p) => { p.visible = shown; });
       if (shown) leaf.bend(curve(root, (s) => mix(toRight(s), toLeft(s), smooth(clamp(t * 1.5 - 0.5 * (s / WIDE) ** 1.4)))), 0.004);
     });
 
-    const start = narrow ? [0.25, -1.62] : [clamp(half * 1.12, 1.2, 2.6), -0.15];
-    const end = narrow ? [0.04, -0.5] : [0.18, -0.35];
+    const start = narrow ? [0.2, -1.98] : [clamp(half * 1.12, 1.2, 2.6), -0.15];
+    // On a phone the open book comes so close that its right page fills the screen.
+    const end = narrow ? [-1.72, 0.05] : low ? [0.18, -0.05] : [0.18, -0.35];
     const go = smooth(part(progress, 0.02, 0.42));
     book.position.set(mix(start[0], end[0], go), mix(start[1], end[1], go) + Math.sin(time * 0.9) * 0.05 * calm + (1 - arrive) * -1.2, mix(0, 0.1, go));
     book.rotation.set(
-      mix(-0.42, -0.5, go) + pointer[1] * 0.1 + (1 - arrive) * -0.5,
+      mix(-0.42, narrow ? -0.24 : -0.5, go) + pointer[1] * 0.1 + (1 - arrive) * -0.5,
       mix(-0.55, 0, go) + pointer[0] * 0.18 + Math.sin(time * 0.55) * 0.07 * calm + (1 - arrive) * 2.2,
       mix(0.2, 0, go) + Math.sin(time * 0.7) * 0.02 * calm,
     );
-    book.scale.setScalar(narrow ? mix(0.8, 0.6, go) : mix(0.96, 1.12, go));
+    book.scale.setScalar(narrow ? mix(0.68, 1.36, go) : mix(0.96, low ? 1.4 : 1.12, go));
     book.updateMatrixWorld(true);
 
     // Each slip flies to its line on the right page.
     let done = 0;
     slips.forEach((it, i) => {
-      const fly = smooth(part(progress, 0.6 + i * 0.065, 0.76 + i * 0.065));
+      const fly = smooth(part(progress, (narrow ? 0.68 : 0.6) + i * 0.055, (narrow ? 0.8 : 0.76) + i * 0.055));
       const { from, turn } = it.slip;
       const drift = Math.sin(time * 0.8 + i * 1.7) * 0.07;
       const spot = book.localToWorld(it.position.clone().set(middle.position.x + 0.95, HIGH * (0.5 - (224 + i * 84) / PAGE[1]), 0.24));
-      const x = narrow ? from[0] * 0.62 - 0.6 : from[0] * mix(1, 1.15, go) + mix(clamp(half * 1.12, 1.2, 2.6) - 1.3, -0.4, go);
-      const y = narrow ? from[1] * mix(0.6, 1.1, go) + mix(-1.75, -0.6, go) : from[1];
+      const x = narrow ? from[0] * 0.62 - 0.6 + go * 0.1 : from[0] * mix(1, 1.15, go) + mix(clamp(half * 1.12, 1.2, 2.6) - 1.3, -0.4, go);
+      const y = narrow ? from[1] * mix(0.4, 1.5, go) + mix(-1.9, -0.1, go) : from[1] * (low ? 0.8 : 1);
       const gather = smooth(clamp(arrive * 1.4 - i * 0.1));
       it.position.set(mix(x * mix(1.8, 1, gather), spot.x, fly), mix((y + drift) * mix(1.8, 1, gather), spot.y, fly) + Math.sin(fly * Math.PI) * 0.35, mix(from[2] + 0.7 * go, spot.z, fly) + Math.sin(fly * Math.PI) * 0.9);
       it.rotation.set(mix(turn[0], book.rotation.x, fly) + drift, mix(turn[1], book.rotation.y, fly), mix(turn[2], book.rotation.z, fly) + drift * 0.4);

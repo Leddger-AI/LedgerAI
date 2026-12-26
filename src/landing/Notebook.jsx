@@ -2,11 +2,14 @@ import { useEffect, useRef, useState } from 'react';
 import useStory, { useSeen, wantsCalm } from './useStory.js';
 
 // The same as in landing.css: here the notebook stays on the screen and its pages turn.
-const TURNING = '(min-width: 1000px) and (min-height: 620px) and (prefers-reduced-motion: no-preference)';
-const DWELL = 0.7; // how long a spread stays, and how long turning a page takes, in window heights
-const TURN = 0.55;
-const COUNT = 3;
-const LENGTH = COUNT * DWELL + (COUNT - 1) * TURN;
+// The space on the screen decides, not the kind of device. The same words stand in landing.css.
+// Wide and high enough: the open notebook with two pages.
+const TURNING = '(orientation: landscape) and (min-width: 1000px) and (min-height: 600px)';
+// Upright, or wide but low: one page at a time, and the paper turns over.
+const FLIPPING = '(orientation: portrait) and (min-height: 540px), (orientation: landscape) and (min-height: 300px)';
+// How long a page stays, and how long turning it takes, in window heights. The heights in landing.css follow from these.
+const MODES = { turn: { dwell: 0.7, turn: 0.55, count: 3 }, flip: { dwell: 0.55, turn: 0.4, count: 6 } };
+const lengthOf = ({ dwell, turn, count }) => count * dwell + (count - 1) * turn;
 
 const clamp = (x) => Math.min(1, Math.max(0, x));
 const smooth = (x) => x * x * (3 - 2 * x);
@@ -34,6 +37,7 @@ function Time({ playing }) {
         <>
           <h3>Weekly planning</h3>
           <p className="landing-quiet">Every Thursday, 1 hour</p>
+          <p className="landing-alone" aria-hidden="true">1 h × {people} = <b key={people}>{people} h</b></p>
           <div className="landing-crowd" aria-hidden="true">{Array.from({ length: 12 }, (_, i) => <span key={i} data-in={i < people || undefined}><Person /></span>)}</div>
           <label className="landing-slider">People in the meeting: <strong>{people}</strong>
             <input type="range" min="1" max="12" value={people} onChange={(e) => { setChosen(Number(e.target.value)); go(PEOPLE.length - 1); }} />
@@ -47,7 +51,7 @@ function Time({ playing }) {
           <tbody>
             <tr><th scope="row">Design review</th><td>3 h</td></tr>
             <tr><th scope="row">Checkout workshop</th><td>6 h</td></tr>
-            <tr className="landing-fresh"><th scope="row">Weekly planning, 1 h × {people}</th><td key={people}>{people} h</td></tr>
+            <tr className="landing-fresh"><th scope="row">Weekly planning, {`1\u00a0h\u00a0×\u00a0${people}`}</th><td key={people}>{people} h</td></tr>
           </tbody>
           <tfoot><tr><th scope="row">Together</th><td key={people}>{people + 9} h</td></tr></tfoot>
         </table>
@@ -104,8 +108,9 @@ function Projects({ playing }) {
 const STAGES = ['New', 'Screening', 'Interview', 'Offer', 'Hired'];
 const NOTES = ['Applied today', 'You read the answers', 'Video room for Tuesday, 10:00', 'Email sent', 'Welcome, Ada'];
 const HIRING = [500, 1000, 1000, 1300, 700, 1300, 1300, 1600, 1300, 3800];
-function Hiring({ playing }) {
-  const { step, go } = useStory(HIRING, playing);
+const HALVES = [[0, 5], [5, 9]]; // the form with its answers sent, and the steps after that
+function Hiring({ playing, side }) {
+  const { step, go } = useStory(HIRING, playing, HALVES[side]);
   const stage = step - 5;
   return (
     <Book
@@ -145,54 +150,84 @@ const SPREADS = [
   { Scene: Hiring, title: ['From first form to ', 'hired.'], text: 'Forms, candidates and interviews, one step after the other.' },
 ];
 
-function Spread({ index, turning, active, sectionSeen, onFocus, Scene, title, text }) {
+function Spread({ index, mode, active, sectionSeen, onFocus, Scene, title, text }) {
   const place = useRef(null);
   const seen = useSeen(place);
+  const side = mode === 'flip' ? active % 2 : undefined; // which of its two pages is on top
+  const mine = (mode === 'flip' ? Math.floor(active / 2) : active) === index;
   return (
-    <article className="landing-spread" ref={place} onFocus={() => onFocus(index)}>
+    <article className="landing-spread" ref={place} onFocus={(e) => onFocus(index, e.target.closest('.landing-page-right, .landing-person') ? 1 : 0)}>
       <div className="landing-words"><h2>{title[0]}<em>{title[1]}</em></h2><p className="landing-lead">{text}</p></div>
-      <Scene playing={turning ? sectionSeen && active === index : seen} />
+      <Scene playing={mode ? sectionSeen && mine : seen} side={side} />
     </article>
   );
 }
 
-/** One notebook, three double pages. On a large screen it stays in its place and the pages turn while you scroll. */
+const put = (spread, values) => Object.entries(values).forEach(([name, value]) => spread.style.setProperty(name, value));
+
+/** A large screen: x = 1.5 is between the second and the third double page. */
+function layTurn(spreads, x) {
+  spreads.forEach((spread, i) => {
+    const d = x - i;
+    put(spread, {
+      '--left': `${d < 0 ? Math.min(90, -d * 180) : 0}deg`, '--right': `${d > 0 ? Math.max(-90, -d * 180) : 0}deg`,
+      '--left-seen': d > -0.5 && d < 1 ? 1 : 0, '--right-seen': d > -1 && d < 0.5 ? 1 : 0,
+      '--words': clamp(1 - Math.abs(d) * 4).toFixed(3), '--shift': `${(-d * 40).toFixed(1)}px`,
+    });
+    spread.style.zIndex = Math.abs(d) < 0.5 ? 2 : 1;
+    spread.dataset.away = Math.abs(d) >= 0.25 ? 'true' : 'false';
+  });
+}
+
+/** A phone: x = 1.5 is between the second and the third single page. The page on top turns over the left edge. */
+function layFlip(spreads, x) {
+  const page = (k) => {
+    const d = x - k;
+    const t = clamp(d);
+    return { angle: `${(-t * 105).toFixed(2)}deg`, lift: `${(-Math.sin(t * Math.PI) * 5).toFixed(2)}deg`, shade: Math.sin(t * Math.PI).toFixed(3), seen: d > -1 && d < 1 ? 1 : 0, own: clamp(1 - Math.abs(d) * 5).toFixed(3) };
+  };
+  spreads.forEach((spread, i) => {
+    const [left, right] = [page(i * 2), page(i * 2 + 1)];
+    const far = Math.max(0, i * 2 - x, x - i * 2 - 1); // 0 while one of its two pages is on top
+    put(spread, {
+      '--left': left.angle, '--left-lift': left.lift, '--left-shade': left.shade, '--left-seen': left.seen, '--left-own': left.own,
+      '--right': right.angle, '--right-lift': right.lift, '--right-shade': right.shade, '--right-seen': right.seen, '--right-own': right.own,
+      '--words': clamp(1 - far * 4).toFixed(3), '--shift': `${(Math.sign(i * 2 + 0.5 - x) * far * 30).toFixed(1)}px`,
+    });
+    spread.style.zIndex = spreads.length - i;
+    spread.dataset.away = far >= 0.25 ? 'true' : 'false';
+    spread.dataset.top = x < i * 2 + 0.5 ? 'left' : 'right';
+  });
+}
+
+/** One notebook. On a large screen its double pages turn while you scroll, on a phone its single pages. */
 export default function Notebook() {
   const place = useRef(null);
   const stage = useRef(null);
   const sectionSeen = useSeen(stage, { threshold: 0.6 });
-  const [turning, setTurning] = useState(false);
+  const [mode, setMode] = useState(null); // 'turn', 'flip', or null: the scenes simply follow each other
   const [active, setActive] = useState(0);
 
   useEffect(() => {
-    const query = matchMedia(TURNING);
-    const check = () => setTurning(query.matches && !wantsCalm());
+    const [turn, flip] = [matchMedia(TURNING), matchMedia(FLIPPING)];
+    const check = () => setMode(wantsCalm() ? null : turn.matches ? 'turn' : flip.matches ? 'flip' : null);
     check();
-    query.addEventListener('change', check);
-    return () => query.removeEventListener('change', check);
+    [turn, flip].forEach((query) => query.addEventListener('change', check));
+    return () => [turn, flip].forEach((query) => query.removeEventListener('change', check));
   }, []);
 
   useEffect(() => {
-    if (!turning) return undefined;
+    if (!mode) return undefined;
+    const { dwell, turn, count } = MODES[mode];
     const spreads = [...stage.current.querySelectorAll('article')];
     let frame = 0;
     const lay = () => {
       frame = 0;
-      const scrolled = Math.min(LENGTH, Math.max(0, -place.current.getBoundingClientRect().top / window.innerHeight));
-      const n = Math.min(COUNT - 1, Math.floor(scrolled / (DWELL + TURN)));
-      const x = n + smooth(clamp((scrolled - n * (DWELL + TURN) - DWELL) / TURN)); // 1.5: between the second and the third spread
-      spreads.forEach((spread, i) => {
-        const d = Math.min(n === COUNT - 1 ? COUNT - 1 : x, COUNT - 1) - i;
-        const set = (name, value) => spread.style.setProperty(name, value);
-        set('--left', `${d < 0 ? Math.min(90, -d * 180) : 0}deg`);
-        set('--right', `${d > 0 ? Math.max(-90, -d * 180) : 0}deg`);
-        set('--left-seen', d > -0.5 && d < 1 ? 1 : 0);
-        set('--right-seen', d > -1 && d < 0.5 ? 1 : 0);
-        set('--words', clamp(1 - Math.abs(d) * 4).toFixed(3));
-        set('--shift', `${(-d * 40).toFixed(1)}px`);
-        spread.style.zIndex = Math.abs(d) < 0.5 ? 2 : 1;
-        spread.dataset.away = Math.abs(d) >= 0.25 ? 'true' : 'false';
-      });
+      const way = place.current.offsetHeight - stage.current.offsetHeight; // not the window: a phone's changes while scrolling
+      const scrolled = clamp(-place.current.getBoundingClientRect().top / way) * lengthOf(MODES[mode]);
+      const n = Math.min(count - 1, Math.floor(scrolled / (dwell + turn)));
+      const x = n === count - 1 ? n : n + smooth(clamp((scrolled - n * (dwell + turn) - dwell) / turn));
+      (mode === 'flip' ? layFlip : layTurn)(spreads, x);
       setActive(Math.round(x));
     };
     const ask = () => { frame ||= requestAnimationFrame(lay); };
@@ -202,22 +237,27 @@ export default function Notebook() {
     return () => {
       cancelAnimationFrame(frame);
       window.removeEventListener('scroll', ask); window.removeEventListener('resize', ask);
-      spreads.forEach((spread) => { spread.removeAttribute('style'); delete spread.dataset.away; });
+      spreads.forEach((spread) => { spread.removeAttribute('style'); delete spread.dataset.away; delete spread.dataset.top; });
     };
-  }, [turning]);
+  }, [mode]);
 
-  // Somebody who comes here with the Tab key sees the spread they are on.
-  const show = (index) => {
-    if (!turning || stage.current.querySelectorAll('article')[index].dataset.away !== 'true') return;
+  // Somebody who comes here with the Tab key sees the page they are on.
+  const show = (index, side) => {
+    if (!mode) return;
+    const spread = stage.current.querySelectorAll('article')[index];
+    if (spread.dataset.away === 'false' && (mode === 'turn' || spread.dataset.top === (side ? 'right' : 'left'))) return;
+    const { dwell, turn } = MODES[mode];
+    const page = mode === 'flip' ? index * 2 + side : index;
+    const way = place.current.offsetHeight - stage.current.offsetHeight;
     const top = place.current.getBoundingClientRect().top + window.scrollY;
-    window.scrollTo({ top: top + (index * (DWELL + TURN) + DWELL / 2) * window.innerHeight, behavior: 'instant' });
+    window.scrollTo({ top: top + ((page * (dwell + turn) + dwell / 2) / lengthOf(MODES[mode])) * way, behavior: 'instant' });
   };
 
   return (
-    <section className="landing-note" ref={place}>
+    <section className="landing-note" ref={place} data-mode={mode}>
       <div className="landing-note-stage" ref={stage}>
         <div className="landing-spread landing-cover" aria-hidden="true"><div className="landing-words" /><div className="landing-book" /></div>
-        {SPREADS.map((spread, i) => <Spread key={spread.text} {...spread} index={i} turning={turning} active={active} sectionSeen={sectionSeen} onFocus={show} />)}
+        {SPREADS.map((spread, i) => <Spread key={spread.text} {...spread} index={i} mode={mode} active={active} sectionSeen={sectionSeen} onFocus={show} />)}
       </div>
     </section>
   );

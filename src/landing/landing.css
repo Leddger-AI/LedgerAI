@@ -37,7 +37,7 @@
 
 /* 1. The opening. The section is taller than the screen; while it passes, the notebook opens. */
 .landing-open { position: relative; margin-top: -80px; }
-.landing-open-stage { position: relative; height: 100vh; height: 100svh; min-height: 620px; overflow: clip; display: flex; align-items: center; }
+.landing-open-stage { position: relative; height: 100vh; height: 100svh; min-height: 300px; overflow: clip; display: flex; align-items: center; }
 .landing-open canvas, .landing-poster { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
 .landing-open canvas { mask-image: linear-gradient(black 93%, transparent); opacity: 0; transition: opacity 400ms; }
 .landing-open[data-alive] canvas { opacity: 1; }
@@ -51,7 +51,7 @@
 
 @media (scripting: enabled) and (prefers-reduced-motion: no-preference) {
   :root:not([data-motion='less']) {
-    .landing-open { height: 270vh; }
+    .landing-open { height: var(--tall, 270vh); }
     .landing-open:not([data-failed]) .landing-poster { display: none; }
     .landing-open-stage { position: sticky; top: 0; }
     .landing-open[data-alive] .landing-hero { opacity: calc(1 - var(--p, 0) * 6); translate: 0 calc(var(--p, 0) * -320px); }
@@ -69,29 +69,29 @@
   font-size: clamp(13px, 1.75cqw, 17px);
 }
 .landing-book::before { content: ''; position: absolute; inset: -14px -16px; border-radius: 10px; background: linear-gradient(90deg, var(--ink) 48.6%, var(--ink-hover) 49.2% 50.8%, var(--ink) 51.4%); box-shadow: 0 2px 0 var(--ink-hover) inset, 0 40px 60px -14px rgb(from var(--ink) r g b / 0.45), 0 14px 24px rgb(from var(--ink) r g b / 0.2); }
-.landing-page { position: absolute; top: 0; bottom: 0; width: 50%; padding: 5cqw 4.6cqw 4cqw; padding: 46px 44px 34px; display: flex; flex-direction: column; background: var(--surface); border-bottom: 5px solid var(--accent-bright); backface-visibility: hidden; }
+.landing-page { position: absolute; top: 0; bottom: 0; width: 50%; padding: 2.7em 2.6em 2em; display: flex; flex-direction: column; background: var(--surface); border-bottom: 5px solid var(--accent-bright); backface-visibility: hidden; }
 .landing-page-left { left: 0; border-radius: 5px 0 0 5px; transform-origin: 100% 50%; }
 .landing-page-right { right: 0; border-radius: 0 5px 5px 0; transform-origin: 0 50%; }
 .landing-page::after { content: ''; position: absolute; inset: 0; pointer-events: none; }
 .landing-page-left::after { background: linear-gradient(270deg, rgb(from var(--ink) r g b / 0.15), transparent 12%); }
 .landing-page-right::after { background: linear-gradient(90deg, rgb(from var(--ink) r g b / 0.15), transparent 12%); }
 .landing-page h3, .landing-rows caption { font: 600 1.55em/1.15 var(--font-display); letter-spacing: -0.015em; text-align: start; }
-.landing-page h3::after, .landing-rows caption::after { content: ''; display: block; width: 34px; height: 3px; margin-top: 10px; background: var(--accent-bright); }
-.landing-page h3 + .landing-quiet { margin-top: 12px; }
+.landing-page h3::after, .landing-rows caption::after { content: ''; display: block; width: 1.3em; height: 0.12em; margin-top: 0.4em; background: var(--accent-bright); }
+.landing-page h3 + .landing-quiet { margin-top: 0.7em; }
 .landing-over { position: absolute; inset: 0; pointer-events: none; }
 .landing-over > * { pointer-events: auto; }
 
-.landing-crowd { display: grid; grid-template-columns: repeat(6, 1fr); gap: 12px 8px; margin: auto 0; max-width: 340px; }
+.landing-crowd { display: grid; grid-template-columns: repeat(6, 1fr); gap: 0.7em 0.5em; margin: auto 0; max-width: 20em; }
 .landing-crowd span { opacity: 0.13; transition: opacity 200ms; }
-.landing-crowd svg { display: block; width: 100%; max-width: 38px; fill: var(--ink); }
+.landing-crowd svg { display: block; width: 100%; max-width: 2.25em; fill: var(--ink); }
 .landing-crowd span[data-in] { opacity: 1; animation: landing-pop 420ms var(--ease); }
 .landing-crowd span[data-in] svg { fill: var(--accent-bright); }
 @keyframes landing-pop { 0% { transform: translateY(-26px) scale(0.6); } 60% { transform: translateY(4px) scale(1.08); } }
 .landing-slider { display: block; font-weight: 500; }
 .landing-slider strong { font-variant-numeric: tabular-nums; }
-.landing-slider input { appearance: none; display: block; width: 100%; height: 44px; margin: 0; background: linear-gradient(var(--line), var(--line)) center / 100% 6px no-repeat; cursor: grab; }
-.landing-slider input::-webkit-slider-thumb { appearance: none; width: 28px; height: 28px; border-radius: 50%; border: 0; background: var(--ink); box-shadow: 0 0 0 5px var(--accent-wash); }
-.landing-slider input::-moz-range-thumb { width: 28px; height: 28px; border-radius: 50%; border: 0; background: var(--ink); box-shadow: 0 0 0 5px var(--accent-wash); }
+.landing-slider input { appearance: none; display: block; width: 100%; height: max(44px, 2.6em); margin: 0; font-size: inherit; background: linear-gradient(var(--line), var(--line)) center / 100% 6px no-repeat; cursor: grab; }
+.landing-slider input::-webkit-slider-thumb { appearance: none; width: max(28px, 1.65em); height: max(28px, 1.65em); border-radius: 50%; border: 0; background: var(--ink); box-shadow: 0 0 0 5px var(--accent-wash); }
+.landing-slider input::-moz-range-thumb { width: max(28px, 1.65em); height: max(28px, 1.65em); border-radius: 50%; border: 0; background: var(--ink); box-shadow: 0 0 0 5px var(--accent-wash); }
 .landing-rows { width: 100%; height: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
 .landing-rows :is(th, td) { padding: 0.7em 0; border-bottom: 1px solid var(--line-2); font-weight: 400; text-align: start; }
 .landing-rows td { text-align: end; font-weight: 600; white-space: nowrap; }
@@ -102,77 +102,157 @@
 .landing-rows tfoot td { font: 600 3.6em/1 var(--font-display); color: var(--accent); }
 
 :where(.landing) :where(ul, ol) { list-style: none; margin: 0; padding: 0; }
-.landing-waiting { margin-top: 20px; }
+.landing-waiting { margin-top: 1.2em; }
 .landing-waiting li { position: relative; padding: 0.75em 0; border-bottom: 1px solid var(--line-2); color: var(--ink-3); transition: opacity 300ms; }
 .landing-waiting strong { display: block; color: var(--ink); font-weight: 600; }
 .landing-waiting li[data-up] { opacity: 0.45; }
 .landing-waiting li[data-gone] { text-decoration: line-through; text-decoration-color: var(--accent-bright); }
-.landing-projects { margin-top: 26px; display: grid; gap: 1.5em; }
-.landing-projects li { display: grid; grid-template-columns: 1fr auto; row-gap: 8px; align-items: baseline; }
+.landing-projects { margin-top: 1.5em; display: grid; gap: 1.5em; }
+.landing-projects li { display: grid; grid-template-columns: 1fr auto; row-gap: 0.5em; align-items: baseline; }
 .landing-projects span { font-weight: 600; }
 .landing-projects b { font: 600 1.5em/1 var(--font-display); font-variant-numeric: tabular-nums; animation: landing-count 300ms var(--ease); }
-.landing-projects i { grid-column: 1 / -1; height: 12px; border-radius: 6px; background: linear-gradient(var(--fill), var(--fill)) 0 0 / calc(var(--part) * 100%) 100% no-repeat, var(--wash-2); transition: background-size 700ms var(--ease); }
+.landing-projects i { grid-column: 1 / -1; height: 0.7em; border-radius: 0.35em; background: linear-gradient(var(--fill), var(--fill)) 0 0 / calc(var(--part) * 100%) 100% no-repeat, var(--wash-2); transition: background-size 700ms var(--ease); }
 [data-project='0'] { --fill: var(--accent-bright); } [data-project='1'] { --fill: var(--warn-bright); } [data-project='2'] { --fill: var(--good); }
 
 /* A slip of paper on the notebook. Its place is given in hundredths of the notebook. */
-.landing-slip { position: absolute; left: 0; top: 0; width: 36%; padding: 16px 18px; border-left: 5px solid var(--accent-bright); border-radius: 3px; background: var(--white); box-shadow: 0 18px 34px rgb(from var(--ink) r g b / 0.24), 0 2px 5px rgb(from var(--ink) r g b / 0.12); line-height: 1.45; }
+.landing-slip { position: absolute; left: 0; top: 0; width: 36%; padding: 0.95em 1.1em; border-left: 0.3em solid var(--accent-bright); border-radius: 3px; background: var(--white); box-shadow: 0 18px 34px rgb(from var(--ink) r g b / 0.24), 0 2px 5px rgb(from var(--ink) r g b / 0.12); line-height: 1.45; }
 .landing-slip :is(strong, span, em) { display: block; }
 .landing-slip strong { font-weight: 600; font-size: 1.1em; }
 .landing-slip span { color: var(--ink-3); }
 .landing-ask { left: 32%; top: 24%; transition: left 800ms cubic-bezier(0.5, -0.1, 0.2, 1), top 800ms cubic-bezier(0.3, -0.5, 0.4, 1), transform 800ms var(--ease), opacity 250ms 620ms; transform: rotate(-3deg); }
-.landing-ask em { margin: 8px 0 12px; font-style: normal; font-weight: 600; color: var(--accent); }
-.landing-ask button { min-height: 40px; padding: 0 20px; border: 0; border-radius: var(--radius-control); background: var(--ink); color: var(--white); font: 600 1em var(--font-body); cursor: pointer; transition: transform 120ms; }
+.landing-ask em { margin: 0.5em 0 0.7em; font-style: normal; font-weight: 600; color: var(--accent); }
+.landing-ask button { min-height: max(40px, 2.4em); padding: 0 1.2em; border: 0; border-radius: var(--radius-control); background: var(--ink); color: var(--white); font: 600 1em var(--font-body); cursor: pointer; transition: transform 120ms; }
 .landing-ask button:hover { background: var(--ink-hover); }
 .landing-ask[data-phase='in'] { animation: landing-lift 800ms var(--ease); }
 @keyframes landing-lift { from { left: 4%; top: 40%; transform: scale(0.8); opacity: 0; } }
 .landing-ask[data-phase='press'] button { transform: scale(0.93); }
 .landing-ask[data-phase='fly'] { left: 62%; top: calc(20% + var(--to, 0) * 17%); transform: scale(0.22) rotate(9deg); opacity: 0; pointer-events: none; }
 .landing-ask[data-to='1'] { --to: 1; } .landing-ask[data-to='2'] { --to: 2; }
-.landing-cursor { position: absolute; left: 74px; bottom: -4px; width: 22px; fill: var(--ink); stroke: var(--white); stroke-width: 1.5; transition: transform 1000ms var(--ease), opacity 300ms; pointer-events: none; }
+.landing-cursor { position: absolute; left: 4.4em; bottom: -0.25em; width: 1.3em; fill: var(--ink); stroke: var(--white); stroke-width: 1.5; transition: transform 1000ms var(--ease), opacity 300ms; pointer-events: none; }
 .landing-ask[data-phase='in'] .landing-cursor { transform: translate(150px, 90px); opacity: 0; }
 
-.landing-form dl { margin-top: 18px; display: grid; gap: 12px; }
-.landing-form dt { font-size: 0.86em; color: var(--ink-3); }
+.landing-form dl { margin-top: 1.05em; display: grid; gap: 0.7em; }
+.landing-form dt { font-size: max(12px, 0.86em); color: var(--ink-3); }
 .landing-form dd { margin: 3px 0 0; padding: 0.45em 0.8em; border: 1px solid var(--line-2); border-radius: var(--radius-control); min-height: 2.6em; background: var(--white); }
 .landing-form dd span { display: inline-block; clip-path: inset(0 100% 0 0); }
 .landing-form dd[data-typed] span { clip-path: inset(0 -4px 0 0); transition: clip-path 750ms steps(12); }
-.landing-send { display: inline-block; margin-top: 16px; padding: 0.6em 1.3em; border-radius: var(--radius-control); background: var(--ink); color: var(--white); font-weight: 600; transition: transform 140ms, background 300ms; }
+.landing-send { display: inline-block; margin-top: 0.95em; padding: 0.6em 1.3em; border-radius: var(--radius-control); background: var(--ink); color: var(--white); font-weight: 600; transition: transform 140ms, background 300ms; }
 .landing-send[data-pressed] { transform: scale(0.92); }
 .landing-form[data-sent] .landing-send { background: var(--good); }
 .landing-stages { display: grid; grid-template-rows: repeat(5, 1fr); height: 100%; }
 .landing-stages li { border-bottom: 1px solid var(--line-2); display: flex; }
 .landing-stages button { flex: 1; min-height: 44px; border: 0; background: none; font: 500 1em var(--font-body); color: var(--ink-2); text-align: start; cursor: pointer; }
 .landing-stages [aria-pressed='true'] { color: var(--accent); font-weight: 600; }
-.landing-stages button::before { content: ''; display: inline-block; width: 11px; height: 11px; margin-right: 11px; border-radius: 50%; border: 2px solid var(--line-2); transition: background 300ms, border-color 300ms; }
+.landing-stages button::before { content: ''; display: inline-block; width: 0.65em; height: 0.65em; margin-right: 0.65em; border-radius: 50%; border: 2px solid var(--line-2); transition: background 300ms, border-color 300ms; }
 .landing-stages :is([data-done] button, [aria-pressed='true'])::before { background: var(--accent-bright); border-color: var(--accent-bright); }
-.landing-person { width: 27%; left: 69.5%; top: calc(8% + var(--at) * 16.4%); padding: 11px 14px; transition: left 700ms cubic-bezier(0.5, 0, 0.2, 1), top 700ms cubic-bezier(0.5, 0, 0.2, 1), transform 500ms var(--ease), opacity 300ms; transform: rotate(-1.5deg); }
+.landing-person { width: 27%; left: 69.5%; top: calc(8% + var(--at) * 16.4%); padding: 0.65em 0.85em; transition: left 700ms cubic-bezier(0.5, 0, 0.2, 1), top 700ms cubic-bezier(0.5, 0, 0.2, 1), transform 500ms var(--ease), opacity 300ms; transform: rotate(-1.5deg); }
 .landing-person[data-at='-1'] { left: 12%; top: 40%; opacity: 0; transform: scale(1.2); }
-.landing-person > div { animation: landing-hop 700ms var(--ease); }
-@keyframes landing-hop { 45% { transform: translate(18px, -22px) rotate(4deg); } }
-.landing-hired { position: absolute; right: -12px; top: -16px; padding: 4px 12px; border: 3px solid var(--good); border-radius: 6px; background: var(--white); color: var(--good); font: 700 1.1em var(--font-display); transform: rotate(8deg); animation: landing-stamped 380ms 420ms var(--ease) backwards; }
+.landing-person > div { animation: landing-count 400ms var(--ease); }
+.landing-hired { position: absolute; right: -0.7em; top: -0.95em; padding: 0.2em 0.65em; border: 0.17em solid var(--good); border-radius: 6px; background: var(--white); color: var(--good); font: 700 1.1em var(--font-display); transform: rotate(8deg); animation: landing-stamped 380ms 420ms var(--ease) backwards; }
 @keyframes landing-stamped { from { transform: scale(2.6) rotate(-12deg); opacity: 0; } }
 
 /* The cover of the notebook that stays while its pages turn. */
 .landing-cover { display: none; }
 
-/* On a large screen the notebook stays, and its pages turn (Notebook.jsx gives the angles). */
-@media (min-width: 1000px) and (min-height: 620px) and (prefers-reduced-motion: no-preference) and (scripting: enabled) {
-  :root:not([data-motion='less']) {
-    .landing-note { height: 420vh; padding: 0 !important; }
-    .landing-note-stage { position: sticky; top: 0; height: 100vh; overflow-x: clip; }
-    .landing-spread { position: absolute; inset: 0; padding: 0 var(--space-6); grid-template-rows: auto auto; align-content: center; gap: clamp(28px, 6vh, 56px); perspective: 2200px; pointer-events: none; }
-    .landing-spread .landing-words { opacity: var(--words, 1); translate: 0 var(--shift, 0); max-width: 900px; min-height: calc(clamp(28px, 3.6vw, 46px) * 2.1 + 46px); display: grid; align-content: end; }
-    .landing-spread .landing-lead { margin-top: 12px; }
-    .landing-spread h2 { font-size: clamp(28px, 3.6vw, 46px); }
-    .landing-book { width: min(1040px, 84vw, (100vh - 270px) * 1.9); transform: rotateX(9deg); transform-style: preserve-3d; container-type: normal; }
-    .landing-spread:not(.landing-cover) .landing-book::before { content: none; }
-    .landing-spread.landing-cover { display: grid; z-index: 0; }
-    .landing-spread:not([data-away='true']) :is(.landing-page, .landing-over > *) { pointer-events: auto; }
-    .landing-page-left { transform: rotateY(var(--left, 0deg)); opacity: var(--left-seen, 1); }
-    .landing-page-right { transform: rotateY(var(--right, 0deg)); opacity: var(--right-seen, 1); }
-    .landing-over { opacity: var(--words, 1); }
-    /* Until the script has laid them out, only the first spread shows. */
-    .landing-spread:not([data-away], .landing-cover) + .landing-spread { visibility: hidden; }
+/* The space on the screen decides how the notebook is held, not the kind of device (Notebook.jsx has
+   the same conditions and gives the angles). --e is the size of the letters on the paper; everything
+   on a page is measured in it, so a page looks the same at every size.
+
+   1. Wide and high enough: open, with two pages. */
+@media (orientation: landscape) and (min-width: 1000px) and (min-height: 600px) {
+  @media (prefers-reduced-motion: no-preference) and (scripting: enabled) {
+    :root:not([data-motion='less']) {
+      .landing-note { height: 420svh; padding: 0 !important; }
+      .landing-note-stage { position: sticky; top: 0; height: 100svh; overflow-x: clip; }
+      .landing-spread { --h: clamp(28px, min(3.6vw, 6.4svh), 76px); --head: calc(var(--h) * 2.1 + 166px); --w: min(84vw, (100svh - var(--head)) * 1.9, max(1040px, 62vw)); position: absolute; inset: 0; padding: 0 var(--space-6); grid-template-rows: auto auto; align-content: center; gap: clamp(28px, 6svh, 64px); perspective: 2200px; pointer-events: none; }
+      .landing-spread .landing-words { opacity: var(--words, 1); translate: 0 var(--shift, 0); max-width: calc(var(--h) * 20); min-height: calc(var(--h) * 2.1 + 46px); display: grid; align-content: end; }
+      .landing-spread .landing-lead { margin-top: 12px; }
+      .landing-spread h2 { font-size: var(--h); }
+      .landing-book { width: var(--w); font-size: calc(var(--w) * 0.0164); transform: rotateX(9deg); transform-style: preserve-3d; container-type: normal; }
+      .landing-spread:not(.landing-cover) .landing-book::before { content: none; }
+      .landing-spread.landing-cover { display: grid; z-index: 0; }
+      .landing-spread:not([data-away='true']) :is(.landing-page, .landing-over > *) { pointer-events: auto; }
+      .landing-page-left { transform: rotateY(var(--left, 0deg)); opacity: var(--left-seen, 1); }
+      .landing-page-right { transform: rotateY(var(--right, 0deg)); opacity: var(--right-seen, 1); }
+      .landing-over { opacity: var(--words, 1); }
+      /* Until the script has laid them out, only the first spread shows. */
+      .landing-spread:not([data-away], .landing-cover) + .landing-spread { visibility: hidden; }
+    }
+  }
+}
+/* A tablet on its side or a small laptop: the title has one line, and the notebook gets the rest. */
+@media (orientation: landscape) and (min-width: 1000px) and (min-height: 600px) and (max-height: 760px) {
+  @media (prefers-reduced-motion: no-preference) and (scripting: enabled) {
+    :root:not([data-motion='less']) {
+      .landing-spread { --h: clamp(28px, 3.4vw, 44px); --head: calc(var(--h) * 1.1 + 108px); gap: 34px; }
+      .landing-spread .landing-words { max-width: none; min-height: 0; }
+      .landing-spread .landing-lead { display: none; }
+    }
+  }
+}
+
+/* 2. Everything else that is high enough: one page, as large as the screen allows. Its spine is at the
+   left, and the paper turns over it. */
+.landing-alone { display: none; }
+@media (orientation: portrait) and (min-height: 540px), (orientation: landscape) and (min-height: 300px) and (max-width: 999.9px), (orientation: landscape) and (min-height: 300px) and (max-height: 599.9px) {
+  @media (prefers-reduced-motion: no-preference) and (scripting: enabled) {
+    :root:not([data-motion='less']) {
+      .landing-note { height: 640svh; padding: 0 !important; }
+      .landing-note-stage { position: sticky; top: 0; height: 100svh; overflow: clip; }
+      /* Upright: the title above, and the page from the edge of the screen. */
+      .landing-spread { --h: clamp(27px, 7.4vw, 64px); --high: calc(100svh - var(--h) * 2.1 - 128px); --wide: calc(100vw - 2.4 * var(--h) + 34px); --e: clamp(14.5px, min(var(--wide) / 21.5, var(--high) / 31), 36px); position: absolute; inset: 0; padding: 0; display: flex; flex-direction: column; justify-content: center; align-items: stretch; gap: clamp(20px, 3.6svh, 44px); perspective: calc(var(--e) * 94); pointer-events: none; }
+      .landing-spread .landing-words { flex: none; width: 100%; max-width: none; height: calc(var(--h) * 2.1); padding-inline: max(20px, 4vw); display: grid; align-content: end; text-align: start; opacity: var(--words, 1); translate: 0 var(--shift, 0); }
+      .landing-spread h2 { font-size: var(--h); }
+      .landing-spread .landing-lead { display: none; }
+      .landing-book { width: var(--wide); height: min(var(--high), 31.5em); aspect-ratio: auto; font-size: var(--e); transform-style: preserve-3d; container-type: normal; }
+      .landing-spread:not(.landing-cover) .landing-book::before { content: none; }
+      .landing-spread.landing-cover { z-index: 0; }
+      .landing-cover .landing-book::before { inset: -0.8em -0.85em -0.8em -2em; border-radius: 0 0.6em 0.6em 0; background: var(--ink); }
+      .landing-page { position: absolute; inset: 0; width: 100%; height: 100%; padding: 1.75em 1.6em 1.6em 2.1em; border: 0; border-bottom: 0.3em solid var(--accent-bright); border-radius: 0 0.3em 0.3em 0; transform-origin: 0 50%; }
+      .landing-page-left { z-index: 2; transform: rotateY(var(--left, 0deg)) rotateZ(var(--left-lift, 0deg)); opacity: var(--left-seen, 1); --shade: var(--left-shade, 0); }
+      .landing-page-right { z-index: 1; transform: rotateY(var(--right, 0deg)) rotateZ(var(--right-lift, 0deg)); opacity: var(--right-seen, 0); --shade: var(--right-shade, 0); }
+      /* The fold beside the spine, and the light that runs over the paper while it bends. */
+      .landing-page::after { content: ''; background: linear-gradient(90deg, rgb(from var(--ink) r g b / 0.16), transparent 9%), linear-gradient(100deg, transparent 20%, rgb(from var(--ink) r g b / calc(var(--shade) * 0.2)) 62%, transparent 82%, rgb(from var(--ink) r g b / calc(var(--shade) * 0.12))); }
+      .landing-over { z-index: 3; opacity: var(--left-own, 1); }
+      .landing-over:has(.landing-person) { opacity: var(--right-own, 0); }
+      .landing-spread[data-top='left'] .landing-page-left, .landing-spread[data-top='right'] .landing-page-right,
+      .landing-spread[data-top='left'] .landing-ask, .landing-spread[data-top='right'] .landing-person { pointer-events: auto; }
+      .landing-spread:not([data-away='false']) :is(.landing-page, .landing-over > *), .landing-over > *, .landing-page { pointer-events: none; }
+      .landing-spread:not([data-away], .landing-cover) + .landing-spread { visibility: hidden; }
+
+      /* Each page has to be complete, because the other half is not in sight. */
+      .landing-alone { display: block; margin-top: auto; font: 600 1.6em/1 var(--font-display); color: var(--ink-3); font-variant-numeric: tabular-nums; }
+      .landing-alone b { display: inline-block; font-size: 2.4em; color: var(--accent); animation: landing-count 260ms var(--ease); }
+      .landing-crowd { margin: 1.3em 0 auto; max-width: none; gap: 0.7em 0.6em; }
+      .landing-crowd svg { max-width: none; }
+      .landing-ask { left: 18%; top: 46%; width: 76%; }
+      .landing-ask[data-phase='fly'] { left: 96%; top: 30%; }
+      .landing-projects { margin-top: 2em; gap: 2.2em; }
+      .landing-projects i { height: 1.1em; border-radius: 0.55em; }
+      .landing-person { width: 58%; left: 38%; top: calc(6.5% + var(--at) * 17.6%); padding: 0.6em 0.85em; }
+      .landing-form dl { gap: 0.75em; margin-top: 1em; } .landing-form dd { min-height: 2.6em; padding-block: 0.45em; } .landing-send { margin-top: 1.1em; padding-block: 0.6em; }
+    }
+  }
+}
+/* A phone on its side, or a low window: the title stands beside the page. */
+@media (orientation: landscape) and (min-height: 300px) and (max-width: 999.9px), (orientation: landscape) and (min-height: 300px) and (max-height: 599.9px) {
+  @media (prefers-reduced-motion: no-preference) and (scripting: enabled) {
+    :root:not([data-motion='less']) {
+      .landing-spread { --h: clamp(25px, min(3.9vw, 10svh), 48px); --high: calc(100svh - 48px); --wide: calc(60vw - 40px); --e: clamp(13px, min(var(--wide) / 25, var(--high) / 22), 23px); flex-direction: row; justify-content: space-between; align-items: center; gap: 4vw; }
+      .landing-spread .landing-words { flex: 1; width: auto; height: auto; padding: 0 0 0 max(20px, 4vw); }
+      .landing-book { flex: none; width: min(var(--wide), 34em); height: min(var(--high), 27em); margin-right: 72px; }
+      .landing-cover .landing-book::before { inset: -0.75em -0.85em -0.75em -0.6em; border-radius: 0.3em 0.6em 0.6em 0.3em; }
+      .landing-page { padding: 1.3em 1.7em 1.1em 2.1em; }
+      .landing-alone { margin-top: 0.4em; }
+      .landing-crowd { grid-template-columns: repeat(12, 1fr); gap: 0.4em; margin: auto 0; }
+      .landing-ask { left: 40%; top: 30%; width: 54%; }
+      .landing-rows :is(th, td) { padding-block: 0.4em; }
+      .landing-waiting { margin-top: 0.6em; } .landing-waiting li { padding-block: 0.5em; }
+      .landing-projects { margin-block: auto; gap: 1em; }
+      .landing-projects i { height: 0.9em; }
+      .landing-person { width: 50%; left: 46%; top: calc(5% + var(--at) * 17.8%); padding: 0.45em 0.8em; }
+      .landing-form dl { grid-template-columns: 1fr 1fr; gap: 0.6em 0.9em; margin-top: 0.8em; } .landing-form dl > :last-child { grid-column: 1 / -1; } .landing-send { margin-top: 0.8em; }
+    }
   }
 }
 
@@ -259,9 +339,10 @@
 .landing-ink { background: var(--ink); color: var(--white); text-align: center; }
 .landing-ink .landing-lead { margin: 0 auto; color: var(--line); }
 .landing-ink a:focus-visible { outline-color: var(--white); }
-.landing-faces { display: grid; grid-template-columns: repeat(5, 1fr); gap: var(--space-5); margin: 72px 0 64px; }
+.landing-faces { --row: 7; --gap: 20px; display: flex; flex-wrap: wrap; justify-content: center; gap: 44px var(--gap); margin: 72px 0 64px; }
+.landing-faces li { width: calc((100% - (var(--row) - 1) * var(--gap)) / var(--row)); }
 .landing-faces a { display: block; text-decoration: none; }
-.landing-faces img { width: min(148px, 100%); height: auto; aspect-ratio: 1; margin: 0 auto 20px; border-radius: 50%; border: 4px solid var(--ink-hover); transition: transform 420ms cubic-bezier(0.2, 0, 0.2, 1.4); }
+.landing-faces img { width: min(124px, 100%); height: auto; aspect-ratio: 1; margin: 0 auto 20px; border-radius: 50%; border: 4px solid var(--ink-hover); transition: transform 420ms cubic-bezier(0.2, 0, 0.2, 1.4); }
 .landing-faces a:is(:hover, :focus-visible) img { transform: perspective(700px) translateY(-8px) rotateY(18deg) scale(1.05); }
 .landing-faces strong { display: block; font: 600 18px/1.3 var(--font-display); overflow-wrap: anywhere; }
 .landing-faces span { display: block; margin-top: 4px; font-size: var(--text-14); line-height: 1.4; color: var(--line-2); }
@@ -278,9 +359,13 @@
 @media (prefers-reduced-motion: reduce) { .landing-pause { display: none; } }
 @media (scripting: none) { .landing-pause { display: none; } }
 
-@media (max-width: 999px) {
-  .landing-letters .landing-wide, .landing-vault { grid-template-columns: minmax(0, 1fr); }
-  .landing-vault-side > * { max-width: none; }
+@media (max-width: 999.9px) {
+  .landing-faces { --row: 4; }
+  .landing-hero .landing-lead { max-width: 27ch; }
+  .landing-letters .landing-wide { grid-template-columns: minmax(0, 1fr); }
+  .landing-letters .landing-words { justify-self: center; text-align: center; }
+  .landing-try { justify-items: center; }
+  .landing-vault { gap: var(--space-6); }
   .landing-sand .landing-wide { grid-template-columns: 300px minmax(0, 1fr); }
   .landing-sand .landing-words { grid-column: 1 / -1; }
 }
@@ -290,8 +375,6 @@
   .landing-extra { display: none; }
   .landing-lead { font-size: 18px; }
   .landing section { padding-block: 72px; }
-  .landing-open-stage { align-items: flex-start; padding-top: 84px; min-height: 700px; }
-  .landing-hero h1 { max-width: none; }
   .landing-hero .landing-lead { margin: var(--space-4) 0 var(--space-5); }
   .landing-poster img { inset: auto 0 0; translate: none; width: 100%; max-width: 400px; margin-inline: auto; }
   .landing-spread { padding: 48px 26px; }
@@ -311,21 +394,84 @@
   .landing-desk { height: 420px; }
   .landing-flight { scale: 0.84; }
   .landing-flight { transform: translateX(calc(var(--i) * 30%)) translateY(calc(var(--i) * 26px)) rotateZ(calc(var(--i) * 7deg)); }
-  .landing-sand .landing-wide { grid-template-columns: minmax(0, 1fr); }
-  .landing-glass { width: 260px; margin-inline: auto; }
   .landing-secret { padding: 18px; }
   .landing-secret[data-readable] p { font-size: 17px; } .landing-secret p { font-size: 14px; }
-  .landing-faces { grid-template-columns: 1fr 1fr; gap: 36px 18px; margin: 52px 0; }
-  .landing-faces li:last-child { grid-column: 1 / -1; }
-  .landing-faces img { width: 116px; }
   .landing footer span { flex-basis: 100%; }
   .landing-pause { right: 12px; bottom: 12px; width: 44px; padding: 0; justify-content: center; font-size: 0; }
-  .landing-open .landing-open-line { inset: auto 24px 13vh; }
+}
+@media (max-width: 599.9px) {
+  .landing-sand .landing-wide { grid-template-columns: minmax(0, 1fr); }
+  .landing-glass { width: 260px; margin-inline: auto; }
+}
+@media (max-width: 699.9px) {
+  .landing-faces { --row: 2; row-gap: 36px; margin: 52px 0; }
+  .landing-faces img { width: 116px; }
+  .landing-letters .landing-words { justify-self: start; text-align: start; }
+  .landing-try { justify-items: start; }
   /* The message, then the envelope, then the steps. */
-  .landing-vault { gap: 0; }
+  .landing-vault { grid-template-columns: minmax(0, 1fr); gap: 0; }
   .landing-vault-side { display: contents; }
+  .landing-vault-side > * { max-width: none; }
   .landing-vault ol { order: 2; margin-top: 28px; }
   .landing-mail { margin-top: 32px; }
+}
+
+/* Upright: the words are above and the notebook below them. */
+@media (orientation: portrait) {
+  .landing-pause { right: 12px; bottom: 12px; width: 44px; padding: 0; justify-content: center; font-size: 0; }
+  .landing .landing-open:not([data-failed]) { --tall: 330svh; }
+  .landing-open-stage { align-items: flex-start; padding-top: clamp(84px, 11svh, 170px); }
+  .landing .landing-hero h1 { max-width: 13ch; font-size: clamp(36px, min(10.4vw, 7svh), 104px); }
+  .landing-hero .landing-lead { max-width: 34ch; font-size: clamp(17px, 2.7vw, 26px); }
+  .landing .landing-open .landing-open-line { inset: auto 76px 3svh; font-size: clamp(22px, 4.4vw, 44px); }
+}
+@media (orientation: portrait) and (min-width: 700px) and (max-width: 999.9px) {
+  .landing-faces img { width: 140px; }
+  .landing-desk { width: 100%; height: 580px; }
+  .landing-flight { scale: 1.12; }
+}
+@media (orientation: landscape) and (max-width: 799.9px) {
+  .landing .landing-faces { --row: 4; }
+}
+@media (orientation: landscape) and (min-width: 800px) and (max-height: 599.9px) {
+  .landing .landing-faces { --row: 7; }
+}
+/* Low: a phone on its side. Every part fits between the top and the bottom of the screen, or keeps its picture in sight. */
+@media (orientation: landscape) and (max-height: 599.9px) {
+  .landing-top { padding-block: 10px; }
+  .landing-open { margin-top: -60px; } /* as high as the menu, so that the first screen begins at 0 */
+  .landing-open-stage { padding-top: 52px; }
+  .landing .landing-hero h1 { max-width: 15ch; font-size: clamp(28px, min(5vw, 10.6svh), 60px); }
+  .landing-hero .landing-lead { max-width: 40ch; margin: 1.6svh 0 2.6svh; font-size: clamp(15px, 4.4svh, 18px); line-height: 1.4; }
+  .landing-free { margin-top: 1.6svh; }
+  .landing .landing-open .landing-open-line { inset: auto 0 3svh; font-size: 22px; }
+  .landing section { padding-block: 40px; }
+  .landing h2 { font-size: clamp(25px, 3.6vw, 36px); }
+  .landing-words .landing-lead { margin-top: var(--space-3); font-size: 16px; }
+  .landing-letters .landing-wide { grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); gap: var(--space-4); }
+  .landing-letters .landing-words { justify-self: start; text-align: start; }
+  .landing-try { justify-items: start; margin-top: var(--space-4); }
+  .landing-try input { width: min(220px, 100%); }
+  .landing-desk { height: min(420px, 100svh - 60px); }
+  .landing-flight { scale: 0.72; }
+  .landing-sand .landing-wide { grid-template: "words glass" auto "sum glass" 1fr / minmax(0, 1fr) auto; column-gap: 6vw; align-items: start; }
+  .landing-sand .landing-words { grid-area: words; } .landing-budget { grid-area: sum; }
+  .landing-glass { grid-area: glass; width: auto; height: calc(100svh - 40px); max-height: 480px; margin: 0 5vw 0 0; }
+  .landing-sand .landing-actions { margin-top: var(--space-4); }
+  .landing-used b { font-size: 48px; } .landing-bell { margin: 0; min-height: 40px; }
+  .landing-budget ul { display: none; }
+  /* The envelope stays in sight while the steps are pressed. */
+  .landing-vault { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: var(--space-6); align-items: start; }
+  .landing-vault-side { display: block; } .landing-vault ol { margin-top: 10px; }
+  .landing-mail { position: sticky; top: 10px; margin-top: 0; gap: 8px; }
+  .landing-envelope { container-type: inline-size; width: min(100%, (100svh - 104px) * 0.94); }
+  .landing-secret { padding: 14px 16px; } .landing-secret p { font-size: 13px; line-height: 1.4; } .landing-secret[data-readable] p { font-size: clamp(12px, 6cqw, 15px); }
+  .landing-verdict { font-size: 20px; }
+  .landing-where span { padding-block: 4px; }
+  .landing-faces { --gap: 14px; row-gap: 24px; margin: 32px 0; }
+  .landing-faces img { width: min(84px, 100%); margin-bottom: 12px; }
+  .landing-faces strong { font-size: 15px; }
+  .landing-pause { right: 12px; bottom: 12px; width: 44px; padding: 0; justify-content: center; font-size: 0; }
 }
 
 /* Somebody who is signed in goes on to the dashboard; the front page does not flash up before that (see src/landing/prerender.jsx). */
