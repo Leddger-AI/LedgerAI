@@ -19,6 +19,7 @@ export default function Opening({ children }) {
     const room = place.current;
 
     const tick = (now) => {
+      if (!canvas.current) { frame = 0; return; } // the visitor has just gone to another page
       frame = near && !document.hidden ? requestAnimationFrame(tick) : 0;
       const passed = Math.min(0.05, (now - before) / 1000); before = now;
       const box = room.getBoundingClientRect();

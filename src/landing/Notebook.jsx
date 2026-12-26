@@ -223,6 +223,7 @@ export default function Notebook() {
     let frame = 0;
     const lay = () => {
       frame = 0;
+      if (!stage.current) return; // the visitor has just gone to another page
       const way = place.current.offsetHeight - stage.current.offsetHeight; // not the window: a phone's changes while scrolling
       const scrolled = clamp(-place.current.getBoundingClientRect().top / way) * lengthOf(MODES[mode]);
       const n = Math.min(count - 1, Math.floor(scrolled / (dwell + turn)));

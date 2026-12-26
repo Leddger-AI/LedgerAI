@@ -3,6 +3,9 @@ import { test, expect } from '@playwright/test';
 import { signIn, unreadable, watchProblems, API_URL, OTHER } from './helpers.js';
 import { GRAINS, HALF, R, createSand, width } from '../src/landing/sand.js';
 
+// The logo plays first, once per visit; its own tests are at the end.
+test.beforeEach(({ context }) => context.addInitScript(() => sessionStorage.setItem('intro', 'seen')));
+
 const HEADLINE = 'One ledger for your team’s time and hiring.';
 const TITLES = [HEADLINE, 'A one-hour meeting with six people takes six hours.', 'It suggests the project. You decide.', 'From first form to hired.',
   'One message, made personal.', 'Hear the bell before the hours run out.', 'Private applications. Not even we can read them.', 'Built by us.', 'Start with this week’s meetings.'];
@@ -321,4 +324,57 @@ test('everybody can read and use it', async ({ page }) => {
     expect(await unreadable(page), `${width} px`).toEqual([]);
     expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth), `${width} px`).toBeLessThanOrEqual(0);
   }
+});
+
+test.describe('the logo that comes together first', () => {
+  // A context of its own, without the mark that the other tests set.
+  const visit = async (browser, options) => {
+    const context = await browser.newContext(options);
+    const page = await context.newPage();
+    return { page, problems: watchProblems(page), intro: page.locator('#intro') };
+  };
+
+  test('plays once per visit, over a page that is already there, and goes by itself', async ({ browser }) => {
+    const { page, problems, intro } = await visit(browser);
+    await page.goto('/');
+    await expect(intro).toBeVisible();
+    await expect.poll(() => page.evaluate(() => document.querySelector('#intro video')?.currentTime)).toBeGreaterThan(0.3);
+    await expect(page.locator('h1')).toHaveText(HEADLINE);
+    await expect(intro).toHaveCount(0);
+    await page.getByRole('link', { name: 'Start free' }).first().click();
+    await expect(page).toHaveURL(/\/login/);
+    await page.goto('/');
+    await expect(intro).toHaveCount(0);
+    expect(problems).toEqual([]);
+    await page.context().close();
+  });
+
+  test('closes with Skip, a click anywhere and any key', async ({ browser }) => {
+    for (const close of [(page) => page.getByRole('button', { name: 'Skip' }).click(), (page) => page.mouse.click(40, 300), (page) => page.keyboard.press('Escape')]) {
+      const { page, intro } = await visit(browser);
+      await page.goto('/');
+      await expect(intro).toBeVisible();
+      await close(page);
+      await expect(intro).toHaveCount(0, { timeout: 1000 });
+      await expect(page).toHaveURL('/');
+      await page.context().close();
+    }
+  });
+
+  test('is not shown with less motion, and gives up when the video does not come', async ({ browser }) => {
+    const still = await visit(browser, { reducedMotion: 'reduce' });
+    const asked = [];
+    still.page.on('request', (r) => r.url().includes('/intro/') && asked.push(r.url()));
+    await still.page.goto('/');
+    await expect(still.intro).toHaveCount(0);
+    expect(asked).toEqual([]);
+    await still.page.context().close();
+
+    const slow = await visit(browser);
+    await slow.page.route('**/intro/**', () => {}); // never answers
+    await slow.page.goto('/', { waitUntil: 'commit' });
+    await expect(slow.intro).toHaveCount(0, { timeout: 4000 });
+    await expect(slow.page.locator('h1')).toBeVisible();
+    await slow.page.context().close();
+  });
 });

@@ -2,6 +2,9 @@
 import { test, expect } from '@playwright/test';
 import { signIn, API_URL, OTHER } from './helpers.js';
 
+// The logo plays first, once per visit; it has its own tests in landing.spec.js.
+test.beforeEach(({ context }) => context.addInitScript(() => sessionStorage.setItem('intro', 'seen')));
+
 test('opening a second tab keeps what is being typed in the first', async ({ page, context }) => {
   await signIn(page, OTHER);
   await page.goto('/dashboard/projects');

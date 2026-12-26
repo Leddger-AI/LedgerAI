@@ -2,7 +2,7 @@
 
 **Goal:** A visitor sees the main features happen, in a page that could belong to no other product.
 
-**Status:** built on 26 December 2026 after the owner had seen the plan. Not published yet.
+**Status:** built on 26 December 2026 after the owner had seen the plan. On https://leddger-ai.pages.dev since 26 December 2026.
 
 ## Why the present page is not enough
 
@@ -100,3 +100,20 @@ Names and numbers are examples, and the page says so.
 
 ---
 [Back to the plan index](../README.md)
+
+## The opening logo is back (26 December 2026)
+
+Phase 12 removed the animation in which the letters of the logo come together. The owner missed it: it is the work of Prakash, who designs the brand and the motion. It plays again, with these differences:
+
+| | Before phase 12 | Now |
+|:--|:--|:--|
+| When | every visit and every reload | once per visit (browser tab) |
+| How long | 4.9 seconds, up to 8 | 3.2 seconds. The logo is complete after 2; only the still end is shorter |
+| Download | 653 KB | 92 KB (`logo.mp4`), or 121 KB where a browser cannot play that |
+| The page behind it | came afterwards | loads meanwhile |
+
+- **Where:** [`src/landing/intro.js`](../../../src/landing/intro.js). The build writes it into `index.html` in front of the page, outside React, so it does not wait for the app. The development server does not show it.
+- **Closing it:** Skip, a click anywhere, or any key.
+- **Not shown** with less motion, with data saving, to somebody who is signed in, and at any address but `/`. If the video has not begun after 1.5 seconds, the page appears without it.
+- **The videos** in `public/landing/intro/` were made with ffmpeg from `starting-transparent.webm` in the history (before commit `039831a`), on today's cream `#F3ECDE`. The drawing is unchanged.
+- Its test found an older mistake: leaving the front page while the notebook was still loading could crash its drawing. Fixed in `Opening.jsx` and `Notebook.jsx`.
