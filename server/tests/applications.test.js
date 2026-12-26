@@ -40,11 +40,13 @@ describe('A resume', () => {
 
   test('is kept encrypted, listed only by its size, and opened by the recruiter alone', async () => {
     const { code } = await makeLink({ requestResume: true });
-    expect((await apply(code, await sealed({ name: 'Asha', resumeName: 'asha.pdf' }, pdf))).status).toBe(201);
+    expect((await apply(code, await sealed({ name: 'Asha Rao', resumeName: 'asha.pdf' }, pdf))).status).toBe(201);
     const [row] = await stored();
     const bytes = Buffer.from(row.resume.data.buffer);
     expect(bytes.includes('Resume of Asha')).toBe(false);
-    expect(JSON.stringify(row)).not.toMatch(/Asha|asha\.pdf/);
+    expect(Buffer.from(row.ciphertext, 'base64').includes('Asha')).toBe(false);
+    // With a space or a dot: "Asha" alone turns up by chance in 400,000 random letters.
+    expect(JSON.stringify(row)).not.toMatch(/Asha Rao|asha\.pdf/);
 
     const [one] = await inbox();
     expect(one.resume).toEqual({ size: pdf.length });
