@@ -40,10 +40,15 @@ const LOADERS = {
   SettingsSecurity: [settings, ({ session }) => ({ section: 'security', user: session.user, onLogout: session.logout })],
   ServerStatus: [() => import('../pages/ServerStatus.jsx')],
 };
-const parts = new Map(Object.values(LOADERS).map(([load]) => [load, lazy(load)])); // settings share one
+// Code that is already here is shown at once. A promise, even a finished one, would first
+// show the placeholder, and React then keeps that on screen for 0.3 seconds.
+const here = new Map();
+const fetchCode = (load) => load().then((code) => { here.set(load, code); return code; });
+const now = (code) => ({ then: (show) => show(code) });
+const parts = new Map(Object.values(LOADERS).map(([load]) => [load, lazy(() => (here.has(load) ? now(here.get(load)) : fetchCode(load)))])); // settings share one
 
 /** The component of a page, and the props it takes from the session and the data. */
 export const CODE = Object.fromEntries(Object.entries(LOADERS).map(([id, [load, props = () => ({})]]) => [id, { Part: parts.get(load), props }]));
 
 /** Starts to download a page's code while its data is still on the way. A failure shows when the page opens. */
-export const preload = (page) => { LOADERS[page?.id]?.[0]().catch(() => {}); };
+export const preload = (page) => { const load = LOADERS[page?.id]?.[0]; if (load) fetchCode(load).catch(() => {}); };

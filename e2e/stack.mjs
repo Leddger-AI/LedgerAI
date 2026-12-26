@@ -36,7 +36,7 @@ await startFakeSupabase(SUPABASE_PORT);
 await fakeGoogle.startFakeGoogle(GOOGLE_PORT);
 await startFakeMail(SMTP_PORT, MAIL_PORT);
 
-run(process.execPath, ['index.js'], {
+run(process.execPath, ['--import', new URL('./packed.mjs', import.meta.url).href, 'index.js'], {
   cwd: path.join(root, 'server'),
   env: {
     ...process.env,
