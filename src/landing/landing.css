@@ -1,7 +1,7 @@
 /* The public front page: a black notebook, letters, an hourglass and an envelope on the cream wall.
    Every name starts with "landing". What moves is explained in docs/redesign-2027/phases/phase-15.md */
 /* Quiet text is darker here than in the app: it stands on the grain, not on a white box. */
-.landing { --ink-3: var(--ink-2); background: var(--wall); color: var(--ink); font-size: var(--text-16); line-height: 1.6; }
+.landing { overflow-x: clip; --ink-3: var(--ink-2); background: var(--wall); color: var(--ink); font-size: var(--text-16); line-height: 1.6; }
 .landing-wide { width: 100%; max-width: 1160px; margin-inline: auto; padding-inline: var(--space-6); }
 .landing img { display: block; }
 .landing a { color: inherit; text-underline-offset: 4px; }
