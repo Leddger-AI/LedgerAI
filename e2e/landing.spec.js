@@ -1,11 +1,12 @@
 // The front page: there before any script, true, light, and never in the way of somebody who is signed in.
 import { test, expect } from '@playwright/test';
 import { signIn, unreadable, watchProblems, API_URL, OTHER } from './helpers.js';
+import { GRAINS, HALF, R, createSand, width } from '../src/landing/sand.js';
 
 const HEADLINE = 'One ledger for your team’s time and hiring.';
-const TITLES = [HEADLINE, 'A one-hour meeting with six people takes six hours.', 'Know where the hours go.', 'Follow every candidate.',
-  'Write once. Send to each by name.', 'Private applications. Not even we can read them.', 'Read every line.', 'Start with this week’s meetings.'];
-const titles = (page) => page.locator('h1, h2').allInnerTexts();
+const TITLES = [HEADLINE, 'A one-hour meeting with six people takes six hours.', 'It suggests the project. You decide.', 'From first form to hired.',
+  'One message, made personal.', 'Hear the bell before the hours run out.', 'Private applications. Not even we can read them.', 'Built by us.', 'Start with this week’s meetings.'];
+const titles = (page) => page.locator('h1, h2').allTextContents();
 
 /** Notes in the page itself whether the front page was ever visible. */
 const watchFrontPage = (page) => page.addInitScript(() => {
@@ -20,11 +21,11 @@ const watchFrontPage = (page) => page.addInitScript(() => {
 
 test.describe('without scripts', () => {
   test.use({ javaScriptEnabled: false });
-  test('every title and the first picture are there', async ({ page }) => {
+  test('every title and a picture of the notebook are there', async ({ page }) => {
     await page.goto('/');
     expect(await titles(page)).toEqual(TITLES);
     await expect(page.locator('h1')).toBeVisible();
-    await expect(page.getByRole('img', { name: /^The Time overview/ })).toBeVisible();
+    await expect(page.getByRole('img', { name: /^A black notebook/ })).toBeVisible();
     await expect(page.getByRole('link', { name: 'Start free' }).first()).toHaveAttribute('href', '/login?new');
   });
 });
@@ -85,44 +86,220 @@ test('old addresses still lead somewhere', async ({ page }) => {
   await expect(page.getByRole('heading', { name: /^Private applications/ })).toBeInViewport();
 });
 
-test('what is typed is scrambled with the real encryption and goes nowhere', async ({ page }) => {
+/** Scrolls slowly enough for the page to follow, like a person. */
+const scrollTo = (page, windows) => page.evaluate((y) => window.scrollTo(0, y * window.innerHeight), windows);
+
+test('a private message is locked with the real encryption, we cannot read it, and the recruiter can', async ({ page }) => {
   const sent = [];
   await page.goto('/');
   page.on('request', (r) => { if (r.method() !== 'GET') sent.push(r.url()); });
-  const box = page.getByLabel('On the candidate’s device');
+  const box = page.getByLabel('Your message');
   await box.scrollIntoViewIfNeeded();
-  const server = page.locator('.landing-sealed p');
-  await expect(server).toHaveText(/^[A-Za-z0-9+/]{100,}=*$/);
-  const before = await server.innerText();
-  await box.fill('Hello');
-  await expect(server).not.toHaveText(before);
-  await expect(server).toHaveText(/^[A-Za-z0-9+/]{20,60}=*$/); // as long as the text is
-  expect(atob(await server.innerText())).not.toContain('Hello');
+  const letter = page.locator('.landing-secret p');
+  const step = (name) => page.getByRole('button', { name });
+  await expect(step('We open it')).toBeEnabled();
+  await box.fill('Hello from Ada');
+  await expect(letter).toHaveText('Hello from Ada');
+  await step('We open it').click();
+  await expect(letter).toHaveText(/^[A-Za-z0-9+/]{40,100}=*$/); // as long as the message is
+  await expect(async () => expect(atob(await letter.innerText())).not.toContain('Hello')).toPass(); // once all signs have changed
+  await expect(page.getByText('We opened it. We still can’t read it.')).toBeVisible();
+  await step('The recruiter opens it').click();
+  await expect(letter).toHaveText('Hello from Ada');
   expect(sent).toEqual([]);
 });
 
-test('the pictures are light and all arrive', async ({ browser }) => {
-  for (const viewport of [{ width: 1280, height: 800 }, { width: 390, height: 844 }]) {
-    const page = await browser.newPage({ viewport });
-    let bytes = 0;
-    page.on('response', async (r) => { if (r.request().resourceType() === 'image') bytes += Number(r.headers()['content-length'] || (await r.body()).length); });
-    await page.goto('/');
-    const pictures = page.locator('.landing-shot img');
-    await expect(pictures).toHaveCount(4);
-    for (const picture of await pictures.all()) {
-      await picture.scrollIntoViewIfNeeded();
-      await expect.poll(() => picture.evaluate((img) => img.naturalWidth)).toBeGreaterThan(600);
-      // The place kept for it has the right shape, so nothing jumps when it arrives.
-      expect(await picture.evaluate((img) => {
-        const kept = (matchMedia('(max-width: 800px)').matches && img.parentElement.querySelector('source')) || img;
-        return Math.abs(img.naturalWidth / img.naturalHeight - kept.getAttribute('width') / kept.getAttribute('height'));
-      })).toBeLessThan(0.01);
-      expect((await picture.getAttribute('alt')).length).toBeGreaterThan(20);
-    }
-    expect(bytes).toBeGreaterThan(50_000);
-    expect(bytes).toBeLessThan(300_000);
-    await page.close();
+test('the pages of the notebook turn while scrolling, and what is on them works', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.goto('/');
+  const top = await page.locator('.landing-note').evaluate((el) => el.offsetTop / window.innerHeight);
+  await scrollTo(page, top + 0.2);
+  await page.getByRole('slider', { name: /People in the meeting/ }).fill('10');
+  await expect(page.locator('.landing-rows tfoot td')).toHaveText('19 h'); // 3 + 6 + 10
+  await expect(page.locator('.landing-page-right').nth(2)).toHaveCSS('opacity', '0');
+
+  await scrollTo(page, top + 1.6);
+  await expect(page.locator('.landing-page-right').nth(0)).toHaveCSS('opacity', '0'); // turned
+  await page.getByRole('button', { name: 'Accept' }).click();
+  await expect(page.locator('.landing-projects li').first()).toHaveText('Shop27 h');
+
+  await scrollTo(page, top + 2.9);
+  await page.getByRole('button', { name: 'Hired', exact: true }).click();
+  await expect(page.locator('.landing-hired')).toBeVisible();
+
+  // With the keyboard: going back to the slider turns the pages back.
+  await page.getByRole('slider').focus();
+  await expect(page.locator('.landing-page-right').nth(0)).toHaveCSS('opacity', '1');
+  await expect(page.getByRole('slider')).toBeInViewport();
+});
+
+test('on a phone the notebook shows one page at a time, and the paper turns over', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 700 });
+  await page.goto('/');
+  const pages = page.locator('.landing-note .landing-page');
+  const titles = ['Weekly planning', 'Thursday', 'Waiting for a project', 'Projects', 'Product designer', 'New'];
+  await expect(pages).toHaveCount(titles.length);
+  const room = await page.locator('.landing-note').evaluate((el) => ({ top: el.offsetTop, way: el.offsetHeight - window.innerHeight }));
+  for (const [i, title] of titles.entries()) {
+    await page.evaluate((y) => window.scrollTo(0, y), room.top + (room.way * (i * 0.95 + 0.25)) / 5.3);
+    // The page in the middle of the screen is this one, as wide as the phone allows.
+    await expect.poll(() => page.evaluate(() => document.elementsFromPoint(180, 420).find((el) => el.matches('.landing-page'))?.textContent.trim() || '')).toMatch(new RegExp(`^${title}`));
+    expect((await pages.nth(i).boundingBox()).width).toBeGreaterThan(340);
   }
+  // With the keyboard: the slider is on the first page.
+  await page.getByRole('slider').focus();
+  await expect(pages.first()).toHaveCSS('opacity', '1');
+  await page.getByRole('slider').fill('10');
+  await expect(page.locator('.landing-alone')).toHaveText('1 h × 10 = 10 h');
+  await page.getByRole('button', { name: 'Accept' }).focus();
+  await expect(pages.nth(0)).toHaveCSS('opacity', '0');
+  await page.getByRole('button', { name: 'Hired', exact: true }).focus();
+  await page.keyboard.press('Enter');
+  await expect(page.locator('.landing-hired')).toBeInViewport();
+});
+
+// The space decides, not the device: phones, folding phones, tablets and computers, upright and on their side.
+const SCREENS = {
+  'two pages': [[1024, 672], [1180, 746], [1280, 657], [1366, 954], [1920, 1010], [2560, 1300]],
+  'one page': [[320, 568], [344, 780], [390, 700], [430, 860], [768, 954], [820, 1100], [1024, 1290], [667, 331], [844, 340], [932, 380], [960, 540], [717, 660]],
+};
+for (const [layout, screens] of Object.entries(SCREENS)) {
+  test(`the notebook fits every screen with room for ${layout}`, async ({ page }) => {
+    await page.goto('/');
+    const wrong = [];
+    for (const [width, height] of screens) {
+      await page.setViewportSize({ width, height });
+      await page.waitForTimeout(100); // keepPlace.js goes back to where the visitor was
+      await expect(page.locator('.landing-note')).toHaveAttribute('data-mode', layout === 'one page' ? 'flip' : 'turn');
+      const pages = layout === 'one page' ? 6 : 3;
+      for (let i = 0; i < pages; i += 1) {
+        const found = await page.evaluate(async ([k, count]) => {
+          const [dwell, turn] = count === 6 ? [0.55, 0.4] : [0.7, 0.55];
+          const note = document.querySelector('.landing-note');
+          const way = note.offsetHeight - document.querySelector('.landing-note-stage').offsetHeight;
+          const top = note.getBoundingClientRect().top + window.scrollY;
+          window.scrollTo({ top: top + (way * (k * (dwell + turn) + dwell / 2)) / (count * dwell + (count - 1) * turn), behavior: 'instant' });
+          for (let f = 0; f < 3; f += 1) await new Promise((done) => { requestAnimationFrame(done); });
+          const out = [];
+          if (document.documentElement.scrollWidth > window.innerWidth) out.push('sideways');
+          for (const paper of [...document.querySelectorAll('.landing-page')].slice(...(count === 6 ? [k, k + 1] : [k * 2, k * 2 + 2]))) {
+            const box = paper.getBoundingClientRect();
+            const words = paper.closest('article').querySelector('h2').getBoundingClientRect();
+            const name = paper.textContent.slice(0, 12);
+            if (getComputedStyle(paper).opacity !== '1') out.push(`${name}: hidden`);
+            if (paper.scrollHeight > paper.clientHeight + 1 || paper.scrollWidth > paper.clientWidth + 1) out.push(`${name}: too much for the page, ${paper.scrollHeight} of ${paper.clientHeight}`);
+            if (box.bottom > window.innerHeight || box.right > window.innerWidth || box.left < -1 || box.top < 0) out.push(`${name}: leaves the screen`);
+            if (words.top < 0 || (words.bottom > box.top + 1 && words.right > box.left + 1)) out.push(`${name}: the title has no room`);
+            if (box.width * box.height < window.innerWidth * window.innerHeight * (count === 6 ? 0.3 : 0.15)) out.push(`${name}: small, ${Math.round(box.width)} × ${Math.round(box.height)}`);
+          }
+          return out;
+        }, [i, pages]);
+        wrong.push(...found.map((what) => `${width} × ${height}: ${what}`));
+      }
+      // The first screen shows the headline and both buttons.
+      await page.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' }));
+      const free = await page.locator('.landing-free').boundingBox();
+      if (free.y + free.height > height) wrong.push(`${width} × ${height}: the first screen is cut off`);
+    }
+    expect(wrong).toEqual([]);
+  });
+}
+
+test('turning the device keeps the place on the page', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 700 });
+  await page.goto('/');
+  await page.locator('#security').evaluate((el) => el.scrollIntoView({ behavior: 'instant', block: 'center' }));
+  await page.waitForTimeout(200);
+  for (const [width, height] of [[844, 340], [390, 700]]) {
+    await page.setViewportSize({ width, height });
+    await expect.poll(() => page.evaluate(() => document.elementFromPoint(window.innerWidth / 2, window.innerHeight / 2)?.closest('section')?.id)).toBe('security');
+    await page.waitForTimeout(200);
+  }
+});
+
+test('the hourglass counts the hours, rings at 80% and starts again', async ({ page }) => {
+  await page.goto('/');
+  await page.locator('.landing-sand').scrollIntoViewIfNeeded();
+  const used = page.locator('.landing-used');
+  const add = page.getByRole('button', { name: 'Add a meeting' });
+  await add.click();
+  for (let i = 0; i < 10 && !/^(5\d|60) /.test(await used.innerText()); i += 1) await add.click();
+  await expect(page.getByText(/^(More than 80% is used|The budget is used up)/)).toBeVisible();
+  while (await add.isVisible()) await add.click();
+  await expect(used).toHaveText('60 of 60 hours used');
+  await page.getByRole('button', { name: 'Start a new month' }).click();
+  await expect(used).toHaveText('0 of 60 hours used');
+});
+
+test('every grain of sand stays in the glass and as many fall as hours are used', () => {
+  const sand = createSand();
+  const run = (steps, turn) => { for (let i = 0; i < steps; i += 1) sand.move(turn); };
+  const below = () => sand.grains.filter((g) => g.y > 0).length;
+  const inside = () => sand.grains.every((g) => Math.abs(g.y) <= HALF - R + 0.01 && Math.abs(g.x) <= width(g.y) + 1);
+  run(300);
+  expect(below()).toBe(0);
+  sand.pour(28); run(800);
+  expect(below()).toBe(28);
+  expect(inside()).toBe(true);
+  sand.pour(32); run(900);
+  expect(below()).toBe(GRAINS);
+  for (let turn = 0; turn < Math.PI; turn += 0.02) sand.move(turn);
+  sand.turned(); run(300);
+  expect(below()).toBe(0);
+  expect(inside()).toBe(true);
+});
+
+test('everything that moves by itself can be stopped', async ({ page }) => {
+  await page.goto('/');
+  await page.locator('.landing-letters').scrollIntoViewIfNeeded();
+  const desk = page.locator('.landing-desk');
+  await expect(desk).toHaveAttribute('data-step', '1');
+  await page.getByRole('button', { name: 'Pause the moving pictures' }).click();
+  const step = await desk.getAttribute('data-step');
+  await page.waitForTimeout(3_500); // longer than any of its steps
+  await expect(desk).toHaveAttribute('data-step', step);
+  await page.getByRole('button', { name: 'Play the moving pictures' }).click();
+  await expect(desk).not.toHaveAttribute('data-step', step);
+});
+
+test.describe('with less motion', () => {
+  test.use({ contextOptions: { reducedMotion: 'reduce' } });
+  test('every scene is finished and still, and no 3D is loaded', async ({ page }) => {
+    const code = [];
+    page.on('request', (r) => { if (/book3d/.test(r.url())) code.push(r.url()); });
+    await page.goto('/');
+    await expect(page.getByRole('img', { name: /^A black notebook/ })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Pause the moving pictures' })).toBeHidden();
+    await page.locator('.landing-letters').scrollIntoViewIfNeeded();
+    await expect(page.locator('.landing-letter').first()).toContainText('Hello Noor');
+    await expect(page.locator('.landing-rows tfoot td')).toHaveText('15 h');
+    await expect(page.locator('.landing-hired')).toBeVisible();
+    await page.waitForTimeout(1_500);
+    await expect(page.locator('.landing-desk')).toHaveAttribute('data-step', 'rest');
+    expect(code).toEqual([]);
+  });
+});
+
+test('the 3D notebook comes after the words, and a picture takes its place without 3D', async ({ page }) => {
+  await page.goto('/');
+  await expect(page.locator('.landing-open')).toHaveAttribute('data-alive', 'true');
+  await expect(page.getByRole('img', { name: /^A black notebook/ })).toBeHidden();
+  await page.addInitScript(() => { const real = HTMLCanvasElement.prototype.getContext; HTMLCanvasElement.prototype.getContext = function get(kind, ...rest) { return /webgl/.test(kind) ? null : real.call(this, kind, ...rest); }; });
+  await page.goto('/privacy'); // a new page, so that the script above runs
+  await page.goto('/');
+  await expect(page.getByRole('img', { name: /^A black notebook/ })).toBeVisible();
+});
+
+test('the people who built it are there, and all pictures are light', async ({ page }) => {
+  let bytes = 0;
+  page.on('response', async (r) => { if (r.request().resourceType() === 'image') bytes += Number(r.headers()['content-length'] || (await r.body()).length); });
+  await page.goto('/');
+  const faces = page.locator('.landing-faces img');
+  await faces.first().scrollIntoViewIfNeeded();
+  await expect(faces).toHaveCount(7);
+  for (const face of await faces.all()) await expect.poll(() => face.evaluate((img) => img.naturalWidth)).toBe(200);
+  expect(bytes).toBeGreaterThan(10_000);
+  expect(bytes).toBeLessThan(200_000);
 });
 
 test('a link to it has a preview, and a form does not borrow it', async ({ page }) => {

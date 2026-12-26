@@ -4,7 +4,7 @@
 
 [Live site](https://leddger-ai.netlify.app) · [Case study](docs/redesign-2027/case-study.md) · [Documentation](docs/README.md)
 
-![The time overview of LedgerAI with example data](public/landing/time.webp)
+![The front page of LedgerAI: a black notebook beside the headline](public/landing/share.jpg)
 
 ## What it does
 
@@ -110,6 +110,16 @@ The browser tests open every page, check it for accessibility (WCAG 2.2 A and AA
 
 ## Who built it
 
-[Lakshya Chitkul](https://github.com/ChitkulLakshya), [Eeshitha Gone](https://github.com/eesha264) and [thanmayeereddykotha](https://github.com/thanmayeereddykotha). The [history of the code](https://github.com/Leddger-AI/LedgerAI/graphs/contributors) shows who wrote what. The redesign of December 2026 was written with Claude Code, an AI tool; the [case study](docs/redesign-2027/case-study.md) says how.
+| | Role |
+|:--|:--|
+| [Lakshya Chitkul](https://github.com/ChitkulLakshya) | Full-stack developer |
+| [Eeshitha Gone](https://github.com/eesha264) | UI/UX designer |
+| [Thanmayee Reddy Kotha](https://github.com/thanmayeereddykotha) | Front-end developer |
+| [Prabhakar Aditya](https://github.com/Prabhakar-aditya) | Quality and testing |
+| [Prakash](https://github.com/prakash76b) | Brand and motion designer |
+| [V Sai Karthik](https://github.com/saikarthik1314) | Researcher |
+| [Manasa](https://github.com/manasavadd) | Researcher |
+
+The [history of the code](https://github.com/Leddger-AI/LedgerAI/graphs/contributors) shows who wrote what. The redesign of December 2026 was written with Claude Code, an AI tool; the [case study](docs/redesign-2027/case-study.md) says how.
 
 The code can be read by everybody. It has no licence yet, so please ask before you use it.

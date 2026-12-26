@@ -102,6 +102,8 @@ export async function unreadable(page) {
   return page.evaluate(async () => {
     // Contrast is only checked on a plain colour: without the grain, the wall is its average colour.
     document.documentElement.style.setProperty('--wall', 'var(--paper)');
+    // A text that is just fading in (0.2 s) is pale for that moment; what counts is how it stays.
+    await Promise.race([Promise.allSettled(document.getAnimations().map((a) => a.finished)), new Promise((done) => { setTimeout(done, 1000); })]);
     const { violations } = await window.axe.run({ exclude: [['.fortune-container']] }, {
       runOnly: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'], resultTypes: ['violations'],
       // Experimental, and wrong for controls that wrap a picture of a form field.

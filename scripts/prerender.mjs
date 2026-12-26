@@ -19,7 +19,7 @@ const EARLY = { '/dashboard': 'TodayPage', '/dashboard/sourcing': 'SourcingPage'
  * The files of the pages in EARLY are asked for together with the main code, not only
  * once that has run; on a slow phone that is a second later.
  */
-function earlyFiles(bundle) {
+function filesOf(bundle) {
   const files = (chunk, seen = new Set()) => {
     if (seen.has(chunk.fileName)) return seen;
     [chunk.fileName, ...chunk.viteMetadata?.importedCss || []].forEach((name) => seen.add(name));
@@ -28,17 +28,18 @@ function earlyFiles(bundle) {
   };
   const chunks = Object.values(bundle).filter((file) => file.type === 'chunk');
   const start = files(chunks.find((chunk) => chunk.isEntry));
-  const early = Object.entries(EARLY).map(([address, page]) => {
-    const code = chunks.find((chunk) => chunk.facadeModuleId?.replaceAll('\\', '/').endsWith(`/src/pages/${page}.jsx`));
+  const own = (page) => {
+    const code = chunks.find((chunk) => chunk.facadeModuleId?.replaceAll('\\', '/').endsWith(`/src/${page}.jsx`));
     if (!code) throw new Error(`The code of ${page} was not found in the build.`);
-    return [address, [...files(code)].filter((name) => !start.has(name)).map((name) => `/${name}`)];
-  });
-  return `<script>
+    return [...files(code)].filter((name) => !start.has(name)).map((name) => `/${name}`);
+  };
+  const early = Object.entries(EARLY).map(([address, page]) => [address, own(`pages/${page}`)]);
+  return { front: own('landing/LandingPage'), early: `<script>
       (${JSON.stringify(Object.fromEntries(early))}[location.pathname.replace(/\\/$/, '')] || []).forEach((href) => {
         const css = href.endsWith('.css');
         document.head.append(Object.assign(document.createElement('link'), { rel: css ? 'preload' : 'modulepreload', as: css ? 'style' : 'script', crossOrigin: '', href }));
       });
-    </script>`;
+    </script>` };
 }
 
 /**
@@ -73,12 +74,12 @@ function pageHeaders(pages, servers) {
 
 export default function prerender() {
   let config;
-  let early;
+  let own;
   const inDist = (...parts) => path.resolve(config.root, config.build.outDir, ...parts);
   return {
     name: 'prerender-front-page',
     configResolved(resolved) { config = resolved; },
-    writeBundle(_options, bundle) { early = earlyFiles(bundle); },
+    writeBundle(_options, bundle) { own = filesOf(bundle); },
     async closeBundle() {
       if (config.command !== 'build') return;
       const shell = readFileSync(inDist('index.html'), 'utf8');
@@ -90,8 +91,9 @@ export default function prerender() {
       });
       try {
         const { head, body } = await server.ssrLoadModule('/src/landing/prerender.jsx');
-        const page = shell.replace('</head>', () => `${head(fonts)}\n  </head>`).replace(EMPTY, () => `<div id="root">${body()}</div>`);
-        const app = shell.replace('</head>', () => `  ${early}\n  </head>`);
+        const html = await body();
+        const page = shell.replace('</head>', () => `${head(fonts, own.front)}\n  </head>`).replace(EMPTY, () => `<div id="root">${html}</div>`);
+        const app = shell.replace('</head>', () => `  ${own.early}\n  </head>`);
         writeFileSync(inDist('app.html'), app);
         writeFileSync(inDist('index.html'), page);
         const { API_BASE_URL } = await server.ssrLoadModule('/src/utils/server.js');
