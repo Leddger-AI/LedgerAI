@@ -8,7 +8,8 @@
 :root, [data-density='comfortable'] {
   color-scheme: light; /* also on a device that is set to dark */
   /* Paper and ink */
-  --paper: #F2E8D5;        /* page background, the brand cream */
+  --paper: #F3ECDE;        /* page background, the brand cream: the average colour of the wall */
+  --wall: var(--paper) url('../assets/cream-wall.webp'); /* that cream with its paper grain; a seamless piece, 640 px */
   --surface: #FFFDF9;      /* cards, tables, inputs */
   --wash: #FAF6EE;         /* quiet areas and hover on a card */
   --wash-2: #F3ECDF;       /* selected rows, chips, tracks */
@@ -65,6 +66,8 @@
   --radius-card: 10px;
   --radius-full: 999px;
   --backdrop: rgba(20, 20, 20, 0.45);
+  --radius-box: 16px;      /* the white boxes on the wall: both menus and the page */
+  --shadow-box: 0 4px 20px rgba(20, 20, 20, 0.04);
   --shadow-overlay: 0 12px 40px rgba(20, 20, 20, 0.18);
 
   /* Motion */

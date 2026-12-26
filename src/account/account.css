@@ -1,5 +1,5 @@
 /* Sign-in and new password: one card in the middle of the page. */
-.account { display: grid; place-items: center; min-height: 100dvh; padding: var(--space-6) var(--space-4); background: var(--paper); color: var(--ink); }
+.account { display: grid; place-items: center; min-height: 100dvh; padding: var(--space-6) var(--space-4); background: var(--wall); color: var(--ink); }
 .account-card { display: grid; gap: var(--space-5); width: min(420px, 100%); padding: var(--space-6); border: 1px solid var(--line); border-radius: var(--radius-card); background: var(--surface); }
 .account-head { display: grid; gap: var(--space-2); }
 .account-head img { border-radius: var(--radius-card); margin-bottom: var(--space-2); }
@@ -21,7 +21,7 @@
 @media (max-width: 767px) { .account-card { padding: var(--space-5); } }
 
 /* Privacy and Terms: text to read, with a list of its parts. */
-.legal { min-height: 100dvh; padding: var(--space-6) var(--space-4) var(--space-8); background: var(--paper); color: var(--ink); }
+.legal { --ink-3: var(--ink-2); min-height: 100dvh; padding: var(--space-6) var(--space-4) var(--space-8); background: var(--wall); color: var(--ink); }
 .legal-page { display: grid; gap: var(--space-6) var(--space-7); max-width: 1000px; margin: 0 auto; }
 .legal-top { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-3); font-size: var(--text-14); }
 .legal-brand { display: flex; align-items: center; gap: var(--space-2); font-family: var(--font-display); font-size: var(--text-16); font-weight: 600; color: var(--ink); text-decoration: none; }

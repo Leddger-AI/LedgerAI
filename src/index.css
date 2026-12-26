@@ -9,7 +9,7 @@
 html { scrollbar-color: var(--ink-4) transparent; }
 
 body {
-  background-color: var(--paper);
+  background: var(--wall);
   color: var(--ink);
   font-family: var(--font-body);
   -webkit-font-smoothing: antialiased;

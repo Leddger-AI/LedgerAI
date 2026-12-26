@@ -42,7 +42,7 @@ Every text and background pair must reach 4.5:1 contrast, checked by the existin
 
 ## Layout
 
-- **App:** one sidebar with words, replacing the icon rail plus second menu. Content has a maximum width, and details open in a side panel.
+- **App:** two menus in white boxes on the cream wall: a mini one with an icon per group, and beside it the pages of that group ([owner's decision, 26 December](./08-menus-and-texture.md); phase 3 had made it one). Content has a maximum width, and details open in a side panel.
 - **Phone:** four labelled tabs and "More", replacing seven icons without words.
 - **Public pages:** 12-column grid, one message per section.
 

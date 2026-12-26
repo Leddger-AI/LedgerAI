@@ -100,6 +100,8 @@ export const addAxe = (page) => page.evaluate(AXE);
 export async function unreadable(page) {
   await addAxe(page);
   return page.evaluate(async () => {
+    // Contrast is only checked on a plain colour: without the grain, the wall is its average colour.
+    document.documentElement.style.setProperty('--wall', 'var(--paper)');
     const { violations } = await window.axe.run({ exclude: [['.fortune-container']] }, {
       runOnly: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'], resultTypes: ['violations'],
       // Experimental, and wrong for controls that wrap a picture of a form field.

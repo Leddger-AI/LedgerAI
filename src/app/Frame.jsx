@@ -84,7 +84,7 @@ export default function Frame({ session, data }) {
   return (
     <div className="frame">
       <a className="frame-skip" href="#page" onClick={(e) => { e.preventDefault(); main.current.focus(); }}>Skip to the page</a>
-      <Sidebar page={page} user={user} alerts={data.activeAlerts} onSearch={() => setSearching(true)} />
+      <Sidebar page={page} user={user} alerts={data.activeAlerts} />
       <PhoneMenu page={page} user={user} alerts={data.activeAlerts} onSearch={() => setSearching(true)} />
       <main id="page" ref={main} tabIndex={-1} aria-label={title} className="dashboard-viewport">
         <div aria-live="polite">{waking && <p className="frame-notice">The server is waking up. It sleeps when nobody uses LedgerAI, and needs up to a minute.</p>}</div>
