@@ -20,6 +20,14 @@ Configure the web app on Netlify using the following settings:
 
 ---
 
+### Publishing uses up credits
+
+The free plan of Netlify has [300 credits a month](https://docs.netlify.com/manage/billing/billing-for-credit-based-plans/how-credits-work/). Each published version costs 15, visitors use some too, and previews are free. When nothing is left, Netlify takes the site offline until the next month. In December 2026 LedgerAI was published 19 times, and the merges after that were not published.
+
+- Collect changes, and merge them together.
+- A merge that does not change the website is not published ([`netlify.toml`](../../netlify.toml), [`scripts/publish-rule.mjs`](../../scripts/publish-rule.mjs)). The rule compares with the live site, so a version that was missed goes out with the next merge.
+- After a change of a setting in Netlify itself, such as `VITE_API_URL`, the files are still the same, and the rule would skip "Trigger deploy". Use a [build hook](https://docs.netlify.com/build/configure-builds/build-hooks/): the rule does not stop those.
+
 ## 🟢 2. Backend API (Render)
 
 Deploy the Node.js/Express backend as a **Web Service** on Render:
