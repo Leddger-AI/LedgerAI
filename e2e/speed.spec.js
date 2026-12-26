@@ -21,10 +21,13 @@ let formPath;
 test.beforeAll(async ({ browser }) => {
   const page = await browser.newPage();
   await signIn(page, SPEED);
-  await api(page, '/projects', { name: 'Harbour', code: `H${Date.now().toString(36).slice(-6)}`, monthlyHours: 40 });
+  // Runs again after a test that failed, so the project needs a new name each time.
+  const code = `H${Date.now().toString(36).slice(-6)}`;
+  const project = `Harbour ${code}`;
+  await api(page, '/projects', { name: project, code, monthlyHours: 40 });
   await Promise.all(Array.from({ length: 30 }, (_, i) => {
     const start = new Date(Date.now() - i * 20 * 36e5);
-    return api(page, '/meetings', { title: `Meeting ${i}`, startTime: start, endTime: new Date(+start + 36e5), durationMinutes: 60, attendees: [{ name: 'A' }, { name: 'B' }], aiProject: 'Harbour', aiConfidence: 95, requiresHumanReview: false });
+    return api(page, '/meetings', { title: `Meeting ${i}`, startTime: start, endTime: new Date(+start + 36e5), durationMinutes: 60, attendees: [{ name: 'A' }, { name: 'B' }], aiProject: project, aiConfidence: 95, requiresHumanReview: false });
   }));
   const form = await openForm(page, 'Design internship');
   for (let i = 0; i < 12; i++) await form.answer({ fullName: `Person ${i}`, collegeEmail: `p${i}@college.test` });
