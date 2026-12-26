@@ -7,6 +7,7 @@ import { gzipSync } from 'node:zlib';
 import { createHash } from 'node:crypto';
 import { createServer } from 'vite';
 import react from '@vitejs/plugin-react';
+import { FILE, fingerprint } from './publish-rule.mjs';
 
 const EMPTY = '<div id="root"></div>';
 const TEXT = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css' }; // sent compressed
@@ -97,6 +98,7 @@ export default function prerender() {
         const { supabaseUrl } = await server.ssrLoadModule('/src/supabaseClient.js');
         const headers = pageHeaders([app, page], [API_BASE_URL, supabaseUrl, 'https://api.github.com']);
         writeFileSync(inDist('_headers'), `/*\n${Object.entries(headers).map((line) => `  ${line.join(': ')}`).join('\n')}\n`);
+        writeFileSync(inDist(FILE), JSON.stringify({ fingerprint: fingerprint() }));
       } finally { await server.close(); }
     },
     // The preview, which the browser tests use, answers like public/_redirects and `_headers` do on Netlify.
