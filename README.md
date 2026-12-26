@@ -48,7 +48,7 @@ flowchart LR
 | Planned emails and reports | `server/scheduler.js` |
 | Tests | `server/tests` and `e2e` |
 
-The website runs on Netlify and the server on Render. Gemini, Google Drive and Calendar are optional.
+The website runs on Netlify (it is [moving to Cloudflare Pages](docs/deployment/production_deployment.md)) and the server on Render. Gemini, Google Drive and Calendar are optional.
 
 ## Try it without any account
 

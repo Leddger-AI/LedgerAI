@@ -1,5 +1,6 @@
 // Every page opens signed in, shows its own content, makes no failing API
 // call, fits both a phone and a laptop, and can be read and used by keyboard.
+import { readFileSync } from 'node:fs';
 import { test, expect } from '@playwright/test';
 import { PAGES as pageList } from '../src/app/pageList.js';
 import { API_URL, signIn, unreadable, watchProblems, PAGES } from './helpers.js';
@@ -108,6 +109,26 @@ test('a page file that does not download is tried again, then explained', async 
   failures = 0;
   await page.getByRole('button', { name: 'Reload' }).click();
   await expect(page.getByRole('heading', { name: /Privacy policy/ }).first()).toBeVisible();
+});
+
+test('the host knows every address of the app, and says so when it does not', async ({ page, request }) => {
+  const app = readFileSync(new URL('../src/App.jsx', import.meta.url), 'utf8');
+  const routes = [...app.matchAll(/path="(\/[^"]+)"/g)].map(([, path]) => path).filter((path) => path !== '/dev/ui');
+  const moved = [...app.match(/const MOVED = (.*)/)[1].matchAll(/'(\/[^']+)':/g)].map(([, path]) => path);
+  expect(routes.length + moved.length).toBeGreaterThanOrEqual(13);
+  for (const route of [...routes, ...moved]) {
+    const optional = route.replace(/\/:\w+\?/, '').replace('/*', '');
+    for (const path of [optional, route.replace(/:\w+\??/g, 'x').replace('*', 'x/y')]) {
+      const answer = await request.get(path);
+      expect(answer.status(), path).toBe(200);
+      expect(await answer.text(), path).toContain('<div id="root"></div>');
+    }
+  }
+  // A file from an older version must not come back as a page that calls itself fine.
+  expect((await request.get('/assets/gone.js')).status()).toBe(404);
+  expect((await page.goto('/no/such/page')).status()).toBe(404);
+  await expect(page).toHaveURL('/');
+  await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
 });
 
 test('a script that somebody smuggles into a page does not run and cannot call home', async ({ page }) => {
