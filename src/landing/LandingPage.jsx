@@ -93,7 +93,7 @@ export default function LandingPage({ problem, onClearProblem }) {
         </div>
         <figure className="landing-stage">
           <div className="landing-wide">
-            <Screen first name="time" sizes={[[2560, 1600], [780, 1520]]} alt="The Time overview: 303 person-hours in 80 example meetings, shown for each of the last twelve weeks and for each project." />
+            <Screen first name="time" sizes={[[2560, 1600], [780, 1520]]} alt="The Time overview: 303.5 person-hours in 80 example meetings, shown for each of the last twelve weeks and for each project." />
             <figcaption>The real Time overview, filled with example data.</figcaption>
           </div>
         </figure>

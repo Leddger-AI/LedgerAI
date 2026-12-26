@@ -60,7 +60,8 @@ test('a candidate opens from search, and a list that fails is named', async ({ p
   await page.route(`${API_URL}/api/candidates/c-1`, (r) => r.fulfill({ json: { candidate: person, applications: [] } }));
   await page.route(`${API_URL}/api/projects`, (r) => r.fulfill({ status: 500, json: {} }));
 
-  await page.getByRole('button', { name: 'Search' }).click();
+  await expect(page.locator('.frame-side').getByText('Search'), 'the menus have no search').toHaveCount(0);
+  await page.keyboard.press('Control+k');
   await expect(page.getByText('Could not search projects right now.')).toBeVisible();
   await search(page).fill('noor');
   await options(page, { name: /Noor Haddad/ }).click();
@@ -73,19 +74,45 @@ test('a candidate opens from search, and a list that fails is named', async ({ p
   await expect(page.getByText('Nothing is called “zzz”.')).toBeVisible();
 });
 
-test('the menu reaches every page in two clicks and marks where you are', async ({ page }) => {
+test('two menus: icons for the groups, and the pages of the group you are in', async ({ page }) => {
   await signIn(page, FRAME);
-  const menu = page.getByRole('navigation', { name: 'Main', exact: true });
-  await expect(menu.getByRole('link', { name: 'Today' })).toHaveAttribute('aria-current', 'page');
-  await menu.getByRole('button', { name: 'Hiring' }).click();
-  await menu.getByRole('link', { name: 'Interviews' }).click();
-  await expect(page.getByRole('heading', { level: 1, name: 'Interviews' })).toBeVisible();
-  await expect(menu.getByRole('link', { name: 'Interviews' })).toHaveAttribute('aria-current', 'page');
+  const mini = page.getByRole('navigation', { name: 'Main', exact: true });
+  const pages = (group) => page.getByRole('navigation', { name: `Pages in ${group}` });
+  await expect(mini.getByRole('link')).toHaveCount(8); // the person, and seven groups
+  await expect(pages('Today').getByRole('link', { name: 'Today' })).toHaveAttribute('aria-current', 'page');
 
-  // One group is open at a time.
-  await menu.getByRole('button', { name: 'Email' }).click();
-  await expect(menu.getByRole('link', { name: 'Interviews' })).toBeHidden();
-  await expect(menu.getByRole('link', { name: 'Sent' })).toBeVisible();
+  // One click opens a group: its first page, and its pages beside the icons.
+  const hiring = mini.getByRole('link', { name: 'Hiring' });
+  await hiring.hover();
+  await expect(hiring.locator('.frame-mini-name'), 'an icon says its name').toHaveCSS('opacity', '1');
+  await hiring.click();
+  await expect(page.getByRole('heading', { level: 1, name: 'Sourcing' })).toBeVisible();
+  await expect(hiring).toHaveAttribute('aria-current', 'true');
+  await expect(pages('Today')).toHaveCount(0);
+  await expect(pages('Hiring').getByRole('link')).toHaveText(['Sourcing', 'Private applications', 'Interviews']);
+  await expect(pages('Hiring').locator('.frame-link svg'), 'each page has its icon').toHaveCount(3);
+  await pages('Hiring').getByRole('link', { name: 'Interviews' }).click();
+  await expect(page.getByRole('heading', { level: 1, name: 'Interviews' })).toBeVisible();
+  await expect(pages('Hiring').getByRole('link', { name: 'Interviews' })).toHaveAttribute('aria-current', 'page');
+
+  // The mini menu is in the corner, and the wall shows around every box.
+  const [first, second, main] = await Promise.all(['.frame-mini', '.frame-pages', 'main'].map((q) => page.locator(q).boundingBox()));
+  expect(first.x).toBe(first.y);
+  expect(second.x - first.x - first.width).toBeCloseTo(first.x, 0);
+  expect(main.x - second.x - second.width).toBeCloseTo(first.x, 0);
+});
+
+test('the cream wall has its paper grain on the front page, at sign-in and in the app', async ({ page }) => {
+  const wall = async (path, selector) => {
+    await page.goto(path);
+    await expect(page.locator(selector)).toHaveCSS('background-image', /cream-wall/);
+  };
+  const picture = page.waitForResponse(/cream-wall.*\.webp/);
+  await wall('/', '.landing');
+  expect((await picture).ok()).toBe(true);
+  await wall('/login', '.account');
+  await signIn(page, FRAME);
+  await wall('/dashboard', '.frame');
 });
 
 test('on a phone, four tabs and "More" reach every page', async ({ page }) => {
@@ -131,9 +158,10 @@ test('a slow server shows the page shape, never zeros; a failing one says so', a
   await expect(main).not.toContainText('No meetings yet');
 
   // The menu works meanwhile, and pages without meetings do not wait.
-  await page.getByRole('button', { name: 'Settings' }).click();
+  await page.getByRole('link', { name: 'Settings', exact: true }).click();
   await page.getByRole('link', { name: 'Appearance' }).click();
   await expect(main.locator('.ui-card').first()).toBeVisible();
+  await page.goBack(); // Settings opens at Profile
   await page.goBack();
 
   answer = 'fail';

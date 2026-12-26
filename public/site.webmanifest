@@ -2,7 +2,7 @@
   "name": "LedgerAI",
   "short_name": "LedgerAI",
   "icons": [{ "src": "/logo.webp", "sizes": "256x256", "type": "image/webp" }],
-  "theme_color": "#F2E8D5",
-  "background_color": "#F2E8D5",
+  "theme_color": "#F3ECDE",
+  "background_color": "#F3ECDE",
   "display": "standalone"
 }

@@ -13,6 +13,7 @@ Research, audit and plan for redesigning every page, inspired by award-winning s
 | [05 Implementation plan](./05-implementation-plan.md) | In what order is it built? |
 | [06 Testing](./06-testing-and-verification.md) | How do we prove that each page works? With the live checklist |
 | [07 Scorecard](./07-scorecard.md) | How good is each feature, what is weak, and what comes next? |
+| [08 Menus and texture](./08-menus-and-texture.md) | Why are there two menus again, and which paper texture fits? |
 | [Case study](./case-study.md) | What was the problem, what was decided, and what came out? One page |
 
 ## Phases

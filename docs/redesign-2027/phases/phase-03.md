@@ -59,6 +59,8 @@ Screenshots: [Projects before and after](../screenshots/phase-03-before-after.we
 | `Frame.jsx`, `Sidebar.jsx`, `PhoneMenu.jsx`, `SearchDialog.jsx` | The menu, the tabs and search |
 | `DashboardPage.jsx` | Which component each page shows |
 
+**Changed on 26 December:** the owner wanted the two menus back, without the folding groups and the search box in the menu. See [menus and texture](../08-menus-and-texture.md).
+
 **Menu.** Seven groups; one is open at a time. All addresses are unchanged. Some pages have clearer names, the same in the menu and as the page title: Command Center is "Time overview", Meet is "Interviews", Template Analytics is "Form analytics", and Schedule is "Scheduled emails". The old names still work in search.
 
 **Phone.** Below 1024 px: a top bar with alerts and search, the tabs Today, Time, Hiring and Email, and "More" for Forms, Insights and Settings.

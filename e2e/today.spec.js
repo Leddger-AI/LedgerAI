@@ -156,14 +156,14 @@ test('the sign-in page and the page for a code wake the server', async ({ page }
 
 test('server status is for the admin only', async ({ page, browser }) => {
   await signIn(page, PAGES);
-  const menu = page.getByRole('navigation', { name: 'Main', exact: true });
-  await menu.getByRole('button', { name: 'Settings' }).click();
-  await menu.getByRole('link', { name: 'Server status' }).click();
+  const settings = (one) => one.getByRole('navigation', { name: 'Main', exact: true }).getByRole('link', { name: 'Settings' });
+  await settings(page).click();
+  await page.getByRole('navigation', { name: 'Pages in Settings' }).getByRole('link', { name: 'Server status' }).click();
   await expect(page.getByRole('table', { name: 'Requests per part of the server' }).getByRole('row')).toHaveCount(7);
 
   const other = await (await browser.newContext()).newPage();
   await signIn(other, OTHER);
-  await other.getByRole('button', { name: 'Settings' }).click();
+  await settings(other).click();
   await expect(other.getByRole('link', { name: 'Security' })).toBeVisible();
   await expect(other.getByRole('link', { name: 'Server status' })).toHaveCount(0);
   await other.goto('/dashboard/settings/server');

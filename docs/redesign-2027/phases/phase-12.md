@@ -56,6 +56,8 @@ The usual measure, "largest contentful paint", says 3.2 s today. It counts the o
 
 **What goes:** the opening animation, the four tours, the wall where visitors add their GitHub name (nobody is on it), the Welcome page, the paper texture, and the videos in `public/`. `/welcome` leads to `/`, and `/security` to the part about private applications.
 
+**Changed on 26 December:** the paper texture is back, now on every public page and in the app. See [menus and texture](../08-menus-and-texture.md).
+
 **Two things people do not see:** the page is made when the site is built, so the text is there before any script. And it wakes the server, which sleeps when nobody uses it, so that signing in does not wait as long.
 
 ### Each claim and where it works
