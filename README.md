@@ -4,7 +4,7 @@
 
 [Live site](https://leddger-ai.netlify.app) · [Case study](docs/redesign-2027/case-study.md) · [Documentation](docs/README.md)
 
-![The time overview of LedgerAI with example data](public/landing/time.webp)
+![The front page of LedgerAI: a black notebook beside the headline](public/landing/share.jpg)
 
 ## What it does
 

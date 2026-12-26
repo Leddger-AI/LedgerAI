@@ -2,7 +2,7 @@
 
 **Goal:** A visitor sees the main features happen, in a page that could belong to no other product.
 
-**Status:** plan of 26 December 2026. Nothing is built; the owner decides first.
+**Status:** built on 26 December 2026 after the owner had seen the plan. Not published yet.
 
 ## Why the present page is not enough
 
@@ -16,6 +16,14 @@ The owner found it plain, without movement, and "like a copy of ZYNC", their oth
 - No pictures of the app after signing in
 - Unique, not like ZYNC
 - The colours stay exactly as they are
+
+## What the owner decided after seeing the plan
+
+- The notebook must not look like the background. It has a **black cloth cover, orange page edges and smooth white pages**; only the wall has the paper grain.
+- "Even we can't read it" is shown as it happens: the visitor's own message is locked, arrives at us, is opened by us and stays unreadable.
+- One more scene that is unlike the others: the **hourglass**.
+- "Built by us" shows five people in one row, all the same size, each with a role. The founder comes first, without being set apart.
+- That LedgerAI is free and its code is public is said on the first screen too.
 
 ## References
 
@@ -36,50 +44,43 @@ Not seen: the owner's Brave bookmarks (they are only on the owner's computer), A
 
 How such a page is made: [Clipo's own description](https://tympanus.net/codrops/2026/12/23/clipo/). Its first scene weighs 63 KB because the browser builds the shapes from a short recipe, and one drawing area serves all scenes. We take ideas from these pages, never their pictures, texts or code.
 
-## The idea: the ledger that writes itself
+## What is on the page
 
-LedgerAI is named after an account book. So the page is one: a real book on the cream wall. It opens as you scroll. Meetings, applications and emails are loose slips of paper that fly in and become lines.
+![Storyboard with six scenes, from before the building](../screenshots/phase-15-storyboard.webp)
 
-![Storyboard with six scenes](../screenshots/phase-15-storyboard.webp)
+The storyboard is the first sketch. The notebook became black after it, and the hourglass was added.
 
-| Scene | What moves | What the visitor can do | True to the product |
-|:--|:--|:--|:--|
-| 1. The ledger opens | The book turns and opens; slips fly in | Scroll | |
-| 2. Time adds itself up | People land on the line, the sum counts up | Change the number of people | Length × attendees |
-| 3. Meetings find their project | A slip floats to its tab | Press "That's right" | Attribution queue |
-| 4. A form becomes a colleague | Answers fold into a card that moves to Hired | Scroll | Forms and Sourcing |
-| 5. One letter becomes many | Names change, a stamp sets the time, letters fly off | Type a name | Emails, planned emails |
-| 6. Sealed with wax | Words turn into cipher and go into an envelope | Type a sentence | The real encryption code |
-| End | The book closes, "Start with this week's meetings." | Start free | |
+| Scene | What moves | What the visitor can do | True to the product | File |
+|:--|:--|:--|:--|:--|
+| 1. The ledger opens | A 3D notebook flies in, opens and turns its pages; four slips become lines in it | Scroll, move the mouse | | `Opening.jsx`, `book3d.js` |
+| 2. Six hours | People jump into the meeting, the sum counts up | Change the number of people | Length × attendees | `Notebook.jsx` |
+| 3. You decide | A meeting asks for its project and flies there | Press "Accept" | Attribution queue, same word on the button | `Notebook.jsx` |
+| 4. Hired | A form is filled in; the candidate moves from New to Hired | Press any step | Forms and the five steps of `src/app/hiring.js` | `Notebook.jsx` |
+| 5. Made personal | One letter becomes three, each gets its name and a stamp and leaves as a paper plane | Type a name | `{{name}}` fields, planned emails | `Letters.jsx` |
+| 6. The hourglass | 60 grains, one for each hour of a budget, fall and pile up; a bell rings at 80% | Add meetings, start a new month (the glass turns over) | The warning at 80% of a monthly budget (`server/utils/budgetAlerts.js`) | `Hourglass.jsx`, `sand.js` |
+| 7. Private | A message is locked, sealed, opened by us and opened by the recruiter | Write a message, press any step | The same code that locks real applications (`src/utils/portalCrypto.js`) | `Sealed.jsx` |
 
-Names and numbers in the scenes are examples, and the page says so.
+On a large screen the notebook of scenes 2 to 4 stays in its place and its pages turn while you scroll. On a phone it has one page, and the scenes follow each other. Names and numbers are examples, and the page says so.
 
 ## How it is built
 
-1. **Trial:** only scene 1, on a free preview address. The owner decides on it before anything else is made.
-2. Scenes 2 and 3
-3. Scenes 4 and 5
-4. Scene 6, the end, the phone version
-5. Tests, measurements, then one publication together with the menus and the texture (each publication costs credits)
-
-- three.js only for the book and loaded after the headline is there; the paper slips and pages are ordinary HTML with 3D transforms, so text stays sharp and readable for screen readers.
-- Phones get the same story with lighter movement.
-- People who ask their device for less motion see each scene finished and still.
-- Movement that starts by itself and lasts longer than five seconds can be paused ([W3C, pause, stop, hide](https://www.w3.org/WAI/WCAG22/Understanding/pause-stop-hide.html)).
+- **three.js draws only the first scene.** Its 133 KB are fetched after the words are on the screen. Everything else is HTML and CSS with 3D transforms, so the text stays sharp, selectable and readable for screen readers.
+- **No picture or model of the book is downloaded.** The browser calculates the bent pages and draws what is written on them, with the colours of `src/styles/tokens.css`.
+- **The front page is now a file of its own** (`src/landing/front.js`). Other pages no longer load it: the code every page needs went from 129 to 125 KB.
+- **The sand is real physics**: 60 round grains that push each other (`sand.js`). The computer stops calculating when they lie still.
+- **One button stops everything that moves by itself** ([W3C, pause, stop, hide](https://www.w3.org/WAI/WCAG22/Understanding/pause-stop-hide.html)).
+- **Less motion**, chosen on the device or in LedgerAI: every scene is finished and still, and three.js is not loaded. A picture shows the notebook. The same picture appears where 3D does not work.
+- Everybody's GitHub picture is kept in `public/landing/people`, so visitors do not have to ask GitHub for it.
 
 ## Done when
 
-- [ ] No picture of the app on the page
-- [ ] Every scene shows something LedgerAI really does
-- [ ] The headline can be read within 2.5 s on a slow phone, as now
-- [ ] Scrolling stays smooth on a middle-class phone
-- [ ] Works with the keyboard, with less motion, and without 3D
-- [ ] Colours only from `src/styles/tokens.css`, unchanged
-
-## Watch out for
-
-- The size of three.js must be measured in the trial. If it is too heavy, the book is made with CSS alone; the storyboard already is.
-- A real page that bends is the hardest part. The [three.js forum](https://discourse.threejs.org/t/another-page-flip-library-with-pages-that-bend-and-roll/95978) shows a working way.
+- [x] No picture of the app on the page
+- [x] Every scene shows something LedgerAI really does
+- [x] The headline can be read within 2.5 s on a slow phone (`e2e/speed.spec.js`)
+- [ ] Scrolling is smooth on a real phone (only a person with a phone can judge this)
+- [x] Works with the keyboard, with less motion and without 3D (`e2e/landing.spec.js`)
+- [x] Colours only from `src/styles/tokens.css`, unchanged
+- [ ] The owner has confirmed the names and roles of the last two people
 
 ---
 [Back to the plan index](../README.md)

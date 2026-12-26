@@ -3,7 +3,7 @@ import { Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import Frame from './app/Frame.jsx';
 import useLedgerData from './app/useLedgerData.js';
 import useSession from './app/useSession.js';
-import LandingPage from './landing/LandingPage.jsx';
+import { front } from './landing/front.js';
 import ToastHost from './ui/ToastHost.jsx';
 import SignIn from './account/SignIn.jsx';
 import { useAppliedAppearance } from './utils/appearance.js';
@@ -31,7 +31,7 @@ export default function App() {
   const signedIn = user && authReady;
   // index.html hides the front page from people who are about to leave it for the dashboard.
   useEffect(() => { if (authReady && !user) delete document.documentElement.dataset.opening; }, [authReady, user]);
-  const landing = <LandingPage problem={apiError} onClearProblem={session.clearError} />;
+  const landing = <front.Page problem={apiError} onClearProblem={session.clearError} />;
   const applying = signedIn && pathname === '/dashboard' && applyWaiting();
 
   return (

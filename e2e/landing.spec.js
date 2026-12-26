@@ -1,11 +1,12 @@
 // The front page: there before any script, true, light, and never in the way of somebody who is signed in.
 import { test, expect } from '@playwright/test';
 import { signIn, unreadable, watchProblems, API_URL, OTHER } from './helpers.js';
+import { GRAINS, HALF, R, createSand, width } from '../src/landing/sand.js';
 
 const HEADLINE = 'One ledger for your team’s time and hiring.';
-const TITLES = [HEADLINE, 'A one-hour meeting with six people takes six hours.', 'Know where the hours go.', 'Follow every candidate.',
-  'Write once. Send to each by name.', 'Private applications. Not even we can read them.', 'Read every line.', 'Start with this week’s meetings.'];
-const titles = (page) => page.locator('h1, h2').allInnerTexts();
+const TITLES = [HEADLINE, 'A one-hour meeting with six people takes six hours.', 'It suggests the project. You decide.', 'From first form to hired.',
+  'One message, made personal.', 'Hear the bell before the hours run out.', 'Private applications. Not even we can read them.', 'Built by us.', 'Start with this week’s meetings.'];
+const titles = (page) => page.locator('h1, h2').allTextContents();
 
 /** Notes in the page itself whether the front page was ever visible. */
 const watchFrontPage = (page) => page.addInitScript(() => {
@@ -20,11 +21,11 @@ const watchFrontPage = (page) => page.addInitScript(() => {
 
 test.describe('without scripts', () => {
   test.use({ javaScriptEnabled: false });
-  test('every title and the first picture are there', async ({ page }) => {
+  test('every title and a picture of the notebook are there', async ({ page }) => {
     await page.goto('/');
     expect(await titles(page)).toEqual(TITLES);
     await expect(page.locator('h1')).toBeVisible();
-    await expect(page.getByRole('img', { name: /^The Time overview/ })).toBeVisible();
+    await expect(page.getByRole('img', { name: /^A black notebook/ })).toBeVisible();
     await expect(page.getByRole('link', { name: 'Start free' }).first()).toHaveAttribute('href', '/login?new');
   });
 });
@@ -85,44 +86,136 @@ test('old addresses still lead somewhere', async ({ page }) => {
   await expect(page.getByRole('heading', { name: /^Private applications/ })).toBeInViewport();
 });
 
-test('what is typed is scrambled with the real encryption and goes nowhere', async ({ page }) => {
+/** Scrolls slowly enough for the page to follow, like a person. */
+const scrollTo = (page, windows) => page.evaluate((y) => window.scrollTo(0, y * window.innerHeight), windows);
+
+test('a private message is locked with the real encryption, we cannot read it, and the recruiter can', async ({ page }) => {
   const sent = [];
   await page.goto('/');
   page.on('request', (r) => { if (r.method() !== 'GET') sent.push(r.url()); });
-  const box = page.getByLabel('On the candidate’s device');
+  const box = page.getByLabel('Your message');
   await box.scrollIntoViewIfNeeded();
-  const server = page.locator('.landing-sealed p');
-  await expect(server).toHaveText(/^[A-Za-z0-9+/]{100,}=*$/);
-  const before = await server.innerText();
-  await box.fill('Hello');
-  await expect(server).not.toHaveText(before);
-  await expect(server).toHaveText(/^[A-Za-z0-9+/]{20,60}=*$/); // as long as the text is
-  expect(atob(await server.innerText())).not.toContain('Hello');
+  const letter = page.locator('.landing-secret p');
+  const step = (name) => page.getByRole('button', { name });
+  await expect(step('We open it')).toBeEnabled();
+  await box.fill('Hello from Ada');
+  await expect(letter).toHaveText('Hello from Ada');
+  await step('We open it').click();
+  await expect(letter).toHaveText(/^[A-Za-z0-9+/]{40,100}=*$/); // as long as the message is
+  await expect(async () => expect(atob(await letter.innerText())).not.toContain('Hello')).toPass(); // once all signs have changed
+  await expect(page.getByText('We opened it. We still can’t read it.')).toBeVisible();
+  await step('The recruiter opens it').click();
+  await expect(letter).toHaveText('Hello from Ada');
   expect(sent).toEqual([]);
 });
 
-test('the pictures are light and all arrive', async ({ browser }) => {
-  for (const viewport of [{ width: 1280, height: 800 }, { width: 390, height: 844 }]) {
-    const page = await browser.newPage({ viewport });
-    let bytes = 0;
-    page.on('response', async (r) => { if (r.request().resourceType() === 'image') bytes += Number(r.headers()['content-length'] || (await r.body()).length); });
+test('the pages of the notebook turn while scrolling, and what is on them works', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.goto('/');
+  const top = await page.locator('.landing-note').evaluate((el) => el.offsetTop / window.innerHeight);
+  await scrollTo(page, top + 0.2);
+  await page.getByRole('slider', { name: /People in the meeting/ }).fill('10');
+  await expect(page.locator('.landing-rows tfoot td')).toHaveText('19 h'); // 3 + 6 + 10
+  await expect(page.locator('.landing-page-right').nth(2)).toHaveCSS('opacity', '0');
+
+  await scrollTo(page, top + 1.6);
+  await expect(page.locator('.landing-page-right').nth(0)).toHaveCSS('opacity', '0'); // turned
+  await page.getByRole('button', { name: 'Accept' }).click();
+  await expect(page.locator('.landing-projects li').first()).toHaveText('Shop27 h');
+
+  await scrollTo(page, top + 2.9);
+  await page.getByRole('button', { name: 'Hired', exact: true }).click();
+  await expect(page.locator('.landing-hired')).toBeVisible();
+
+  // With the keyboard: going back to the slider turns the pages back.
+  await page.getByRole('slider').focus();
+  await expect(page.locator('.landing-page-right').nth(0)).toHaveCSS('opacity', '1');
+  await expect(page.getByRole('slider')).toBeInViewport();
+});
+
+test('the hourglass counts the hours, rings at 80% and starts again', async ({ page }) => {
+  await page.goto('/');
+  await page.locator('.landing-sand').scrollIntoViewIfNeeded();
+  const used = page.locator('.landing-used');
+  const add = page.getByRole('button', { name: 'Add a meeting' });
+  await add.click();
+  for (let i = 0; i < 10 && !/^(5\d|60) /.test(await used.innerText()); i += 1) await add.click();
+  await expect(page.getByText(/^(More than 80% is used|The budget is used up)/)).toBeVisible();
+  while (await add.isVisible()) await add.click();
+  await expect(used).toHaveText('60 of 60 hours used');
+  await page.getByRole('button', { name: 'Start a new month' }).click();
+  await expect(used).toHaveText('0 of 60 hours used');
+});
+
+test('every grain of sand stays in the glass and as many fall as hours are used', () => {
+  const sand = createSand();
+  const run = (steps, turn) => { for (let i = 0; i < steps; i += 1) sand.move(turn); };
+  const below = () => sand.grains.filter((g) => g.y > 0).length;
+  const inside = () => sand.grains.every((g) => Math.abs(g.y) <= HALF - R + 0.01 && Math.abs(g.x) <= width(g.y) + 1);
+  run(300);
+  expect(below()).toBe(0);
+  sand.pour(28); run(800);
+  expect(below()).toBe(28);
+  expect(inside()).toBe(true);
+  sand.pour(32); run(900);
+  expect(below()).toBe(GRAINS);
+  for (let turn = 0; turn < Math.PI; turn += 0.02) sand.move(turn);
+  sand.turned(); run(300);
+  expect(below()).toBe(0);
+  expect(inside()).toBe(true);
+});
+
+test('everything that moves by itself can be stopped', async ({ page }) => {
+  await page.goto('/');
+  await page.locator('.landing-letters').scrollIntoViewIfNeeded();
+  const desk = page.locator('.landing-desk');
+  await expect(desk).toHaveAttribute('data-step', '1');
+  await page.getByRole('button', { name: 'Pause the moving pictures' }).click();
+  const step = await desk.getAttribute('data-step');
+  await page.waitForTimeout(3_500); // longer than any of its steps
+  await expect(desk).toHaveAttribute('data-step', step);
+  await page.getByRole('button', { name: 'Play the moving pictures' }).click();
+  await expect(desk).not.toHaveAttribute('data-step', step);
+});
+
+test.describe('with less motion', () => {
+  test.use({ contextOptions: { reducedMotion: 'reduce' } });
+  test('every scene is finished and still, and no 3D is loaded', async ({ page }) => {
+    const code = [];
+    page.on('request', (r) => { if (/book3d/.test(r.url())) code.push(r.url()); });
     await page.goto('/');
-    const pictures = page.locator('.landing-shot img');
-    await expect(pictures).toHaveCount(4);
-    for (const picture of await pictures.all()) {
-      await picture.scrollIntoViewIfNeeded();
-      await expect.poll(() => picture.evaluate((img) => img.naturalWidth)).toBeGreaterThan(600);
-      // The place kept for it has the right shape, so nothing jumps when it arrives.
-      expect(await picture.evaluate((img) => {
-        const kept = (matchMedia('(max-width: 800px)').matches && img.parentElement.querySelector('source')) || img;
-        return Math.abs(img.naturalWidth / img.naturalHeight - kept.getAttribute('width') / kept.getAttribute('height'));
-      })).toBeLessThan(0.01);
-      expect((await picture.getAttribute('alt')).length).toBeGreaterThan(20);
-    }
-    expect(bytes).toBeGreaterThan(50_000);
-    expect(bytes).toBeLessThan(300_000);
-    await page.close();
-  }
+    await expect(page.getByRole('img', { name: /^A black notebook/ })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Pause the moving pictures' })).toBeHidden();
+    await page.locator('.landing-letters').scrollIntoViewIfNeeded();
+    await expect(page.locator('.landing-letter').first()).toContainText('Hello Noor');
+    await expect(page.locator('.landing-rows tfoot td')).toHaveText('15 h');
+    await expect(page.locator('.landing-hired')).toBeVisible();
+    await page.waitForTimeout(1_500);
+    await expect(page.locator('.landing-desk')).toHaveAttribute('data-step', 'rest');
+    expect(code).toEqual([]);
+  });
+});
+
+test('the 3D notebook comes after the words, and a picture takes its place without 3D', async ({ page }) => {
+  await page.goto('/');
+  await expect(page.locator('.landing-open')).toHaveAttribute('data-alive', 'true');
+  await expect(page.getByRole('img', { name: /^A black notebook/ })).toBeHidden();
+  await page.addInitScript(() => { const real = HTMLCanvasElement.prototype.getContext; HTMLCanvasElement.prototype.getContext = function get(kind, ...rest) { return /webgl/.test(kind) ? null : real.call(this, kind, ...rest); }; });
+  await page.goto('/privacy'); // a new page, so that the script above runs
+  await page.goto('/');
+  await expect(page.getByRole('img', { name: /^A black notebook/ })).toBeVisible();
+});
+
+test('the people who built it are there, and all pictures are light', async ({ page }) => {
+  let bytes = 0;
+  page.on('response', async (r) => { if (r.request().resourceType() === 'image') bytes += Number(r.headers()['content-length'] || (await r.body()).length); });
+  await page.goto('/');
+  const faces = page.locator('.landing-faces img');
+  await faces.first().scrollIntoViewIfNeeded();
+  await expect(faces).toHaveCount(5);
+  for (const face of await faces.all()) await expect.poll(() => face.evaluate((img) => img.naturalWidth)).toBe(200);
+  expect(bytes).toBeGreaterThan(10_000);
+  expect(bytes).toBeLessThan(200_000);
 });
 
 test('a link to it has a preview, and a form does not borrow it', async ({ page }) => {

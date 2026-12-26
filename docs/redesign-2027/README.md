@@ -33,4 +33,4 @@ Research, audit and plan for redesigning every page, inspired by award-winning s
 - [Phase 12: Landing page](./phases/phase-12.md) - A visitor understands the product in five seconds and sees the real thing.
 - [Phase 13: Motion, speed and accessibility](./phases/phase-13.md) - Finish the details everywhere.
 - [Phase 14: Real accounts and launch](./phases/phase-14.md) - Prove it with real services, then show it.
-- [Phase 15: A front page that shows LedgerAI at work](./phases/phase-15.md) - Plan only: a 3D ledger book whose pages play the main features. Waiting for the owner.
+- [Phase 15: A front page that shows LedgerAI at work](./phases/phase-15.md) - A black 3D notebook, letters, an hourglass and a sealed envelope act out the main features.

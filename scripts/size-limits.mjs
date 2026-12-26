@@ -6,7 +6,7 @@ import { gzipSync } from 'node:zlib';
 
 const START = 130; // what every address needs before its page
 const PAGE = 32; // a page on top of that
-const PAGES = { 'src/pages/RosterPage.jsx': 620, 'src/pages/EmailPage.jsx': 45, 'src/pages/FormBuilderPage.jsx': 45 }; // the spreadsheet; the text editor's cleaner; drag and drop
+const PAGES = { 'src/pages/RosterPage.jsx': 620, 'src/pages/EmailPage.jsx': 45, 'src/pages/FormBuilderPage.jsx': 45, 'src/landing/book3d.js': 160 }; // the spreadsheet; the text editor's cleaner; drag and drop; three.js, after the words are there
 
 export default function sizeLimits() {
   return {
@@ -27,7 +27,7 @@ export default function sizeLimits() {
       const start = withImports(entry);
       const sizes = [['start', sum(start), START]];
       for (const chunk of files) {
-        const page = chunk.facadeModuleId?.replaceAll('\\', '/').match(/src\/(?:pages\/.*|\w+View\.jsx|account\/.*|forms\/.*\.jsx)$/)?.[0];
+        const page = chunk.facadeModuleId?.replaceAll('\\', '/').match(/src\/(?:pages\/.*|\w+View\.jsx|account\/.*|forms\/.*\.jsx|landing\/.*)$/)?.[0];
         if (chunk.isDynamicEntry && page) sizes.push([page, sum([...withImports(chunk)].filter((name) => !start.has(name))), PAGES[page] || PAGE]);
       }
       if (process.env.SIZES) console.log(sizes.sort((a, b) => b[1] - a[1]).map(([name, kb, limit]) => `${String(kb).padStart(5)} of ${limit} KB  ${name}`).join('\n'));
