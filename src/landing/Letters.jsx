@@ -2,9 +2,9 @@ import { useRef, useState } from 'react';
 import useStory, { useSeen } from './useStory.js';
 
 const GUESTS = [['Noor', 'Tuesday'], ['Ada', 'Monday'], ['Leo', 'Friday']];
-const BEATS = [1800, 1300, 2600, 1500, 2600]; // one letter, three, each with a name, the stamp, away
+const BEATS = [1000, 900, 1900, 1000, 1950, 2200]; // one letter, three, each with a name, the stamp, away, and home
 
-/** One letter becomes three, each gets its name, and they fly off as paper planes. */
+/** One letter becomes three, each gets its name, and they fly as paper planes into LedgerAI, where all of it is kept. */
 export default function Letters() {
   const place = useRef(null);
   const { step, go } = useStory(BEATS, useSeen(place));
@@ -33,9 +33,15 @@ export default function Letters() {
                 <i /><i />
                 <span className="landing-stamp" aria-hidden="true">Mon<br />9:00</span>
               </div>
-              <svg className="landing-plane" viewBox="0 0 120 80" aria-hidden="true"><path className="landing-plane-far" d="M118 4 40 50 52 76z" /><path d="M118 4 2 34l38 16z" /><path className="landing-plane-near" d="M118 4 40 50l12 26 8-18 26 12z" /></svg>
             </div>
           ))}
+          <div className="landing-home" aria-hidden="true">
+            <img src="/logo.webp" alt="" width="112" height="112" />
+            <span>Sent, and kept in one place.</span>
+          </div>
+          <div className="landing-sky" aria-hidden="true">
+            {GUESTS.map(([guest], i) => <svg key={guest} className="landing-plane" style={{ '--i': i - 1 }} viewBox="0 0 120 80"><path className="landing-plane-far" d="M118 4 40 50 52 76z" /><path d="M118 4 2 34l38 16z" /><path className="landing-plane-near" d="M118 4 40 50l12 26 8-18 26 12z" /></svg>)}
+          </div>
         </div>
       </div>
     </section>

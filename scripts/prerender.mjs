@@ -96,8 +96,9 @@ export default function prerender() {
       });
       try {
         const { head, body } = await server.ssrLoadModule('/src/landing/prerender.jsx');
+        const { default: intro } = await server.ssrLoadModule('/src/landing/intro.js');
         const html = await body();
-        const page = shell.replace('</head>', () => `${head(SITE, fonts, own.front)}\n  </head>`).replace(EMPTY, () => `<div id="root">${html}</div>`);
+        const page = shell.replace('</head>', () => `${head(SITE, fonts, own.front)}\n  </head>`).replace(EMPTY, () => `${intro}<div id="root">${html}</div>`);
         const app = shell.replace('</head>', () => `  ${own.early}\n  </head>`);
         writeFileSync(inDist('app.html'), app);
         writeFileSync(inDist('404.html'), app);
