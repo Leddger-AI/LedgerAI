@@ -3,7 +3,7 @@ import { Link, useLocation, useNavigationType } from 'react-router-dom';
 import { wakeServer } from '../utils/server.js';
 import Hourglass from './Hourglass.jsx';
 import Letters from './Letters.jsx';
-import Notebook from './Notebook.jsx';
+import Tablet from './Tablet.jsx';
 import keepPlace from './keepPlace.js';
 import Opening from './Opening.jsx';
 import Pause from './Pause.jsx';
@@ -59,12 +59,17 @@ export default function LandingPage({ problem, onClearProblem }) {
       )}
       <main>
         <Opening>
-          <h1>One ledger for your team’s <em>time</em> and hiring.</h1>
+          {/* Three lines, from the left over the middle to the right, that sink into each other. */}
+          <h1 className="landing-title">
+            <span><i data-font="serif">One</i> <b>ledger</b></span>{' '}
+            <span><i data-font="hand">for your</i> <i data-font="plain">team’s</i></span>{' '}
+            <span><em data-font="serif">time</em> <i data-font="hand">and</i> <b>hiring.</b></span>
+          </h1>
           <p className="landing-lead">LedgerAI adds up what your meetings really take, follows every candidate from first form to hired, and sends the emails in between.</p>
           <div className="landing-actions"><Start /><a className="landing-link" href={CODE}>Read the code</a></div>
           <p className="landing-free">Free to use. The code is public.</p>
         </Opening>
-        <Notebook />
+        <Tablet />
         <Letters />
         <Hourglass />
         <Sealed />

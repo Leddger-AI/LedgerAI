@@ -28,6 +28,26 @@ const SLIPS = [
   { title: 'Hello Noor,', text: 'would Tuesday suit you?', row: ['Email to Noor', 'Sent'], from: [-0.5, -1.75, 1.0], turn: [-0.2, 0.4, -0.14] },
 ];
 
+// One page for each working day, so no two pages that go by are the same. The last one fills with the slips.
+const DAYS = [
+  ['Friday', '27 November', [['Sprint review', '8 h'], ['Interview with Mara', '3 h'], ['Form: working student', 'Open']]],
+  ['Monday', '30 November', [['Monthly planning', '4 h'], ['Paul Stein, developer', 'New'], ['Support handover', '2 h'], ['Email to 12 people', 'Sent']]],
+  ['Tuesday', '1 December', [['Roadmap', '6 h'], ['Login bug', '2 h'], ['Offer to Mara Lind', 'Sent']]],
+  ['Wednesday', '2 December', [['Customer call', '3 h'], ['Checkout design', '5 h'], ['Paul Stein', 'Interview'], ['Release notes', '1 h']]],
+  ['Thursday', '3 December', [['Weekly planning', '6 h'], ['Mara Lind', 'Hired'], ['Retrospective', '4 h']]],
+  ['Friday', '4 December', [['Interview with Paul', '3 h'], ['App demo', '7 h']]],
+  ['Monday', '7 December', [['Onboarding Mara', '2 h'], ['Email to 8 people', 'Sent'], ['Security check', '4 h'], ['Shop search', '3 h']]],
+  ['Tuesday', '8 December', [['Pricing', '5 h'], ['Leo Brandt, designer', 'New'], ['Support handover', '2 h']]],
+  ['Wednesday', '9 December', [['Form: product designer', 'Open'], ['Customer call', '4 h'], ['Test day', '9 h']]],
+  ['Thursday', '10 December', [['Weekly planning', '6 h'], ['Leo Brandt', 'Interview'], ['Data protection', '2 h'], ['Login page', '3 h']]],
+  ['Friday', '11 December', [['Sprint review', '8 h'], ['Email to Leo', 'Sent'], ['Hiring plan', '3 h']]],
+  ['Monday', '14 December', [['Interview with Leo', '3 h'], ['App release', '5 h'], ['Shop search', '4 h']]],
+  ['Tuesday', '15 December', [['Plan for 2027', '6 h'], ['Noor Aziz, developer', 'New'], ['Support handover', '2 h'], ['Team talk', '5 h']]],
+  ['Wednesday', '16 December', [['Checkout workshop', '6 h'], ['Support handover', '2 h'], ['Roadmap', '4 h']]],
+  ['Thursday', '17 December', SLIPS.map((slip) => slip.row)],
+];
+const LAST = DAYS.length - 1;
+
 /** Where a page runs, from the middle of the book outwards: STEPS + 1 points [x, z]. */
 function curve(root, angle) {
   const step = WIDE / STEPS;
@@ -86,6 +106,7 @@ export async function createBook(canvas) {
   renderer.shadowMap.type = PCFShadowMap;
   const scene = new Scene();
   const camera = new PerspectiveCamera(28, 1, 0.1, 60);
+  let narrow = false;
   const drop = []; // everything that has to be thrown away at the end
   const keep = (thing) => { drop.push(thing); return thing; };
 
@@ -106,9 +127,12 @@ export async function createBook(canvas) {
   };
 
   // Pages: smooth white paper with lines, not the cream wall behind the book.
-  const ruled = (pen, w, h, title, rows, total) => {
+  const ruled = (pen, w, h, [title, date, all], shown = all.length) => {
+    const rows = all.slice(0, shown);
+    const total = shown === all.length && `${all.reduce((sum, [, value]) => sum + (parseInt(value, 10) || 0), 0)} h`;
     pen.fillStyle = paper; pen.fillRect(0, 0, w, h);
     pen.fillStyle = ink; pen.font = display(44); pen.fillText(title, 70, 118);
+    pen.fillStyle = quiet; pen.font = body(31); pen.textAlign = 'right'; pen.fillText(date, w - 74, 116); pen.textAlign = 'left';
     pen.fillStyle = bright; pen.fillRect(70, 146, 70, 6);
     pen.lineWidth = 2; pen.strokeStyle = line;
     for (let y = 250; y < h - 60; y += 84) { pen.beginPath(); pen.moveTo(70, y); pen.lineTo(w - 70, y); pen.stroke(); }
@@ -125,11 +149,16 @@ export async function createBook(canvas) {
     }
   };
   const PAGE = [768, 1044];
-  const before = [['Checkout workshop', '6 h'], ['Support handover', '2 h'], ['Roadmap', '4 h']];
-  const left = picture(...PAGE, (pen, w, h) => ruled(pen, w, h, 'Wednesday', before, '12 h'));
-  const right = picture(...PAGE, (pen, w, h) => ruled(pen, w, h, 'Tuesday', before.slice(1), null));
-  const second = picture(...PAGE, (pen, w, h) => ruled(pen, w, h, 'Wednesday', before, '12 h'));
-  const last = picture(...PAGE, (pen, w, h, n = 0) => ruled(pen, w, h, 'Thursday', SLIPS.slice(0, n).map((s) => s.row), n === SLIPS.length ? '9 h' : null));
+  const last = picture(...PAGE, (pen, w, h, n = 0) => ruled(pen, w, h, DAYS[LAST], n));
+  // Drawn when it is first needed. The odd ones are the backs of leaves: they are seen through the mirror of
+  // BackSide, so they are drawn the other way round. Pages that only go by are smaller.
+  const pages = [];
+  const page = (i) => {
+    if (i === LAST) return last;
+    const size = narrow || i === LAST - 1 ? 1 : 0.7;
+    pages[i] ??= picture(PAGE[0] * size, PAGE[1] * size, (pen) => { pen.setTransform(i % 2 ? -size : size, 0, 0, size, i % 2 ? PAGE[0] * size : 0, 0); ruled(pen, ...PAGE, DAYS[i]); });
+    return pages[i];
+  };
 
   const cloth = picture(1024, 1400, (pen, w, h) => {
     pen.fillStyle = ink; pen.fillRect(0, 0, w, h);
@@ -164,15 +193,14 @@ export async function createBook(canvas) {
     it.parts.forEach((p) => { p.frustumCulled = false; });
     return it;
   };
-  const mirrored = left.clone(); mirrored.wrapS = 1000; mirrored.repeat.x = -1; mirrored.needsUpdate = true; keep(mirrored); // 1000: repeat
-  const piles = { right: pile(right), left: pile(mirrored) };
+  const piles = { right: pile(last), left: pile(last) };
   piles.left.look.side = BackSide;
-  const behind = material({ map: mirrored, side: BackSide });
   const leaves = Array.from({ length: LEAVES }, () => {
     const paperSheet = sheet();
-    const front = material({ map: right, side: FrontSide });
+    const front = material({ map: last, side: FrontSide });
+    const behind = material({ map: last, side: BackSide });
     keep(paperSheet.geometry);
-    return { front, bend: paperSheet.bend, parts: [front, behind].map((look) => { const m = new Mesh(paperSheet.geometry, look); m.castShadow = true; m.receiveShadow = true; m.frustumCulled = false; middle.add(m); return m; }) };
+    return { front, behind, bend: paperSheet.bend, parts: [front, behind].map((look) => { const m = new Mesh(paperSheet.geometry, look); m.castShadow = true; m.receiveShadow = true; m.frustumCulled = false; middle.add(m); return m; }) };
   });
 
   // Loose slips of paper: a meeting, an application, an email.
@@ -196,7 +224,6 @@ export async function createBook(canvas) {
   Object.assign(sun.shadow.camera, { left: -5, right: 5, top: 5, bottom: -5, near: 1, far: 20 });
   scene.add(sun);
 
-  let narrow = false;
   let low = false; // a phone on its side
   const size = () => {
     const { clientWidth: w, clientHeight: h } = canvas;
@@ -226,7 +253,7 @@ export async function createBook(canvas) {
     middle.position.z = -THICK / 2;
 
     const each = narrow ? FLIPS.map(([a, b]) => part(progress, a, b)) : leaves.map((_, i) => clamp((turned * (LEAVES * 0.55 + 1) - i * 0.55)));
-    const fronts = narrow ? [right, second] : leaves.map(() => right);
+    const first = LAST - each.length * 2; // each leaf is two days
     const moved = each.reduce((sum, t) => sum + t, 0) / each.length / 2;
     const root = [mix(0, -THICK / 2, open), mix(THICK, 0.03, open)];
     const heights = [mix(THICK, THICK * (1 - moved), open), 0.012 + THICK * moved];
@@ -236,11 +263,12 @@ export async function createBook(canvas) {
     piles.right.bend(curve(root, toRight));
     piles.left.bend(curve(root, toLeft));
     piles.left.parts.forEach((p) => { p.visible = each.some((t) => t >= 1); });
-    piles.right.look.map = [...fronts, last][narrow ? each.filter((t) => t > 0).length : each.at(-1) > 0 ? LEAVES : 0];
+    piles.right.look.map = page(first + each.filter((t) => t > 0).length * 2);
+    piles.left.look.map = page(first + Math.max(1, each.filter((t) => t >= 1).length) * 2 - 1);
     leaves.forEach((leaf, i) => {
       const t = each[i] ?? 0;
       const shown = t > 0 && t < 1;
-      if (shown) leaf.front.map = fronts[i];
+      if (shown) { leaf.front.map = page(first + i * 2); leaf.behind.map = page(first + i * 2 + 1); }
       leaf.parts.forEach((p) => { p.visible = shown; });
       if (shown) leaf.bend(curve(root, (s) => mix(toRight(s), toLeft(s), smooth(clamp(t * 1.5 - 0.5 * (s / WIDE) ** 1.4)))), 0.004);
     });

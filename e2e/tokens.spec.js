@@ -8,13 +8,14 @@ const loadedFonts = (page) => page.evaluate(async () => {
 });
 
 for (const path of ['/', '/login', '/privacy', '/terms']) {
-  test(`${path} loads only our two fonts`, async ({ page }) => {
+  test(`${path} loads only our own fonts`, async ({ page }) => {
     const problems = watchProblems(page);
     await page.goto(path);
     await page.waitForLoadState('networkidle');
     const fonts = await loadedFonts(page);
     expect(fonts).toContain('Inter Variable');
-    expect(fonts.filter((name) => !['Inter Variable', 'Outfit Variable'].includes(name))).toEqual([]);
+    const own = ['Inter Variable', 'Outfit Variable', ...(path === '/' ? ['Headline Hand', 'Headline Poster', 'Headline Serif'] : [])];
+    expect(fonts.filter((name) => !own.includes(name))).toEqual([]);
     expect(problems).toEqual([]);
   });
 }

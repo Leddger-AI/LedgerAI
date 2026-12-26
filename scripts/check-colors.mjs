@@ -24,7 +24,8 @@ for (const file of files('src')) {
   const where = (rule) => lines.flatMap((line, i) => (rule.test(line) ? [`${file}:${i + 1}: ${line.trim().slice(0, 110)}`] : []));
   const colors = where(HEX);
   if (colors.length > (ALLOWED[file] || 0)) problems.push(...colors);
-  problems.push(...where(FONT).filter((line) => !/fontFamily: (f|fontStack)/.test(line)));
+  // The front page's headline has three fonts of its own (src/assets/headline).
+  problems.push(...where(FONT).filter((line) => !/fontFamily: (f|fontStack)|landing\.css:\d+: @font-face \{ font-family: Headline /.test(line)));
 }
 
 if (problems.length) {

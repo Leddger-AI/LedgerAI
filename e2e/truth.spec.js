@@ -77,6 +77,7 @@ test('no landing page text is cut off on a phone', async ({ page }) => {
   await page.waitForLoadState('networkidle');
   await page.evaluate(() => document.fonts.ready);
   const cutOff = await page.locator('h1, h2:not([aria-hidden]), h3, p').evaluateAll((all) => all
+    .filter((el) => !el.closest('.landing-tablet')) // its next screens wait beside it; landing.spec.js looks at each one
     .map((el) => [el.innerText.slice(0, 40), el.getBoundingClientRect()])
     .filter(([text, box]) => text && box.width && (box.left < 0 || box.right > window.innerWidth))
     .map(([text]) => text));

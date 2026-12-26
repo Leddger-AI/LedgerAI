@@ -7,13 +7,17 @@ const MEETINGS = [['Weekly planning', 6], ['Design review', 3], ['Checkout works
 const WARN = 0.8; // like server/utils/budgetAlerts.js
 const W = 340;
 const H = 560;
+const ROOM = 660; // the drawing is a square around the glass, so that no corner is cut off while it turns
+const SIDE = 214; // and it steps back so far that it never reaches the words beside it
+const stepBack = (turn) => Math.min(1, SIDE / ((BELLY + 36) * Math.abs(Math.cos(turn)) + (HALF + 24) * Math.abs(Math.sin(turn))));
 const START = 5; // how many are in before anybody has scrolled here
 
 function paint(pen, sand, turn, colors, grain) {
-  pen.clearRect(0, 0, W, H);
+  pen.clearRect(0, 0, ROOM, ROOM);
   pen.save();
-  pen.translate(W / 2, H / 2);
+  pen.translate(ROOM / 2, ROOM / 2);
   pen.rotate(turn);
+  pen.scale(stepBack(turn), stepBack(turn));
   const outline = () => {
     pen.beginPath();
     for (let y = -HALF; y <= HALF; y += 4) pen.lineTo(width(y) + 4, y);
@@ -68,7 +72,7 @@ export default function Hourglass() {
     const grain = [drawGrain(color('accent-bright'), color('accent'), color('accent-wash')), drawGrain(color('accent'), color('accent'), color('accent-bright'))];
     const pen = canvas.current.getContext('2d');
     const sharp = Math.min(2, window.devicePixelRatio || 1);
-    canvas.current.width = W * sharp; canvas.current.height = H * sharp;
+    canvas.current.width = ROOM * sharp; canvas.current.height = ROOM * sharp;
     pen.scale(sharp, sharp);
     const sand = createSand();
     const it = { sand, turn: 0, turning: false, frame: 0, poured: 0, later: 0 };
@@ -128,7 +132,9 @@ export default function Hourglass() {
             <button className="landing-button" type="button" onClick={() => { setHeld(true); next(); }}>{count === MEETINGS.length ? 'Start a new month' : 'Add a meeting'}</button>
           </div>
         </div>
-        <canvas ref={canvas} className="landing-glass" width={W} height={H} role="img" aria-label="An hourglass with 60 orange grains, one for each hour of the budget." />
+        <div className="landing-glass" style={{ '--wide': W, '--high': H, '--room': ROOM }}>
+          <canvas ref={canvas} width={ROOM} height={ROOM} role="img" aria-label="An hourglass with 60 orange grains, one for each hour of the budget." />
+        </div>
         <div className="landing-budget" data-warned={warned || undefined}>
           <p className="landing-quiet">Shop relaunch, this month</p>
           <p className="landing-used"><b key={used}>{used}</b> of {GRAINS} hours used</p>

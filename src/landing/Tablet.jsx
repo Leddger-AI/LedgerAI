@@ -1,24 +1,35 @@
 import { useEffect, useRef, useState } from 'react';
 import useStory, { useSeen, wantsCalm } from './useStory.js';
 
-// The same as in landing.css: here the notebook stays on the screen and its pages turn.
-// The space on the screen decides, not the kind of device. The same words stand in landing.css.
-// Wide and high enough: the open notebook with two pages.
+// The same as in landing.css: here the tablet stays in place and its screens slide past.
+// The space decides, not the kind of device. The same words stand in landing.css.
+// Wide and high enough: the tablet on its side, with two panes.
 const TURNING = '(orientation: landscape) and (min-width: 1000px) and (min-height: 600px)';
-// Upright, or wide but low: one page at a time, and the paper turns over.
+// Upright, or wide but low: one pane at a time.
 const FLIPPING = '(orientation: portrait) and (min-height: 540px), (orientation: landscape) and (min-height: 300px)';
-// How long a page stays, and how long turning it takes, in window heights. The heights in landing.css follow from these.
+// How long a screen stays, and how long sliding takes, in window heights. The heights in landing.css follow from these.
 const MODES = { turn: { dwell: 0.7, turn: 0.55, count: 3 }, flip: { dwell: 0.55, turn: 0.4, count: 6 } };
 const lengthOf = ({ dwell, turn, count }) => count * dwell + (count - 1) * turn;
 
 const clamp = (x) => Math.min(1, Math.max(0, x));
 const smooth = (x) => x * x * (3 - 2 * x);
 
-function Book({ left, right, over }) {
+const TABS = ['Meetings', 'Projects', 'Hiring'];
+/** The top of the screen: which part of LedgerAI is open. */
+const Bar = ({ tab }) => (
+  <div className="landing-bar" aria-hidden="true">
+    <img src="/logo.webp" alt="" width="30" height="30" />
+    {TABS.map((name, i) => <span key={name} data-on={i === tab || undefined}>{name}</span>)}
+    <svg viewBox="0 0 46 14"><path d="M0 9h3v5H0zM5 6h3v8H5zM10 3h3v11h-3zM15 0h3v14h-3z" /><path d="M25 1h16a3 3 0 0 1 3 3v6a3 3 0 0 1-3 3H25a3 3 0 0 1-3-3V4a3 3 0 0 1 3-3zm0 2a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h16a1 1 0 0 0 1-1V4a1 1 0 0 0-1-1zM25.5 4.5h11v5h-11z" fillRule="evenodd" /></svg>
+  </div>
+);
+
+function Screen({ tab, left, right, over }) {
   return (
-    <div className="landing-book">
-      <div className="landing-page landing-page-left">{left}</div>
-      <div className="landing-page landing-page-right">{right}</div>
+    <div className="landing-tablet">
+      <Bar tab={tab} />
+      <div className="landing-pane landing-pane-left">{left}</div>
+      <div className="landing-pane landing-pane-right">{right}</div>
       <div className="landing-over">{over}</div>
     </div>
   );
@@ -32,7 +43,8 @@ function Time({ playing }) {
   const [chosen, setChosen] = useState(null);
   const people = chosen ?? step + 1;
   return (
-    <Book
+    <Screen
+      tab={0}
       left={(
         <>
           <h3>Weekly planning</h3>
@@ -74,7 +86,8 @@ function Projects({ playing }) {
   const meeting = MEETINGS[at];
   const filed = at + (phase === 'fly' && meeting ? 1 : 0);
   return (
-    <Book
+    <Screen
+      tab={1}
       left={(
         <>
           <h3>Waiting for a project</h3>
@@ -98,7 +111,7 @@ function Projects({ playing }) {
           <span>{meeting.text}</span>
           <em>{PROJECTS[meeting.project][0]}? {meeting.sure}% sure</em>
           <button type="button" onClick={() => { go(at * 4 + 3); release(); }}>Accept</button>
-          <svg className="landing-cursor" viewBox="0 0 20 24" aria-hidden="true"><path d="M1 1v19l5-4.6 3.4 7.4 3.5-1.6L9.6 14H17z" /></svg>
+          <i className="landing-touch" />
         </div>
       )}
     />
@@ -113,7 +126,8 @@ function Hiring({ playing, side }) {
   const { step, go } = useStory(HIRING, playing, HALVES[side]);
   const stage = step - 5;
   return (
-    <Book
+    <Screen
+      tab={2}
       left={(
         <div className="landing-form" data-sent={step >= 5 || undefined}>
           <h3>Product designer</h3>
@@ -153,10 +167,10 @@ const SPREADS = [
 function Spread({ index, mode, active, sectionSeen, onFocus, Scene, title, text }) {
   const place = useRef(null);
   const seen = useSeen(place);
-  const side = mode === 'flip' ? active % 2 : undefined; // which of its two pages is on top
+  const side = mode === 'flip' ? active % 2 : undefined; // which of its two panes is there
   const mine = (mode === 'flip' ? Math.floor(active / 2) : active) === index;
   return (
-    <article className="landing-spread" ref={place} onFocus={(e) => onFocus(index, e.target.closest('.landing-page-right, .landing-person') ? 1 : 0)}>
+    <article className="landing-spread" ref={place} onFocus={(e) => onFocus(index, e.target.closest('.landing-pane-right, .landing-person') ? 1 : 0)}>
       <div className="landing-words"><h2>{title[0]}<em>{title[1]}</em></h2><p className="landing-lead">{text}</p></div>
       <Scene playing={mode ? sectionSeen && mine : seen} side={side} />
     </article>
@@ -165,43 +179,31 @@ function Spread({ index, mode, active, sectionSeen, onFocus, Scene, title, text 
 
 const put = (spread, values) => Object.entries(values).forEach(([name, value]) => spread.style.setProperty(name, value));
 
-/** A large screen: x = 1.5 is between the second and the third double page. */
+/** x = 1.5 is between the second and the third screen. Each one stands beside the one before it. */
 function layTurn(spreads, x) {
   spreads.forEach((spread, i) => {
     const d = x - i;
-    put(spread, {
-      '--left': `${d < 0 ? Math.min(90, -d * 180) : 0}deg`, '--right': `${d > 0 ? Math.max(-90, -d * 180) : 0}deg`,
-      '--left-seen': d > -0.5 && d < 1 ? 1 : 0, '--right-seen': d > -1 && d < 0.5 ? 1 : 0,
-      '--words': clamp(1 - Math.abs(d) * 4).toFixed(3), '--shift': `${(-d * 40).toFixed(1)}px`,
-    });
-    spread.style.zIndex = Math.abs(d) < 0.5 ? 2 : 1;
+    const away = `${(-d * 100).toFixed(2)}cqw`;
+    put(spread, { '--left': away, '--right': away, '--words': clamp(1 - Math.abs(d) * 4).toFixed(3), '--shift': `${(-d * 40).toFixed(1)}px` });
     spread.dataset.away = Math.abs(d) >= 0.25 ? 'true' : 'false';
   });
 }
 
-/** A phone: x = 1.5 is between the second and the third single page. The page on top turns over the left edge. */
+/** The same with one pane at a time: x = 1.5 is between the second and the third pane. */
 function layFlip(spreads, x) {
-  const page = (k) => {
-    const d = x - k;
-    const t = clamp(d);
-    return { angle: `${(-t * 105).toFixed(2)}deg`, lift: `${(-Math.sin(t * Math.PI) * 5).toFixed(2)}deg`, shade: Math.sin(t * Math.PI).toFixed(3), seen: d > -1 && d < 1 ? 1 : 0, own: clamp(1 - Math.abs(d) * 5).toFixed(3) };
-  };
   spreads.forEach((spread, i) => {
-    const [left, right] = [page(i * 2), page(i * 2 + 1)];
-    const far = Math.max(0, i * 2 - x, x - i * 2 - 1); // 0 while one of its two pages is on top
+    const far = Math.max(0, i * 2 - x, x - i * 2 - 1); // 0 while one of its two panes is there
     put(spread, {
-      '--left': left.angle, '--left-lift': left.lift, '--left-shade': left.shade, '--left-seen': left.seen, '--left-own': left.own,
-      '--right': right.angle, '--right-lift': right.lift, '--right-shade': right.shade, '--right-seen': right.seen, '--right-own': right.own,
+      '--left': `${((i * 2 - x) * 100).toFixed(2)}cqw`, '--right': `${((i * 2 + 1 - x) * 100).toFixed(2)}cqw`,
       '--words': clamp(1 - far * 4).toFixed(3), '--shift': `${(Math.sign(i * 2 + 0.5 - x) * far * 30).toFixed(1)}px`,
     });
-    spread.style.zIndex = spreads.length - i;
     spread.dataset.away = far >= 0.25 ? 'true' : 'false';
     spread.dataset.top = x < i * 2 + 0.5 ? 'left' : 'right';
   });
 }
 
-/** One notebook. On a large screen its double pages turn while you scroll, on a phone its single pages. */
-export default function Notebook() {
+/** One tablet. While you scroll it stands up, stays, and shows one part of LedgerAI after the other. */
+export default function Tablet() {
   const place = useRef(null);
   const stage = useRef(null);
   const sectionSeen = useSeen(stage, { threshold: 0.6 });
@@ -225,7 +227,9 @@ export default function Notebook() {
       frame = 0;
       if (!stage.current) return; // the visitor has just gone to another page
       const way = place.current.offsetHeight - stage.current.offsetHeight; // not the window: a phone's changes while scrolling
-      const scrolled = clamp(-place.current.getBoundingClientRect().top / way) * lengthOf(MODES[mode]);
+      const { top } = place.current.getBoundingClientRect();
+      stage.current.style.setProperty('--tilt', smooth(clamp(top / stage.current.offsetHeight)).toFixed(3)); // it lies down until it is here
+      const scrolled = clamp(-top / way) * lengthOf(MODES[mode]);
       const n = Math.min(count - 1, Math.floor(scrolled / (dwell + turn)));
       const x = n === count - 1 ? n : n + smooth(clamp((scrolled - n * (dwell + turn) - dwell) / turn));
       (mode === 'flip' ? layFlip : layTurn)(spreads, x);
@@ -242,7 +246,7 @@ export default function Notebook() {
     };
   }, [mode]);
 
-  // Somebody who comes here with the Tab key sees the page they are on.
+  // Somebody who comes here with the Tab key sees the screen they are on.
   const show = (index, side) => {
     if (!mode) return;
     const spread = stage.current.querySelectorAll('article')[index];
@@ -255,9 +259,9 @@ export default function Notebook() {
   };
 
   return (
-    <section className="landing-note" ref={place} data-mode={mode}>
-      <div className="landing-note-stage" ref={stage}>
-        <div className="landing-spread landing-cover" aria-hidden="true"><div className="landing-words" /><div className="landing-book" /></div>
+    <section className="landing-demo" ref={place} data-mode={mode}>
+      <div className="landing-demo-stage" ref={stage}>
+        <div className="landing-spread landing-cover" aria-hidden="true"><div className="landing-words" /><div className="landing-tablet"><Bar tab={mode === 'flip' ? Math.floor(active / 2) : active} /></div></div>
         {SPREADS.map((spread, i) => <Spread key={spread.text} {...spread} index={i} mode={mode} active={active} sectionSeen={sectionSeen} onFocus={show} />)}
       </div>
     </section>
