@@ -80,6 +80,7 @@ The base: 464 backend and 175 browser tests, all pages opened with example data,
 | Known security holes in packages of the server: 2 critical, 1 high | The server | 0 known holes in what the live server uses |
 | A known hole in the Excel package of the website | Whoever opened a hostile file; it already ran apart from the page | The fixed version, from the makers' own address, since they no longer publish on npm |
 | The website had no rules for what a page may load | A smuggled-in script could have run | A strict policy, and every browser test runs under it |
+| Today and Sourcing asked for their files late, and React then held a finished page back for up to 0.3 seconds | Everybody after signing in, most on a slow phone | The files come together with the main code, and a page whose code has arrived is shown at once |
 | An unknown address of the server answered with a web page | Nobody noticed | It answers with data, without saying what the server is built with |
 
 One known hole stays: `uuid` in the spreadsheet component (moderate). There is no fixed version of that component. The hole is in functions for other kinds of IDs, called in a special way.

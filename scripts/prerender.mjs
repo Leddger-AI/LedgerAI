@@ -12,6 +12,34 @@ const EMPTY = '<div id="root"></div>';
 const TEXT = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css' }; // sent compressed
 const FONTS = /^(inter|outfit)-latin-wght-normal-.*\.woff2$/;
 
+const EARLY = { '/dashboard': 'TodayPage', '/dashboard/sourcing': 'SourcingPage' };
+
+/**
+ * The files of the pages in EARLY are asked for together with the main code, not only
+ * once that has run; on a slow phone that is a second later.
+ */
+function earlyFiles(bundle) {
+  const files = (chunk, seen = new Set()) => {
+    if (seen.has(chunk.fileName)) return seen;
+    [chunk.fileName, ...chunk.viteMetadata?.importedCss || []].forEach((name) => seen.add(name));
+    chunk.imports.forEach((name) => files(bundle[name], seen));
+    return seen;
+  };
+  const chunks = Object.values(bundle).filter((file) => file.type === 'chunk');
+  const start = files(chunks.find((chunk) => chunk.isEntry));
+  const early = Object.entries(EARLY).map(([address, page]) => {
+    const code = chunks.find((chunk) => chunk.facadeModuleId?.replaceAll('\\', '/').endsWith(`/src/pages/${page}.jsx`));
+    if (!code) throw new Error(`The code of ${page} was not found in the build.`);
+    return [address, [...files(code)].filter((name) => !start.has(name)).map((name) => `/${name}`)];
+  });
+  return `<script>
+      (${JSON.stringify(Object.fromEntries(early))}[location.pathname.replace(/\\/$/, '')] || []).forEach((href) => {
+        const css = href.endsWith('.css');
+        document.head.append(Object.assign(document.createElement('link'), { rel: css ? 'preload' : 'modulepreload', as: css ? 'style' : 'script', crossOrigin: '', href }));
+      });
+    </script>`;
+}
+
 /**
  * The headers of every page, in the format of Netlify's `_headers` file. The policy
  * names everything a page may load, so a script that somebody smuggles in does not
@@ -44,10 +72,12 @@ function pageHeaders(pages, servers) {
 
 export default function prerender() {
   let config;
+  let early;
   const inDist = (...parts) => path.resolve(config.root, config.build.outDir, ...parts);
   return {
     name: 'prerender-front-page',
     configResolved(resolved) { config = resolved; },
+    writeBundle(_options, bundle) { early = earlyFiles(bundle); },
     async closeBundle() {
       if (config.command !== 'build') return;
       const shell = readFileSync(inDist('index.html'), 'utf8');
@@ -60,11 +90,12 @@ export default function prerender() {
       try {
         const { head, body } = await server.ssrLoadModule('/src/landing/prerender.jsx');
         const page = shell.replace('</head>', () => `${head(fonts)}\n  </head>`).replace(EMPTY, () => `<div id="root">${body()}</div>`);
-        writeFileSync(inDist('app.html'), shell);
+        const app = shell.replace('</head>', () => `  ${early}\n  </head>`);
+        writeFileSync(inDist('app.html'), app);
         writeFileSync(inDist('index.html'), page);
         const { API_BASE_URL } = await server.ssrLoadModule('/src/utils/server.js');
         const { supabaseUrl } = await server.ssrLoadModule('/src/supabaseClient.js');
-        const headers = pageHeaders([shell, page], [API_BASE_URL, supabaseUrl, 'https://api.github.com']);
+        const headers = pageHeaders([app, page], [API_BASE_URL, supabaseUrl, 'https://api.github.com']);
         writeFileSync(inDist('_headers'), `/*\n${Object.entries(headers).map((line) => `  ${line.join(': ')}`).join('\n')}\n`);
       } finally { await server.close(); }
     },
