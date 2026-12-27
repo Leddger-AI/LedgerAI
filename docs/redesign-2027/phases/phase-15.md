@@ -83,7 +83,7 @@ Names and numbers are examples, and the page says so.
 - **No picture or model of the book is downloaded.** The browser calculates the bent pages and draws what is written on them, with the colours of `src/styles/tokens.css`.
 - **The front page is now a file of its own** (`src/landing/front.js`). Other pages no longer load it: the code every page needs went from 129 to 125 KB.
 - **The sand is real physics**: 60 round grains that push each other (`sand.js`). The computer stops calculating when they lie still.
-- **One button stops everything that moves by itself** ([W3C, pause, stop, hide](https://www.w3.org/WAI/WCAG22/Understanding/pause-stop-hide.html)).
+- **One button stopped everything that moves by itself** ([W3C, pause, stop, hide](https://www.w3.org/WAI/WCAG22/Understanding/pause-stop-hide.html)). The owner had it removed in [phase 16](./phase-16.md#nothing-can-be-skipped-or-paused).
 - **Less motion**, chosen on the device or in LedgerAI: every scene is finished and still, and three.js is not loaded. A picture shows the notebook. The same picture appears where 3D does not work.
 - Everybody's GitHub picture is kept in `public/landing/people`, so visitors do not have to ask GitHub for it.
 
@@ -113,7 +113,7 @@ Phase 12 removed the animation in which the letters of the logo come together. T
 | The page behind it | came afterwards | loads meanwhile |
 
 - **Where:** [`src/landing/intro.js`](../../../src/landing/intro.js). The build writes it into `index.html` in front of the page, outside React, so it does not wait for the app. The development server does not show it.
-- **Closing it:** Skip, a click anywhere, or any key.
+- **Closing it:** Skip, a click anywhere, or any key. Since [phase 16](./phase-16.md#nothing-can-be-skipped-or-paused) it always plays to its end.
 - **Not shown** with less motion, with data saving, to somebody who is signed in, and at any address but `/`. If the video has not begun after 1.5 seconds, the page appears without it.
 - **The videos** in `public/landing/intro/` were made with ffmpeg from `starting-transparent.webm` in the history (before commit `039831a`), on today's cream `#F3ECDE`. The drawing is unchanged.
 - Its test found an older mistake: leaving the front page while the notebook was still loading could crash its drawing. Fixed in `Opening.jsx` and `Tablet.jsx` (then `Notebook.jsx`).

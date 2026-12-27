@@ -36,7 +36,7 @@ The base: 464 backend and 175 browser tests, all pages opened with example data,
 | Sourcing board | 4 | No filter by job or date, and one candidate at a time |
 | Private applications | 4 | Encrypted from end to end; whoever loses the key loses the applications |
 | Recruiting and form analysis | 4 | The funnel cannot be shown for one job |
-| Interviews | 3 | No reminder; the video room needs the host to sign in at Jitsi; no real invitation was sent |
+| Interviews | 3 | Google Meet in the own account, with notes and a recorder ([phase 16](./phases/phase-16.md)). No reminder, and never tried with a real Google account or a real invitation |
 
 ## Email and files
 

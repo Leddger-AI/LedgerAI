@@ -16,7 +16,7 @@
 
 **Hiring**
 - Forms with a builder and a public link. Every answer becomes a candidate on a board
-- Interviews with a video room and a calendar invitation
+- Interviews on Google Meet in your own account, with a calendar invitation, notes, and a recorder for the browser that writes down what was said
 - Private applications: encrypted on the candidate's own device, and only the recruiter has the key
 
 **Email**
