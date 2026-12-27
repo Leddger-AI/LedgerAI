@@ -1,7 +1,6 @@
 import { useState } from 'react';
 import { useLocation } from 'react-router-dom';
-import { Video } from 'lucide-react';
-import { Button, Field, Select, Switch } from '../ui';
+import { Button, Field, GoogleMeet, Select, Switch } from '../ui';
 import { api, timeZone } from '../utils/api.js';
 import { useApi } from '../utils/useApi.js';
 import { dayKey } from '../app/meetingTime.js';
@@ -91,7 +90,7 @@ export default function InterviewForm({ candidate, candidates = [], role = '', o
       {!canMeet && (meet || meetFailed) && meet?.available !== false && (
         <div className="hire-connect">
           <p><strong>{meet?.needsReconnect ? 'Google Meet has to be connected again.' : 'Let LedgerAI make the Google Meet call.'}</strong> {meetFailed || 'You connect your Google account once. What is typed here is not kept meanwhile.'}</p>
-          <Button icon={Video} busy={connecting} onClick={meetFailed ? reload : connect}>{meetFailed ? 'Check again' : 'Connect Google Meet'}</Button>
+          <Button icon={GoogleMeet} busy={connecting} onClick={meetFailed ? reload : connect}>{meetFailed ? 'Check again' : 'Connect Google Meet'}</Button>
         </div>
       )}
       {ownLink && (meet || meetFailed) && <Field label={canMeet ? 'Meeting link' : 'Or your own meeting link'} type="url" required placeholder="https://meet.google.com/…" {...set('link')} />}

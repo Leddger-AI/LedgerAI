@@ -1,6 +1,6 @@
 import { Download } from 'lucide-react';
 import { useRecorder } from '../app/recorder.js';
-import { Card } from '../ui';
+import { Card, Chrome, Edge } from '../ui';
 import { StateBadge } from './Connection.jsx';
 import { ABOUT } from './recorderText.js';
 import '../settings/settings.css';
@@ -11,7 +11,7 @@ function Install() {
   return (
     <ol className="set-steps">
       <li><strong>Download the file</strong> and unpack it into a folder that stays there.</li>
-      <li>Open <strong>chrome://extensions</strong> in Chrome, or <strong>edge://extensions</strong> in Edge, and switch on <strong>Developer mode</strong>.</li>
+      <li>Open <strong>chrome://extensions</strong> in <span className="ui-named"><Chrome size={16} />Chrome</span>, or <strong>edge://extensions</strong> in <span className="ui-named"><Edge size={16} />Edge</span>, and switch on <strong>Developer mode</strong>.</li>
       <li>Choose <strong>Load unpacked</strong> and pick the folder. Then load this page again.</li>
     </ol>
   );

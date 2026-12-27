@@ -1,7 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Video } from 'lucide-react';
-import { Button, Card, Confirm, toast } from '../ui';
+import { Button, Card, Confirm, GoogleMeet, toast } from '../ui';
 import { api } from '../utils/api.js';
 import { connectMeet, takeAnswer } from '../app/meet.js';
 import { useApi } from '../utils/useApi.js';
@@ -50,11 +49,11 @@ export default function MeetConnection() {
   };
   const [state, text] = describe(status, busy);
   return (
-    <Card title="Google Meet" actions={<StateBadge state={state} />}>
+    <Card title="Google Meet" icon={GoogleMeet} actions={<StateBadge state={state} />}>
       <div className="link-state">
         <p className="link-text">{text}</p>
         <span className="ui-row">
-          {data?.available && (!data.connected || data.needsReconnect) && <Button icon={Video} busy={busy} onClick={connect}>{data.connected ? 'Reconnect' : 'Connect Google Meet'}</Button>}
+          {data?.available && (!data.connected || data.needsReconnect) && <Button icon={GoogleMeet} busy={busy} onClick={connect}>{data.connected ? 'Reconnect' : 'Connect Google Meet'}</Button>}
           {failed && <Button onClick={reload}>Check again</Button>}
           {data?.connected && <Button kind="quiet" onClick={() => setAsking(true)}>Disconnect</Button>}
         </span>

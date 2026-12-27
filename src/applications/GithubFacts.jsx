@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Button } from '../ui';
+import { Button, GitHub } from '../ui';
 import { shortDate } from '../app/hiring.js';
 
 const PROBLEMS = {
@@ -27,7 +27,7 @@ export default function GithubFacts({ username }) {
   return (
     <section className="hire-part">
       <div className="hire-part-head">
-        <h3>Public work on GitHub</h3>
+        <h3 className="ui-named"><GitHub />Public work on GitHub</h3>
         {!state?.own && <Button busy={busy} aria-label={`Look up ${username}`} onClick={look}>Look up</Button>}
       </div>
       <div role="status">

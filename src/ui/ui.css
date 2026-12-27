@@ -77,6 +77,11 @@ textarea.ui-input { min-height: 96px; resize: vertical; }
 .ui-card-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-3); margin-bottom: var(--space-4); }
 .ui-card-head .ui-link { padding-block: var(--space-1); font-size: var(--text-14); }
 .ui-card-title { font-size: var(--text-16); font-weight: 600; line-height: 1.4; color: var(--ink); }
+.ui-brand { flex-shrink: 0; }
+.ui-btn-primary .ui-brand { box-sizing: content-box; margin-block: -3px; padding: 3px; border-radius: var(--radius-full); background: var(--white); } /* logos are made for white */
+.ui-named { display: inline-flex; align-items: center; gap: 0.4em; }
+p .ui-named, li .ui-named { display: inline; white-space: nowrap; }
+p .ui-named .ui-brand, li .ui-named .ui-brand { display: inline; margin-right: 0.3em; vertical-align: -0.2em; }
 .ui-stat { display: grid; align-content: start; gap: var(--space-1); }
 .ui-stat-label { font-size: var(--text-13); color: var(--ink-2); }
 .ui-stat-value { font-family: var(--font-display); font-size: var(--text-28); font-weight: 600; line-height: 1.15; font-variant-numeric: tabular-nums; white-space: nowrap; }

@@ -98,6 +98,11 @@ sequenceDiagram
 
 A switch in the form builder, off at first. The person gets an email from the form owner's own sender that says that the answers arrived. Anybody could type a stranger's address into a form, so the email never repeats what was typed, at most three a day go to one address, and none to somebody who unsubscribed. Code: [`formConfirmation.js`](../../../server/utils/formConfirmation.js).
 
+### Logos, and the first page of the book
+
+- **Logos:** wherever a page names a service LedgerAI works with, its own logo stands beside the name: Google, Google Calendar, Meet, Drive, Gmail, Gemini, GitHub, Chrome and Edge. The files are in `public/brands/`, the parts in [`Brand.jsx`](../../../src/ui/Brand.jsx); they fit wherever an icon fits. They come from the free (CC0) collection [gilbarbara/logos](https://github.com/gilbarbara/logos), Gemini's star from Simple Icons, and belong to their owners. Do not recolour them.
+- **The book on the front page:** its first page started to turn while the cover was still coming down, and went through it. Pages now wait until the cover is almost down (`OPENS` and `TURNS` in [`book3d.js`](../../../src/landing/book3d.js)).
+
 ## What the owner has to do before it works live
 
 1. **Google Cloud, APIs and services:** switch on the **Google Meet API**.
@@ -112,6 +117,8 @@ The address Google sends people back to is the one of the calendar, so nothing i
 - [x] A call that is no interview cannot be recorded (`e2e/recorder.spec.js`)
 - [x] Both sides of a call become a transcript beside the interview. Tried with the real model and a spoken sample in English; the test in the repository uses a stand-in for the model, because of its size
 - [x] The loading screen waits for the dashboard (`e2e/opening.spec.js`)
+- [x] The requests to Google Meet (make a call, end it, who joined) and the permission match Google's own published description of its service, read on 27 December 2026
+- [x] Every logo is there (`e2e/settings.spec.js`)
 - [ ] A real call with a real Google account
 - [ ] A real recording in Chrome on the owner's computer, longer than a few seconds
 - [ ] The extension in the Chrome Web Store, so nobody has to switch on the developer mode

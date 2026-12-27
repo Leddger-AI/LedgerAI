@@ -6,11 +6,12 @@ import { changePassword, getUserIdentities, linkProvider, signOut, unlinkProvide
 import { api, saveFile } from '../utils/api.js';
 import { saveKey } from '../utils/geminiKey.js';
 import { PASSWORD_LENGTH, signInProblem } from '../utils/signInProblem.js';
-import { Badge, Button, Card, Confirm, Dialog, toast } from '../ui';
+import { Badge, Button, Card, Confirm, Dialog, GitHub, Google, toast } from '../ui';
 import ExampleData from '../components/ExampleData.jsx';
 import DeleteDialog from './DeleteDialog.jsx';
 
 const NAMES = { google: 'Google', github: 'GitHub' };
+const LOGOS = { google: Google, github: GitHub };
 const day = (time) => new Date(time).toLocaleDateString(undefined, { day: 'numeric', month: 'long', year: 'numeric' });
 
 function PasswordDialog({ isNew, onDone, onClose }) {
@@ -52,10 +53,11 @@ function WaysIn() {
   };
   const row = (provider, name, control) => {
     const way = has(provider);
+    const Logo = LOGOS[provider];
     return (
       <div className="set-row" key={provider}>
         <div>
-          <span className="set-name"><strong>{name}</strong>{way && <Badge tone="good">On</Badge>}</span>
+          <span className="set-name">{Logo && <Logo size={20} />}<strong>{name}</strong>{way && <Badge tone="good">On</Badge>}</span>
           <p className="ui-note">{!ways ? 'Checking…' : way
             ? [way.identity_data?.email, way.last_sign_in_at && `Last used ${day(way.last_sign_in_at)}`, only && 'Your only way to sign in, so it stays'].filter(Boolean).join('. ')
             : 'Not used for this account.'}</p>

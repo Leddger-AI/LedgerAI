@@ -7,6 +7,7 @@ import Tablet from './Tablet.jsx';
 import keepPlace from './keepPlace.js';
 import Opening from './Opening.jsx';
 import Sealed from './Sealed.jsx';
+import { GitHub, Google } from '../ui/Brand.jsx';
 import './landing.css';
 
 const CODE = 'https://github.com/Leddger-AI/LedgerAI';
@@ -84,7 +85,7 @@ export default function LandingPage({ problem, onClearProblem }) {
                 </li>
               ))}
             </ul>
-            <p className="landing-lead">LedgerAI is free, and the code is public: <a href={CODE}>read every line on GitHub</a>.</p>
+            <p className="landing-lead">LedgerAI is free, and the code is public: <a href={CODE}>read every line on <span className="ui-named landing-pale"><GitHub size={20} />GitHub</span></a>.</p>
           </div>
         </section>
 
@@ -92,7 +93,7 @@ export default function LandingPage({ problem, onClearProblem }) {
           <div className="landing-wide">
             <h2>Start with this week’s meetings.</h2>
             <Start />
-            <p className="landing-small">Sign in with Google, GitHub or an email address.</p>
+            <p className="landing-small">Sign in with <span className="ui-named"><Google size={16} />Google</span>, <span className="ui-named"><GitHub size={16} />GitHub</span> or an email address.</p>
           </div>
         </section>
       </main>

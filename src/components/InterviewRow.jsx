@@ -1,10 +1,10 @@
 import { useState } from 'react';
 import { CalendarPlus, Link2, PanelRight, Video } from 'lucide-react';
 import { Link } from 'react-router-dom';
-import { Badge, Button, toast } from '../ui';
+import { Badge, Button, GoogleMeet, toast } from '../ui';
 import { api, download } from '../utils/api.js';
 import { clockTime, formatLength } from '../app/meetingTime.js';
-import { dayAndTime, isOver, isSoon } from '../app/hiring.js';
+import { dayAndTime, isOver, isSoon, meetCode } from '../app/hiring.js';
 import { openCall } from '../app/openCall.js';
 import CancelInterview from './CancelInterview.jsx';
 import '../pages/hiring.css';
@@ -52,7 +52,7 @@ export default function InterviewRow({ interview: i, onChange, inPanel = false, 
             </>
           ) : (
             <>
-              <Button kind={isSoon(i) ? 'primary' : 'secondary'} icon={Video} href={i.meetingUrl} onClick={(e) => openCall(e, i)} aria-label={`Join the ${about}`}>Join</Button>
+              <Button kind={isSoon(i) ? 'primary' : 'secondary'} icon={meetCode(i) ? GoogleMeet : Video} href={i.meetingUrl} onClick={(e) => openCall(e, i)} aria-label={`Join the ${about}`}>Join</Button>
               <Button kind="quiet" icon={PanelRight} iconOnly label={`Details of the ${about}`} to={details} />
               <Button kind="quiet" icon={CalendarPlus} iconOnly label={`Calendar file for the ${about}`} onClick={() => download(`/interviews/${i._id}/ics`, 'interview.ics').catch((e) => toast(e.message, { tone: 'bad' }))} />
               <Button kind="quiet" icon={Link2} iconOnly label={`Copy the video link of the ${about}`} onClick={copy} />

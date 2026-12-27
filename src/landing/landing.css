@@ -512,3 +512,4 @@
 
 /* Somebody who is signed in goes on to the dashboard; the front page does not flash up before that (see src/landing/prerender.jsx). */
 [data-opening] .landing { visibility: hidden; }
+.landing-pale .ui-brand { filter: invert(1); } /* GitHub's white mark, for the black band */

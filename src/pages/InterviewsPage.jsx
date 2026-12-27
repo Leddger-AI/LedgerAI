@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { CalendarClock, Plus } from 'lucide-react';
-import { Button, Card, Dialog, EmptyState, PageHeader, Skeleton, useMoves } from '../ui';
+import { Button, Card, Dialog, EmptyState, GoogleMeet, PageHeader, Skeleton, useMoves } from '../ui';
 import InterviewForm from '../components/InterviewForm.jsx';
 import InterviewPanel from '../components/InterviewPanel.jsx';
 import InterviewRow from '../components/InterviewRow.jsx';
@@ -70,7 +70,7 @@ export default function InterviewsPage() {
             <ul className="time-list">{past.slice(0, allPast ? undefined : PAST_SHOWN).map(row(true))}</ul>
           </Card>
         )}
-        <p className="ui-note">Calls are on Google Meet, in the Google account you connect. Candidates need no Google account: they ask to join, and you let them in.</p>
+        <p className="ui-note">Calls are on <span className="ui-named"><GoogleMeet size={16} />Google Meet</span>, in the Google account you connect. Candidates need no Google account: they ask to join, and you let them in.</p>
       </>
     );
   }

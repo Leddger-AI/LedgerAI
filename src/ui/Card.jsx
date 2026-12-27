@@ -1,11 +1,12 @@
 import './ui.css';
 
-export function Card({ title, actions, children, className = '' }) {
+/** `icon`: the logo of the service the card is about. */
+export function Card({ title, icon: Icon, actions, children, className = '' }) {
   return (
     <section className={`ui-card ${className}`.trim()}>
       {(title || actions) && (
         <div className="ui-card-head">
-          {title && <h2 className="ui-card-title">{title}</h2>}
+          {title && <h2 className={Icon ? 'ui-card-title ui-named' : 'ui-card-title'}>{Icon && <Icon size={24} />}{title}</h2>}
           {actions}
         </div>
       )}

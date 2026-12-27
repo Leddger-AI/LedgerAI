@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Button, EmptyState, Field, PageHeader, Skeleton } from '../ui';
+import { Button, EmptyState, Field, Gemini, PageHeader, Skeleton } from '../ui';
 import DocumentPanel from '../knowledge/DocumentPanel.jsx';
 import Documents from '../knowledge/Documents.jsx';
 import { Marked, WithSources } from '../knowledge/sources.jsx';
@@ -82,7 +82,7 @@ export default function KnowledgePage() {
           </div>
           {error && <p role="alert" className="ui-note ui-note-bad">{error}</p>}
           <p className="ui-note">
-            {data.ai ? 'Google Gemini writes the answer. It gets your question and the passages that match it, not whole documents.'
+            {data.ai ? <><span className="ui-named"><Gemini size={16} />Google Gemini</span> writes the answer. It gets your question and the passages that match it, not whole documents.</>
               : <>Shows matching passages from your documents. With a Gemini key in {settings}, an answer is written from them.</>}
           </p>
         </form>

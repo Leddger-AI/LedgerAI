@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { CalendarPlus, Copy, Download, PhoneOff, RefreshCw, Trash2, Video } from 'lucide-react';
 import { Link } from 'react-router-dom';
-import { Badge, Button, Confirm, Field, SidePanel, Skeleton, toast } from '../ui';
+import { Badge, Button, Confirm, Field, GoogleMeet, SidePanel, Skeleton, toast } from '../ui';
 import { api, download, saveFile } from '../utils/api.js';
 import { useApi } from '../utils/useApi.js';
 import { labelsOf } from '../forms/formModel.js';
@@ -179,7 +179,7 @@ export default function InterviewPanel({ interview: i, onChange, onClose }) {
       <p>{i.role} · {dayAndTime(i.scheduledAt)} · {formatLength(i.durationMinutes || 45)}{!waiting && <> <Badge tone={i.status === 'completed' ? 'good' : 'plain'}>{i.status === 'completed' ? 'Took place' : 'Cancelled'}</Badge></>}</p>
       {waiting && (
         <div className="ui-row hire-call">
-          <Button kind="primary" icon={Video} href={i.meetingUrl} data-autofocus onClick={(e) => openCall(e, i)}>Join the call</Button>
+          <Button kind="primary" icon={meetCode(i) ? GoogleMeet : Video} href={i.meetingUrl} data-autofocus onClick={(e) => openCall(e, i)}>Join the call</Button>
           <Button icon={Copy} onClick={copy}>Copy link</Button>
           <Button kind="quiet" icon={CalendarPlus} iconOnly label="Calendar file" onClick={() => download(`/interviews/${i._id}/ics`, 'interview.ics').catch(bad)} />
           {!isOver(i) && <Button kind="quiet" onClick={() => setCancelling(true)}>Cancel interview</Button>}
