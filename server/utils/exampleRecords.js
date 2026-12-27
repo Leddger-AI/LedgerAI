@@ -2,7 +2,7 @@
 // applicants, forms and emails. Nothing here is real, and every address is at
 // example.com, which nobody can own (RFC 2606). Only builds the records;
 // exampleData.js stores and removes them.
-const { randomBytes, randomUUID } = require('node:crypto');
+const { randomUUID } = require('node:crypto');
 const { Types } = require('mongoose');
 const { currentBudgetMonth } = require('./meetingCost');
 const { hoursByProject } = require('./meetingSplits');
@@ -145,7 +145,8 @@ function exampleRecords({ ownerUid, email, now = new Date(), offset = 0, random 
   ];
   const interview = (name, role, interviewer, day, hour, more) => mongo({
     candidateId: person(name).id, candidateName: name, candidateEmail: address(name), role, interviewer, scheduledAt: new Date(at(workday(day), hour)), durationMinutes: 45,
-    meetingUrl: `https://meet.jit.si/LedgerAI-example-${randomBytes(6).toString('hex')}`, ...more,
+    meetingUrl: 'https://meet.google.com/', // no call belongs to an example
+    provider: 'google_meet', ...more,
   });
   const interviews = [
     interview('Mateo Rossi', 'Developer', 'Tomás Herrera', 1, 10), interview('Yuki Sato', 'Design intern', 'Aiko Tanaka', 1, 14.5), interview('Clara Novak', 'Developer', 'Lena Vogt', 3, 11),

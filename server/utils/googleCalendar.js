@@ -90,10 +90,10 @@ async function connect(ownerUid, code) {
   return { granted: true, replaced: Boolean(before && before.googleEmail !== googleEmail) };
 }
 
-async function accessToken(connection) {
+async function accessToken(connection, Model = CalendarConnection) {
   if (connection.accessToken && connection.tokenExpiry > new Date(Date.now() + 60_000)) return decrypt(connection.accessToken);
   const tokens = await tokenRequest({ grant_type: 'refresh_token', refresh_token: decrypt(connection.refreshToken) });
-  await CalendarConnection.updateOne({ _id: connection._id }, {
+  await Model.updateOne({ _id: connection._id }, {
     accessToken: encrypt(tokens.access_token), tokenExpiry: expiry(tokens.expires_in),
   });
   return tokens.access_token;
@@ -126,20 +126,34 @@ async function listEvents(connection, { syncToken, timeMin, timeMax }) {
   }
 }
 
-/** Withdraws the permission at Google and forgets the connection. */
-async function disconnect(ownerUid) {
-  const connection = await CalendarConnection.findOneAndDelete({ ownerUid }).lean();
-  if (!connection) return;
+/**
+ * Withdraws a permission at Google. Google then takes back everything this Google
+ * account ever allowed LedgerAI, so while the person still uses the account here for
+ * something else, the token is only forgotten. `all`: the whole account is deleted.
+ */
+async function withdraw(ownerUid, { googleEmail, refreshToken }, all) {
+  const others = all ? [] : await Promise.all([
+    CalendarConnection.exists({ ownerUid, googleEmail }), require('../models/MeetConnection').exists({ ownerUid, googleEmail }),
+    require('../models/GoogleDriveToken').exists({ ownerUid, googleEmail }),
+    require('../models/EmailAccount').exists({ ownerUid, email: googleEmail, authMethod: 'oauth2', clientId: null }),
+  ]);
+  if (others.some(Boolean)) return;
   try {
     await fetch(google('oauth2.googleapis.com', '/revoke'), {
-      method: 'POST', signal: AbortSignal.timeout(10_000), body: new URLSearchParams({ token: decrypt(connection.refreshToken) }),
+      method: 'POST', signal: AbortSignal.timeout(10_000), body: new URLSearchParams({ token: decrypt(refreshToken) }),
     });
   } catch (error) {
-    console.warn('Google Calendar permission could not be withdrawn:', error.message);
+    console.warn('A Google permission could not be withdrawn:', error.message);
   }
 }
 
+/** Forgets the connection, and withdraws the permission. */
+async function disconnect(ownerUid, all = false) {
+  const connection = await CalendarConnection.findOneAndDelete({ ownerUid }).lean();
+  if (connection) await withdraw(ownerUid, connection, all);
+}
+
 module.exports = {
-  ReconnectNeeded, SyncTokenExpired, EVENTS_SCOPE, google, redirectUri, tokenRequest, emailFrom,
-  isConfigured, signState, isStateFor, permissionUrl, connect, listEvents, disconnect,
+  ReconnectNeeded, SyncTokenExpired, EVENTS_SCOPE, google, redirectUri, tokenRequest, emailFrom, expiry,
+  accessToken, withdraw, isConfigured, signState, isStateFor, permissionUrl, connect, listEvents, disconnect,
 };

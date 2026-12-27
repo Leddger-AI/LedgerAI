@@ -1,5 +1,5 @@
 // The parts of Google this app uses, held in memory, for tests: the permission
-// page, tokens, the calendar's event list with sync tokens, Gmail's sending,
+// page, tokens, the calendar's event list with sync tokens, Gmail's sending, Meet's rooms,
 // the Drive check and Gemini.
 const http = require('node:http');
 
@@ -10,6 +10,7 @@ const fresh = () => ({
   tokenError: null, calendarStatus: 200, aiAnswers: null,
   driveStatus: 200, sendStatus: 200, aiKeyStatus: 200, sent: [],
   revoked: [], lists: [], aiRequests: [],
+  meetStatus: 200, spaces: 0, calls: {}, // calls: { 'spaces/1': [name, …] }, people who are in the call now
 });
 let state = fresh();
 
@@ -63,6 +64,7 @@ function answer(req, url, body) {
     state.lists.push(Object.fromEntries(url.searchParams));
     return listEvents(url.searchParams);
   }
+  if (url.pathname.startsWith('/v2/')) return meet(req, url);
   if (url.pathname === '/gmail/v1/users/me/messages/send') {
     if (state.sendStatus !== 200) return [state.sendStatus, { error: { message: 'made to fail' } }];
     state.sent.push(Buffer.from(JSON.parse(body).raw, 'base64url').toString());
@@ -83,6 +85,35 @@ function answer(req, url, body) {
     });
     return [200, { candidates: [{ content: { parts: [{ text: JSON.stringify(replies) }] } }] }];
   }
+  return [404, {}];
+}
+
+const LETTERS = 'abcdefghijklmnopqrstuvwxyz';
+/** Rooms are spaces/1, spaces/2 …; a call lasts until it is ended. */
+function meet(req, url) {
+  if (req.headers.authorization !== 'Bearer fake-access') return [401, {}];
+  if (state.meetStatus !== 200) return [state.meetStatus, { error: { message: 'made to fail' } }];
+  const path = url.pathname.slice('/v2/'.length);
+  if (path === 'spaces') {
+    state.spaces += 1;
+    const number = state.spaces + 26 * (Date.now() % 26 ** 4); // no two tests get the same room
+    const code = Array.from({ length: 10 }, (_, i) => LETTERS[Math.floor(number / 26 ** i) % 26]).join('');
+    return [200, { name: `spaces/${state.spaces}`, meetingUri: `https://meet.google.com/${code.slice(0, 3)}-${code.slice(3, 7)}-${code.slice(7)}` }];
+  }
+  if (path.endsWith(':endActiveConference')) {
+    const call = state.calls[path.split(':')[0]];
+    if (!call || call.ended) return [400, { error: { status: 'FAILED_PRECONDITION', message: 'No active conference' } }];
+    call.ended = true;
+    return [200, {}];
+  }
+  const times = { startTime: '2026-12-01T10:00:00Z' };
+  if (path === 'conferenceRecords') {
+    const space = /space\.name="([^"]+)"/.exec(url.searchParams.get('filter'))[1];
+    const call = state.calls[space];
+    return [200, call ? { conferenceRecords: [{ name: `conferenceRecords/${space.split('/')[1]}`, ...times, ...(call.ended && { endTime: '2026-12-01T10:40:00Z' }) }] } : {}];
+  }
+  const record = /^conferenceRecords\/(\d+)\/participants$/.exec(path);
+  if (record) return [200, { participants: state.calls[`spaces/${record[1]}`].people.map((displayName) => ({ signedinUser: { displayName }, earliestStartTime: times.startTime })) }];
   return [404, {}];
 }
 

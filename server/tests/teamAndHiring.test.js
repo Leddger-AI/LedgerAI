@@ -106,7 +106,7 @@ describe('Projects', () => {
 
 describe('Candidates and interviews', () => {
   const person = (more) => insert('candidates', { name: 'Asha <b>Rao</b>', email: 'asha@example.com', status: 'screening', ...more });
-  const book = (more) => ok('post', '/interviews', { candidateName: 'Asha <b>Rao</b>', candidateEmail: 'asha@example.com', role: 'Designer', scheduledAt: '2027-01-05T10:00:00Z', ...more });
+  const book = (more) => ok('post', '/interviews', { candidateName: 'Asha <b>Rao</b>', candidateEmail: 'asha@example.com', role: 'Designer', scheduledAt: '2027-01-05T10:00:00Z', meetingUrl: 'https://meet.google.com/abc-defg-hij', ...more });
   const detail = (id) => ok('get', `/candidates/${id}`);
 
   test('booking from a candidate links the interview and moves them to interview', async () => {
