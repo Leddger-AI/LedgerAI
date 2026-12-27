@@ -6,7 +6,6 @@ import Letters from './Letters.jsx';
 import Tablet from './Tablet.jsx';
 import keepPlace from './keepPlace.js';
 import Opening from './Opening.jsx';
-import Pause from './Pause.jsx';
 import Sealed from './Sealed.jsx';
 import './landing.css';
 
@@ -103,7 +102,6 @@ export default function LandingPage({ problem, onClearProblem }) {
           <Link to="/apply">Apply with a code</Link><a href={CODE}>Code</a><Link to="/privacy">Privacy</Link><Link to="/terms">Terms</Link>
         </div>
       </footer>
-      <Pause />
     </div>
   );
 }

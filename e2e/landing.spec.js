@@ -296,17 +296,13 @@ test('every grain of sand stays in the glass and as many fall as hours are used'
   expect(inside()).toBe(true);
 });
 
-test('everything that moves by itself can be stopped', async ({ page }) => {
+test('nothing on it can be paused, and the pictures keep moving', async ({ page }) => {
   await page.goto('/');
-  await page.locator('.landing-letters').scrollIntoViewIfNeeded();
+  await expect(page.getByRole('button', { name: /pause|skip/i })).toHaveCount(0);
   const desk = page.locator('.landing-desk');
+  await page.locator('.landing-letters').scrollIntoViewIfNeeded();
   await expect(desk).toHaveAttribute('data-step', '1');
-  await page.getByRole('button', { name: 'Pause the moving pictures' }).click();
-  const step = await desk.getAttribute('data-step');
-  await page.waitForTimeout(3_500); // longer than any of its steps
-  await expect(desk).toHaveAttribute('data-step', step);
-  await page.getByRole('button', { name: 'Play the moving pictures' }).click();
-  await expect(desk).not.toHaveAttribute('data-step', step);
+  await expect(desk).not.toHaveAttribute('data-step', '1');
 });
 
 test.describe('with less motion', () => {
@@ -316,7 +312,6 @@ test.describe('with less motion', () => {
     page.on('request', (r) => { if (/book3d/.test(r.url())) code.push(r.url()); });
     await page.goto('/');
     await expect(page.getByRole('img', { name: /^A black notebook/ })).toBeVisible();
-    await expect(page.getByRole('button', { name: 'Pause the moving pictures' })).toBeHidden();
     await page.locator('.landing-letters').scrollIntoViewIfNeeded();
     await expect(page.locator('.landing-letter').first()).toContainText('Hello Noor');
     await expect(page.locator('.landing-rows tfoot td')).toHaveText('15 h');
@@ -393,18 +388,20 @@ test.describe('the logo that comes together first', () => {
     await page.context().close();
   });
 
-  test('closes with Skip, a click anywhere and any key', async ({ browser }) => {
-    for (const close of [(page) => page.getByRole('button', { name: 'Skip' }).click(), (page) => page.mouse.click(40, 300), (page) => page.keyboard.press('Escape')]) {
-      const { page, intro } = await visit(browser);
-      await page.route('**/book3d*', (route) => route.abort()); // not looked at here, and it keeps a slow machine busy
-      await page.goto('/');
-      await expect(intro).toBeVisible();
-      await intro.evaluate((box) => box.film.pause()); // or it may end by itself before the click
-      await close(page);
-      await expect(intro).toHaveCount(0, { timeout: 1000 });
-      await expect(page).toHaveURL('/');
-      await page.context().close();
-    }
+  test('cannot be skipped: no button, click or key ends it before its end', async ({ browser }) => {
+    const { page, intro } = await visit(browser);
+    await page.route('**/book3d*', (route) => route.abort()); // not looked at here, and it keeps a slow machine busy
+    await page.goto('/');
+    await expect(intro).toBeVisible();
+    await expect(page.getByRole('button', { name: /skip/i })).toHaveCount(0);
+    await intro.evaluate((box) => box.film.addEventListener('ended', () => { window.ended = true; }));
+    await page.mouse.click(40, 300);
+    await page.keyboard.press('Escape');
+    await page.keyboard.press('Enter');
+    await expect(intro).toHaveCount(0);
+    expect(await page.evaluate(() => window.ended)).toBe(true);
+    await expect(page).toHaveURL('/');
+    await page.context().close();
   });
 
   test('is not shown with less motion, and gives up when the video does not come', async ({ browser }) => {

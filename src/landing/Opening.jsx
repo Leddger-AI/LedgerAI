@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { isPaused, wantsCalm } from './useStory.js';
+import { wantsCalm } from './useStory.js';
 
 /**
  * The first screen: the notebook lies beside the words, and opens and fills itself
@@ -27,11 +27,10 @@ export default function Opening({ children }) {
       const passed = Math.max(0, Math.min(0.05, (now - before) / 1000)); before = now; // a busy browser can name a time before we woke
       const box = room.getBoundingClientRect();
       const goal = Math.min(1, Math.max(0, -box.top / (box.height - canvas.current.offsetHeight || 1)));
-      const still = isPaused();
-      if (still && Math.abs(goal - shown) < 0.0005 && arrive === 1) return; // nothing to draw
       shown += (goal - shown) * (1 - Math.exp(-passed * 9));
       arrive = Math.min(1, arrive + passed / 1.5);
-      if (!still) { time += passed; pointer.forEach((_, i) => { pointer[i] += (aim[i] - pointer[i]) * (1 - Math.exp(-passed * 5)); }); }
+      time += passed;
+      pointer.forEach((_, i) => { pointer[i] += (aim[i] - pointer[i]) * (1 - Math.exp(-passed * 5)); });
       room.style.setProperty('--p', shown.toFixed(4));
       book.draw(shown, time, pointer, 1 - (1 - arrive) ** 3);
     };

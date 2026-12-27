@@ -50,15 +50,17 @@ export async function mailbox(address) {
 }
 const quoted = (text) => Buffer.from(text.replace(/=\r\n/g, '').replace(/=([0-9A-F]{2})/g, (_, hex) => String.fromCharCode(parseInt(hex, 16))), 'latin1').toString();
 
-/** `watch` leaves the animation after signing in on screen. */
+/** `watch` shows the animation after signing in, which takes at least 3 seconds. Without it the page asks for less motion until the dashboard is there. */
 export async function signIn(page, user = OWNER, { watch } = {}) {
   await page.goto('/login');
+  const calm = await page.evaluate(() => matchMedia('(prefers-reduced-motion: reduce)').matches);
+  if (!watch) await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.getByLabel('Email').fill(user.email);
   await page.getByLabel('Password', { exact: true }).fill(user.password);
   await page.getByRole('button', { name: 'Sign in', exact: true }).click();
   await expect(page).toHaveURL(/\/dashboard$/);
   await expect(page.locator('main.dashboard-viewport')).toBeVisible();
-  if (!watch) { await page.keyboard.press('Escape'); await expect(page.locator('.opening')).toHaveCount(0); }
+  if (!watch) { await expect(page.locator('.opening')).toHaveCount(0, { timeout: 25_000 }); if (!calm) await page.emulateMedia({ reducedMotion: 'no-preference' }); }
 }
 
 /** Collects crashes, console errors and failed API calls while a page is used. */
