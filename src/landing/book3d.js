@@ -93,6 +93,9 @@ function edges() {
   };
 }
 
+/** Lets the page answer before the next part is made. */
+const pause = (ms = 0) => new Promise((next) => { setTimeout(next, ms); });
+
 export async function createBook(canvas) {
   await document.fonts.ready;
   const style = getComputedStyle(document.documentElement);
@@ -102,6 +105,7 @@ export async function createBook(canvas) {
   const body = (size, weight = 400) => `${weight} ${size}px 'Inter Variable', sans-serif`;
 
   const renderer = new WebGLRenderer({ canvas, alpha: true, antialias: true, powerPreference: 'low-power' });
+  await pause();
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = PCFShadowMap;
   const scene = new Scene();
@@ -160,16 +164,22 @@ export async function createBook(canvas) {
     return pages[i];
   };
 
+  // The threads of the cloth: a small piece, repeated.
+  const threads = Object.assign(document.createElement('canvas'), { width: 192, height: 200 });
+  const needle = threads.getContext('2d');
+  needle.fillStyle = white;
+  for (let y = 0; y < 200; y += 4) for (let x = (y / 4) % 2 ? 0 : 3; x < 192; x += 6) if (Math.random() > 0.35) needle.fillRect(x, y, 3, 2);
+  await pause();
   const cloth = picture(1024, 1400, (pen, w, h) => {
     pen.fillStyle = ink; pen.fillRect(0, 0, w, h);
-    pen.globalAlpha = 0.07; pen.fillStyle = white;
-    for (let y = 0; y < h; y += 4) for (let x = (y / 4) % 2 ? 0 : 3; x < w; x += 6) if (Math.random() > 0.35) pen.fillRect(x, y, 3, 2);
+    pen.globalAlpha = 0.07; pen.fillStyle = pen.createPattern(threads, 'repeat'); pen.fillRect(0, 0, w, h);
     pen.globalAlpha = 1;
     pen.strokeStyle = bright; pen.lineWidth = 4; pen.strokeRect(74, 74, w - 148, h - 148);
     pen.fillStyle = paper; pen.font = display(150); pen.fillText('Ledger', 128, 300);
     pen.fillStyle = bright; pen.fillText('AI', 128, 446);
     pen.fillStyle = paper; pen.font = body(40, 500); pen.fillText('Time and hiring', 130, h - 180); pen.fillText('2026', 130, h - 126);
   });
+  await pause();
   const black = keep(new MeshLambertMaterial({ color: new Color(ink) }));
   const book = new Group();
   const middle = new Group(); // moves the book so that it turns around its own middle
@@ -183,6 +193,8 @@ export async function createBook(canvas) {
   title.position.set((WIDE + OVER) / 2, 0, COVER + 0.002);
   const spine = new Group(); middle.add(spine);
   const strip = mesh(new RoundedBoxGeometry(COVER, HIGH + OVER * 2, THICK + COVER * 2, 3, 0.025), black, spine); strip.position.set(-COVER / 2, 0, THICK / 2);
+
+  await pause();
 
   // The cut sides of the pages are orange, so the closed book glows a little.
   const cut = material({ color: new Color(bright), roughness: 0.7, flatShading: true, side: DoubleSide });
@@ -202,6 +214,8 @@ export async function createBook(canvas) {
     keep(paperSheet.geometry);
     return { front, behind, bend: paperSheet.bend, parts: [front, behind].map((look) => { const m = new Mesh(paperSheet.geometry, look); m.castShadow = true; m.receiveShadow = true; m.frustumCulled = false; middle.add(m); return m; }) };
   });
+
+  await pause();
 
   // Loose slips of paper: a meeting, an application, an email.
   const slips = SLIPS.map((slip) => {
@@ -225,12 +239,13 @@ export async function createBook(canvas) {
   scene.add(sun);
 
   let low = false; // a phone on its side
+  let sharp = 2; // pixels of the picture for each of the page, at most
   const size = () => {
     const { clientWidth: w, clientHeight: h } = canvas;
     if (!w || !h) return;
     narrow = w < h; // upright, as in landing.css
     low = w > h * 1.9;
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, narrow ? 1.75 : 2));
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, narrow ? 1.75 : 2, sharp));
     renderer.setSize(w, h, false);
     camera.aspect = w / h;
     camera.position.set(0, 0, narrow ? 13.5 : 11);
@@ -239,7 +254,7 @@ export async function createBook(canvas) {
 
   let written = -1;
   /** progress: 0 the closed book, 1 the open one with everything written in it. time: seconds, for the floating. */
-  function draw(progress, time, pointer = [0, 0], arrive = 1) {
+  function draw(progress, time, pointer = [0, 0], arrive = 1, show = true) {
     const open = smooth(part(progress, 0.05, 0.34));
     const turned = part(progress, 0.24, 0.66);
     const half = canvas.clientWidth / canvas.clientHeight; // the wider the window, the further right the book starts
@@ -303,9 +318,40 @@ export async function createBook(canvas) {
       if (fly >= 1) done += 1;
     });
     if (done !== written) { written = done; last.draw(done); }
-    renderer.render(scene, camera);
+    if (show) renderer.render(scene, camera);
   }
 
+  /** For a device that cannot keep up: fewer pixels. False when there is nothing left to take away. */
+  const lighter = () => {
+    const now = renderer.getPixelRatio();
+    if (now <= 0.75) return false;
+    sharp = Math.max(0.75, now * 0.7);
+    size();
+    return true;
+  };
+
   size();
-  return { draw, size, dispose() { drop.forEach((thing) => thing.dispose()); renderer.dispose(); } };
+  // The first picture needs everything at once and would hold up the page. In small
+  // steps, each when the graphics are done with the one before, it does not.
+  const gl = renderer.getContext();
+  const done = async () => {
+    const mark = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0);
+    gl.flush();
+    for (let i = 0; i < 100; i++) {
+      await pause(10);
+      if (!mark || gl.getSyncParameter(mark, gl.SYNC_STATUS) === gl.SIGNALED) break;
+    }
+    gl.deleteSync(mark);
+  };
+  await pause();
+  await renderer.compileAsync(scene, camera);
+  for (const thing of drop.filter((it) => it.isTexture)) { renderer.initTexture(thing); await done(); }
+  draw(0, 0, [0, 0], 0, false);
+  const things = [];
+  scene.traverseVisible((it) => { if (it.isMesh) things.push(it); });
+  things.forEach((it) => { it.layers.set(1); });
+  renderer.setSize(8, 8, false);
+  for (const it of things) { it.layers.set(0); renderer.render(scene, camera); await done(); }
+  size();
+  return { draw, size, lighter, dispose() { drop.forEach((thing) => thing.dispose()); renderer.dispose(); } };
 }
