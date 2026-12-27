@@ -65,7 +65,7 @@ export default function Frame({ session, data }) {
     const onKey = (e) => {
       if (e.key.toLowerCase() !== 'k' || !(e.ctrlKey || e.metaKey) || e.altKey || e.shiftKey) return;
       e.preventDefault(); // Firefox would open its own search
-      if (!document.querySelector('dialog[open]')) setSearching(true);
+      if (!main.current?.closest('[inert]') && !document.querySelector('dialog[open]')) setSearching(true); // inert: the opening is still in front
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);

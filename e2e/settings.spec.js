@@ -172,7 +172,9 @@ test.describe('settings', () => {
   test('each connection shows its true state', async ({ page }) => {
     await signIn(page, SETTINGS);
     await page.goto('/dashboard/settings/integrations');
-    await expect(main(page).locator('.ui-card')).toHaveCount(2);
+    await expect(main(page).locator('.ui-card')).toHaveCount(4);
+    await expect(card(page, 'Google Meet')).toContainText('Not connected');
+    await expect(card(page, 'Interview recorder')).toContainText('Not connected');
     await expect(card(page, 'Google Calendar')).toContainText('Not connected');
     await expect(card(page, 'Google Drive')).toContainText('Not connected');
     await expect(main(page)).not.toContainText(/Cloudinary/i);

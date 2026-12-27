@@ -42,7 +42,10 @@ test('1. signing in, and finding a page', async ({ page }) => {
   await write(page, page.getByLabel('Password', { exact: true }), KEYS.password);
   await go(page, page.getByRole('button', { name: 'Sign in', exact: true }));
   await expect(page).toHaveURL(/\/dashboard$/);
-  await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+  await expect(page.locator('.opening')).toBeVisible();
+  await press(page, 'Control+k'); // the pages behind the animation cannot be reached yet
+  await expect(page.locator('.opening')).toHaveCount(0, { timeout: 25_000 });
+  await expect(page.getByRole('dialog')).toHaveCount(0);
   await press(page, 'Control+k');
   await page.keyboard.type('budg');
   await expect(page.getByRole('option').first()).toContainText('budgets');
