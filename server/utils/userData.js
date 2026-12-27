@@ -35,6 +35,7 @@ const COLLECTIONS = [
   ['recruiterCodes', 'RecruiterCode'],
   ['applicationsReceived', 'RecruiterSubmission', '-resume.data'],
   ['auditLog', 'AuditLog'],
+  ['exampleData', 'ExampleData'],
 ].map(([key, name, without]) => ({ key, name, without, filter: (ownerUid) => ({ ownerUid }) }));
 // Applications this person sent to other recruiters as a candidate.
 COLLECTIONS.push({ key: 'applicationsSent', name: 'RecruiterSubmission', without: '-resume.data', filter: (submitterUid) => ({ submitterUid }) });

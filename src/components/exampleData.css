@@ -1,0 +1,4 @@
+/* The button that fills an account with examples, and the line that says so. */
+.ex-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-3) var(--space-5); }
+.ex-row > p { flex: 1 1 280px; min-width: 0; }
+.ex-note { padding: var(--space-3) var(--space-4); border-radius: var(--radius-control); background: var(--wash); font-size: var(--text-14); }

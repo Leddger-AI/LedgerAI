@@ -75,6 +75,7 @@ const EmailCampaignSchema = new mongoose.Schema({
   suppressedCount: { type: Number, default: 0 },
   lastError: { type: String, default: null },
   loggedAt: { type: Date, default: null },
+  example: { type: Boolean, default: undefined }, // to look at only: it is never sent
   createdAt: {
     type: Date,
     default: Date.now,

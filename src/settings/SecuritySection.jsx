@@ -7,6 +7,7 @@ import { api, saveFile } from '../utils/api.js';
 import { saveKey } from '../utils/geminiKey.js';
 import { PASSWORD_LENGTH, signInProblem } from '../utils/signInProblem.js';
 import { Badge, Button, Card, Confirm, Dialog, toast } from '../ui';
+import ExampleData from '../components/ExampleData.jsx';
 import DeleteDialog from './DeleteDialog.jsx';
 
 const NAMES = { google: 'Google', github: 'GitHub' };
@@ -84,7 +85,7 @@ function WaysIn() {
   );
 }
 
-export default function SecuritySection({ user, onLogout }) {
+export default function SecuritySection({ user, onLogout, onMeetingsChanged }) {
   const [busy, setBusy] = useState(false);
   const [open, setOpen] = useState(null);
   const saveCopy = async () => {
@@ -123,6 +124,7 @@ export default function SecuritySection({ user, onLogout }) {
           {copy}
         </div>
       </Card>
+      <Card title="Example data" className="set-card"><ExampleData onChanged={onMeetingsChanged} /></Card>
       <Card title="Delete" className="set-card set-bad">
         <div className="set-row">
           <div><strong>Delete my data, keep my account</strong><p className="ui-note">Start again with an empty workspace. You can still sign in.</p></div>

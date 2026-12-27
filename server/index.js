@@ -86,6 +86,8 @@ app.use((req, res, next) => {
 // CORS: explicit CORS_ORIGINS wins. In production without it, fall back to
 // FRONTEND_URL so the API is never open to every website by accident.
 // Locally (no NODE_ENV=production) all origins stay allowed for dev.
+// The site's own address always works: a forgotten setting must not lock everybody out.
+const OWN_SITE = 'https://leddger-ai.pages.dev';
 const allowedOrigins = process.env.CORS_ORIGINS
   ? process.env.CORS_ORIGINS.split(',').map(s => s.trim()).filter(Boolean)
   : (process.env.NODE_ENV === 'production' && process.env.FRONTEND_URL
@@ -93,7 +95,7 @@ const allowedOrigins = process.env.CORS_ORIGINS
     : null);
 app.use(cors({
   origin: (origin, callback) => {
-    if (!allowedOrigins || !origin || allowedOrigins.includes(origin)) {
+    if (!allowedOrigins || !origin || origin === OWN_SITE || allowedOrigins.includes(origin)) {
       callback(null, true);
     } else {
       callback(new Error('Not allowed by CORS'));
@@ -102,6 +104,7 @@ app.use(cors({
   methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
   allowedHeaders: ['Content-Type', 'Authorization', 'X-Gemini-Api-Key'],
   exposedHeaders: ['X-Command-Center', 'X-Task-Id'],
+  maxAge: 7200, // or the browser asks for permission before every single request
 }));
 // Spreadsheets and campaigns can be large. Sign-in is checked before the larger
 // body is read, so anonymous requests can never use the higher limit.
@@ -139,6 +142,7 @@ mainCommandCenter.mountAll(app, verifyToken);
 app.use('/api', require('./routes/account'));
 app.use('/api', require('./routes/applications'));
 app.use('/api', require('./routes/candidates'));
+app.use('/api', require('./routes/examples'));
 app.use('/api', require('./routes/googleCalendar'));
 app.use('/api', require('./routes/insights'));
 app.use('/api', require('./routes/knowledge'));
@@ -2427,6 +2431,7 @@ app.post('/api/email/campaigns/:id/retry', verifyToken, async (req, res) => {
     if (!isValidObjectId(req.params.id)) return res.status(400).json({ error: 'Invalid campaign id format' });
     const original = await EmailCampaign.findOne({ _id: req.params.id, ownerUid: req.user.uid });
     if (!original) return res.status(404).json({ error: 'Campaign not found' });
+    if (original.example) return res.status(409).json({ error: 'This is an example. No email was sent, and none can be sent again.' });
     if (!['sent', 'partial', 'failed', 'needs_review'].includes(original.status)) return res.status(409).json({ error: 'Campaign is not finished' });
     const ids = req.body?.recipientIds;
     if (!Array.isArray(ids) || !ids.length || ids.length > 500 || ids.some(id => !isValidObjectId(id))) return res.status(400).json({ error: 'Select 1 to 500 recipients' });
@@ -3017,6 +3022,7 @@ app.delete('/api/user/account', verifyToken, async (req, res) => {
 
     // Delete the auth account from Supabase
     const { error: authDeleteError } = await supabase.auth.admin.deleteUser(userId);
+    await verifyToken.forgetUser?.(userId);
     if (authDeleteError) {
       console.error('Failed to delete auth account:', authDeleteError);
       return res.status(500).json({
