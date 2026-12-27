@@ -5,6 +5,7 @@ import { Badge, Button, Card, Dialog, EmptyState, Field, PageHeader, Select, Ske
 import BudgetBar from '../components/BudgetBar.jsx';
 import ProjectForm from '../components/ProjectForm.jsx';
 import { api } from '../utils/api.js';
+import { kept } from '../utils/server.js';
 import { budgetState, formatHours, formatLength, hoursFor, partsOf, projectUse } from '../app/meetingTime.js';
 import './time.css';
 
@@ -163,7 +164,7 @@ function ProjectDetail({ project, names, meetings, onEdit, onDelete, onDecide })
 export default function ProjectsPage({ meetings, onDecide, onMeetingsChanged }) {
   const [params, setParams] = useSearchParams();
   const wanted = params.get('project');
-  const [projects, setProjects] = useState(null);
+  const [projects, setProjects] = useState(() => kept('/projects')?.projects || null);
   const [failed, setFailed] = useState(null);
   const [editing, setEditing] = useState(null); // {} for a new one, or { project }
   const [archived, setArchived] = useState(false);

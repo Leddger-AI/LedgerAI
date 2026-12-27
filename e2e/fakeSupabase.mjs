@@ -28,6 +28,7 @@ export const USERS = {
   'frame@e2e.test': { id: '66666666-6666-4666-8666-666666666666', password: 'frame-pass' },
   'keys@e2e.test': { id: '16161616-1616-4616-8616-161616161616', password: 'keys-pass' },
   'speed@e2e.test': { id: '17171717-1717-4717-8717-171717171717', password: 'speed-pass' },
+  'examples@e2e.test': { id: '18181818-1818-4818-8818-181818181818', password: 'examples-pass' },
 };
 
 // Column defaults and NOT NULL columns from server/supabase_schema.sql

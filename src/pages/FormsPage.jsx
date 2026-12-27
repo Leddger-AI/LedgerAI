@@ -3,6 +3,7 @@ import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { Copy, Link2, Plus, Send, Trash2 } from 'lucide-react';
 import { Badge, Button, EmptyState, PageHeader, Skeleton, Table, Tabs, toast } from '../ui';
 import { api } from '../utils/api.js';
+import { kept } from '../utils/server.js';
 import { shortDate } from '../app/hiring.js';
 import StartChoices from '../forms/StartChoices.jsx';
 import { DeleteDialog, PublishDialog } from '../forms/FormDialogs.jsx';
@@ -21,8 +22,8 @@ const NONE = {
 export default function FormsPage() {
   const navigate = useNavigate();
   const [params, setParams] = useSearchParams();
-  const [forms, setForms] = useState(null);
-  const [answers, setAnswers] = useState(null);
+  const [forms, setForms] = useState(() => kept('/drafts')?.drafts || null);
+  const [answers, setAnswers] = useState(() => kept('/drafts/answers')?.answers || null);
   const [failed, setFailed] = useState(null);
   const [dialog, setDialog] = useState(null);
   const [copying, setCopying] = useState(null);

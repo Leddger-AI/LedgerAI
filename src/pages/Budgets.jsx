@@ -4,10 +4,12 @@ import { Pencil, Plus, Trash2 } from 'lucide-react';
 import { Badge, Button, Card, Dialog, EmptyState, Field, PageHeader, Select, Skeleton, toast } from '../ui';
 import BudgetBar from '../components/BudgetBar.jsx';
 import { api } from '../utils/api.js';
+import { allKept } from '../utils/server.js';
 import { NO_PROJECT, budgetState, formatHours } from '../app/meetingTime.js';
 import './time.css';
 
-const load = () => Promise.all([api('/budgets'), api('/budgets/overview'), api('/projects')]).then(([{ budgets }, { rows, month }, { projects }]) => {
+const PATHS = ['/budgets', '/budgets/overview', '/projects'];
+const read = ([{ budgets }, { rows, month }, { projects }]) => {
   const ids = Object.fromEntries(budgets.map((b) => [b.project, b._id]));
   return {
     month,
@@ -16,7 +18,8 @@ const load = () => Promise.all([api('/budgets'), api('/budgets/overview'), api('
     unset: rows.filter((r) => !(r.monthlyHours > 0) && r.usedHours > 0).sort((a, b) => b.usedHours - a.usedHours),
     names: [...new Set([...projects.map((p) => p.name), ...rows.map((r) => r.project)])].filter((n) => n && n !== NO_PROJECT).sort((a, b) => a.localeCompare(b)),
   };
-});
+};
+const load = () => Promise.all(PATHS.map((path) => api(path))).then(read);
 
 const save = (project, monthlyHours) => api('/budgets', { method: 'POST', body: { project, monthlyHours } });
 
@@ -59,7 +62,7 @@ function BudgetDialog({ names, project: fixed, hours: before = '', onClose, onSa
 
 /** A monthly limit on meeting time per project, in person-hours, never money. */
 export default function Budgets() {
-  const [data, setData] = useState(null);
+  const [data, setData] = useState(() => { const known = allKept(...PATHS); return known && read(known); });
   const [failed, setFailed] = useState(null);
   const [editing, setEditing] = useState(null); // {} for a new one, or { project, hours }
 

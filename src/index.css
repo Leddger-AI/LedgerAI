@@ -3,10 +3,8 @@
   box-sizing: border-box;
   margin: 0;
   padding: 0;
-  scrollbar-width: thin;
+  scrollbar-width: none; /* everything scrolls as the device does it, without bars */
 }
-
-html { scrollbar-color: var(--ink-4) transparent; }
 
 body {
   background: var(--wall);
@@ -22,7 +20,6 @@ button, input, select, textarea { font-family: inherit; }
 /* The spreadsheet works out its own scrolling, with these. */
 :is([class^='fortune-'], [class^='luckysheet-']) *,
 :is([class^='fortune-'], [class^='luckysheet-']) *::before,
-:is([class^='fortune-'], [class^='luckysheet-']) *::after {
-  box-sizing: content-box;
-  scrollbar-width: auto;
-}
+:is([class^='fortune-'], [class^='luckysheet-']) *::after { box-sizing: content-box; }
+
+::-webkit-scrollbar { display: none; }

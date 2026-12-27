@@ -24,6 +24,7 @@ export const IMPORTER = { email: 'importer@e2e.test', password: 'importer-pass' 
 export const HIRING = { email: 'hiring@e2e.test', password: 'hiring-pass' };
 export const KEYS = { email: 'keys@e2e.test', password: 'keys-pass' };
 export const SPEED = { email: 'speed@e2e.test', password: 'speed-pass' };
+export const EXAMPLES = { email: 'examples@e2e.test', password: 'examples-pass' };
 
 /** An open form of the person signed in on `page`: { id, answer(data) }. */
 export async function openForm(page, title, templateType = 'student', toggles = { fullName: true, collegeEmail: true, github: true }) {
@@ -49,13 +50,15 @@ export async function mailbox(address) {
 }
 const quoted = (text) => Buffer.from(text.replace(/=\r\n/g, '').replace(/=([0-9A-F]{2})/g, (_, hex) => String.fromCharCode(parseInt(hex, 16))), 'latin1').toString();
 
-export async function signIn(page, user = OWNER) {
+/** `watch` leaves the animation after signing in on screen. */
+export async function signIn(page, user = OWNER, { watch } = {}) {
   await page.goto('/login');
   await page.getByLabel('Email').fill(user.email);
   await page.getByLabel('Password', { exact: true }).fill(user.password);
   await page.getByRole('button', { name: 'Sign in', exact: true }).click();
   await expect(page).toHaveURL(/\/dashboard$/);
   await expect(page.locator('main.dashboard-viewport')).toBeVisible();
+  if (!watch) { await page.keyboard.press('Escape'); await expect(page.locator('.opening')).toHaveCount(0); }
 }
 
 /** Collects crashes, console errors and failed API calls while a page is used. */

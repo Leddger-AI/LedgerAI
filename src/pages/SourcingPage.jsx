@@ -5,6 +5,7 @@ import { Badge, Button, EmptyState, Field, PageHeader, SidePanel, Skeleton, Tabl
 import ImportCandidates from '../components/ImportCandidates.jsx';
 import CandidatePanel, { Answers } from '../components/CandidatePanel.jsx';
 import { api } from '../utils/api.js';
+import { allKept } from '../utils/server.js';
 import { labelsOf } from '../forms/formModel.js';
 import { STAGES, byTime, dayAndTime, isClosed, isUpcoming, nameOf, shortDate, stageLabel } from '../app/hiring.js';
 import './time.css';
@@ -73,16 +74,19 @@ function PeopleTable({ people, hrefOf, caption }) {
 }
 
 /** Candidates from application to offer. ?candidate=<id> opens one beside the list. */
+const PATHS = ['/candidates', '/submissions', '/drafts', '/interviews'];
+const read = ([{ candidates }, { submissions }, { drafts }, { interviews }]) => ({ candidates, submissions, forms: drafts, interviews });
+
 export default function SourcingPage() {
   const [params, setParams] = useSearchParams();
-  const [data, setData] = useState(null);
+  const [data, setData] = useState(() => { const known = allKept(...PATHS); return known && read(known); });
   const [failed, setFailed] = useState(null);
   const [typed, setTyped] = useState('');
   const [narrow] = useState(() => window.matchMedia('(max-width: 767px)').matches);
   const [answer, setAnswer] = useState(null);
 
-  const load = useCallback(() => Promise.all(['/candidates', '/submissions', '/drafts', '/interviews'].map((path) => api(path))).then(
-    ([{ candidates }, { submissions }, { drafts }, { interviews }]) => { setData({ candidates, submissions, forms: drafts, interviews }); setFailed(null); },
+  const load = useCallback(() => Promise.all(PATHS.map((path) => api(path))).then(
+    (answers) => { setData(read(answers)); setFailed(null); },
     (e) => setFailed(e.message),
   ), []);
   useEffect(() => { load(); }, [load]);

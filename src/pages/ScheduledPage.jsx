@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { CalendarClock, PenLine } from 'lucide-react';
 import { Button, Confirm, Dialog, EmptyState, Field, PageHeader, Skeleton, toast } from '../ui';
 import { api, timeZone } from '../utils/api.js';
+import { kept } from '../utils/server.js';
 import { local } from '../app/localTime.js';
 import { dayKey } from '../app/meetingTime.js';
 import { dayAndTime } from '../app/hiring.js';
@@ -50,7 +51,7 @@ function MoveDialog({ item, onDone, onClose }) {
 /** What goes out later, by day. */
 export default function ScheduledPage() {
   const navigate = useNavigate();
-  const [items, setItems] = useState(null);
+  const [items, setItems] = useState(() => kept('/email/scheduled')?.campaigns || null);
   const [failed, setFailed] = useState(null);
   const [dialog, setDialog] = useState(null);
   const load = useCallback(() => api('/email/scheduled').then((r) => { setItems(r.campaigns); setFailed(null); }, (e) => setFailed(e.message)), []);

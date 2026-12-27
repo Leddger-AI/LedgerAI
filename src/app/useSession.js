@@ -11,6 +11,7 @@ import {
   signUpWithEmail,
 } from '../supabaseAuth';
 import { signInProblem } from '../utils/signInProblem.js';
+import { cameBack, signingIn } from './signingIn.js';
 import { LOCAL_TEST_TOKEN } from './useLedgerData.js';
 
 // How the page was opened. A sign-in or reset link that no longer works says so
@@ -46,6 +47,10 @@ export default function useSession(data) {
   // True while a sign-in is being started; it keeps the sign-in buttons off.
   const [loading, setLoading] = useState(false);
   const [apiError, setApiError] = useState(null);
+
+  // From the moment somebody signs in until the dashboard is ready for them.
+  const [entering, setEntering] = useState(cameBack);
+  const entered = useCallback(() => setEntering(false), []);
 
   const lastSignedInUidRef = useRef(null);
   const avatarChangeGenerationRef = useRef(0);
@@ -168,17 +173,22 @@ export default function useSession(data) {
 
   const loginEmail = async (email, password) => {
     setApiError(null);
-    const result = await loginWithEmail(email, password);
-    if (result?.accessToken) {
-      navigate('/dashboard');
+    setEntering(true); // first: the session arrives before this answer does
+    try {
+      const result = await loginWithEmail(email, password);
+      if (result?.accessToken) navigate('/dashboard');
+      return result;
+    } catch (error) {
+      setEntering(false);
+      throw error;
     }
-    return result;
   };
 
   const signUpEmail = async (email, password) => {
     setApiError(null);
     const result = await signUpWithEmail(email, password);
     if (result?.accessToken) {
+      setEntering(true);
       navigate('/dashboard');
       return { needsConfirmation: false };
     }
@@ -188,9 +198,11 @@ export default function useSession(data) {
   const loginWith = async (provider, start) => {
     setLoading(true);
     setApiError(null);
+    signingIn(true);
     try {
       await start(); // The browser goes to Google or GitHub; onAuthChange gets the answer.
     } catch (err) {
+      signingIn(false);
       console.error(`${provider} login error:`, err);
       setApiError(signInProblem(err, provider));
     } finally {
@@ -202,7 +214,7 @@ export default function useSession(data) {
   const loginGitHub = () => loginWith('GitHub', loginWithGitHub);
 
   return {
-    user, authReady, loading, apiError,
+    user, authReady, loading, apiError, entering, entered,
     clearError: () => setApiError(null),
     loginEmail, signUpEmail, loginGoogle, loginGitHub, logout,
     changeAvatar, changeName, refresh, addMeeting,

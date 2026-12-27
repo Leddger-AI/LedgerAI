@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
-import { Lock } from 'lucide-react';
+import { KeyRound, Lock, LockKeyhole, UserRound } from 'lucide-react';
 import { Confirm, toast } from '../ui';
 import FormPaper from '../forms/FormPaper.jsx';
 import { Loading, Notice, Sent } from '../forms/Notice.jsx';
@@ -12,6 +12,7 @@ import { api } from '../utils/api.js';
 import { wakeServer } from '../utils/server.js';
 import { moment } from '../forms/formState.js';
 import '../forms/forms.css';
+import './apply.css';
 
 const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000';
 
@@ -22,6 +23,14 @@ const Foot = () => (
     <p>Made with LedgerAI · <Link to="/privacy" target="_blank">Privacy</Link></p>
   </footer>
 );
+
+/** What this page is about, beside the box in which something is done. */
+const About = ({ title, children }) => <div className="apply-about"><h1 className="form-paper-title">{title}</h1>{children}</div>;
+const STEPS = [
+  { icon: KeyRound, title: 'Enter your code', text: 'The recruiter sent it to you. It opens their questions.' },
+  { icon: UserRound, title: 'Sign in', text: 'With a free account you can change your application or take it back later.' },
+  { icon: LockKeyhole, title: 'Answer in private', text: 'Your device encrypts your answers. Only the recruiter can open them.' },
+];
 
 /** For somebody who got a code instead of a link. */
 function EnterCode() {
@@ -37,10 +46,14 @@ function EnterCode() {
     else setError('Codes look like REC- followed by 10 letters or digits.');
   };
   return (
-    <main className="form-page">
-      <div className="form-paper">
-        <h1 className="form-paper-title">Apply with a code</h1>
+    <main className="form-page apply-two">
+      <About title="Apply with a code">
         <p>Enter the code you got from the recruiter. If you got a link, open the link instead.</p>
+        <ol className="apply-steps">
+          {STEPS.map(({ icon: Icon, title, text }) => <li key={title}><span className="apply-mark"><Icon size={20} aria-hidden="true" /></span><div><strong>{title}</strong><p>{text}</p></div></li>)}
+        </ol>
+      </About>
+      <div className="form-paper">
         <form className="form-grid-2" noValidate onSubmit={go}>
           <div className="form-field full">
             <label className="form-label" htmlFor="code">Code</label>
@@ -63,13 +76,14 @@ function SignInFirst({ form, title }) {
   const navigate = useNavigate();
   const go = (to) => () => { rememberApply(form.code); navigate(to); };
   return (
-    <main className="form-page">
-      <div className="form-paper">
-        <h1 className="form-paper-title">{title}</h1>
+    <main className="form-page apply-two">
+      <About title={title}>
         {form.formConfig.recruiterNotes && <p className="form-intro">{form.formConfig.recruiterNotes}</p>}
+        <Sealed>Your answers{form.formConfig.requestResume && ' and your resume'} are encrypted on your device. Only the person who made this link can open them.</Sealed>
+      </About>
+      <div className="form-paper">
         <h2 className="canvas-heading">What you will be asked</h2>
         <ul className="form-asks">{questionsOf(form.formConfig).map((q) => <li key={q.id}>{q.label}{q.type === 'pdf' && ' (PDF, at most 2 MB)'}{!q.required && ', if you like'}</li>)}</ul>
-        <Sealed>Your answers{form.formConfig.requestResume && ' and your resume'} are encrypted on your device. Only the person who made this link can open them.</Sealed>
         <p>You need a free LedgerAI account, so that you can change your application or take it back later. After signing in you come back here.</p>
         <button type="button" className="form-btn" onClick={go('/login')}>Sign in to apply</button>
         <button type="button" className="form-second" onClick={go('/login?new')}>Create an account</button>
@@ -157,8 +171,17 @@ function Application({ form, title, user }) {
   );
 }
 
-/** /apply/<code>: a candidate applies, and only the recruiter can read it. */
-export default function ApplyPage({ user, authReady }) {
+/** /apply/<code>: a candidate applies, and only the recruiter can read it. Without a code it asks for one. */
+export default function ApplyPage(props) {
+  return (
+    <div className="apply">
+      <header className="apply-top"><a className="apply-brand" href="/"><img src="/logo.webp" alt="" width="36" height="36" />LedgerAI</a></header>
+      <Content {...props} />
+    </div>
+  );
+}
+
+function Content({ user, authReady }) {
   const params = useParams();
   const code = params.code?.toUpperCase();
   const [state, setState] = useState({});
