@@ -31,7 +31,7 @@ export const PAGES = [
 
   { id: 'Sourcing', path: '/dashboard/sourcing', label: 'Sourcing', group: 'Hiring', icon: UserSearch, also: 'candidates applicants applications' },
   { id: 'Applications', path: '/dashboard/applications', label: 'Private applications', group: 'Hiring', icon: FileLock2, also: 'recruiter encrypted resume cv code link key candidate flow' },
-  { id: 'Meet', path: '/dashboard/meet', label: 'Interviews', group: 'Hiring', icon: Video, also: 'meet video jitsi schedule' },
+  { id: 'Meet', path: '/dashboard/meet', label: 'Interviews', group: 'Hiring', icon: Video, also: 'google meet video call schedule recording transcript' },
 
   { id: 'Forms', path: '/dashboard/forms', label: 'Forms', group: 'Forms', icon: FileText, also: 'drafts scheduled active live ended links templates' },
   { id: 'Form Builder', path: '/dashboard/forms/builder', label: 'Form builder', group: 'Forms', icon: LayoutTemplate, also: 'new form student employee team template preview studio design' },

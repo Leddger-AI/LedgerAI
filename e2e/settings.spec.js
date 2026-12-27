@@ -172,7 +172,9 @@ test.describe('settings', () => {
   test('each connection shows its true state', async ({ page }) => {
     await signIn(page, SETTINGS);
     await page.goto('/dashboard/settings/integrations');
-    await expect(main(page).locator('.ui-card')).toHaveCount(2);
+    await expect(main(page).locator('.ui-card')).toHaveCount(4);
+    await expect(card(page, 'Google Meet')).toContainText('Not connected');
+    await expect(card(page, 'Interview recorder')).toContainText('Not connected');
     await expect(card(page, 'Google Calendar')).toContainText('Not connected');
     await expect(card(page, 'Google Drive')).toContainText('Not connected');
     await expect(main(page)).not.toContainText(/Cloudinary/i);
@@ -327,6 +329,22 @@ test('a forgotten password: the same answer for everybody, and a link that leads
   await page.goto('/reset-password');
   await page.getByRole('link', { name: 'Ask for a new link' }).click();
   await expect(page.getByRole('heading', { name: 'Reset your password' })).toBeVisible();
+});
+
+test('the services LedgerAI works with are shown with their own logos', async ({ page }) => {
+  const logos = (scope) => expect.poll(() => scope.locator('.ui-brand').evaluateAll((all) => all.map((img) => (img.complete && img.naturalWidth && img.offsetWidth ? new URL(img.src).pathname.slice(8, -4) : `missing ${img.src}`))));
+  await page.goto('/');
+  await page.locator('.landing-end').scrollIntoViewIfNeeded();
+  await logos(page).toEqual(['github', 'google', 'github']);
+  await page.goto('/login');
+  await logos(page).toEqual(['google', 'github']);
+  await signIn(page, OTHER);
+  await page.goto('/dashboard/settings/integrations');
+  for (const [title, name] of [['Google Calendar', 'google-calendar'], ['Google Meet', 'google-meet'], ['Google Drive', 'google-drive']]) await logos(card(page, title).locator('h2')).toEqual([name]);
+  await page.goto('/dashboard/settings/security');
+  await logos(main(page)).toEqual(['google', 'github']);
+  await page.goto('/dashboard/settings/ai');
+  await logos(main(page)).toEqual(['gemini']);
 });
 
 test('signing in and up says what is wrong and what to do', async ({ page }) => {

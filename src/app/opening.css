@@ -1,7 +1,8 @@
 /* After signing in: the two people on the paper of the wall, until the dashboard is ready. */
-.opening { position: fixed; inset: 0; z-index: 1300; display: grid; align-content: center; justify-items: center; gap: var(--space-5); padding: var(--space-5); background: var(--wall); color: var(--ink-2); text-align: center; cursor: pointer; transition: opacity 250ms; }
+.opening { position: fixed; inset: 0; z-index: 1300; display: grid; align-content: center; justify-items: center; gap: var(--space-5); padding: var(--space-5); background: var(--wall); color: var(--ink-2); text-align: center; cursor: default; transition: opacity 250ms; }
 .opening.leaving { opacity: 0; pointer-events: none; }
 .opening canvas { width: min(480px, 86vw, 80vh); aspect-ratio: 720 / 548; }
 .opening-title { font-family: var(--font-display); font-size: var(--text-28); font-weight: 600; line-height: 1.2; letter-spacing: -0.01em; color: var(--ink); }
-.opening-title + p { margin-top: var(--space-2); }
-.opening-skip { position: absolute; right: max(var(--space-5), env(safe-area-inset-right)); bottom: max(var(--space-5), env(safe-area-inset-bottom)); }
+.opening-words { min-height: 5.5em; } /* room for two lines, so the picture does not move */
+.opening-now { margin-top: var(--space-2); animation: opening-words 400ms ease-out; }
+@keyframes opening-words { from { opacity: 0; } }

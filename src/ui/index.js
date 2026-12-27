@@ -2,6 +2,7 @@
 export { default as Button } from './Button.jsx';
 export { Field, Select, Switch } from './Field.jsx';
 export { Card, PageHeader, Stat, Badge, EmptyState, Skeleton } from './Card.jsx';
+export { Chrome, Edge, Gemini, GitHub, Gmail, Google, GoogleCalendar, GoogleDrive, GoogleMeet } from './Brand.jsx';
 export { default as Table } from './Table.jsx';
 export { default as Tabs } from './Tabs.jsx';
 export { Dialog, SidePanel } from './Dialog.jsx';

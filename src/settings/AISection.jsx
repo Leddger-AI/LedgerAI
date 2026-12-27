@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { api } from '../utils/api.js';
 import { readKey, saveKey, withKey } from '../utils/geminiKey.js';
-import { Badge, Button, Card, EmptyState, Field, Select, Skeleton, toast } from '../ui';
+import { Badge, Button, Card, EmptyState, Field, Gemini, Select, Skeleton, toast } from '../ui';
 import { useApi } from '../utils/useApi.js';
 import { saveAtOnce } from './saveAtOnce.js';
 
@@ -50,7 +50,7 @@ function GeminiKey({ serverHasOne }) {
   const remove = () => { saveKey(''); setOwn(''); setResult(null); toast('The key was removed from this browser.', { undo: () => { saveKey(own); setOwn(own); } }); };
   const status = own ? <Badge tone="good">Your key is used</Badge> : serverHasOne ? <Badge tone="good">This site&apos;s key is used</Badge> : <Badge>No key</Badge>;
   return (
-    <Card title="Google Gemini" actions={status} className="set-card">
+    <Card title="Google Gemini" icon={Gemini} actions={status} className="set-card">
       <p className="set-text">
         Gemini is Google&apos;s AI. LedgerAI asks it which project a meeting you add by hand belongs to, and to answer questions about your documents.
         {!own && !serverHasOne && ' Without a key, suggestions come from comparing words, and the knowledge base finds passages but writes no answers.'}

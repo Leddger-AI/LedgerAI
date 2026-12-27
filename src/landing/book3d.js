@@ -14,6 +14,8 @@ const OVER = 0.07; // how far the cover stands out
 const GUTTER = 0.26; // how quickly a page comes up out of the middle
 const STEPS = 28;
 const LEAVES = 7;
+const OPENS = [0.05, 0.34]; // when the cover opens
+const TURNS = [0.31, 0.68]; // when the leaves turn: the first may leave only when the cover is almost down, or it goes through it
 const FLIPS = [[0.34, 0.48], [0.54, 0.68]]; // a phone shows one page at a time: when each of its two leaves turns
 
 const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
@@ -255,8 +257,8 @@ export async function createBook(canvas) {
   let written = -1;
   /** progress: 0 the closed book, 1 the open one with everything written in it. time: seconds, for the floating. */
   function draw(progress, time, pointer = [0, 0], arrive = 1, show = true) {
-    const open = smooth(part(progress, 0.05, 0.34));
-    const turned = part(progress, 0.24, 0.66);
+    const open = smooth(part(progress, ...OPENS));
+    const turned = part(progress, ...TURNS);
     const half = canvas.clientWidth / canvas.clientHeight; // the wider the window, the further right the book starts
     const calm = 1 - smooth(part(progress, 0.3, 0.7));
 

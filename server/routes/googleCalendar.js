@@ -35,8 +35,9 @@ router.get('/google-calendar/auth', verifyToken, route('Failed to open Google', 
 // account. After "#" it stays out of server logs.
 router.get('/google-calendar/callback', (req, res) => {
   const { code, state } = req.query;
-  // Email senders come back here too, so Google needs to know only one address.
-  const [kind, page] = String(state).startsWith('sender.') ? ['sender', 'email'] : ['calendar', 'integrations'];
+  // Email senders and Google Meet come back here too, so Google needs to know only one address.
+  const kind = ['sender', 'meet'].find((k) => String(state).startsWith(`${k}.`)) || 'calendar';
+  const page = kind === 'sender' ? 'email' : 'integrations';
   const answer = typeof code === 'string' && typeof state === 'string'
     ? { [`${kind}_grant`]: code, [`${kind}_state`]: state }
     : { [`${kind}_grant`]: '' };

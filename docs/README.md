@@ -33,7 +33,7 @@ Each document below covers **Research & Problem Statement**, **Architecture & Pl
 | 02 | [Meeting Cost Intelligence, AI & Calendar](./features/02-meeting-cost-intelligence-and-ai.md) | Overview KPIs, Dynamic Calendar, Live Ticker, Gemini 3.8 Flash classifier, Attribution Queue & Splits |
 | 03 | [Projects, Teams & Budget Alerts](./features/03-projects-teams-and-budgets.md) | Projects CRUD, Team Members & Rates, Monthly Budgets, 80%/100% Automated Email Alerts |
 | 04 | [Form Builder & Preview Studio](./features/04-form-builder-and-preview-studio.md) | Student/Employee/Team builders, 16-block `@dnd-kit` Studio, Zod schemas, Drafts & Agenda activation |
-| 05 | [Candidate Sourcing & Meet (Jitsi + ICS)](./features/05-candidate-sourcing-and-meet.md) | Atomic PostgreSQL submission RPC, Sourcing pipeline, GitHub profiler, Jitsi Meet + `.ics` invites, Recruiting Analysis |
+| 05 | [Candidate Sourcing & Meet (Google Meet + ICS)](./features/05-candidate-sourcing-and-meet.md) | Atomic PostgreSQL submission RPC, Sourcing pipeline, GitHub profiler, Google Meet + `.ics` invites, recorder, Recruiting Analysis |
 | 06 | [Email Automation & Campaigns](./features/06-email-automation-and-campaigns.md) | Email Body Editor, Merge Variables, Multi-Account SMTP/Gmail OAuth2, Agenda scheduler, RFC 8058 Unsubscribe |
 | 07 | [Roster Studio & Spreadsheets](./features/07-roster-studio-spreadsheets.md) | FortuneSheet workbook editor, LuckyExcel/XLSX import-export, 20-file MongoDB quota |
 | 08 | [Analytics, Export & Google Drive](./features/08-analytics-export-and-google-drive.md) | Template Analytics, Export Center (CSV/XLSX/JSON/PDF), Google Drive Sheets sync, Scheduled Email Reports |

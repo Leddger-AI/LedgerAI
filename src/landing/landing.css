@@ -395,12 +395,6 @@
 .landing footer > div { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1) 28px; }
 .landing footer span { margin-right: auto; }
 .landing footer a { padding-block: var(--space-2); }
-.landing-pause { position: fixed; z-index: 5; right: 20px; bottom: 20px; display: flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 16px 0 12px; border: 1px solid var(--line-2); border-radius: var(--radius-full); background: var(--surface); color: var(--ink); font: 600 14px var(--font-body); cursor: pointer; }
-.landing-pause svg { width: 18px; fill: currentColor; }
-/* Nothing moves by itself for people who asked for that, so there is nothing to pause. */
-[data-motion='less'] .landing-pause { display: none; }
-@media (prefers-reduced-motion: reduce) { .landing-pause { display: none; } }
-@media (scripting: none) { .landing-pause { display: none; } }
 
 @media (max-width: 999.9px) {
   .landing-faces { --row: 4; }
@@ -442,7 +436,6 @@
   .landing-secret { padding: 18px; }
   .landing-secret[data-readable] p { font-size: 17px; } .landing-secret p { font-size: 14px; }
   .landing footer span { flex-basis: 100%; }
-  .landing-pause { right: 12px; bottom: 12px; width: 44px; padding: 0; justify-content: center; font-size: 0; }
 }
 @media (max-width: 599.9px) {
   .landing-sand .landing-wide { grid-template-columns: minmax(0, 1fr); }
@@ -463,7 +456,6 @@
 
 /* Upright: the words are above and the notebook below them. */
 @media (orientation: portrait) {
-  .landing-pause { right: 12px; bottom: 12px; width: 44px; padding: 0; justify-content: center; font-size: 0; }
   .landing .landing-open:not([data-failed]) { --tall: 330svh; }
   .landing-open-stage { align-items: flex-start; padding-top: clamp(84px, 11svh, 170px); }
   .landing .landing-title { --t: clamp(38px, min(12.7vw, 8.4svh), 140px); }
@@ -516,8 +508,8 @@
   .landing-faces { --gap: 14px; row-gap: 24px; margin: 32px 0; }
   .landing-faces img { width: min(84px, 100%); margin-bottom: 12px; }
   .landing-faces strong { font-size: 15px; }
-  .landing-pause { right: 12px; bottom: 12px; width: 44px; padding: 0; justify-content: center; font-size: 0; }
 }
 
 /* Somebody who is signed in goes on to the dashboard; the front page does not flash up before that (see src/landing/prerender.jsx). */
 [data-opening] .landing { visibility: hidden; }
+.landing-pale .ui-brand { filter: invert(1); } /* GitHub's white mark, for the black band */

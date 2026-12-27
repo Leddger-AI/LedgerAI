@@ -33,10 +33,13 @@ export default function App() {
   // index.html hides the front page from people who are about to leave it for the dashboard.
   useEffect(() => { if (authReady && !user) delete document.documentElement.dataset.opening; }, [authReady, user]);
   const landing = <front.Page problem={apiError} onClearProblem={session.clearError} />;
+  const entering = session.entering && pathname.startsWith('/dashboard');
   const applying = signedIn && pathname === '/dashboard' && applyWaiting();
 
   return (
     <>
+      {/* While the opening covers the pages, the keyboard cannot reach them either. */}
+      <div style={{ display: 'contents' }} inert={Boolean(entering && !applying)}>
       <Suspense fallback={<div role="status" style={{ minHeight: '100vh' }}><span className="ui-hidden">Opening the page</span></div>}>
         <Routes>
           <Route path="/" element={signedIn ? <Navigate to="/dashboard" replace /> : landing} />
@@ -63,7 +66,8 @@ export default function App() {
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
       </Suspense>
-      {session.entering && !applying && pathname.startsWith('/dashboard') && <Opening ready={Boolean(signedIn && (data.ready || data.failed))} onDone={session.entered} />}
+      </div>
+      {entering && !applying && <Opening user={signedIn ? user : null} ready={Boolean(signedIn && (data.ready || data.failed))} onDone={session.entered} />}
       <ToastHost />
     </>
   );

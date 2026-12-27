@@ -201,6 +201,7 @@ test('interviews: book, calendar file, outcome and undo', async ({ page }) => {
   await dialog.getByLabel('Name', { exact: true }).fill(name);
   await dialog.getByLabel('Role', { exact: true }).fill('Designer');
   await dialog.getByLabel('Date', { exact: true }).fill('2020-01-01');
+  await dialog.getByLabel('Or your own meeting link').fill('https://meet.google.com/abc-defg-hij');
   await dialog.getByRole('button', { name: 'Book interview' }).click();
   await expect(dialog.getByRole('alert')).toContainText('This time has passed');
   const next = await page.evaluate(() => { const d = new Date(Date.now() + 2 * 86_400_000); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; });
@@ -219,13 +220,15 @@ test('interviews: book, calendar file, outcome and undo', async ({ page }) => {
   expect(text).toContain(`DTSTART:${utc}`);
 
   await row.getByRole('button', { name: /^Cancel/ }).click();
-  await expect(row).toContainText('Cancelled');
-  await page.getByRole('button', { name: 'Undo' }).click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Keep it' }).click();
   await expect(row.getByRole('link', { name: /^Join/ })).toBeVisible();
+  await row.getByRole('button', { name: /^Cancel/ }).click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Cancel interview' }).click();
+  await expect(row).toContainText('Cancelled');
 
   // One that is over asks for its outcome.
   const past = unique('Mika');
-  await api(page, '/interviews', { candidateName: past, scheduledAt: hour(-3) });
+  await api(page, '/interviews', { candidateName: past, scheduledAt: hour(-3), meetingUrl: 'https://meet.google.com/abc-defg-hij' });
   await page.reload();
   const over = main(page).getByRole('listitem').filter({ hasText: past });
   await expect(main(page).getByRole('heading', { name: /^Did these take place/ })).toBeVisible();

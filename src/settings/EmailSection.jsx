@@ -3,7 +3,7 @@ import { MailPlus, Send } from 'lucide-react';
 import { ago } from '../utils/ago.js';
 import { SenderDialog } from '../email/SenderStep.jsx';
 import { api } from '../utils/api.js';
-import { Badge, Button, Card, Confirm, EmptyState, Skeleton, toast } from '../ui';
+import { Badge, Button, Card, Confirm, EmptyState, Gmail, Google, Skeleton, toast } from '../ui';
 import { useApi } from '../utils/useApi.js';
 
 // What Google sent back, once: it is removed from the address straight away.
@@ -28,7 +28,7 @@ function Sender({ account, busy, onTest, onDefault, onEdit, onRemove }) {
   return (
     <div className="set-row">
       <div>
-        <span className="set-name"><strong>{account.email}</strong><Badge tone={tone}>{word}</Badge>{account.isDefault && <Badge>Default</Badge>}</span>
+        <span className="set-name">{(account.google || /gmail/i.test(account.smtpHost)) && <Gmail size={20} />}<strong>{account.email}</strong><Badge tone={tone}>{word}</Badge>{account.isDefault && <Badge>Default</Badge>}</span>
         <p className="ui-note">{[account.label, HOW(account)].filter(Boolean).join(' · ')}</p>
         <p className={tone === 'bad' ? 'ui-note ui-note-bad' : 'ui-note'}>{text}</p>
       </div>
@@ -83,7 +83,7 @@ export default function EmailSection() {
   const byHand = <Button icon={google ? undefined : MailPlus} kind={google || accounts.length ? 'secondary' : 'primary'} onClick={() => setOpen({ add: true })}>{google ? (appPasswords ? 'Use an app password' : 'Use your own Google client') : 'Add a sender'}</Button>;
   const adding = (
     <span className="ui-row">
-      {google && <Button kind={accounts.length ? 'secondary' : 'primary'} icon={MailPlus} busy={busy === 'connect'} onClick={connect}>Connect with Google</Button>}
+      {google && <Button kind={accounts.length ? 'secondary' : 'primary'} icon={Google} busy={busy === 'connect'} onClick={connect}>Connect with Google</Button>}
       {byHand}
     </span>
   );

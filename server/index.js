@@ -64,7 +64,7 @@ const { readUserData, deleteUserData } = require('./utils/userData');
 const { reviewBelow } = require('./utils/userSettings');
 const { isConfigured: googleIsConfigured } = require('./utils/googleCalendar');
 const { isConnected: isGoogleSender } = require('./utils/googleSender');
-const { sendFormSubmissionEmail, buildSubmissionEmailHtml, sendOtpEmail, escapeHtml } = require('./utils/emailService');
+const { sendFormSubmissionEmail, buildSubmissionEmailHtml, sendOtpEmail } = require('./utils/emailService');
 const { createOtpChallenge, verifyOtpChallenge } = require('./utils/otp');
 const { scheduleCampaign, cancelScheduledCampaign, stopAgenda, getAgenda, isAgendaReady, scheduleDraftActivation, cancelDraftActivation, scheduleAnalyticsReport, cancelAnalyticsReport } = require('./scheduler');
 const { v4: uuidv4, validate: isUuid } = require('uuid');
@@ -115,6 +115,7 @@ app.use(
 );
 app.use('/api/recruiter/codes/:code/submissions', verifyToken, express.json({ limit: '3mb' })); // an encrypted resume of 2 MB
 app.use('/api/candidates/import', verifyToken, express.json({ limit: '3mb' })); // 500 people with notes
+app.use('/api/interviews/:id/transcript', verifyToken, express.json({ limit: '2mb' })); // the words of a long interview
 app.use(express.json({ limit: '100kb' }));
 
 // ==========================================
@@ -144,9 +145,11 @@ app.use('/api', require('./routes/applications'));
 app.use('/api', require('./routes/candidates'));
 app.use('/api', require('./routes/examples'));
 app.use('/api', require('./routes/googleCalendar'));
+app.use('/api', require('./routes/interviews'));
 app.use('/api', require('./routes/insights'));
 app.use('/api', require('./routes/knowledge'));
 
+const { confirmAnswers } = require('./utils/formConfirmation');
 const { publicRateLimit } = require('./utils/rateLimit');
 const submitLimiter = publicRateLimit({ windowMs: 60 * 1000, max: 30 });
 
@@ -967,12 +970,15 @@ app.post('/api/forms/:draftId/submit', submitLimiter, async (req, res) => {
     const ownerAccount = await resolveEmailAccount(EmailAccount, draft.user_id, null).catch(() => null);
     if (ownerAccount) {
       buildTransporterFromAccount(ownerAccount)
-        .then(transporter => transporter.sendMail({
-          from: ownerAccount.email,
-          to: ownerAccount.email,
-          subject: `New Form Submission: ${draft.title}`,
-          html: buildSubmissionEmailHtml(draft.title, labelled),
-        }))
+        .then(transporter => Promise.all([
+          transporter.sendMail({
+            from: ownerAccount.email,
+            to: ownerAccount.email,
+            subject: `New Form Submission: ${draft.title}`,
+            html: buildSubmissionEmailHtml(draft.title, labelled),
+          }),
+          confirmAnswers(draft, submittedData, ownerAccount, transporter),
+        ]))
         .then(() => console.log('✅ Submission email sent!'))
         .catch(err => console.error('❌ Error sending submission email', err));
     } else {
@@ -1110,12 +1116,6 @@ app.patch('/api/candidates/:id', verifyToken, async (req, res) => {
   }
 });
 
-const ownsCandidate = async (ownerUid, id) => {
-  if (!isUuid(id)) return null;
-  const { data, error } = await supabase.from('candidates').select('id,status').eq('id', id).eq('user_id', ownerUid).maybeSingle();
-  if (error) throw error;
-  return data;
-};
 const toNoteJson = (note) => ({ id: String(note._id), text: note.text, createdAt: note.createdAt });
 
 app.post('/api/candidates/:id/notes', verifyToken, async (req, res) => {
@@ -2935,7 +2935,8 @@ app.post('/api/user/send-otp', verifyToken, async (req, res) => {
 async function wipeUserData(userId) {
   // First, while the saved tokens still exist: withdraw access at Google.
   try { await revokeTokens(userId); } catch { /* non-fatal */ }
-  try { await require('./utils/googleCalendar').disconnect(userId); } catch { /* non-fatal */ }
+  try { await require('./utils/googleCalendar').disconnect(userId, true); } catch { /* non-fatal */ }
+  try { await require('./utils/googleMeet').disconnectMeet(userId, true); } catch { /* non-fatal */ }
 
   const { deleted, failed } = await deleteUserData(userId);
   const cloudinary = configureCloudinary();
@@ -3526,9 +3527,9 @@ app.delete('/api/analytics/reports/:id', verifyToken, async (req, res) => {
 const Project = require('./models/Project');
 const TeamMember = require('./models/TeamMember');
 const Interview = require('./models/Interview');
+const ownsCandidate = require('./utils/ownsCandidate');
 const CandidateNote = require('./models/CandidateNote');
 const { meetingsHeld, measureTeam, attendedBy } = require('./utils/teamHours');
-const { generateJitsiRoomUrl, buildInterviewIcs } = require('./utils/icsInvite');
 
 // ==========================================
 // PROJECTS & TEAM MEMBERS CRUD (MongoDB)
@@ -3767,164 +3768,6 @@ app.delete('/api/team-members/:id', verifyToken, async (req, res) => {
   } catch (error) {
     console.error('Error deleting team member:', error);
     res.status(500).json({ error: 'Failed to delete team member' });
-  }
-});
-
-// ==========================================
-// CANDIDATE MEET (Jitsi Meet + .ics Invites)
-// ==========================================
-
-app.get('/api/interviews', verifyToken, async (req, res) => {
-  try {
-    const interviews = await Interview.find({ ownerUid: req.user.uid }).sort({ scheduledAt: 1 }).lean();
-    res.json({ interviews });
-  } catch (error) {
-    console.error('Error listing interviews:', error);
-    res.status(500).json({ error: 'Failed to list interviews' });
-  }
-});
-
-/** "Thursday, 24 December 2026 at 15:30 GMT+5:30" in the recruiter's time zone, or in UTC. */
-const interviewTime = (date, timeZone) => {
-  const format = (zone) => new Intl.DateTimeFormat('en-GB', {
-    weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', hour: '2-digit', minute: '2-digit', timeZoneName: 'short', timeZone: zone,
-  }).format(date);
-  try { return format(timeZone || 'UTC'); } catch { return format('UTC'); }
-};
-
-app.post('/api/interviews', verifyToken, async (req, res) => {
-  try {
-    const { candidateId, candidateName, candidateEmail, role, interviewer, scheduledAt, durationMinutes, sendInvite, timeZone } = req.body;
-    if (!candidateName || !scheduledAt) {
-      return res.status(400).json({ error: 'candidateName and scheduledAt are required' });
-    }
-    const parsedDate = new Date(scheduledAt);
-    if (Number.isNaN(parsedDate.getTime())) {
-      return res.status(400).json({ error: 'Invalid scheduledAt date' });
-    }
-
-    const minutes = Number(durationMinutes ?? 45);
-    if (!Number.isInteger(minutes) || minutes < 15 || minutes > 480) {
-      return res.status(400).json({ error: 'An interview is 15 to 480 minutes long.' });
-    }
-    const candidate = candidateId ? await ownsCandidate(req.user.uid, candidateId) : null;
-    if (candidateId && !candidate) return res.status(404).json({ error: 'Candidate not found' });
-
-    const meetingUrl = generateJitsiRoomUrl(candidateName);
-    let inviteSent = false;
-    // Why there is no invitation, so the page can say what to do about it.
-    let inviteProblem = !sendInvite ? null : isValidEmail(candidateEmail || '') ? 'failed' : 'no_email';
-
-    const interview = await Interview.create({
-      ownerUid: req.user.uid,
-      candidateId: candidateId || null,
-      candidateName: String(candidateName).trim(),
-      candidateEmail: String(candidateEmail || '').trim(),
-      role: String(role || 'Candidate Interview').trim(),
-      interviewer: String(interviewer || req.user.email || 'Hiring Manager').trim(),
-      scheduledAt: parsedDate,
-      durationMinutes: minutes,
-      meetingUrl,
-      provider: 'jitsi',
-      status: 'scheduled',
-      inviteSent: false,
-    });
-
-    if (sendInvite && candidateEmail && isValidEmail(candidateEmail)) {
-      try {
-        const icsContent = buildInterviewIcs({
-          title: `Interview: ${interview.candidateName} (${interview.role})`,
-          description: `Video Room: ${meetingUrl}\nInterviewer: ${interview.interviewer}`,
-          location: meetingUrl,
-          startDate: parsedDate,
-          durationMinutes: interview.durationMinutes,
-          organizerEmail: req.user.email,
-          attendeeEmail: candidateEmail,
-          attendeeName: interview.candidateName,
-        });
-        const account = await resolveEmailAccount(EmailAccount, req.user.uid, null);
-        if (!account) inviteProblem = 'no_account';
-        else {
-          const transporter = await buildTransporterFromAccount(account);
-          const [name, role, when] = [interview.candidateName, interview.role, interviewTime(parsedDate, timeZone)].map(escapeHtml);
-          await transporter.sendMail({
-            from: account.email,
-            to: candidateEmail,
-            subject: `Interview Invitation: ${interview.role}`,
-            html: `<p>Hi ${name},</p><p>Your interview for <strong>${role}</strong> is scheduled for <strong>${when}</strong>, for ${minutes} minutes.</p><p>Join video room: <a href="${meetingUrl}">${meetingUrl}</a></p>`,
-            attachments: [{ filename: 'invite.ics', content: icsContent, contentType: 'text/calendar' }],
-          });
-          inviteSent = true;
-          inviteProblem = null;
-          interview.inviteSent = true;
-          await interview.save();
-        }
-      } catch (err) {
-        console.warn('Interview invite email skipped:', err.message);
-      }
-    }
-
-    // Booking is the step from screening to interview.
-    let candidateStatus = candidate?.status;
-    if (['new', 'screening'].includes(candidateStatus)) {
-      const { error } = await supabase.from('candidates').update({ status: 'interview', updated_at: new Date().toISOString() })
-        .eq('id', candidate.id).eq('user_id', req.user.uid);
-      if (error) console.warn('Candidate status not updated:', error.message);
-      else candidateStatus = 'interview';
-    }
-    res.status(201).json({ interview, inviteSent, inviteProblem, candidateStatus });
-  } catch (error) {
-    console.error('Error scheduling interview:', error);
-    res.status(500).json({ error: 'Failed to schedule interview' });
-  }
-});
-
-app.patch('/api/interviews/:id', verifyToken, async (req, res) => {
-  try {
-    if (!isValidObjectId(req.params.id)) return res.status(400).json({ error: 'Invalid interview id' });
-    const updates = {};
-    if (req.body.status !== undefined) {
-      if (!['scheduled', 'completed', 'cancelled'].includes(req.body.status)) {
-        return res.status(400).json({ error: 'status must be scheduled, completed or cancelled' });
-      }
-      updates.status = req.body.status;
-    }
-    if (req.body.rating !== undefined) updates.rating = req.body.rating;
-    if (req.body.notes !== undefined) updates.notes = req.body.notes;
-    const interview = await Interview.findOneAndUpdate(
-      { _id: req.params.id, ownerUid: req.user.uid },
-      { $set: updates },
-      { new: true }
-    );
-    if (!interview) return res.status(404).json({ error: 'Interview not found' });
-    res.json({ interview });
-  } catch (error) {
-    console.error('Error updating interview:', error);
-    res.status(500).json({ error: 'Failed to update interview' });
-  }
-});
-
-app.get('/api/interviews/:id/ics', verifyToken, async (req, res) => {
-  try {
-    if (!isValidObjectId(req.params.id)) return res.status(400).json({ error: 'Invalid interview id' });
-    const interview = await Interview.findOne({ _id: req.params.id, ownerUid: req.user.uid }).lean();
-    if (!interview) return res.status(404).json({ error: 'Interview not found' });
-    const icsContent = buildInterviewIcs({
-      title: `Interview: ${interview.candidateName} (${interview.role})`,
-      description: `Video Room: ${interview.meetingUrl}`,
-      location: interview.meetingUrl,
-      startDate: interview.scheduledAt,
-      durationMinutes: interview.durationMinutes,
-      organizerEmail: req.user.email,
-      attendeeEmail: interview.candidateEmail,
-      attendeeName: interview.candidateName,
-    });
-    res.setHeader('Content-Type', 'text/calendar; charset=utf-8');
-    res.setHeader('Content-Disposition', `attachment; filename="interview-${interview._id}.ics"`);
-    res.send(icsContent);
-  } catch (error) {
-    console.error('Error generating .ics:', error);
-    res.status(500).json({ error: 'Failed to generate .ics file' });
   }
 });
 

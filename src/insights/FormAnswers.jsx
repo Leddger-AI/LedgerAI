@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ChevronLeft, Download } from 'lucide-react';
-import { Badge, Bars, Button, Card, ChartCard, Columns, EmptyState, PageHeader, SidePanel, Skeleton, Table, toast } from '../ui';
+import { Badge, Bars, Button, Card, ChartCard, Columns, EmptyState, GitHub, PageHeader, SidePanel, Skeleton, Table, toast } from '../ui';
 import { shortDate } from '../app/hiring.js';
 import { answersText, editorOf, moment } from '../forms/formState.js';
 import { api } from '../utils/api.js';
@@ -42,7 +42,7 @@ function GitHubProfiles({ id }) {
     try { setData(await api(`/analytics/templates/${id}/github`)); } catch (e) { toast(e.message, { tone: 'bad' }); } finally { setBusy(false); }
   };
   return (
-    <Card title="GitHub profiles" actions={!data && <Button busy={busy} onClick={load}>Read the profiles</Button>}>
+    <Card title="GitHub profiles" icon={GitHub} actions={!data && <Button busy={busy} onClick={load}>Read the profiles</Button>}>
       {!data && <p className="ui-note">Shows the likely role and the languages of everybody who gave a GitHub name, from their public repositories.</p>}
       {data && !data.hasGithubData && <p>Nobody gave a GitHub name.</p>}
       {data?.hasGithubData && (

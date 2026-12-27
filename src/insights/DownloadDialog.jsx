@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Button, Dialog, Select, toast } from '../ui';
+import { Button, Dialog, GoogleDrive, Select, toast } from '../ui';
 import { api, download } from '../utils/api.js';
 
 const FORMATS = [{ value: 'csv', label: 'CSV' }, { value: 'pdf', label: 'PDF' }, { value: 'json', label: 'JSON' }, { value: 'drive', label: 'Google Drive, as a spreadsheet' }];
@@ -27,7 +27,7 @@ export default function DownloadDialog({ form, onClose }) {
   };
   if (saved) {
     return (
-      <Dialog title="Saved to Google Drive" onClose={onClose} actions={<><Button onClick={onClose}>Close</Button>{saved.webViewLink && <Button kind="primary" href={saved.webViewLink}>Open in Google Drive</Button>}</>}>
+      <Dialog title="Saved to Google Drive" onClose={onClose} actions={<><Button onClick={onClose}>Close</Button>{saved.webViewLink && <Button kind="primary" icon={GoogleDrive} href={saved.webViewLink}>Open in Google Drive</Button>}</>}>
         <p>The file is called <strong>{saved.name}</strong>.</p>
       </Dialog>
     );

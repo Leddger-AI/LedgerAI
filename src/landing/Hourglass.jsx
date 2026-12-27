@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { BELLY, GRAINS, HALF, R, createSand, width } from './sand.js';
-import { usePaused, useSeen, wantsCalm } from './useStory.js';
+import { useSeen, wantsCalm } from './useStory.js';
 
 // The meetings of a month, together exactly the 60 hours of the budget.
 const MEETINGS = [['Weekly planning', 6], ['Design review', 3], ['Checkout workshop', 6], ['Sprint planning', 8], ['Customer calls', 5], ['Retrospective', 4], ['Launch plan', 6], ['Weekly planning', 6], ['Bug triage', 8], ['Launch rehearsal', 8]];
@@ -58,7 +58,6 @@ export default function Hourglass() {
   const canvas = useRef(null);
   const world = useRef(null);
   const seen = useSeen(place, { threshold: 0.3 });
-  const paused = usePaused();
   const [count, setCount] = useState(START);
   const [held, setHeld] = useState(false);
   const used = MEETINGS.slice(0, count).reduce((sum, [, hours]) => sum + hours, 0);
@@ -115,11 +114,11 @@ export default function Hourglass() {
 
   const next = useCallback(() => setCount((n) => (n === MEETINGS.length ? 0 : n + 1)), []);
   useEffect(() => {
-    if (!seen || held || paused || wantsCalm()) return undefined;
+    if (!seen || held || wantsCalm()) return undefined;
     const wait = count === MEETINGS.length ? 3600 : count === 0 ? 2600 : warned ? 3000 : 1700;
     const timer = setTimeout(next, wait);
     return () => clearTimeout(timer);
-  }, [seen, held, paused, count, warned, next]);
+  }, [seen, held, count, warned, next]);
 
   const recent = MEETINGS.map((m, i) => [...m, i]).slice(Math.max(0, count - 3), count).reverse();
   return (

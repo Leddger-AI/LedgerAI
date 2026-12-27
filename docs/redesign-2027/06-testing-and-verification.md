@@ -51,7 +51,7 @@ The pages as they are now. The older addresses lead to them. The browser tests o
 | Team | `/dashboard/teams` | Add one person | | | |
 | Sourcing | `/dashboard/sourcing` | Move a candidate, write a note | | | |
 | Private applications | `/dashboard/applications` | Make a link, keep the key file | | | |
-| Interviews | `/dashboard/meet` | Plan one with yourself | | | |
+| Interviews | `/dashboard/meet` | Connect Google Meet, plan one with yourself, join, record two minutes, end it, read the transcript, cancel another one | | | |
 | Forms | `/dashboard/forms` | Publish and end one | | | |
 | Form builder | `/dashboard/forms/builder` | Make a form and open its link | | | |
 | Emails | `/dashboard/email` | Send one to your own address | | | |

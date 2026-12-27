@@ -5,9 +5,7 @@ import { join } from 'node:path';
 
 // Colours that are data or pictures, not our interface. The number is how
 // many lines each file may have: lower it when some go, never raise it.
-const ALLOWED = {
-  'src/account/SignIn.jsx': 4, // Google's logo
-};
+const ALLOWED = {};
 
 const HEX = /#(?:[0-9a-f]{8}|[0-9a-f]{6}|[0-9a-f]{3,4})(?![\w-])/i;
 const FONT = /fonts\.googleapis\.com|(?:font-family|fontFamily)\s*:\s*(?!\s|['"]?(?:var\(|inherit))['"]?[A-Za-z]/;

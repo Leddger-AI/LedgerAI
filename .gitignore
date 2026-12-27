@@ -32,6 +32,7 @@ backend/.env
 !eslint.config.js
 !package.json
 !package-lock.json
+!extension/static/manifest.json
 __pycache__/
 *.pyc
 

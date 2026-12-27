@@ -1,15 +1,6 @@
-import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 
-// One switch for all the movement on the front page. Things that move by
-// themselves for longer than five seconds need one (WCAG 2.2.2).
-let paused = false;
-const listeners = new Set();
-const listen = (tell) => { listeners.add(tell); return () => listeners.delete(tell); };
-export const isPaused = () => paused;
-export const usePaused = () => useSyncExternalStore(listen, isPaused, () => false);
-export const setPaused = (value) => { paused = value; listeners.forEach((tell) => tell()); };
-
-/** Less movement was asked for, on the device or in LedgerAI. */
+/** Less movement was asked for, on the device or in LedgerAI. There is no pause button: this is how the page is made still. */
 export const wantsCalm = () => document.documentElement.dataset.motion === 'less' || matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 /** Whether a part of the page is on the screen. */
@@ -36,15 +27,14 @@ export default function useStory(beats, playing, [first, end] = ALL) {
   const [step, setStep] = useState(last);
   const [held, setHeld] = useState(false);
   const started = useRef(false);
-  const stopped = usePaused();
 
   useEffect(() => {
-    if (!playing || held || stopped || wantsCalm()) return undefined;
+    if (!playing || held || wantsCalm()) return undefined;
     const inside = started.current && step >= first && step <= end;
     const next = !inside || step === Math.min(last, end) ? first : step + 1;
     const timer = setTimeout(() => { setStep(next); started.current = true; }, inside ? beats[step] : 60);
     return () => clearTimeout(timer);
-  }, [playing, held, stopped, step, beats, first, end, last]);
+  }, [playing, held, step, beats, first, end, last]);
 
   const go = useCallback((to) => { started.current = true; setHeld(true); setStep(to); }, []);
   return { step, go, held, release: useCallback(() => setHeld(false), []) };

@@ -5,7 +5,7 @@ import reactRefresh from 'eslint-plugin-react-refresh'
 import { defineConfig, globalIgnores } from 'eslint/config'
 
 export default defineConfig([
-  globalIgnores(['dist', 'backend_rs', '**/node_modules', 'server/coverage', '.claude']),
+  globalIgnores(['dist', 'extension/dist', 'backend_rs', '**/node_modules', 'server/coverage', '.claude']),
   {
     // Frontend (React, runs in the browser)
     files: ['src/**/*.{js,jsx}'],
@@ -51,6 +51,16 @@ export default defineConfig([
     languageOptions: {
       globals: { ...globals.node, ...globals.jest },
     },
+  },
+  {
+    // The recorder: a browser extension
+    files: ['extension/src/**/*.js'],
+    extends: [js.configs.recommended],
+    languageOptions: { globals: { ...globals.browser, ...globals.webextensions, ...globals.audioWorklet } },
+  },
+  {
+    files: ['extension/*.mjs'],
+    languageOptions: { globals: globals.node },
   },
   {
     // Build/config files at the repo root

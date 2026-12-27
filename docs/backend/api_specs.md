@@ -227,12 +227,21 @@ Code: `server/routes/knowledge.js` and `server/routes/insights.js`. Errors are `
 ### `POST /api/candidates/:id/notes`, `DELETE /api/candidates/:id/notes/:noteId`
 * **Request Body**: `{ "text": "..." }`, 5000 characters at most. **Response**: `{ "note": { id, text, createdAt } }`.
 
+### `GET /api/google-meet/status`, `GET /api/google-meet/auth`, `POST /api/google-meet/connect`, `DELETE /api/google-meet`
+* **Status**: `{ available, connected, email, needsReconnect }`. `available` is `false` while the server has no Google client. `auth` answers `{ authUrl }`. Google sends the browser to `/api/google-calendar/callback`, and the page finishes with `connect` (`{ code, state }`).
+
 ### `POST /api/interviews`
-* **Request Body**: `candidateName`, `scheduledAt`, and optionally `candidateId`, `candidateEmail`, `role`, `durationMinutes` (15 to 480), `sendInvite`, `timeZone`.
+* **Request Body**: `candidateName`, `scheduledAt`, and optionally `candidateId`, `candidateEmail`, `role`, `interviewer`, `durationMinutes` (15 to 480), `sendInvite`, `timeZone`, `mayRecord` (the invitation then says so) and `meetingUrl` (an own `https://` link). Without `meetingUrl` a Google Meet room is made in the person's connected account.
 * **Response**: `{ interview, inviteSent, inviteProblem, candidateStatus }`. `inviteProblem` is `null`, `no_email`, `no_account` or `failed`.
 
 ### `PATCH /api/interviews/:id`, `GET /api/interviews/:id/ics`
-* `status` is `scheduled`, `completed` or `cancelled`. The second one downloads the calendar file.
+* `status` is `scheduled`, `completed` or `cancelled`; `rating` is 1 to 5 or `null`; `notes` has 10,000 characters at most. With `status: "cancelled"` and `tellThem: true` the candidate gets an email, and the answer adds `told` and `tellProblem`. The second one downloads the calendar file.
+
+### `GET /api/interviews/:id/calls`, `POST /api/interviews/:id/end-call`
+* Who was in the call and when, and ending it for everybody. Only for rooms that LedgerAI made; otherwise `409`.
+
+### `GET`, `POST` and `DELETE /api/interviews/:id/transcript`
+* **Request Body**: `{ recordedAt, seconds, fileName, lines: [{ at, who, text }] }`. `at` is in seconds and `who` is `you` or `them`. The same recording sent twice is kept once; a second recording is added below the first.
 
 ---
 

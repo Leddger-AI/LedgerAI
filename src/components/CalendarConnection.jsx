@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
-import { CalendarPlus, RefreshCw } from 'lucide-react';
-import { Button, Card, Confirm, toast } from '../ui';
+import { RefreshCw } from 'lucide-react';
+import { Button, Card, Confirm, GoogleCalendar, toast } from '../ui';
 import { api } from '../utils/api.js';
 import { ago } from '../utils/ago.js';
 import { StateBadge } from './Connection.jsx';
@@ -99,15 +99,15 @@ export default function CalendarConnection({ onChanged, short = false }) {
   const buttons = (
     <>
       {status?.available && (mustConnect
-        ? <Button icon={CalendarPlus} busy={Boolean(busy)} onClick={connect}>{status.connected ? 'Reconnect' : 'Connect Google Calendar'}</Button>
+        ? <Button icon={GoogleCalendar} busy={Boolean(busy)} onClick={connect}>{status.connected ? 'Reconnect' : 'Connect Google Calendar'}</Button>
         : <Button icon={RefreshCw} busy={Boolean(busy)} onClick={() => sync()}>{busy === 'sync' ? 'Updating…' : 'Update now'}</Button>)}
       {!short && status?.available && status.connected && <Button kind="quiet" disabled={Boolean(busy)} onClick={() => setAsking(true)}>Disconnect</Button>}
       {status?.failed && <Button onClick={refresh}>Check again</Button>}
     </>
   );
-  if (short) return <div className="ui-card link-short"><p className="link-text">{text}</p><span className="ui-row">{buttons}</span></div>;
+  if (short) return <div className="ui-card link-short"><span className="link-named"><GoogleCalendar size={24} /><p className="link-text">{text}</p></span><span className="ui-row">{buttons}</span></div>;
   return (
-    <Card title="Google Calendar" actions={<StateBadge state={state} />}>
+    <Card title="Google Calendar" icon={GoogleCalendar} actions={<StateBadge state={state} />}>
       <div className="link-state"><p className="link-text">{text}</p><span className="ui-row">{buttons}</span></div>
       {asking && (
         <Confirm title="Disconnect Google Calendar?" action="Disconnect" kind="primary" run={disconnect} onClose={() => setAsking(false)}>

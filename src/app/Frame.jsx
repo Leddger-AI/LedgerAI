@@ -4,6 +4,7 @@ import { CloudOff } from 'lucide-react';
 import { Button, EmptyState, PageHeader, Skeleton } from '../ui';
 import DashboardPage from './DashboardPage.jsx';
 import PhoneMenu from './PhoneMenu.jsx';
+import { useRecorderLink } from './recorder.js';
 import { preload } from './pageCode.js';
 import SearchDialog from './SearchDialog.jsx';
 import Sidebar from './Sidebar.jsx';
@@ -30,6 +31,7 @@ export default function Frame({ session, data }) {
   const lastPath = useRef(pathname);
   const [searching, setSearching] = useState(false);
   const waking = useWaking();
+  useRecorderLink(user);
 
   // Unknown addresses have no page and show "Page not found", not Today.
   const page = pageAt(pathname);
@@ -63,7 +65,7 @@ export default function Frame({ session, data }) {
     const onKey = (e) => {
       if (e.key.toLowerCase() !== 'k' || !(e.ctrlKey || e.metaKey) || e.altKey || e.shiftKey) return;
       e.preventDefault(); // Firefox would open its own search
-      if (!document.querySelector('dialog[open]')) setSearching(true);
+      if (!main.current?.closest('[inert]') && !document.querySelector('dialog[open]')) setSearching(true); // inert: the opening is still in front
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);

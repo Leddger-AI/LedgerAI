@@ -93,12 +93,13 @@ test('a published form collects a candidate from a signed-out visitor', async ({
 
   // An interview is booked beside the candidate, and shows on Interviews.
   await panel.getByRole('button', { name: 'Book interview' }).click();
+  await panel.getByLabel('Or your own meeting link').fill('https://meet.google.com/abc-defg-hij');
   await panel.locator('form.hire-form button[type=submit]').click();
   await expect(panel.getByText(/no invitation was sent: no email account is connected/)).toBeVisible();
   await expect(panel.getByLabel('Status')).toHaveValue('interview');
   await page.reload(); // the open candidate is in the address
   await expect(panel.getByLabel('Status')).toHaveValue('interview');
-  await expect(panel.getByRole('link', { name: `Join the interview with ${applicant}` })).toHaveAttribute('href', /^https:\/\/meet\.jit\.si\/leddger-asha-/);
+  await expect(panel.getByRole('link', { name: `Join the interview with ${applicant}` })).toHaveAttribute('href', 'https://meet.google.com/abc-defg-hij');
   await page.goto('/dashboard/meet');
   await main(page).getByRole('link', { name: applicant, exact: true }).click();
   await expect(panel).toBeVisible();

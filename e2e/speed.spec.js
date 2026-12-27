@@ -10,7 +10,7 @@ const TRIES = 3; // other work on the machine makes a run slower, never faster
 test.describe.configure({ mode: 'default', timeout: 90_000 });
 
 const PAGES = {
-  'the front page': { path: '/', use: async (page) => { await page.keyboard.press('Escape'); /* the logo */ const box = page.locator('#landing-answer'); await box.scrollIntoViewIfNeeded(); await box.tap(); await page.keyboard.type('Hello', { delay: 50 }); } },
+  'the front page': { path: '/', use: async (page) => { await page.locator('.landing-lead').first().tap(); /* the first touch ends the measuring of the main content, as in real life */ const box = page.locator('#landing-answer'); await box.scrollIntoViewIfNeeded(); await box.tap(); await page.keyboard.type('Hello', { delay: 50 }); } },
   Today: { path: '/dashboard', signedIn: true, use: async (page) => { await page.getByRole('button', { name: 'More' }).tap(); await expect(page.getByRole('dialog')).toBeVisible(); await page.keyboard.press('Escape'); } },
   Sourcing: { path: '/dashboard/sourcing', signedIn: true, use: async (page) => { await page.getByLabel('Search candidates').tap(); await page.keyboard.type('person 1', { delay: 50 }); await page.getByRole('button', { name: 'Board' }).tap(); } },
   'a public form': { path: null, use: async (page) => { await page.getByLabel('Full Name').tap(); await page.keyboard.type('Ada', { delay: 50 }); await page.getByRole('button', { name: 'Send answers' }).tap(); await expect(page.getByRole('heading', { name: 'Your answers were sent' })).toBeVisible(); } },
@@ -44,6 +44,7 @@ async function measure(browser, { path, signedIn, use }) {
   await cdp.send('Network.emulateNetworkConditions', { offline: false, latency: 150, downloadThroughput: 1.6 * 2 ** 20 / 8, uploadThroughput: 750 * 1024 / 8 });
   await cdp.send('Emulation.setCPUThrottlingRate', { rate: 4 });
   await page.addInitScript(() => {
+    sessionStorage.setItem('intro', 'seen'); // the logo has its own tests
     window.vitals = { lcp: 0, inp: 0, cls: 0 };
     const watch = (type, each, more) => new PerformanceObserver((list) => list.getEntries().forEach(each)).observe({ type, buffered: true, ...more });
     watch('largest-contentful-paint', (e) => { window.vitals.lcp = Math.round(e.startTime); });

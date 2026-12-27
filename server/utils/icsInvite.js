@@ -1,18 +1,4 @@
-const { randomBytes } = require('node:crypto');
 const { createEvent } = require('ics');
-
-/**
- * A Jitsi Meet room for one interview. Anyone with the address can walk in, so
- * its end cannot be guessed.
- */
-function generateJitsiRoomUrl(candidateName = 'candidate') {
-  const slug = String(candidateName)
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, '-')
-    .replace(/^-|-$/g, '')
-    .slice(0, 24) || 'interview';
-  return `https://meet.jit.si/leddger-${slug}-${randomBytes(8).toString('hex')}`;
-}
 
 /**
  * Builds an RFC 5545 .ics calendar invite string using the open-source `ics` package.
@@ -26,6 +12,8 @@ function buildInterviewIcs({
   organizerEmail,
   attendeeEmail,
   attendeeName,
+  uid,
+  cancelled = false,
 }) {
   const d = new Date(startDate);
   const start = [
@@ -44,8 +32,11 @@ function buildInterviewIcs({
     description: description || '',
     location: location || '',
     url: location || undefined,
-    status: 'CONFIRMED',
-    busyStatus: 'BUSY',
+    // The same name in both files: a calendar finds the invitation again and takes it out.
+    ...(uid && { uid }),
+    ...(cancelled && { method: 'CANCEL', sequence: 1 }),
+    status: cancelled ? 'CANCELLED' : 'CONFIRMED',
+    busyStatus: cancelled ? 'FREE' : 'BUSY',
     organizer: organizerEmail ? { name: 'LedgerAI', email: organizerEmail } : undefined,
     attendees: attendeeEmail
       ? [{ name: attendeeName || attendeeEmail, email: attendeeEmail, rsvp: true, partstat: 'NEEDS-ACTION', role: 'REQ-PARTICIPANT' }]
@@ -58,6 +49,5 @@ function buildInterviewIcs({
 }
 
 module.exports = {
-  generateJitsiRoomUrl,
   buildInterviewIcs,
 };

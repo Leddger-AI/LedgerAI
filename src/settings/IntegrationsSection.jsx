@@ -1,10 +1,11 @@
 import { useEffect, useState } from 'react';
-import { HardDrive } from 'lucide-react';
 import CalendarConnection from '../components/CalendarConnection.jsx';
+import MeetConnection from '../components/MeetConnection.jsx';
 import { StateBadge } from '../components/Connection.jsx';
 import { ago } from '../utils/ago.js';
 import { api } from '../utils/api.js';
-import { Button, Card, Confirm, toast } from '../ui';
+import RecorderCard from '../components/RecorderCard.jsx';
+import { Button, Card, Confirm, GoogleDrive, toast } from '../ui';
 import { useApi } from '../utils/useApi.js';
 
 function driveState({ data, failed }) {
@@ -36,11 +37,11 @@ function Drive() {
     else toast('Google Drive was not connected. You can try again at any time.', { tone: 'bad' });
   }, []);
   return (
-    <Card title="Google Drive" actions={<StateBadge state={state} />}>
+    <Card title="Google Drive" icon={GoogleDrive} actions={<StateBadge state={state} />}>
       <div className="link-state">
         <p className="link-text">{text}</p>
         <span className="ui-row">
-          {data?.available && (!data.connected || data.needsReconnect) && <Button icon={HardDrive} busy={busy} onClick={connect}>{data.connected ? 'Reconnect' : 'Connect Google Drive'}</Button>}
+          {data?.available && (!data.connected || data.needsReconnect) && <Button icon={GoogleDrive} busy={busy} onClick={connect}>{data.connected ? 'Reconnect' : 'Connect Google Drive'}</Button>}
           {(failed || data?.unchecked) && <Button onClick={reload}>Check again</Button>}
           {data?.connected && <Button kind="quiet" onClick={() => setAsking(true)}>Disconnect</Button>}
         </span>
@@ -61,7 +62,9 @@ export default function IntegrationsSection({ onMeetingsChanged }) {
   return (
     <>
       <CalendarConnection onChanged={onMeetingsChanged} />
+      <MeetConnection />
       <Drive />
+      <RecorderCard />
       <p className="ui-note">Addresses you send from are under <a className="ui-link" href="/dashboard/settings/email">Email accounts</a>. Signing in with Google or GitHub is under <a className="ui-link" href="/dashboard/settings/security">Security</a>. The key for Google Gemini is under <a className="ui-link" href="/dashboard/settings/ai">AI settings</a>.</p>
     </>
   );

@@ -1591,7 +1591,7 @@ describe('Time budgets and projects', () => {
 describe('Interviews API', () => {
   test('I1: PATCH rejects a status outside scheduled/completed/cancelled', async () => {
     const created = await request(app).post('/api/interviews').set('x-test-uid', 'test-user-uid')
-      .send({ candidateName: 'Ada', scheduledAt: '2026-12-24T04:30:00.000Z', sendInvite: false });
+      .send({ candidateName: 'Ada', scheduledAt: '2026-12-24T04:30:00.000Z', sendInvite: false, meetingUrl: 'https://meet.google.com/abc-defg-hij' });
     expect(created.status).toBe(201);
     const id = created.body.interview._id;
 

@@ -42,3 +42,4 @@
 .link-short > .link-text { flex: 1 1 260px; }
 .link-text { font-size: var(--text-14); line-height: 1.5; color: var(--ink-2); overflow-wrap: anywhere; }
 @media (max-width: 767px) { .set-photo-row > div { flex-basis: 100%; } }
+.link-named { display: flex; flex: 1 1 260px; min-width: 0; align-items: center; gap: var(--space-3); }
