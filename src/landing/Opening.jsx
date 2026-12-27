@@ -14,6 +14,7 @@ export default function Opening({ children }) {
   useEffect(() => {
     if (wantsCalm()) return undefined;
     let book; let frame; let gone = false; let near = true;
+    let slow = 0; // pictures in a row that took too long
     let time = 0; let before = 0; let shown = 0; let arrive = 0;
     const pointer = [0, 0]; const aim = [0, 0];
     const room = place.current;
@@ -21,6 +22,8 @@ export default function Opening({ children }) {
     const tick = (now) => {
       if (!canvas.current) { frame = 0; return; } // the visitor has just gone to another page
       frame = near && !document.hidden ? requestAnimationFrame(tick) : 0;
+      slow = now - before > 45 ? slow + 1 : 0;
+      if (slow > 5) slow = book.lighter() ? 0 : -Infinity;
       const passed = Math.max(0, Math.min(0.05, (now - before) / 1000)); before = now; // a busy browser can name a time before we woke
       const box = room.getBoundingClientRect();
       const goal = Math.min(1, Math.max(0, -box.top / (box.height - canvas.current.offsetHeight || 1)));

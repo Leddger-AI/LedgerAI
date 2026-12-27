@@ -3,6 +3,7 @@ import { Link, useSearchParams } from 'react-router-dom';
 import { Ban, Eye, FileQuestion, PenLine, RotateCcw, Send, Trash2 } from 'lucide-react';
 import { Badge, Button, Card, Confirm, Dialog, EmptyState, Field, PageHeader, SidePanel, Skeleton, Stat, Table, Tabs, toast } from '../ui';
 import { api } from '../utils/api.js';
+import { kept } from '../utils/server.js';
 import { dayAndTime, shortDate } from '../app/hiring.js';
 import EmailFrame from '../email/EmailFrame.jsx';
 import { PERSON_STATES, REASONS, countPeople, emails, isDone, people as count, stateOf } from '../email/emailModel.js';
@@ -27,7 +28,7 @@ function toWhom({ firstPeople, total }) {
 }
 
 function SentList() {
-  const [rows, setRows] = useState(null);
+  const [rows, setRows] = useState(() => kept(`/email/campaigns?status=${SENT}`)?.campaigns || null);
   const [failed, setFailed] = useState(null);
   const load = useCallback(() => api(`/email/campaigns?status=${SENT}`).then((r) => { setRows(r.campaigns); setFailed(null); }, (e) => setFailed(e.message)), []);
   useEffect(() => { load(); }, [load]);
@@ -231,7 +232,7 @@ function SentOne({ id }) {
 /** What was sent, and who gets nothing any more. ?email= opens one mailing. */
 export default function SentPage() {
   const [params, setParams] = useSearchParams();
-  const [stopped, setStopped] = useState(null);
+  const [stopped, setStopped] = useState(() => kept('/email/suppressions')?.suppressions || null);
   const id = params.get('email');
   useEffect(() => { if (!id) api('/email/suppressions').then((r) => setStopped(r.suppressions), (e) => setStopped({ failed: e.message })); }, [id]);
   if (id) return <SentOne key={id} id={id} />;

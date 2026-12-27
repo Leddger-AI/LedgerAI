@@ -5,7 +5,7 @@ const settings = () => import('../SettingsView.jsx');
 // The page of each id in pageList.js, and what it needs. Pages load on demand,
 // so the first screen downloads less code.
 const LOADERS = {
-  Home: [() => import('../pages/TodayPage.jsx'), ({ data }) => ({ meetings: data.meetings })],
+  Home: [() => import('../pages/TodayPage.jsx'), ({ data, session }) => ({ meetings: data.meetings, onMeetingsChanged: session.refresh })],
   'Command Center': [() => import('../pages/TimeOverview.jsx'), ({ data }) => ({ meetings: data.meetings })],
   'Knowledge Base': [() => import('../pages/KnowledgePage.jsx')],
   Forms: [() => import('../pages/FormsPage.jsx')],
@@ -37,7 +37,7 @@ const LOADERS = {
   SettingsAI: [settings, () => ({ section: 'ai' })],
   SettingsIntegrations: [settings, ({ session }) => ({ section: 'integrations', onMeetingsChanged: session.refresh })],
   SettingsAppearance: [settings, () => ({ section: 'appearance' })],
-  SettingsSecurity: [settings, ({ session }) => ({ section: 'security', user: session.user, onLogout: session.logout })],
+  SettingsSecurity: [settings, ({ session }) => ({ section: 'security', user: session.user, onLogout: session.logout, onMeetingsChanged: session.refresh })],
   ServerStatus: [() => import('../pages/ServerStatus.jsx')],
 };
 // Code that is already here is shown at once. A promise, even a finished one, would first
@@ -49,6 +49,9 @@ const parts = new Map(Object.values(LOADERS).map(([load]) => [load, lazy(() => (
 
 /** The component of a page, and the props it takes from the session and the data. */
 export const CODE = Object.fromEntries(Object.entries(LOADERS).map(([id, [load, props = () => ({})]]) => [id, { Part: parts.get(load), props }]));
+
+/** Every page but the spreadsheet, which is larger than all the others together. */
+export const preloadAll = () => new Set(Object.entries(LOADERS).filter(([id]) => id !== 'Roster Studio').map(([, [load]]) => load)).forEach((load) => { if (!here.has(load)) fetchCode(load).catch(() => {}); });
 
 /** Starts to download a page's code while its data is still on the way. A failure shows when the page opens. */
 export const preload = (page) => { const load = LOADERS[page?.id]?.[0]; if (load) fetchCode(load).catch(() => {}); };

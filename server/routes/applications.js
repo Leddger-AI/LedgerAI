@@ -113,6 +113,8 @@ router.delete('/recruiter/codes/:code', verifyToken, route('The link could not b
 
 const isB64 = (text, min, max) => typeof text === 'string' && text.length >= min && text.length <= max && text.length % 4 === 0 && B64_RE.test(text);
 
+const isSealed = (given) => isB64(given?.wrappedKey, 300, 1400) && isB64(given.iv, 16, 16) && isB64(given.ciphertext, 24, 90000);
+
 /** The encrypted resume as it is stored, or null when none came. */
 function resumeOf(given) {
   if (given === undefined || given === null) return null;
@@ -125,7 +127,7 @@ function resumeOf(given) {
 // Sending again replaces the earlier application, resume included.
 router.post('/recruiter/codes/:code/submissions', verifyToken, sendLimiter, route('The application could not be delivered. Please try again.', async (req, res) => {
   const { wrappedKey, iv, ciphertext, resume: given } = req.body || {};
-  if (!isB64(wrappedKey, 300, 1400) || !isB64(iv, 16, 16) || !isB64(ciphertext, 24, 90000)) {
+  if (!isSealed({ wrappedKey, iv, ciphertext })) {
     throw new InvalidRequest('The encrypted application is malformed or too large.');
   }
   const resume = resumeOf(given);
@@ -183,3 +185,4 @@ router.delete('/recruiter/submissions/:id', verifyToken, route('The application 
 }));
 
 module.exports = router;
+module.exports.isSealed = isSealed;

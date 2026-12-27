@@ -2,7 +2,7 @@ import { useCallback, useRef, useState } from 'react';
 import { toast } from '../ui';
 import { getAuthToken, refreshAuthToken } from '../supabaseAuth';
 import { withKey } from '../utils/geminiKey.js';
-import { server } from '../utils/server.js';
+import { forgetKept, server } from '../utils/server.js';
 import { projectLabel } from './meetingTime.js';
 
 // Only the local email test signs in with this (src/supabaseAuth.js).
@@ -67,6 +67,7 @@ export default function useLedgerData() {
 
   const clear = useCallback(() => {
     owner.current += 1;
+    forgetKept();
     setMeetings([]);
     setAlerts([]);
     setReady(false);

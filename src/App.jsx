@@ -1,6 +1,7 @@
 import { lazy, Suspense, useEffect } from 'react';
 import { Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import Frame from './app/Frame.jsx';
+import Opening from './app/Opening.jsx';
 import useLedgerData from './app/useLedgerData.js';
 import useSession from './app/useSession.js';
 import { front } from './landing/front.js';
@@ -62,6 +63,7 @@ export default function App() {
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
       </Suspense>
+      {session.entering && !applying && pathname.startsWith('/dashboard') && <Opening ready={Boolean(signedIn && (data.ready || data.failed))} onDone={session.entered} />}
       <ToastHost />
     </>
   );

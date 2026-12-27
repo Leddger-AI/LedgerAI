@@ -10,7 +10,7 @@ const TRIES = 3; // other work on the machine makes a run slower, never faster
 test.describe.configure({ mode: 'default', timeout: 90_000 });
 
 const PAGES = {
-  'the front page': { path: '/', use: async (page) => { const box = page.locator('#landing-answer'); await box.scrollIntoViewIfNeeded(); await box.tap(); await page.keyboard.type('Hello', { delay: 50 }); } },
+  'the front page': { path: '/', use: async (page) => { await page.keyboard.press('Escape'); /* the logo */ const box = page.locator('#landing-answer'); await box.scrollIntoViewIfNeeded(); await box.tap(); await page.keyboard.type('Hello', { delay: 50 }); } },
   Today: { path: '/dashboard', signedIn: true, use: async (page) => { await page.getByRole('button', { name: 'More' }).tap(); await expect(page.getByRole('dialog')).toBeVisible(); await page.keyboard.press('Escape'); } },
   Sourcing: { path: '/dashboard/sourcing', signedIn: true, use: async (page) => { await page.getByLabel('Search candidates').tap(); await page.keyboard.type('person 1', { delay: 50 }); await page.getByRole('button', { name: 'Board' }).tap(); } },
   'a public form': { path: null, use: async (page) => { await page.getByLabel('Full Name').tap(); await page.keyboard.type('Ada', { delay: 50 }); await page.getByRole('button', { name: 'Send answers' }).tap(); await expect(page.getByRole('heading', { name: 'Your answers were sent' })).toBeVisible(); } },

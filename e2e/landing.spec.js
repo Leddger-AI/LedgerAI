@@ -382,7 +382,7 @@ test.describe('the logo that comes together first', () => {
     const { page, problems, intro } = await visit(browser);
     await page.goto('/');
     await expect(intro).toBeVisible();
-    await expect.poll(() => page.evaluate(() => document.querySelector('#intro video')?.currentTime)).toBeGreaterThan(0.3);
+    await expect.poll(() => page.evaluate(() => document.querySelector('#intro')?.film?.currentTime)).toBeGreaterThan(0.3);
     await expect(page.locator('h1')).toHaveText(HEADLINE);
     await expect(intro).toHaveCount(0);
     await page.getByRole('link', { name: 'Start free' }).first().click();
@@ -399,7 +399,7 @@ test.describe('the logo that comes together first', () => {
       await page.route('**/book3d*', (route) => route.abort()); // not looked at here, and it keeps a slow machine busy
       await page.goto('/');
       await expect(intro).toBeVisible();
-      await intro.locator('video').evaluate((video) => video.pause()); // or it may end by itself before the click
+      await intro.evaluate((box) => box.film.pause()); // or it may end by itself before the click
       await close(page);
       await expect(intro).toHaveCount(0, { timeout: 1000 });
       await expect(page).toHaveURL('/');

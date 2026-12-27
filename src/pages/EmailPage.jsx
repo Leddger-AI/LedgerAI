@@ -3,6 +3,7 @@ import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { Check, Copy, FileQuestion, PenLine, Trash2 } from 'lucide-react';
 import { Button, Confirm, EmptyState, PageHeader, Skeleton, Table, toast } from '../ui';
 import { api } from '../utils/api.js';
+import { kept } from '../utils/server.js';
 import useAutosave from '../app/useAutosave.js';
 import { shortDate } from '../app/hiring.js';
 import SenderStep from '../email/SenderStep.jsx';
@@ -181,7 +182,7 @@ function Opened({ draftId, sheetId, onCreated }) {
 
 function Drafts() {
   const navigate = useNavigate();
-  const [drafts, setDrafts] = useState(null);
+  const [drafts, setDrafts] = useState(() => kept('/email/drafts')?.drafts || null);
   const [failed, setFailed] = useState(null);
   const [removing, setRemoving] = useState(null);
   const [copying, setCopying] = useState(null);

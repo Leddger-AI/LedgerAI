@@ -23,7 +23,6 @@
   min-width: 0;
   padding: var(--space-6);
   overflow-y: auto;
-  scrollbar-gutter: stable;
   border: 1px solid var(--line);
   border-radius: var(--radius-box);
   background: var(--surface);
@@ -93,7 +92,7 @@
   .dashboard-viewport { margin: 0 var(--space-2); padding: var(--space-5); }
 }
 @media (max-width: 767px) {
-  .dashboard-viewport { padding: var(--space-4); scrollbar-gutter: auto; }
+  .dashboard-viewport { padding: var(--space-4); }
 }
 
 /* Search */

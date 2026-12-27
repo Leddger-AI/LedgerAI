@@ -5,6 +5,7 @@ import DocumentPanel from '../knowledge/DocumentPanel.jsx';
 import Documents from '../knowledge/Documents.jsx';
 import { Marked, WithSources } from '../knowledge/sources.jsx';
 import { api } from '../utils/api.js';
+import { kept } from '../utils/server.js';
 import { withKey } from '../utils/geminiKey.js';
 import '../insights/insights.css';
 
@@ -46,7 +47,7 @@ function Result({ result, onOpen }) {
 
 /** Questions about the person's own documents. */
 export default function KnowledgePage() {
-  const [data, setData] = useState(null);
+  const [data, setData] = useState(() => kept('/kb/documents') || null);
   const [failed, setFailed] = useState(null);
   const [question, setQuestion] = useState('');
   const [asked, setAsked] = useState(null); // { question, result } or { error }

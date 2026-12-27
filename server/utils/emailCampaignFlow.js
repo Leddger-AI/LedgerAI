@@ -235,7 +235,7 @@ async function finishCampaign(campaignId, lastError = null) {
 
 async function processCampaign(campaignId) {
   const campaign = await EmailCampaign.findOneAndUpdate(
-    { _id: campaignId, status: { $in: ['queued', 'scheduled'] }, scheduledAt: { $lte: new Date() } },
+    { _id: campaignId, example: { $ne: true }, status: { $in: ['queued', 'scheduled'] }, scheduledAt: { $lte: new Date() } },
     { $set: { status: 'sending', startedAt: new Date() } }, { returnDocument: 'after' }
   );
   if (!campaign) return;
@@ -303,7 +303,7 @@ async function recoverInterruptedCampaigns() {
 
 async function requeueWaitingCampaigns() {
   const { scheduleCampaign } = require('../scheduler');
-  const waiting = await EmailCampaign.find({ status: { $in: ['queued', 'scheduled'] } });
+  const waiting = await EmailCampaign.find({ status: { $in: ['queued', 'scheduled'] }, example: { $ne: true } });
   for (const campaign of waiting) await scheduleCampaign(campaign._id.toString(), campaign.scheduledAt || new Date());
 }
 

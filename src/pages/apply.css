@@ -1,0 +1,44 @@
+/* Applying with a link or a code. The questions are a form like any other
+   (forms.css); here they stand in a white box on the wall, as in the dashboard. */
+.apply { display: flex; flex-direction: column; min-height: 100dvh; background: var(--wall); color: var(--ink); }
+.apply-top { width: 100%; max-width: 1080px; margin: 0 auto; padding: var(--space-5) var(--space-5) 0; }
+.apply-brand { display: inline-flex; align-items: center; gap: var(--space-2); min-height: 44px; border-radius: var(--radius-control); font-family: var(--font-display); font-size: var(--text-20); font-weight: 600; color: var(--ink); text-decoration: none; }
+.apply-brand img { border-radius: var(--radius-control); }
+.apply-brand:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+.apply .form-page { flex: 1; width: 100%; min-height: 0; padding-top: var(--space-5); border-top: 0; background: none; --form-radius: var(--radius-control); }
+.apply .form-paper { width: 100%; max-width: 720px; padding: var(--space-7); border: 1px solid var(--line); border-radius: var(--radius-box); background: var(--surface); box-shadow: var(--shadow-box); }
+.apply .form-paper-title { font-family: var(--font-display); font-size: 28px; font-weight: 600; line-height: 1.1; letter-spacing: -0.02em; }
+.apply .form-paper .canvas-heading { margin-top: 0; font-family: var(--font-display); font-size: var(--text-20); font-weight: 600; }
+.apply .form-page :is(a, button, input, select, textarea, summary):focus-visible { outline-color: var(--accent); }
+.apply .form-label { font-size: var(--text-14); }
+.apply .form-btn { min-height: 48px; font-size: var(--text-16); font-weight: 600; }
+.apply button.form-second { font-size: var(--text-14); }
+.apply .form-foot { margin-top: 0; font-size: var(--text-13); }
+.apply .form-notice { min-height: 0; margin-top: var(--space-6); }
+
+/* What it is about on the left, what there is to do on the right. */
+.apply .apply-two { display: grid; align-content: start; gap: var(--space-5) var(--space-8); max-width: 1080px; margin: 0 auto; padding-inline: var(--space-5); }
+.apply-two .form-paper { max-width: none; }
+.apply-two .form-grid-2 { margin-top: 0; }
+.apply-about { display: grid; align-content: center; gap: var(--space-4); min-width: 0; color: var(--ink-2); }
+.apply-about .form-paper-title { color: var(--ink); }
+.apply-steps { display: grid; gap: var(--space-5); margin-top: var(--space-4); padding: 0; list-style: none; }
+.apply-steps li { display: flex; gap: var(--space-4); font-size: var(--text-14); }
+.apply-steps strong { font-size: var(--text-16); font-weight: 600; color: var(--ink); }
+.apply-mark { display: grid; flex: none; place-items: center; width: 44px; height: 44px; border: 1px solid var(--line); border-radius: var(--radius-card); background: var(--surface); color: var(--ink); }
+@media (min-width: 900px) {
+  .apply .apply-two { grid-template-columns: minmax(0, 1fr) minmax(0, 440px); align-content: center; }
+  .apply .form-paper-title { font-size: 40px; }
+}
+/* On a phone the code comes first; how it goes on stands below. */
+@media (max-width: 899px) {
+  .apply-about:has(.apply-steps) { display: contents; }
+  .apply-two:has(.apply-steps) .form-paper { order: 1; }
+  .apply-steps { order: 2; }
+}
+@media (max-width: 767px) {
+  .apply-top { padding: var(--space-4) var(--space-4) 0; }
+  .apply .apply-two { padding-inline: var(--space-4); }
+  .apply .form-paper { padding: var(--space-5); }
+}

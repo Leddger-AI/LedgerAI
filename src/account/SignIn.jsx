@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { requestPasswordReset, resendConfirmation } from '../supabaseAuth';
 import { Button, Field } from '../ui';
+import { fetchOpening } from '../app/signingIn.js';
 import { wakeServer } from '../utils/server.js';
 import { PASSWORD_LENGTH, signInProblem } from '../utils/signInProblem.js';
 import AccountCard from './AccountCard.jsx';
@@ -37,7 +38,7 @@ export default function SignIn({ onGoogle, onGitHub, onSignIn, onSignUp, onClear
   const [note, setNote] = useState(null);
   const [unconfirmed, setUnconfirmed] = useState(false);
   const [busy, setBusy] = useState(false);
-  useEffect(wakeServer, []); // so that it is awake once somebody has signed in
+  useEffect(() => { wakeServer(); fetchOpening(); }, []); // so that both are here once somebody has signed in
 
   const show = (next) => {
     setProblem(null); setNote(null); setUnconfirmed(false); setPassword(''); onClearError();

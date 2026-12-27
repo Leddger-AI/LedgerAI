@@ -3,6 +3,8 @@ import { Link } from 'react-router-dom';
 import { CalendarPlus, Check, ChevronRight } from 'lucide-react';
 import { Badge, Button, Card, PageHeader, Skeleton } from '../ui';
 import { api } from '../utils/api.js';
+import ExampleData, { ExampleNote } from '../components/ExampleData.jsx';
+import { kept } from '../utils/server.js';
 import {
   NO_PROJECT, dayKey, formatHours, heldAndPlanned, inPeriod, inWeeks, nextMeetings, projectOf, sumHours, weekStart,
 } from '../app/meetingTime.js';
@@ -83,8 +85,8 @@ function Budgets({ budgets }) {
 }
 
 /** What needs the person now: this week's time, meetings to review, what is next, budgets. */
-export default function TodayPage({ meetings }) {
-  const [budgets, setBudgets] = useState(null);
+export default function TodayPage({ meetings, onMeetingsChanged }) {
+  const [budgets, setBudgets] = useState(() => kept('/budgets/overview') || null);
   const [hasProject, setHasProject] = useState(false);
   const isNew = meetings.length === 0;
 
@@ -109,6 +111,7 @@ export default function TodayPage({ meetings }) {
       <div className="ui-stack">
         <PageHeader title="Today" description={`${date}. Three steps, and this page shows what needs you each day.`} />
         <FirstSteps hasProject={hasProject} hasBudget={Boolean(budgets?.rows?.some((r) => r.monthlyHours > 0))} />
+        <Card title="Look around first"><ExampleData onChanged={onMeetingsChanged} /></Card>
       </div>
     );
   }
@@ -122,6 +125,7 @@ export default function TodayPage({ meetings }) {
   return (
     <div className="ui-stack">
       <PageHeader title="Today" description={date} />
+      <ExampleNote onChanged={onMeetingsChanged} />
 
       <section aria-labelledby="week-time" className="time-hero">
         <h2 id="week-time" className="ui-stat-label">Person-hours in meetings this week</h2>

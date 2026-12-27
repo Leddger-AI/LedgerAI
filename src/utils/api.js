@@ -1,5 +1,7 @@
 import { getAuthToken } from '../supabaseAuth';
-import { server } from './server.js';
+import { keeper, server } from './server.js';
+
+const LARGE = /^\/(user\/export|export|spreadsheets\/.)/; // files are not kept in memory
 
 /** Calls the API as the signed-in person. Throws an Error with a message that
     can be shown as it is. Pass `token` inside a sign-in callback, where the
@@ -8,6 +10,7 @@ export async function api(path, { method = 'GET', body, headers, token: givenTok
   const token = givenToken || await getAuthToken();
   if (!token) throw new Error('Please sign in again.');
   const asJson = body !== undefined && !(body instanceof FormData);
+  const keep = keeper(path);
   let response;
   try {
     response = await server(`/api${path}`, {
@@ -20,6 +23,7 @@ export async function api(path, { method = 'GET', body, headers, token: givenTok
   }
   const data = await response.json().catch(() => ({}));
   if (!response.ok) throw Object.assign(new Error(data.error || 'Something went wrong. Please try again.'), { status: response.status });
+  if (method === 'GET' && !LARGE.test(path)) keep(data);
   return data;
 }
 

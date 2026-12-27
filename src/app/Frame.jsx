@@ -7,6 +7,7 @@ import PhoneMenu from './PhoneMenu.jsx';
 import { preload } from './pageCode.js';
 import SearchDialog from './SearchDialog.jsx';
 import Sidebar from './Sidebar.jsx';
+import { warmUp } from './warmUp.js';
 import { useWaking } from '../utils/server.js';
 import { movedTo, pageAt } from './pageList.js';
 import './frame.css';
@@ -41,6 +42,14 @@ export default function Frame({ session, data }) {
 
   // Its code comes at the same time as the meetings, not after them.
   useEffect(() => { preload(page); }, [page]);
+
+  // Then the other pages, when this one has what it needs and nothing else is going on.
+  const settled = Boolean(user && data.ready);
+  useEffect(() => {
+    if (!settled || session.entering) return undefined; // Opening.jsx does it then
+    const t = setTimeout(warmUp, 1500);
+    return () => clearTimeout(t);
+  }, [settled, session.entering]);
 
   // Another page starts at its top, and the keyboard continues from there.
   useEffect(() => {

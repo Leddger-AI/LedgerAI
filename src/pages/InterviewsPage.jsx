@@ -4,6 +4,7 @@ import { Button, Card, Dialog, EmptyState, PageHeader, Skeleton, useMoves } from
 import InterviewForm from '../components/InterviewForm.jsx';
 import InterviewRow from '../components/InterviewRow.jsx';
 import { api } from '../utils/api.js';
+import { allKept } from '../utils/server.js';
 import { dayKey } from '../app/meetingTime.js';
 import { byTime, isClosed, isOver, isUpcoming, sayBooked } from '../app/hiring.js';
 import './time.css';
@@ -21,14 +22,17 @@ function dayName(time) {
   return dayKey(d) === dayKey(tomorrow) ? `Tomorrow, ${longDay(d)}` : longDay(d);
 }
 
+const PATHS = ['/interviews', '/candidates'];
+const read = ([{ interviews }, { candidates }]) => ({ interviews, candidates });
+
 /** The interviews to come by day, those waiting for an outcome, and the past ones. */
 export default function InterviewsPage() {
-  const [data, setData] = useState(null);
+  const [data, setData] = useState(() => { const known = allKept(...PATHS); return known && read(known); });
   const [failed, setFailed] = useState(null);
   const [booking, setBooking] = useState(false);
   const [allPast, setAllPast] = useState(false);
-  const load = useCallback(() => Promise.all([api('/interviews'), api('/candidates').catch(() => ({ candidates: [] }))]).then(
-    ([{ interviews }, { candidates }]) => { setData({ interviews, candidates }); setFailed(null); },
+  const load = useCallback(() => Promise.all([api(PATHS[0]), api(PATHS[1]).catch(() => ({ candidates: [] }))]).then(
+    (answers) => { setData(read(answers)); setFailed(null); },
     (e) => setFailed(e.message),
   ), []);
   useEffect(() => { load(); }, [load]);

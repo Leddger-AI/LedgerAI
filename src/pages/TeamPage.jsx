@@ -2,6 +2,7 @@ import { useCallback, useEffect, useId, useState } from 'react';
 import { Pencil, Plus, Trash2, Users } from 'lucide-react';
 import { Button, Dialog, EmptyState, Field, PageHeader, SidePanel, Skeleton, Table, toast } from '../ui';
 import { api } from '../utils/api.js';
+import { allKept } from '../utils/server.js';
 import { clockTime, formatHours, formatLength } from '../app/meetingTime.js';
 import './time.css';
 
@@ -73,16 +74,19 @@ function MemberPanel({ member, onClose }) {
   );
 }
 
+const PATHS = ['/team-members', '/user/departments'];
+const read = ([{ members, coverage }, { departments = [] }]) => ({ members, coverage, departments });
+
 /** The people the person works with, and how long each really sat in meetings. */
 export default function TeamPage() {
-  const [data, setData] = useState(null);
+  const [data, setData] = useState(() => { const known = allKept(...PATHS); return known && read(known); });
   const [failed, setFailed] = useState(null);
   const [dept, setDept] = useState(null);
   const [editing, setEditing] = useState(null); // {} for a new one, or { member }
   const [open, setOpen] = useState(null);
 
-  const refresh = useCallback(() => Promise.all([api('/team-members'), api('/user/departments').catch(() => ({ departments: [] }))]).then(
-    ([{ members, coverage }, { departments = [] }]) => { setData({ members, coverage, departments }); setFailed(null); },
+  const refresh = useCallback(() => Promise.all([api(PATHS[0]), api(PATHS[1]).catch(() => ({ departments: [] }))]).then(
+    (answers) => { setData(read(answers)); setFailed(null); },
     (e) => setFailed(e.message),
   ), []);
   useEffect(() => { refresh(); }, [refresh]);

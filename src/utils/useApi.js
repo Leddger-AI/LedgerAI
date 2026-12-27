@@ -1,9 +1,10 @@
 import { useCallback, useEffect, useState } from 'react';
 import { api } from './api.js';
+import { kept } from './server.js';
 
-/** Loads `path`, and again after reload(). Earlier data stays while newer is on its way. null waits. */
+/** Loads `path`, and again after reload(). Starts with the last answer, if there is one. Earlier data stays while newer is on its way. null waits. */
 export function useApi(path) {
-  const [state, setState] = useState({ data: null, failed: null });
+  const [state, setState] = useState(() => ({ data: kept(path) || null, failed: null }));
   const [round, setRound] = useState(0);
   useEffect(() => {
     if (!path) return undefined;
