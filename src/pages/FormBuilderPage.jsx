@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { BarChart3, CalendarX2, CircleStop, Copy, ExternalLink, FileQuestion, Link2, Monitor, Smartphone, Trash2 } from 'lucide-react';
-import { Badge, Button, EmptyState, Field, PageHeader, Skeleton, Tabs, toast } from '../ui';
+import { Badge, Button, EmptyState, Field, PageHeader, Skeleton, Switch, Tabs, toast } from '../ui';
 import { api } from '../utils/api.js';
 import useAutosave from '../app/useAutosave.js';
 import FormPaper from '../forms/FormPaper.jsx';
@@ -38,15 +38,16 @@ async function saveForm({ draftId, title: oldTitle, config = {}, templateType },
   const next = { ...config };
   if (!draftId || now.blocks !== before.blocks) { next.blocks = now.blocks; delete next.fields; }
   if (now.styles !== before.styles) next.settings = { ...config.settings, styles: now.styles };
+  if (now.confirm !== before.confirm) next.confirmAnswers = now.confirm;
   if (!draftId) return (await api('/drafts', { method: 'POST', body: { title, templateType, config: next } })).draft;
-  const body = { ...(title !== oldTitle && { title }), ...((now.blocks !== before.blocks || now.styles !== before.styles) && { config: next }) };
+  const body = { ...(title !== oldTitle && { title }), ...((now.blocks !== before.blocks || now.styles !== before.styles || now.confirm !== before.confirm) && { config: next }) };
   return Object.keys(body).length ? (await api(`/drafts/${draftId}`, { method: 'PATCH', body })).draft : null;
 }
 
 function Editor({ form: opened, onCreated }) {
   const navigate = useNavigate();
   const [form, setForm] = useState(opened);
-  const [edit, setEdit] = useState(() => ({ title: opened.title, ...(opened.blocks ? { blocks: opened.blocks, styles: {} } : readForm(opened)) }));
+  const [edit, setEdit] = useState(() => ({ title: opened.title, confirm: Boolean(opened.config?.confirmAnswers), ...(opened.blocks ? { blocks: opened.blocks, styles: {} } : readForm(opened)) }));
   const [tab, setTab] = useState('questions');
   const [open, setOpen] = useState(null);
   const [phone, setPhone] = useState(false);
@@ -75,7 +76,8 @@ function Editor({ form: opened, onCreated }) {
   const unschedule = after(async (now) => { replace((await api(`/drafts/${now.draftId}/schedule`, { method: 'DELETE' })).draft); toast('The form is a draft again.'); });
 
   const saveText = saving ? 'Saving…' : !form.draftId ? 'Not saved yet. It is saved with your first change.' : 'All changes are saved.';
-  const noEmail = form.templateType === 'student' && !edit.blocks.map(questionOf).some((q) => q.type === 'email' && !q.hidden);
+  const asksEmail = edit.blocks.map(questionOf).some((q) => q.type === 'email' && !q.hidden);
+  const noEmail = form.templateType === 'student' && !asksEmail;
   const look = { title, blocks: edit.blocks, styles: edit.styles };
 
   return (
@@ -120,6 +122,12 @@ function Editor({ form: opened, onCreated }) {
                     </div>
                   )}
                   <AddBlock kind={form.templateType} blocks={edit.blocks} open={open} setOpen={setOpen} setBlocks={setBlocks} />
+                  <div className="ui-card">
+                    <Switch
+                      label="Email a confirmation to everyone who answers" checked={edit.confirm} onChange={(confirm) => setEdit((e) => ({ ...e, confirm }))}
+                      hint={edit.confirm && !asksEmail ? 'Add an email question, or nobody can be written to.' : 'It says that their answers have arrived, and comes from your own email account in Settings.'}
+                    />
+                  </div>
                 </div>
               ),
             },

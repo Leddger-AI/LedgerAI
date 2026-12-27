@@ -4,6 +4,7 @@ import { CloudOff } from 'lucide-react';
 import { Button, EmptyState, PageHeader, Skeleton } from '../ui';
 import DashboardPage from './DashboardPage.jsx';
 import PhoneMenu from './PhoneMenu.jsx';
+import { useRecorderLink } from './recorder.js';
 import { preload } from './pageCode.js';
 import SearchDialog from './SearchDialog.jsx';
 import Sidebar from './Sidebar.jsx';
@@ -30,6 +31,7 @@ export default function Frame({ session, data }) {
   const lastPath = useRef(pathname);
   const [searching, setSearching] = useState(false);
   const waking = useWaking();
+  useRecorderLink(user);
 
   // Unknown addresses have no page and show "Page not found", not Today.
   const page = pageAt(pathname);

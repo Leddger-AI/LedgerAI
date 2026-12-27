@@ -16,7 +16,7 @@ test('a connected calendar brings meetings in, counts their hours, and can be di
     id, summary, status: 'confirmed', start: { dateTime: start.toISOString() }, end: { dateTime: new Date(+start + hours * 3_600_000).toISOString() },
     attendees: ['other@e2e.test', 'ada@example.invalid', 'grace@example.invalid'].map((email) => ({ email, responseStatus: 'accepted' })),
   });
-  await google({ reset: true, events: [event('a', 'Homepage kickoff', 2), event('b', 'Night handover', 1)] });
+  await google({ reset: 'calendar', events: [event('a', 'Homepage kickoff', 2), event('b', 'Night handover', 1)] });
 
   await signIn(page, OTHER);
   await page.goto('/dashboard/calendar');

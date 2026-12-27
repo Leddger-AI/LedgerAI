@@ -16,7 +16,7 @@ let state = fresh();
 
 /** Adds or changes events (by id) and any other part of the state. */
 function setGoogle({ events = [], reset, ...rest }) {
-  if (reset) state = fresh();
+  if (reset) state = { ...fresh(), ...(reset === 'calendar' && { calls: state.calls, spaces: state.spaces }) }; // other tests may be in a call
   Object.assign(state, rest);
   if (events.length) state.version += 1;
   for (const event of events) state.events.set(event.id, { ...event, version: state.version });
@@ -45,15 +45,16 @@ function answer(req, url, body) {
   if (url.pathname === '/o/oauth2/v2/auth') { // as if the person agreed
     state.asked = url.searchParams.get('scope');
     const back = new URL(url.searchParams.get('redirect_uri'));
-    back.search = new URLSearchParams({ code: 'fake-code', state: url.searchParams.get('state') });
+    back.search = new URLSearchParams({ code: `for ${state.asked}`, state: url.searchParams.get('state') });
     return [302, back.href];
   }
   if (url.pathname === '/token') {
     if (state.tokenError) return [400, { error: state.tokenError }];
-    const grant = new URLSearchParams(body).get('grant_type');
+    const [grant, code] = ['grant_type', 'code'].map((key) => new URLSearchParams(body).get(key));
+    const asked = code?.startsWith('for ') ? code.slice(4) : state.asked;
     const idToken = `x.${Buffer.from(JSON.stringify({ email: state.email })).toString('base64url')}.x`;
     return [200, {
-      access_token: 'fake-access', expires_in: 3600, scope: state.scope ?? state.asked,
+      access_token: 'fake-access', expires_in: 3600, scope: state.scope ?? asked,
       ...(grant === 'authorization_code' && { refresh_token: 'fake-refresh', id_token: idToken }),
     }];
   }

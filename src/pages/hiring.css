@@ -30,4 +30,19 @@
 .hire-row > .time-row-text { flex: 1 1 180px; }
 .hire-time { min-width: 76px; font-size: var(--text-14); font-weight: 600; font-variant-numeric: tabular-nums; color: var(--ink); }
 
+.hire-connect { display: grid; justify-items: start; gap: var(--space-3); padding: var(--space-4); border: 1px solid var(--line-2); border-radius: var(--radius-control); font-size: var(--text-14); line-height: 1.5; }
+.hire-call { row-gap: var(--space-2); }
+.hire-person { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 var(--space-3); padding-block: var(--space-2); color: var(--ink); }
+.hire-rating { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); min-width: 0; margin: 0; padding: 0; border: 0; }
+.hire-rating legend { margin-bottom: var(--space-2); }
+.hire-rating label { position: relative; display: grid; place-items: center; width: 44px; height: 44px; border: 1px solid var(--line-2); border-radius: var(--radius-control); font-weight: 600; color: var(--ink); }
+.hire-rating input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
+.hire-rating label:has(:checked) { border-color: var(--ink); background: var(--ink); color: var(--white); }
+.hire-rating label:has(:focus-visible) { outline: 2px solid var(--accent); outline-offset: 2px; }
+.hire-notes textarea { min-height: 140px; }
+.hire-words { display: grid; gap: var(--space-3); max-height: 420px; margin: 0; padding: var(--space-3) var(--space-4); overflow-y: auto; border-radius: var(--radius-control); background: var(--wash); list-style: none; }
+.hire-words span { font-size: var(--text-13); color: var(--ink-2); }
+.hire-words p { color: var(--ink); }
+.hire-words [data-you] span { color: var(--accent); font-weight: 600; }
+
 @media (hover: hover) { .hire-card:hover { border-color: var(--ink-3); } }

@@ -22,7 +22,7 @@ export async function api(path, { method = 'GET', body, headers, token: givenTok
     throw new Error('The server could not be reached. Check your connection and try again.');
   }
   const data = await response.json().catch(() => ({}));
-  if (!response.ok) throw Object.assign(new Error(data.error || 'Something went wrong. Please try again.'), { status: response.status });
+  if (!response.ok) throw Object.assign(new Error(data.error || 'Something went wrong. Please try again.'), { status: response.status, code: data.code });
   if (method === 'GET' && !LARGE.test(path)) keep(data);
   return data;
 }

@@ -1,9 +1,11 @@
 import { useEffect, useState } from 'react';
 import { HardDrive } from 'lucide-react';
 import CalendarConnection from '../components/CalendarConnection.jsx';
+import MeetConnection from '../components/MeetConnection.jsx';
 import { StateBadge } from '../components/Connection.jsx';
 import { ago } from '../utils/ago.js';
 import { api } from '../utils/api.js';
+import RecorderCard from '../components/RecorderCard.jsx';
 import { Button, Card, Confirm, toast } from '../ui';
 import { useApi } from '../utils/useApi.js';
 
@@ -61,7 +63,9 @@ export default function IntegrationsSection({ onMeetingsChanged }) {
   return (
     <>
       <CalendarConnection onChanged={onMeetingsChanged} />
+      <MeetConnection />
       <Drive />
+      <RecorderCard />
       <p className="ui-note">Addresses you send from are under <a className="ui-link" href="/dashboard/settings/email">Email accounts</a>. Signing in with Google or GitHub is under <a className="ui-link" href="/dashboard/settings/security">Security</a>. The key for Google Gemini is under <a className="ui-link" href="/dashboard/settings/ai">AI settings</a>.</p>
     </>
   );

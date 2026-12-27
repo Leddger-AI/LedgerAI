@@ -24,6 +24,7 @@ export const IMPORTER = { email: 'importer@e2e.test', password: 'importer-pass' 
 export const HIRING = { email: 'hiring@e2e.test', password: 'hiring-pass' };
 export const KEYS = { email: 'keys@e2e.test', password: 'keys-pass' };
 export const SPEED = { email: 'speed@e2e.test', password: 'speed-pass' };
+export const MEET = { email: 'meet@e2e.test', password: 'meet-pass' };
 export const EXAMPLES = { email: 'examples@e2e.test', password: 'examples-pass' };
 
 /** An open form of the person signed in on `page`: { id, answer(data) }. */

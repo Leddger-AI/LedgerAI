@@ -19,6 +19,8 @@ const startOf = (i) => new Date(i.scheduledAt).getTime();
 export const isOver = (i, now = Date.now()) => startOf(i) + (i.durationMinutes || 45) * 60_000 < now;
 /** From 15 minutes before its start: time to join. */
 export const isSoon = (i, now = Date.now()) => startOf(i) - 15 * 60_000 < now;
+/** The code of a Google Meet link, such as abc-defg-hij, or null. */
+export const meetCode = (i) => /^https:\/\/meet\.google\.com\/([a-z]{3}-[a-z]{4}-[a-z]{3})\b/.exec(i.meetingUrl)?.[1] || null;
 export const byTime = (a, b) => startOf(a) - startOf(b);
 export const isUpcoming = (i, now) => i.status === 'scheduled' && !isOver(i, now);
 

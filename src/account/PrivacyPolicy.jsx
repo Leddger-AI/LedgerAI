@@ -24,7 +24,9 @@ const sections = [
       <dt>Your work</dt>
       <dd>Meetings with their title, time and guests; projects, hours, budgets and people of your team; forms, candidates, notes and interviews; emails you write and a list of the ones sent; files and documents you add. We keep them because showing them to you is what LedgerAI does.</dd>
       <dt>Answers to forms</dt>
-      <dd>What a visitor sends with a form goes to the person who made the form. That person may also get it by email. Answers that were not sent yet stay in the visitor&apos;s own browser.</dd>
+      <dd>What a visitor sends with a form goes to the person who made the form. That person may also get it by email, and may have a short confirmation sent to the address you gave. Answers that were not sent yet stay in the visitor&apos;s own browser.</dd>
+      <dt>Recorded interviews</dt>
+      <dd>A recruiter can record an interview with LedgerAI&apos;s browser extension, and has to confirm that everybody agreed. The recording stays on the recruiter&apos;s computer, which also writes down what was said. We keep only that text, with the interview, until the recruiter deletes it.</dd>
       <dt>Private applications</dt>
       <dd>What you send with a recruiter&apos;s link is encrypted before it leaves your device. The recruiter opens it with their own key. You can change your application or take it back with the same link; a recruiter may have saved a copy before.</dd>
       <dt>What was done in your account</dt>
@@ -43,6 +45,8 @@ const sections = [
         <dd>We read the title, time and guests of meetings that you share with other people, and look for changes every 15 minutes until you disconnect. We cannot change your calendar. To suggest a project, our own server compares words; calendar events are not sent to an AI.</dd>
         <dt>Google Drive</dt>
         <dd>We save form analytics there when you ask for it. We can only see the files that LedgerAI made.</dd>
+        <dt>Google Meet</dt>
+        <dd>We make the video calls of your interviews in your account, show you who joined them, and end them when you say so. We cannot see any other call.</dd>
         <dt>Gmail</dt>
         <dd>We send the emails that you write, from your address. We cannot read your mailbox.</dd>
       </dl>
@@ -68,7 +72,6 @@ const sections = [
         <dt>Netlify, Cloudflare and Render</dt><dd>The first two deliver the website, the third runs the server.</dd>
         <dt>Cloudinary</dt><dd>A profile photo that you upload.</dd>
         <dt>Google</dt><dd>Only what you connect, Gemini as described above, and the emails that LedgerAI itself sends, such as codes.</dd>
-        <dt>Jitsi</dt><dd>Interviews take place in a video room at meet.jit.si. The address of the room contains the candidate&apos;s name, and their rules apply there.</dd>
         <dt>GitHub</dt><dd>When you look at candidates who gave a GitHub name, we ask GitHub for the public profile and projects under that name. For a private application, your browser asks, and only when you press the button.</dd>
       </dl>
       <p>We give data to nobody else, unless the law makes us.</p>
@@ -102,5 +105,5 @@ const sections = [
 ];
 
 export default function PrivacyPolicy() {
-  return <Legal title="Privacy policy" date="2026-12-26" short={short} sections={sections} other={{ path: '/terms', title: 'Terms of service' }} />;
+  return <Legal title="Privacy policy" date="2026-12-27" short={short} sections={sections} other={{ path: '/terms', title: 'Terms of service' }} />;
 }

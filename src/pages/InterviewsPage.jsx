@@ -1,7 +1,9 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { CalendarClock, Plus } from 'lucide-react';
 import { Button, Card, Dialog, EmptyState, PageHeader, Skeleton, useMoves } from '../ui';
 import InterviewForm from '../components/InterviewForm.jsx';
+import InterviewPanel from '../components/InterviewPanel.jsx';
 import InterviewRow from '../components/InterviewRow.jsx';
 import { api } from '../utils/api.js';
 import { allKept } from '../utils/server.js';
@@ -38,7 +40,10 @@ export default function InterviewsPage() {
   useEffect(() => { load(); }, [load]);
   const page = useRef(null);
   useMoves(page);
-  const put = (changed) => setData((d) => ({ ...d, interviews: [...d.interviews.filter((i) => i._id !== changed._id), changed] }));
+  const put = useCallback((changed) => setData((d) => ({ ...d, interviews: [...d.interviews.filter((i) => i._id !== changed._id), changed] })), []);
+  const [params, setParams] = useSearchParams();
+  const open = data?.interviews.find((i) => i._id === params.get('interview'));
+  const close = () => setParams((p) => { p.delete('interview'); return p; }, { replace: true });
 
   let content;
   if (failed && !data) content = <EmptyState tone="bad" title="Interviews could not be loaded" action={<Button onClick={load}>Try again</Button>}>{failed}</EmptyState>;
@@ -65,7 +70,7 @@ export default function InterviewsPage() {
             <ul className="time-list">{past.slice(0, allPast ? undefined : PAST_SHOWN).map(row(true))}</ul>
           </Card>
         )}
-        <p className="ui-note">Video rooms are on meet.jit.si, a free service. Whoever starts the room signs in there with Google, GitHub or Facebook; the candidate needs no account.</p>
+        <p className="ui-note">Calls are on Google Meet, in the Google account you connect. Candidates need no Google account: they ask to join, and you let them in.</p>
       </>
     );
   }
@@ -77,6 +82,7 @@ export default function InterviewsPage() {
         actions={<Button kind="primary" icon={Plus} disabled={!data} onClick={() => setBooking(true)}>Book interview</Button>}
       />
       {content}
+      {open && <InterviewPanel key={open._id} interview={open} onChange={put} onClose={close} />}
       {booking && (
         <Dialog title="Book an interview" onClose={() => setBooking(false)}>
           <InterviewForm candidates={data.candidates.filter((c) => !isClosed(c))} onCancel={() => setBooking(false)} onBooked={(answer) => { setBooking(false); put(answer.interview); sayBooked(answer); }} />
