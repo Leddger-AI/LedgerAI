@@ -1,0 +1,13 @@
+{
+  "name": "ledgerai-recorder",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "scripts": {
+    "build": "node build.mjs"
+  },
+  "devDependencies": {
+    "@huggingface/transformers": "4.3.2",
+    "esbuild": "^0.28.0"
+  }
+}
